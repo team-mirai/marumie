@@ -13,8 +13,14 @@ import StatisticsTable from "@/client/components/csv-import/StatisticsTable";
 type PreviewStatus = PreviewTransaction["status"];
 type PreviewTab = "all" | PreviewStatus;
 
-const TABS: PreviewTab[] = ["all", "insert", "update", "invalid", "skip"];
-const STATUS_ORDER: Record<PreviewStatus, number> = { insert: 1, update: 2, invalid: 3, skip: 4 };
+const TABS: PreviewTab[] = ["all", "insert", "update", "delete", "invalid", "skip"];
+const STATUS_ORDER: Record<PreviewStatus, number> = {
+  insert: 1,
+  update: 2,
+  delete: 3,
+  invalid: 4,
+  skip: 5,
+};
 const PER_PAGE = 10;
 
 interface CsvPreviewProps {

@@ -2,13 +2,44 @@ import { MfJournal } from "@/server/contexts/data-import/domain/models/mf-journa
 import { PreviewTransaction } from "@/server/contexts/data-import/domain/models/preview-transaction";
 import type { Transaction } from "@/shared/models/transaction";
 
+/** タグが外された取引を削除するときに行へ添える理由。取引先・寄附者の紐付けも一緒に消えることを伝える */
+export const TAG_REMOVED_DELETE_MESSAGE =
+  "タグが外されたため削除されます（取引先・寄附者の紐付けも削除されます）";
+
+/** 同じ取引No に削除対象外の行（タグ付き・無効など）もあるため、削除を見送るときの理由 */
+export const TAG_REMOVED_CONFLICT_MESSAGE = "同じ取引Noに削除対象外の行があるため削除しません";
+
 export class TransactionValidator {
   public validatePreviewTransactions(
     transactions: PreviewTransaction[],
     existingTransactions: Transaction[] = [],
   ): PreviewTransaction[] {
-    return transactions.map((transaction) =>
+    const judged = transactions.map((transaction) =>
       this.validateSingleTransaction(transaction, existingTransactions),
+    );
+    return this.withoutConflictingDeletes(judged);
+  }
+
+  /**
+   * 同じ取引（団体・年度・取引No）に削除と判定した行とそれ以外の行が混在するときは、
+   * 1 回の保存で更新と削除が同じ既存取引に重ならないよう、削除を見送って無効にする
+   */
+  private withoutConflictingDeletes(transactions: PreviewTransaction[]): PreviewTransaction[] {
+    const keyOf = (tx: PreviewTransaction) => {
+      const key = PreviewTransaction.existingTransactionKey(tx);
+      return `${key.politicalOrganizationId}:${key.financialYear}:${key.transactionNo}`;
+    };
+    const nonDeleteKeys = new Set(transactions.filter((tx) => tx.status !== "delete").map(keyOf));
+
+    return transactions.map((tx) =>
+      tx.status === "delete" && nonDeleteKeys.has(keyOf(tx))
+        ? {
+            ...tx,
+            status: "invalid",
+            errors: [TAG_REMOVED_CONFLICT_MESSAGE],
+            existingTransactionId: undefined,
+          }
+        : tx,
     );
   }
 
@@ -27,6 +58,22 @@ export class TransactionValidator {
 
     // Validate friendly_category
     const categoryValidationError = this.validateFriendlyCategory(transaction);
+
+    // タグ（独自のカテゴリ）だけが欠けていて、同じ取引（団体・年度・取引No）が既にある行は、
+    // MF 側でタグを外して連携を解除したものとして削除する。
+    // 科目や日付・金額にも問題がある行は、タグを外した意図が読み取れないので削除せず無効のままにする
+    if (categoryValidationError && conversionErrors.length === 0 && validationErrors.length === 0) {
+      const existing = PreviewTransaction.findExisting(transaction, existingTransactions);
+      if (existing) {
+        return {
+          ...transaction,
+          status: "delete",
+          errors: [TAG_REMOVED_DELETE_MESSAGE],
+          existingTransactionId: existing.id,
+        };
+      }
+    }
+
     if (categoryValidationError) {
       validationErrors.push(categoryValidationError);
     }

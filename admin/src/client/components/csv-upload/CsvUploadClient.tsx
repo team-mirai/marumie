@@ -95,7 +95,7 @@ export default function CsvUploadClient({
 
     try {
       const validTransactions = previewResult.transactions.filter(
-        (t) => t.status === "insert" || t.status === "update",
+        (t) => t.status === "insert" || t.status === "update" || t.status === "delete",
       );
       if (validTransactions.length === 0) {
         setMessage("保存可能なデータがありません");
@@ -141,7 +141,10 @@ export default function CsvUploadClient({
   const canPreview = Boolean(file) && Boolean(politicalOrganizationId) && !previewing && !uploading;
   const canSave =
     Boolean(previewResult) &&
-    (previewResult?.summary.insertCount ?? 0) + (previewResult?.summary.updateCount ?? 0) > 0 &&
+    (previewResult?.summary.insertCount ?? 0) +
+      (previewResult?.summary.updateCount ?? 0) +
+      (previewResult?.summary.deleteCount ?? 0) >
+      0 &&
     !uploading &&
     !previewing;
 
