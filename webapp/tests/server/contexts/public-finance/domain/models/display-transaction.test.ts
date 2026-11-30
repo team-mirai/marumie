@@ -397,21 +397,6 @@ describe("convertToDisplayTransaction", () => {
     expect(result.categoryKey).toBe(transaction.category_key);
   });
 
-  const offsetTestCases = [
-    { type: "offset_income" as const, description: "offset_income" },
-    { type: "offset_expense" as const, description: "offset_expense" },
-  ];
-
-  it.each(offsetTestCases)("should warn for $description transactions", ({ type }) => {
-    const transaction = createMockTransaction({ transaction_type: type });
-
-    convertToDisplayTransaction(transaction);
-
-    expect(console.warn).toHaveBeenCalledWith(
-      expect.stringContaining("offset（相殺取引）を直接表示することは想定されていません"),
-    );
-  });
-
   it("should handle negative amounts correctly", () => {
     const expenseTransaction = createMockTransaction({
       transaction_type: "expense",

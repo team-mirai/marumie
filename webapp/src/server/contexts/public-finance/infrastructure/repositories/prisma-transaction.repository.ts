@@ -152,7 +152,7 @@ export class PrismaTransactionRepository
         in: politicalOrganizationIds.map((id) => BigInt(id)),
       },
       financialYear,
-      // 相殺項目（offset_income / offset_expense）は収支として表示しない
+      // 非現金仕訳（non_cash_journal）は収支として表示しない
       transactionType: { in: ["income", "expense"] as DisplayTransactionType[] },
     };
   }

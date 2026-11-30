@@ -54,26 +54,6 @@ describe("resolveCategoryPill", () => {
     });
   });
 
-  it("相殺収入は貸方の勘定科目でカテゴリを決める", () => {
-    const pill = resolveCategoryPill({
-      debit_account: EXPENSE_ACCOUNT,
-      credit_account: INCOME_ACCOUNT,
-      transaction_type: "offset_income",
-    });
-
-    expect(pill.label).toBe(PL_CATEGORIES[INCOME_ACCOUNT].shortLabel);
-  });
-
-  it("相殺支出は借方の勘定科目でカテゴリを決める", () => {
-    const pill = resolveCategoryPill({
-      debit_account: EXPENSE_ACCOUNT,
-      credit_account: INCOME_ACCOUNT,
-      transaction_type: "offset_expense",
-    });
-
-    expect(pill.label).toBe(PL_CATEGORIES[EXPENSE_ACCOUNT].shortLabel);
-  });
-
   it("PL_CATEGORIES に無い勘定科目は科目名をラベルにしフォールバック色を使う", () => {
     const income = resolveCategoryPill({
       debit_account: "普通預金",
