@@ -40,6 +40,7 @@ describe("createEmptyPreviewStatistics", () => {
     expect(result.update.income).toEqual({ count: 0, amount: 0 });
     expect(result.skip.income).toEqual({ count: 0, amount: 0 });
     expect(result.invalid.income).toEqual({ count: 0, amount: 0 });
+    expect(result.delete.income).toEqual({ count: 0, amount: 0 });
   });
 });
 
@@ -54,6 +55,7 @@ describe("calculatePreviewSummary", () => {
         updateCount: 0,
         invalidCount: 0,
         skipCount: 0,
+        deleteCount: 0,
       },
     },
     {
@@ -63,13 +65,15 @@ describe("calculatePreviewSummary", () => {
         createMockTransaction({ status: "update" }),
         createMockTransaction({ status: "invalid" }),
         createMockTransaction({ status: "skip" }),
+        createMockTransaction({ status: "delete" }),
       ],
       expected: {
-        totalCount: 4,
+        totalCount: 5,
         insertCount: 1,
         updateCount: 1,
         invalidCount: 1,
         skipCount: 1,
+        deleteCount: 1,
       },
     },
     {
@@ -85,6 +89,7 @@ describe("calculatePreviewSummary", () => {
         updateCount: 1,
         invalidCount: 0,
         skipCount: 0,
+        deleteCount: 0,
       },
     },
   ];
