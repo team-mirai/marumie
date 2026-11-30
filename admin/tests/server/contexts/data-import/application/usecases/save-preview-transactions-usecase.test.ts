@@ -18,7 +18,7 @@ import { PreviewTransaction } from "@/server/contexts/data-import/domain/models/
 describe("SavePreviewTransactionsUsecase", () => {
   let usecase: SavePreviewTransactionsUsecase;
   let previewUsecase: PreviewMfCsvUsecase;
-  let mockRepository: jest.Mocked<Pick<ITransactionRepository, 'createMany' | 'updateMany' | 'findByTransactionNos'>>;
+  let mockRepository: jest.Mocked<Pick<ITransactionRepository, 'createMany' | 'updateMany' | 'findByTransactionNos' | 'delete'>>;
   let mockCacheInvalidator: jest.Mocked<ICacheInvalidator>;
 
   beforeEach(() => {
@@ -26,6 +26,7 @@ describe("SavePreviewTransactionsUsecase", () => {
       createMany: jest.fn(),
       updateMany: jest.fn(),
       findByTransactionNos: jest.fn().mockResolvedValue([]),
+      delete: jest.fn().mockResolvedValue(undefined),
     };
     mockCacheInvalidator = {
       invalidateWebappCache: jest.fn().mockResolvedValue(undefined),
@@ -593,6 +594,72 @@ TXN-001,2025/6/1,人件費,,,,,,1000,普通預金,,,,,,1000,給与支払,,人件
           hash: previewResult.transactions[0].hash,
         }),
       ]);
+    });
+  });
+
+  describe("タグが外された取引の削除", () => {
+    const header = `取引No,取引日,借方勘定科目,借方補助科目,借方部門,借方取引先,借方税区分,借方インボイス,借方金額,貸方勘定科目,貸方補助科目,貸方部門,貸方取引先,貸方税区分,貸方インボイス,貸方金額,摘要,仕訳メモ,タグ`;
+    const taggedCsv = `${header}
+1,2025/6/1,人件費,,,,,,1000,普通預金,,,,,,1000,給与支払,,人件費`;
+    const untaggedCsv = `${header}
+1,2025/6/1,人件費,,,,,,1000,普通預金,,,,,,1000,給与支払,,`;
+
+    const mockExistingFrom = async (csvContent: string) => {
+      const preview = await previewUsecase.execute({ csvContent, politicalOrganizationId: "1" });
+      const saved = preview.transactions[0];
+      mockRepository.findByTransactionNos.mockResolvedValue([{
+        ...PreviewTransaction.toCreateInput(saved, "1"),
+        id: "existing-id",
+        label: saved.label ?? "",
+        created_at: new Date(),
+        updated_at: new Date(),
+      }]);
+    };
+
+    it("タグを外した仕訳と同じ取引が既にあれば、プレビューで削除と判定し、保存時に既存の取引を削除する", async () => {
+      await mockExistingFrom(taggedCsv);
+      const previewResult = await previewUsecase.execute({ csvContent: untaggedCsv, politicalOrganizationId: "1" });
+      expect(previewResult.transactions[0].status).toBe("delete");
+      expect(previewResult.summary.deleteCount).toBe(1);
+
+      const result = await usecase.execute({
+        validTransactions: previewResult.transactions,
+        politicalOrganizationId: "1",
+      });
+
+      expect(result.deletedCount).toBe(1);
+      expect(result.savedCount).toBe(0);
+      expect(mockRepository.delete).toHaveBeenCalledWith("existing-id");
+      expect(mockRepository.createMany).not.toHaveBeenCalled();
+      expect(mockRepository.updateMany).not.toHaveBeenCalled();
+      expect(mockCacheInvalidator.invalidateWebappCache).toHaveBeenCalled();
+    });
+
+    it("タグの無い仕訳でも、同じ取引が無ければ削除せず無効のままにする", async () => {
+      const previewResult = await previewUsecase.execute({ csvContent: untaggedCsv, politicalOrganizationId: "1" });
+      expect(previewResult.transactions[0].status).toBe("invalid");
+
+      const result = await usecase.execute({
+        validTransactions: previewResult.transactions.map((t) => ({ ...t, status: "delete" as const, existingTransactionId: "999" })),
+        politicalOrganizationId: "1",
+      });
+
+      expect(result.deletedCount).toBe(0);
+      expect(mockRepository.delete).not.toHaveBeenCalled();
+    });
+
+    it("タグの付いた行を削除として送り返しても、既存の取引を削除しない", async () => {
+      await mockExistingFrom(taggedCsv);
+      const previewResult = await previewUsecase.execute({ csvContent: taggedCsv, politicalOrganizationId: "1" });
+      expect(previewResult.transactions[0].status).toBe("skip");
+
+      const result = await usecase.execute({
+        validTransactions: previewResult.transactions.map((t) => ({ ...t, status: "delete" as const, existingTransactionId: "existing-id" })),
+        politicalOrganizationId: "1",
+      });
+
+      expect(result.deletedCount).toBe(0);
+      expect(mockRepository.delete).not.toHaveBeenCalled();
     });
   });
 });
