@@ -21,7 +21,7 @@ export interface PreviewTransaction {
   friendly_category: string;
   category_key: string;
   hash: string;
-  status: "insert" | "update" | "invalid" | "skip";
+  status: "insert" | "update" | "invalid" | "skip" | "delete";
   errors: string[];
   existingTransactionId?: string;
 }
@@ -80,6 +80,12 @@ export const PreviewTransaction = {
    */
   isSaveable: (tx: PreviewTransaction): boolean =>
     (tx.status === "insert" || tx.status === "update") && tx.transaction_type !== null,
+
+  /**
+   * 削除してよい行か。タグが外されたと判定され、削除する既存の取引が特定できている行だけを削除する
+   */
+  isDeletable: (tx: PreviewTransaction): boolean =>
+    tx.status === "delete" && Boolean(tx.existingTransactionId),
 
   /**
    * この行が対応する既存の取引を特定するキー
