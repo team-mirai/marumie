@@ -15,6 +15,8 @@ interface SavePreviewTransactionsResult {
   processedCount: number;
   savedCount: number;
   skippedCount: number;
+  /** タグが外されたため削除した取引の件数 */
+  deletedCount: number;
   errors: string[];
   /** 保存はできたが webapp のキャッシュを無効化できなかったときの理由。保存の失敗とは分けて伝える */
   cacheWarning: string | null;
@@ -32,6 +34,7 @@ export class SavePreviewTransactionsUsecase {
       processedCount: 0,
       savedCount: 0,
       skippedCount: 0,
+      deletedCount: 0,
       errors: [],
       cacheWarning: null,
     };
@@ -62,6 +65,7 @@ export class SavePreviewTransactionsUsecase {
         existingTransactions,
       );
       const saveableTransactions = judgedTransactions.filter(PreviewTransaction.isSaveable);
+      const deletableTransactions = judgedTransactions.filter(PreviewTransaction.isDeletable);
 
       result.processedCount = input.validTransactions.length;
       result.skippedCount = judgedTransactions.filter((t) => t.status === "skip").length;
@@ -99,6 +103,13 @@ export class SavePreviewTransactionsUsecase {
       }
 
       result.savedCount = savedCount;
+
+      // タグが外された取引の削除。削除対象の ID はブラウザから戻った値ではなく、サーバーで照合し直した既存の取引から取る
+      for (const transaction of deletableTransactions) {
+        if (!transaction.existingTransactionId) continue;
+        await this.transactionRepository.delete(transaction.existingTransactionId);
+        result.deletedCount += 1;
+      }
     } catch (error) {
       console.error("Upload CSV error:", error);
       result.errors.push("データの保存中にエラーが発生しました");
@@ -107,7 +118,7 @@ export class SavePreviewTransactionsUsecase {
 
     // 保存成功時に webapp のキャッシュを無効化する。
     // 保存自体は確定しているので、無効化の失敗は保存エラーにせず警告として返す。
-    if (result.savedCount > 0) {
+    if (result.savedCount > 0 || result.deletedCount > 0) {
       try {
         await this.cacheInvalidator.invalidateWebappCache();
       } catch (error) {
