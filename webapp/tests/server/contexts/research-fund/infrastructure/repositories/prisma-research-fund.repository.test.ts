@@ -17,7 +17,10 @@ function setup() {
   const prisma = {
     researchFundBook: { findFirst: jest.fn(), findMany: jest.fn().mockResolvedValue([]) },
     politicalOrganization: { findUnique: jest.fn().mockResolvedValue(null) },
-    politician: { findMany: jest.fn().mockResolvedValue([]) },
+    politician: {
+      findMany: jest.fn().mockResolvedValue([]),
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
     researchFundJournalEntry: { findFirst: jest.fn() },
     researchFundAccount: {
       findMany: jest.fn().mockResolvedValue([
@@ -60,40 +63,41 @@ describe("PrismaResearchFundRepository の調研費の公開フラグ", () => {
     );
   });
 
-  it("政党ページの調査研究費セクションには調研費を公開する所属議員だけを出す", async () => {
+  it("トップページの調研費には、所属する政治団体を問わず、調研費を公開中でその年度に published の仕訳がある議員を表示順に出す", async () => {
     const { prisma, repository } = setup();
 
-    await repository.findPublishedByOrganization("team-mirai", 2026);
+    await repository.findPublishedForHome(2026);
 
-    const args = prisma.politicalOrganization.findUnique.mock.calls[0][0];
-    expect(args.select.politicianMemberships.where).toEqual({
-      endedOn: null,
-      politician: { isResearchFundPublic: true },
-    });
+    expect(prisma.politicalOrganization.findUnique).not.toHaveBeenCalled();
+    expect(prisma.politician.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          isResearchFundPublic: true,
+          books: {
+            some: { financialYear: 2026, journalEntries: { some: { status: "published" } } },
+          },
+        },
+        orderBy: [{ displayOrder: "asc" }, { id: "asc" }],
+      }),
+    );
   });
 
   it("トップページの議員カードには、ふりがな・院・写真の有無を添える（写真のキーは渡さない）", async () => {
     const { prisma, repository } = setup();
-    prisma.politicalOrganization.findUnique.mockResolvedValue({
-      slug: "team-mirai",
-      displayName: "チームみらい",
-      politicianMemberships: [
-        {
-          politician: {
-            name: "サンプル太郎",
-            slug: "sample-taro",
-            nameKana: "さんぷるたろう",
-            house: "sangiin",
-            photoPath: "politicians/1/photo.jpg",
-            books: [],
-          },
-        },
-      ],
-    });
+    prisma.politician.findMany.mockResolvedValue([
+      {
+        name: "サンプル太郎",
+        slug: "sample-taro",
+        nameKana: "さんぷるたろう",
+        house: "sangiin",
+        photoPath: "politicians/1/photo.jpg",
+        books: [],
+      },
+    ]);
 
-    const result = await repository.findPublishedByOrganization("team-mirai", 2026);
+    const result = await repository.findPublishedForHome(2026);
 
-    expect(result?.politicians[0].politician).toEqual({
+    expect(result[0].politician).toEqual({
       name: "サンプル太郎",
       slug: "sample-taro",
       nameKana: "さんぷるたろう",
@@ -325,36 +329,207 @@ describe("PrismaResearchFundRepository の法定区分の上書き（#1880）", 
     expect(result?.expenses[0]).not.toHaveProperty("legalCategoryOverride");
   });
 
-  it("政党ページの集計行にも、上書き先の区分を添える", async () => {
+  it("トップページの集計行にも、上書き先の区分を添える", async () => {
     const { prisma, repository } = setup();
-    prisma.politicalOrganization.findUnique.mockResolvedValue({
-      slug: "team-mirai",
-      displayName: "チームみらい",
-      politicianMemberships: [
-        {
-          politician: {
-            name: "サンプル太郎",
-            slug: "sample-taro",
-            nameKana: null,
-            house: null,
-            photoPath: null,
-            books: [
-              {
-                asOfDate: null,
-                publishedThrough: null,
-                journalEntries: [entry(1, "research"), entry(2, null)],
-              },
-            ],
+    prisma.politician.findMany.mockResolvedValue([
+      {
+        name: "サンプル太郎",
+        slug: "sample-taro",
+        nameKana: null,
+        house: null,
+        photoPath: null,
+        books: [
+          {
+            asOfDate: null,
+            publishedThrough: null,
+            journalEntries: [entry(1, "research"), entry(2, null)],
           },
-        },
-      ],
+        ],
+      },
+    ]);
+
+    const result = await repository.findPublishedForHome(2025);
+
+    expect(result[0].rows.map((row) => row.legalCategoryOverride)).toEqual([research, undefined]);
+  });
+});
+
+describe("PrismaResearchFundRepository の支出群（#1903）", () => {
+  function linkedEntry(id: number) {
+    return {
+      entry: {
+        id: BigInt(id),
+        entryDate: new Date("2026-05-01T00:00:00Z"),
+        lines: [
+          {
+            id: BigInt(id),
+            side: "debit",
+            accountKey: "taxi",
+            amount: { toNumber: () => 1500 },
+            account: { type: "expense", label: "タクシー代", legalLabel: "交通費", legalCategoryKey: "travel" },
+          },
+        ],
+      },
+    };
+  }
+
+  function group(id: number, items: ReturnType<typeof linkedEntry>[]) {
+    return { id: BigInt(id), title: `支出群${id}`, description: "説明", outcomes: [], items };
+  }
+
+  it("published の仕訳が 1 件も紐づかない支出群（紐づけ無しを含む）は出さず、1 件以上紐づくものは出す", async () => {
+    const { prisma, repository } = setup();
+    prisma.researchFundBook.findFirst.mockResolvedValue({
+      financialYear: 2026,
+      publishedThrough: null,
+      asOfDate: null,
+      nextUpdateNote: null,
+      policyComment: null,
+      details: null,
+      politician: { name: "サンプル太郎", slug: "sample-taro", isResearchFundPublic: true, ...BLANK_PROFILE },
+      journalEntries: [],
+      // items は published の仕訳だけに絞った結果が返る
+      expenditureGroups: [group(1, [linkedEntry(10)]), group(2, []), group(3, [linkedEntry(11), linkedEntry(12)])],
     });
 
-    const result = await repository.findPublishedByOrganization("team-mirai", 2025);
+    const result = await repository.findPublished("sample-taro", 2026);
 
-    expect(result?.politicians[0].rows.map((row) => row.legalCategoryOverride)).toEqual([
-      research,
-      undefined,
+    expect(result?.groups.map((g) => ({ id: g.id, count: g.entries.length }))).toEqual([
+      { id: "1", count: 1 },
+      { id: "3", count: 2 },
+    ]);
+    // 集計に含めるのは published の仕訳だけ
+    const select = prisma.researchFundBook.findFirst.mock.calls[0][0].select;
+    expect(select.expenditureGroups.select.items.where).toEqual({ entry: { status: "published" } });
+  });
+});
+
+describe("PrismaResearchFundRepository の「準備中」の議員", () => {
+  it("添え書きがある議員を準備中として返し、空の添え書きは「添え書きなし」（null）にする", async () => {
+    const { prisma, repository } = setup();
+    prisma.politician.findMany.mockResolvedValue([
+      {
+        slug: "sample-usami",
+        name: "サンプル準備",
+        nameKana: "さんぷる",
+        photoPath: "photos/usami.jpg",
+        researchFundComingSoonNote: " 12月中旬に公開予定 ",
+      },
+      { slug: "sample-jiro", name: "サンプル次郎", nameKana: null, photoPath: null, researchFundComingSoonNote: "" },
+    ]);
+
+    expect(await repository.findComingSoonPoliticians()).toEqual([
+      { slug: "sample-usami", name: "サンプル準備", nameKana: "さんぷる", hasPhoto: true, note: "12月中旬に公開予定" },
+      { slug: "sample-jiro", name: "サンプル次郎", nameKana: null, hasPhoto: false, note: null },
+    ]);
+    expect(prisma.politician.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { researchFundComingSoonNote: { not: null } } }),
+    );
+  });
+
+  it("準備中の議員のページ用に、プロフィールと添え書きを返す。準備中でなければ null", async () => {
+    const { prisma, repository } = setup();
+    prisma.politician.findFirst.mockResolvedValueOnce({
+      name: "サンプル準備",
+      slug: "sample-usami",
+      ...BLANK_PROFILE,
+      researchFundComingSoonNote: "12月中旬に公開予定",
+    });
+
+    expect(await repository.findComingSoonProfile("sample-usami")).toEqual({
+      politician: expect.objectContaining({ name: "サンプル準備", slug: "sample-usami", hasPhoto: false }),
+      note: "12月中旬に公開予定",
+    });
+    expect(prisma.politician.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { slug: "sample-usami", researchFundComingSoonNote: { not: null } },
+      }),
+    );
+    expect(await repository.findComingSoonProfile("nobody")).toBeNull();
+  });
+});
+
+/**
+ * 公開ページと admin の公開プレビュー（PrismaPublicationRepository.snapshot）が、同じ仕訳から同じ金額を読み取ること。
+ * admin/tests/server/contexts/research-fund/infrastructure/repositories/prisma-publication.repository.test.ts に
+ * 同じ仕訳・同じ期待値のテストがある。片方を変えるときはもう片方もそろえる。
+ */
+describe("PrismaResearchFundRepository の金額の読み取り（公開プレビューと同じ）", () => {
+  const SAME_AS_PUBLICATION_PREVIEW_ROWS = [
+    { date: "2026-08-01", accountKey: "grant-income", amount: 1_000_000, type: "grant" },
+    { date: "2026-08-13", accountKey: "taxi", amount: 1500, type: "expense" },
+    { date: "2026-08-20", accountKey: "taxi", amount: 500, type: "expense" },
+    { date: "2026-08-20", accountKey: "books-newspapers", amount: 700, type: "expense" },
+    { date: "2026-08-25", accountKey: "taxi", amount: 800, type: "expense" },
+  ];
+  const TYPES: Record<string, string> = {
+    taxi: "expense",
+    "books-newspapers": "expense",
+    bank: "asset",
+    cash: "asset",
+    "grant-income": "income",
+  };
+  let lineId = 0;
+  function line(side: "debit" | "credit", accountKey: string, amount: number) {
+    lineId += 1;
+    return {
+      id: BigInt(lineId),
+      side,
+      accountKey,
+      amount: { toNumber: () => amount },
+      account: { type: TYPES[accountKey], label: accountKey, legalLabel: null, legalCategoryKey: null },
+    };
+  }
+  function published(id: number, date: string, lines: ReturnType<typeof line>[]) {
+    return {
+      id: BigInt(id),
+      entryDate: new Date(`${date}T00:00:00.000Z`),
+      description: "視察先への移動",
+      note: null,
+      splitGroup: null,
+      documentId: null,
+      document: null,
+      lines,
+    };
+  }
+
+  it("支給・支出・費用の借方が複数の支出・現金払いの支出を、公開プレビューと同じ集計の行にする", async () => {
+    const { prisma, repository } = setup();
+    prisma.researchFundBook.findFirst.mockResolvedValue({
+      financialYear: 2026,
+      publishedThrough: null,
+      asOfDate: null,
+      nextUpdateNote: null,
+      policyComment: null,
+      details: null,
+      politician: {
+        name: "サンプル太郎",
+        slug: "sample-taro",
+        isResearchFundPublic: true,
+        ...BLANK_PROFILE,
+      },
+      journalEntries: [
+        published(1, "2026-08-01", [line("debit", "bank", 1_000_000), line("credit", "grant-income", 1_000_000)]),
+        published(2, "2026-08-13", [line("debit", "taxi", 1500), line("credit", "bank", 1500)]),
+        published(3, "2026-08-20", [
+          line("debit", "taxi", 500),
+          line("debit", "books-newspapers", 700),
+          line("credit", "bank", 1200),
+        ]),
+        published(4, "2026-08-25", [line("debit", "taxi", 800), line("credit", "cash", 800)]),
+      ],
+      expenditureGroups: [],
+    });
+
+    const result = await repository.findPublished("sample-taro", 2026);
+
+    expect(result?.rows).toEqual(SAME_AS_PUBLICATION_PREVIEW_ROWS);
+    expect(result?.expenses.map(({ kind, amount }) => [kind, amount])).toEqual([
+      ["grant", 1_000_000],
+      ["expense", 1500],
+      ["expense", 500],
+      ["expense", 700],
+      ["expense", 800],
     ]);
   });
 });

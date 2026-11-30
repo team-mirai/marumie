@@ -1,3 +1,4 @@
+import { INVALID_JOURNAL_AMOUNT_MESSAGE } from "@/server/contexts/research-fund/domain/models/journal-amount";
 import type { ResearchFundAccount } from "@/server/contexts/research-fund/domain/models/journal-posting";
 import { buildGrantJournalWrite } from "@/server/contexts/research-fund/domain/services/grant-journal-builder";
 
@@ -28,6 +29,8 @@ describe("buildGrantJournalWrite", () => {
           { side: "debit", accountKey: "bank", amount: 1_000_000 },
           { side: "credit", accountKey: "grant-income", amount: 1_000_000 },
         ],
+        // 支給は下書きを経ずに確認済で作る
+        status: "approved",
       },
     });
   });
@@ -99,7 +102,7 @@ describe("buildGrantJournalWrite", () => {
     (amount) => {
       expect(build({ amount })).toMatchObject({
         status: "invalid",
-        errors: [{ message: "金額は1円以上の整数で指定してください" }],
+        errors: [{ message: INVALID_JOURNAL_AMOUNT_MESSAGE }],
       });
     },
   );

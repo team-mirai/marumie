@@ -21,6 +21,7 @@ module.exports = {
     "^@/(.*)$": "<rootDir>/src/$1",
     "^server-only$": "<rootDir>/tests/mocks/server-only.ts",
   },
+  globalSetup: "<rootDir>/tests/global-setup.js",
   setupFilesAfterEnv: ["<rootDir>/tests/setup.ts"],
   collectCoverageFrom: ["src/**/*.{ts,tsx}", "!src/**/*.d.ts"],
   coverageReporters: ["text", "lcov"],

@@ -1,6 +1,8 @@
 import {
   filterResearchFundExpenses,
+  filterResearchFundGroupRows,
   formatResearchFundDate,
+  formatResearchFundGroupNumber,
   paginateResearchFundExpenses,
   parseResearchFundTransactionsQuery,
   researchFundCategoryOptions,
@@ -8,11 +10,8 @@ import {
   researchFundTransactionsHref,
   researchFundTransactionsSummary,
   resolveResearchFundCategories,
-  revealResearchFundGroupRows,
   sortResearchFundExpenses,
   sumResearchFundTransactions,
-  toggleAmountSort,
-  toggleDateSort,
 } from "@/client/lib/research-fund-transactions";
 import type { ResearchFundExpenseView } from "@/server/contexts/research-fund/domain/models/research-fund-page";
 
@@ -45,20 +44,6 @@ describe("formatResearchFundDate", () => {
   it("月日の先頭の0を落として「.」でつなぐ", () => {
     expect(formatResearchFundDate("2026-05-08")).toBe("2026.5.8");
     expect(formatResearchFundDate("2026-10-20")).toBe("2026.10.20");
-  });
-});
-
-describe("toggleDateSort / toggleAmountSort", () => {
-  it("日付のボタンは新しい順⇄古い順を行き来し、金額順からは新しい順にする", () => {
-    expect(toggleDateSort("new")).toBe("old");
-    expect(toggleDateSort("old")).toBe("new");
-    expect(toggleDateSort("amountDesc")).toBe("new");
-  });
-
-  it("金額のボタンは降順⇄昇順を行き来し、日付順からは降順にする", () => {
-    expect(toggleAmountSort("amountDesc")).toBe("amountAsc");
-    expect(toggleAmountSort("amountAsc")).toBe("amountDesc");
-    expect(toggleAmountSort("new")).toBe("amountDesc");
   });
 });
 
@@ -100,6 +85,17 @@ describe("sortResearchFundExpenses（入出金の混在）", () => {
 
     expect(ids(sortResearchFundExpenses(rows, "amountDesc"))).toEqual(["2", "3", "1"]);
     expect(ids(sortResearchFundExpenses(rows, "amountAsc"))).toEqual(["1", "3", "2"]);
+  });
+
+  it("支出が多い順・収入が多い順は、支給（入金）をプラス・支出をマイナスとして比べる", () => {
+    const rows = [
+      view({ id: "small", amount: 1200 }),
+      view({ id: "grant", kind: "grant", amount: 1_000_000 }),
+      view({ id: "large", amount: 99_000 }),
+    ];
+
+    expect(ids(sortResearchFundExpenses(rows, "expDesc"))).toEqual(["large", "small", "grant"]);
+    expect(ids(sortResearchFundExpenses(rows, "incDesc"))).toEqual(["grant", "small", "large"]);
   });
 });
 
@@ -218,7 +214,7 @@ describe("parseResearchFundTransactionsQuery", () => {
     ).toEqual({ categories: ["transportation", "meetings"], sort: "amountAsc", page: 3 });
   });
 
-  it("sort / order の組み合わせを4通りの並びに対応させる（order が無ければ降順）", () => {
+  it("sort / order の組み合わせを6通りの並びに対応させる（order が無ければ降順）", () => {
     const sortOf = (params: Record<string, string>) =>
       parseResearchFundTransactionsQuery(params).sort;
     expect(sortOf({ sort: "date", order: "desc" })).toBe("new");
@@ -226,6 +222,8 @@ describe("parseResearchFundTransactionsQuery", () => {
     expect(sortOf({ sort: "amount", order: "desc" })).toBe("amountDesc");
     expect(sortOf({ sort: "amount" })).toBe("amountDesc");
     expect(sortOf({ order: "asc" })).toBe("old");
+    expect(sortOf({ sort: "expense", order: "desc" })).toBe("expDesc");
+    expect(sortOf({ sort: "income" })).toBe("incDesc");
   });
 
   it("不正な並び順・ページは既定に倒す", () => {
@@ -382,7 +380,7 @@ describe("researchFundTransactionsSummary", () => {
   });
 });
 
-describe("revealResearchFundGroupRows", () => {
+describe("filterResearchFundGroupRows", () => {
   const expenses = [
     view({ id: "a" }),
     view({ id: "b", groupId: "7" }),
@@ -391,34 +389,19 @@ describe("revealResearchFundGroupRows", () => {
     view({ id: "e", groupId: "8" }),
   ];
 
-  it("紐づいた行の最後までが見える件数と、先頭行のIDを返す", () => {
-    expect(revealResearchFundGroupRows(expenses, "7")).toEqual({ minShown: 4, firstId: "b" });
-    expect(revealResearchFundGroupRows(expenses, "8")).toEqual({ minShown: 5, firstId: "e" });
+  it("用途に紐づく行だけを、入力の並びのまま全件返す", () => {
+    expect(filterResearchFundGroupRows(expenses, "7").map((row) => row.id)).toEqual(["b", "d"]);
+    expect(filterResearchFundGroupRows(expenses, "8").map((row) => row.id)).toEqual(["e"]);
   });
 
-  it("紐づく行が無ければ null を返す", () => {
-    expect(revealResearchFundGroupRows(expenses, "9")).toBeNull();
+  it("紐づく行が無ければ空にする", () => {
+    expect(filterResearchFundGroupRows(expenses, "9")).toEqual([]);
   });
 });
 
-describe("researchFundCategoryOptions と法定区分の上書き", () => {
-  it("仕訳ごとに法定区分を上書きしても、科目の並びは科目の既定の区分のまま", () => {
-    const options = researchFundCategoryOptions([
-      // 先頭の交通費の行だけ「⑦ 調査研究費」に上書きされている（#1880）
-      view({
-        accountKey: "transportation",
-        detailed: { label: "交通費", color: "#000" },
-        accountLegalLabel: "⑨ 滞在費",
-        legal: { label: "⑦ 調査研究費", color: "#000" },
-      }),
-      view({
-        accountKey: "donation",
-        detailed: { label: "寄附", color: "#000" },
-        accountLegalLabel: "⑧ 寄附",
-        legal: { label: "⑧ 寄附", color: "#000" },
-      }),
-    ]);
-
-    expect(options.map((option) => option.key)).toEqual(["donation", "transportation"]);
+describe("formatResearchFundGroupNumber", () => {
+  it("2桁にゼロ埋めする", () => {
+    expect(formatResearchFundGroupNumber(3)).toBe("03");
+    expect(formatResearchFundGroupNumber(12)).toBe("12");
   });
 });

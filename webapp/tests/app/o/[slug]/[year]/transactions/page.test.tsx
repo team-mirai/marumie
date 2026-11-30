@@ -62,44 +62,18 @@ describe("TransactionsPage (/o/[slug]/[year]/transactions)", () => {
   });
 
   describe("generateMetadata", () => {
-    it("存在する slug かつ有効な年度でタイトルと説明を生成する", async () => {
+    it("存在する slug では団体名入りのタイトルにする", async () => {
       const metadata = await generateMetadata({
         params: Promise.resolve({ slug: "team-mirai", year: "2026" }),
       });
-      expect(metadata.title).toBe("チームみらい:全ての出入金 - みらいまる見え政治資金");
-      expect(metadata.description).toBe("チームみらいの政治資金取引一覧を表示しています。");
+      expect(metadata.title).toBe("チームみらいのすべての出入金");
     });
 
-    it("年度が数字でない場合はデフォルトタイトルを返す", async () => {
-      const metadata = await generateMetadata({
-        params: Promise.resolve({ slug: "team-mirai", year: "invalid-year" }),
-      });
-      expect(metadata.title).toBe("みらいまる見え政治資金");
-      expect(metadata.description).toBeUndefined();
-    });
-
-    it("年度が4桁でない場合はデフォルトタイトルを返す", async () => {
-      const metadata = await generateMetadata({
-        params: Promise.resolve({ slug: "team-mirai", year: "02026" }),
-      });
-      expect(metadata.title).toBe("みらいまる見え政治資金");
-      expect(metadata.description).toBeUndefined();
-    });
-
-    it("年度が対象外（VALID_YEARS外）の場合はデフォルトタイトルを返す", async () => {
-      const metadata = await generateMetadata({
-        params: Promise.resolve({ slug: "team-mirai", year: "2020" }),
-      });
-      expect(metadata.title).toBe("みらいまる見え政治資金");
-      expect(metadata.description).toBeUndefined();
-    });
-
-    it("存在しない slug の場合はデフォルトタイトルを返す", async () => {
+    it("存在しない slug では団体名なしのタイトルにする", async () => {
       const metadata = await generateMetadata({
         params: Promise.resolve({ slug: "unknown-slug", year: "2026" }),
       });
-      expect(metadata.title).toBe("みらいまる見え政治資金");
-      expect(metadata.description).toBeUndefined();
+      expect(metadata.title).toBe("すべての出入金");
     });
   });
 
@@ -121,7 +95,7 @@ describe("TransactionsPage (/o/[slug]/[year]/transactions)", () => {
     expect(notFoundMock).toHaveBeenCalled();
   });
 
-  it("年度が対象外（VALID_YEARS外）の場合は notFound() を呼び出す", async () => {
+  it("公開していない年度の場合は notFound() を呼び出す", async () => {
     await TransactionsPage({
       params: Promise.resolve({ slug: "team-mirai", year: "2020" }),
       searchParams: Promise.resolve({}),

@@ -22,6 +22,8 @@ export interface UploadCsvResponse {
   processedCount: number;
   savedCount: number;
   skippedCount: number;
+  /** タグが外されたため削除した取引の件数 */
+  deletedCount: number;
   message: string;
   errors?: string[];
   /** 保存はできたが webapp のキャッシュを無効化できなかったときの理由 */
@@ -48,31 +50,38 @@ export async function uploadCsv(data: UploadCsvRequest): Promise<UploadCsvRespon
       politicalOrganizationId,
     });
 
+    // 途中で失敗しても、保存・削除が確定した分があれば一覧のキャッシュを無効化する
+    if (result.savedCount > 0 || result.deletedCount > 0) {
+      updateTag("transactions-data");
+      updateTag("transactions-for-csv");
+    }
+
     if (result.errors.length > 0) {
       return {
         ok: false,
         processedCount: result.processedCount,
         savedCount: result.savedCount,
         skippedCount: result.skippedCount,
-        message: `${result.processedCount}件を処理し、${result.savedCount}件を保存、${result.skippedCount}件をスキップしました`,
+        deletedCount: result.deletedCount,
+        message: `${result.processedCount}件を処理し、${result.savedCount}件を保存、${result.deletedCount}件を削除、${result.skippedCount}件をスキップしました`,
         errors: result.errors,
+        cacheWarning: result.cacheWarning,
       };
     }
 
+    const deletedMessage =
+      result.deletedCount > 0 ? `、${result.deletedCount}件をタグが外されたため削除` : "";
     const message =
       result.skippedCount > 0
-        ? `${result.processedCount}件を処理し、${result.savedCount}件を新規保存、${result.skippedCount}件を重複のためスキップしました`
-        : `${result.processedCount}件を処理し、${result.savedCount}件を保存しました`;
-
-    // キャッシュを無効化してトランザクション一覧を更新
-    updateTag("transactions-data");
-    updateTag("transactions-for-csv");
+        ? `${result.processedCount}件を処理し、${result.savedCount}件を新規保存${deletedMessage}、${result.skippedCount}件を重複のためスキップしました`
+        : `${result.processedCount}件を処理し、${result.savedCount}件を保存${deletedMessage}しました`;
 
     return {
       ok: true,
       processedCount: result.processedCount,
       savedCount: result.savedCount,
       skippedCount: result.skippedCount,
+      deletedCount: result.deletedCount,
       message,
       cacheWarning: result.cacheWarning,
     };

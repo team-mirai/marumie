@@ -1,8 +1,10 @@
 import "server-only";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import TransparencySection from "@/client/components/common/TransparencySection";
 import Breadcrumbs from "@/client/components/layout/Breadcrumbs";
 import MainColumn from "@/client/components/layout/MainColumn";
+import RevealOnScroll from "@/client/components/layout/RevealOnScroll";
 import SectionCard from "@/client/components/layout/SectionCard";
 import ResearchFundBottomBlock from "@/client/components/research-fund/ResearchFundBottomBlock";
 import ResearchFundTransactionsTable from "@/client/components/research-fund/ResearchFundTransactionsTable";
@@ -33,9 +35,7 @@ export async function generateMetadata({
   const data = page?.data;
 
   return {
-    title: data
-      ? `${data.politician.name}の調査研究費：すべての出入金 - みらいまる見え政治資金`
-      : "みらいまる見え政治資金",
+    ...(data && { title: `${data.politician.name}の調研費のすべての出入金` }),
     // プレビュー URL（調研費を「公開しない」議員のページはこれでしか開けない）は検索エンジンに載せない。
     ...(page?.isPreview && { robots: { index: false } }),
   };
@@ -61,23 +61,21 @@ export default async function PoliticianTransactionsPage({
 
   const updatedAt = formatUpdatedAt(data.asOfDate ?? null);
 
-  const parentLabel = `${data.politician.name}の調研費`;
+  const parentLabel = `${data.politician.name}の調研費・${data.financialYear}年`;
+  const parent = {
+    label: parentLabel,
+    href: `/p/${encodeURIComponent(pathSlug)}/${data.financialYear}`,
+  };
 
   return (
     <MainColumn spacing="compact">
       <div className="flex flex-col gap-5">
-        <Breadcrumbs
-          parent={{
-            label: parentLabel,
-            href: `/p/${encodeURIComponent(pathSlug)}/${data.financialYear}`,
-          }}
-          current="すべての出入金"
-        />
+        <Breadcrumbs parent={parent} current="すべての出入金" />
         <SectionCard
           id="transactions"
           iconSrc="/icons/icon-cashback.svg"
           iconLabel="Cash move icon"
-          eyebrow={`${parentLabel}・${data.financialYear}年`}
+          eyebrow={parentLabel}
           title="すべての出入金"
           updatedAt={updatedAt}
           headingLevel="h1"
@@ -90,7 +88,12 @@ export default async function PoliticianTransactionsPage({
           />
         </SectionCard>
       </div>
-      <ResearchFundBottomBlock dataNote={data.dataNote} />
+      <ResearchFundBottomBlock
+        dataNote={data.dataNote}
+        band={<TransparencySection variant="transactions" />}
+      />
+      <Breadcrumbs parent={parent} current="すべての出入金" position="bottom" />
+      <RevealOnScroll />
     </MainColumn>
   );
 }

@@ -1,0 +1,855 @@
+{
+  "sampledata.csv": [
+    {
+      "transaction_no": "1",
+      "status": "insert",
+      "transaction_type": "income",
+      "category_key": "individual-donations",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "bc589feb54bf0728532a0d9304327cb16ad59de8df308053566b0c98c0420818",
+        "-540": "86bf88ddf8f1b64a25da5b929fdfc16d28d0d5551eb743d432dccd2c5d06fdfa"
+      }
+    },
+    {
+      "transaction_no": "2",
+      "status": "insert",
+      "transaction_type": "income",
+      "category_key": "individual-donations",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "67814df86612c915167f3cd43c99e966308f9f0e65b349c58082c8e244b41630",
+        "-540": "b560135e29b7cd8bc5a8db2ad9f65ea0913e1e7df347b966952ba5544570e4ee"
+      }
+    },
+    {
+      "transaction_no": "3",
+      "status": "insert",
+      "transaction_type": "income",
+      "category_key": "individual-donations",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "71942912c5d876d8240d678dea3b1e9161bb8c3c74a35545e7d028e01576b359",
+        "-540": "ef895ee2760cd86407a1acaf75afc6e1e8447b610aee702dca5ebc949183c538"
+      }
+    },
+    {
+      "transaction_no": "4",
+      "status": "insert",
+      "transaction_type": "income",
+      "category_key": "individual-donations",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "e1f6bf0a2adc460a9a4261b596c283b863461ec982daf834bed6471fbc46ba2f",
+        "-540": "00675cbef5f481274896aa3188350bc73362a19c41ab7c02aa39bb6630ae8669"
+      }
+    },
+    {
+      "transaction_no": "5",
+      "status": "insert",
+      "transaction_type": "income",
+      "category_key": "individual-donations",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "fc1d8070b75450e247e5a52b740fbfdd26b1ab0f9a5a8aaebd13fdf8f69b8174",
+        "-540": "f9e5b74e3bc4cbd3ec6b679988aa46852defe9dfea762e6ad2533ee24b3ef470"
+      }
+    },
+    {
+      "transaction_no": "6",
+      "status": "insert",
+      "transaction_type": "income",
+      "category_key": "individual-donations",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "2ae83db18bbe1ae398403a88610fbe711fd99be11bf7f3d67348592f3450ba85",
+        "-540": "cf6a7711ff33df8e9d9c79457a9209c6f8e138e9ea5e9cfdf78834beca93baf9"
+      }
+    },
+    {
+      "transaction_no": "21",
+      "status": "insert",
+      "transaction_type": "income",
+      "category_key": "individual-donations",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "08382984b49b36075d31479524794a6b8022c8a85d638a6ca0a9ed199b2be38d",
+        "-540": "d0f7b8076872a4d496503df32c47b5aec5bcc14b328a113ddae78d59c0573cad"
+      }
+    },
+    {
+      "transaction_no": "7",
+      "status": "insert",
+      "transaction_type": "income",
+      "category_key": "individual-donations",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "6d2f012819747548b59bf378b289d369e240d53a5583890703f87cafa9432796",
+        "-540": "ad12335d6bff1bae0c709f7349eca390db43d493bd53146ca06544d48301e6fe"
+      }
+    },
+    {
+      "transaction_no": "10",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "election-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "87c9357c199e771b3972448e5c0bd2af1cd0303a429da72cbe0ca17a6cb9d328",
+        "-540": "e4960985855c6cd19a45337ce38915d81b3d70806c976a18543c345060af81b6"
+      }
+    },
+    {
+      "transaction_no": "11",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "other-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "fa232ce1bd8992776843d96030b77b8e4fe59611ddc555b6fb2c2df712ec8dbd",
+        "-540": "05e27e6b3222cf7ef260df273a7dca22c17bfb9c03467f6d3f292423af851caa"
+      }
+    },
+    {
+      "transaction_no": "12",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "other-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "39e097958b41252c269577cfb145af4df9d9c041fdeb2a18b2b2a8a157d34a44",
+        "-540": "c5f63f8e245fa5d1ce3be542f33ea95b21aff8d3ab7e689416e9a582254bf6ac"
+      }
+    },
+    {
+      "transaction_no": "13",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "other-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "41ec85b4110ae8b1e8e99e05a3e7965660ae787618611f88d361b10e093129ac",
+        "-540": "342f7514ea64ef07c06b2878df6e503cfb78219d5924d043e11a36bcb211f40a"
+      }
+    },
+    {
+      "transaction_no": "14",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "other-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "6ac001d16866de38194015e8d243f87c3b0fd2550886bfaf5f6411194367a499",
+        "-540": "31534e1fca009fd1cf9437e809dd1d46af09686540a08bc8451ba57bfc679d75"
+      }
+    },
+    {
+      "transaction_no": "15",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "other-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "ee04247df2f6dc3068f90bf8b7756f863c358d337b3173733dd0ab1fe93a190a",
+        "-540": "f84ab734da4ca3299de5d7123292f76d1cb4cc671e890a643339fe64a1816dd7"
+      }
+    },
+    {
+      "transaction_no": "16",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "other-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "f6a84591820c4e7c96b0e407c692150baa5702421f8f2c418db87cd3e3b07813",
+        "-540": "64fccb29fa3fb7f938bd84c42c98bfcdf2a8e9405c22635b8656d9ca347e78c9"
+      }
+    },
+    {
+      "transaction_no": "17",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "other-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "47515d50327b2cb52093bc6b3a31c2ee57b5f429e893154e5c18abadef331e76",
+        "-540": "683bdb3e019dee9d7f33c7e788aeb417cf78a1121a4b0bb4f8a57d4a681bf67e"
+      }
+    },
+    {
+      "transaction_no": "18",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "other-expenses",
+      "label": "デビット1 211942 YAMATOUN",
+      "errors": [],
+      "hash": {
+        "0": "1aa083f2819b23d25f9973b72acac1e7237df8b81c78a64ef3e3b9ce60617dca",
+        "-540": "fb8b4066dce047b0665983fa0c4a3728cd8356ccac7b8baf74352adf2f96302a"
+      }
+    },
+    {
+      "transaction_no": "19",
+      "status": "insert",
+      "transaction_type": "income",
+      "category_key": "other-income",
+      "label": "デビット1 211942 YAMATOUN",
+      "errors": [],
+      "hash": {
+        "0": "ec67fdf04e31ddf16c34f7586a223d7655804ceb7993df1549d28ca41172ef3b",
+        "-540": "9c4c6c172bf30f233774cff145eff84a7be706c24f684c24af1a08ca6c0060e7"
+      }
+    },
+    {
+      "transaction_no": "20",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "other-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "d1bdda042baefd3488be98beb2002a773426b3c8c9400dcb2d6ad40f3346f722",
+        "-540": "328e7d43ffcff8819530689720926e4dc6a27a6a22eb62c2dea13e0b1c8ac8c5"
+      }
+    },
+    {
+      "transaction_no": "22",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "other-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "01af229ff0bd13939651db17e5991240f42f7b354c39eb6590dad6bb2a79d41e",
+        "-540": "6026ee4887205fa73d8516ae1b7d58efa4f3dcc87e25b7a20bf7974350cf4658"
+      }
+    },
+    {
+      "transaction_no": "23",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "other-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "def7fa79ded324a0bbc044f065529874084c1c983a153d20733b4592aa9c9bed",
+        "-540": "86b61c3630957914c2cd09b770521aa768c99143d74ae98a79688374d9cf13c3"
+      }
+    },
+    {
+      "transaction_no": "47",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "election-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "5417c9746c7eeb375c43372ea8c839a0cfbe9194d30c394b4d39a93fedeb9d11",
+        "-540": "7952c85544c458765219274ef8a1e26db77d362693e8786d43ba28e2d7044076"
+      }
+    },
+    {
+      "transaction_no": "48",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "election-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "1f20e1b8c3bfe9f03336a579b4616dd12de0ab4f3ceaaecc0606931e913d97b6",
+        "-540": "168b8c6d6c60bdd4e7481b48efff9d3c11d8810f5e55bac80b3cadb55ab77336"
+      }
+    },
+    {
+      "transaction_no": "49",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "election-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "f54977a6359363e57aec75ef52e3afd6ff5bca8d718e69f68b1b76823018d338",
+        "-540": "404f43bd68da0d932b9d21e0c3c6a2690da8d4032d4435c2504f8922c5c6864f"
+      }
+    },
+    {
+      "transaction_no": "8",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "advertising-expenses",
+      "label": "デビット1 850291 GRAPHIC",
+      "errors": [],
+      "hash": {
+        "0": "bcd6ee5984ce7184ac26b299eb35b672d3d3e75e0c82ac749bf5d98bc42a095e",
+        "-540": "3d697afa09140fbd01c14dd32b84b7e1d9177077dc9b2d00060dfe6af58df9fe"
+      }
+    },
+    {
+      "transaction_no": "9",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "advertising-expenses",
+      "label": "デビット1 255647 GRAPHIC",
+      "errors": [],
+      "hash": {
+        "0": "f731ca80ddb48b3504acf9db2e491d81b9bc03d996fc6aa92df071a791fee9db",
+        "-540": "12c2f3c990280ec251a8c78f8b2838fe9aaf0634b8da8d34bc342f23ab6a2e58"
+      }
+    },
+    {
+      "transaction_no": "24",
+      "status": "insert",
+      "transaction_type": "income",
+      "category_key": "individual-donations",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "0d56053268ad754ddd696b5b088dc564016c118992030ec6e44d9361093b4025",
+        "-540": "6ce66199c871ad4c62d8e8f6f5ea1ccf7bcd81e046ff81ec8687c19a01447b82"
+      }
+    },
+    {
+      "transaction_no": "25",
+      "status": "insert",
+      "transaction_type": "income",
+      "category_key": "individual-donations",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "e7fdef56f8d92cd6d05af9b0bf8149faa26e8bb8e300d87a79a81912e52650d0",
+        "-540": "14186980bf6ee56321da2fe59885c179e619f2f5d9f946ce67c90c86192f6381"
+      }
+    },
+    {
+      "transaction_no": "26",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "other-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "6167af8e5a4def40973ffedc75747abd4aaaee42384e1af7cc166624c3c9905c",
+        "-540": "f23610f33518ffaa97f086e2e26b699f804b18f8a8204d89bfb7ce050339b174"
+      }
+    },
+    {
+      "transaction_no": "27",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "research-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "8b877864d4dedecc498281d95b9713b73c80784514e8d2e57a31b304f0858b85",
+        "-540": "d2b9e5ee5b35d96d213028982c3842685ebb36cd594d406786e3ad567ab7304b"
+      }
+    },
+    {
+      "transaction_no": "28",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "organizational-activities",
+      "label": "デビット1 561882 JRC SHIN",
+      "errors": [],
+      "hash": {
+        "0": "d4267868360ccc4c5aecd4ee30d2d84d66e0e50c3cc1442048d92daf98c0ee58",
+        "-540": "1ecf5705ffd3dfed1eb351d7dc2f87d56f2aae66f9d26f4b0526a6948b5f4022"
+      }
+    },
+    {
+      "transaction_no": "29",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "organizational-activities",
+      "label": "デビット1 577054 JRC SHIN",
+      "errors": [],
+      "hash": {
+        "0": "1bd80d426c6fff750299ca767a0bc265e6467aa7d3a3d4439bc9eee129ef4a51",
+        "-540": "696c2c2e7c9d3ea1690cfe47afbea65b9309aa3cc6eb0de8c8a5768d30e686ad"
+      }
+    },
+    {
+      "transaction_no": "30",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "organizational-activities",
+      "label": "デビット1 579046 JRC SHIN",
+      "errors": [],
+      "hash": {
+        "0": "3b1235c4ef35e69c86a77a4bb7e530d856197ffc792f51cb7d714c481ec5165b",
+        "-540": "e995c14caf37a9019f44eed65294da8fcb7553d5b231d7dfbdc8fbb915f4959e"
+      }
+    },
+    {
+      "transaction_no": "31",
+      "status": "insert",
+      "transaction_type": "income",
+      "category_key": "individual-donations",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "4119e0291e98179404df21972327fd94e26e6d1f7c778a2c46f7facd1a9fd3f6",
+        "-540": "cce55204a6e04cf4650a21d3b27a4c22b30fd89d6bbefd075d9a2618695ce0cd"
+      }
+    },
+    {
+      "transaction_no": "32",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "other-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "742654337c058b89b425d02bd491a5e2b37a8e873088ac3dd0f59e4fb42405d3",
+        "-540": "a538244763957e8aabd4a4334f323a00ca67aec9d50a0f280f155f22320fb3e6"
+      }
+    },
+    {
+      "transaction_no": "33",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "other-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "9d3ca9a479fef8623d5e5111efb28341dd4284ba533a25e56aaf6b568f94a64b",
+        "-540": "fa5011d5fd235ce0580dbe031ffbc66736e9bae62fa3b3d162d075bd2c701b8b"
+      }
+    },
+    {
+      "transaction_no": "34",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "other-expenses",
+      "label": "デビット1 540577 JRC SHIN",
+      "errors": [],
+      "hash": {
+        "0": "f8bd11d1d401b43984f009d81593abf4a49d6e4fe3a9af99092230cdf8226226",
+        "-540": "c9bf840389ae74006f1c064392526725b9fcb83f2db6768324ad0188ad6d2155"
+      }
+    },
+    {
+      "transaction_no": "35",
+      "status": "insert",
+      "transaction_type": "income",
+      "category_key": "other-income",
+      "label": "デビット1 540577 JRC SHIN",
+      "errors": [],
+      "hash": {
+        "0": "056282b60271aaf26673f611d66a4058aed11ed7013a7fec837a7f8c429bf16c",
+        "-540": "0837e0fdefa8499e869987b8040af12459c250169f1795635f6065037339f50b"
+      }
+    },
+    {
+      "transaction_no": "36",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "advertising-expenses",
+      "label": "デビット1 604045 GRAPHIC",
+      "errors": [],
+      "hash": {
+        "0": "4f8060947268de7861248e2b82a89110c5a19ae36b05feec678e945fc60e085b",
+        "-540": "676076c6f0ebced4e7038d680bd3a34f7a418a0aaa5bae103343718d0400b15a"
+      }
+    },
+    {
+      "transaction_no": "37",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "advertising-expenses",
+      "label": "デビット1 609069 GRAPHIC",
+      "errors": [],
+      "hash": {
+        "0": "d9d4534c49437efa08a6101c99f7657ae763a87366ff0afaa87d2b602ce378ed",
+        "-540": "a8c6c4be65341ae2179c96f7ade150eb28d2b03ae12ae877a92e1d0973971131"
+      }
+    },
+    {
+      "transaction_no": "38",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "advertising-expenses",
+      "label": "デビット1 610497 GRAPHIC",
+      "errors": [],
+      "hash": {
+        "0": "26be4632ce31fa9e935bfe8fac6b58a8d99b3a85d99c8316eb06b009a0b97886",
+        "-540": "1e559f9a8383b15e281329af18294aea752a993111ee5490b340c7d64dc30a61"
+      }
+    },
+    {
+      "transaction_no": "39",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "election-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "943e72011df217b178073f0ec4c7edf222b4e03d9b2fb3aa8b6b170f5dfb404c",
+        "-540": "d71be6c7906c305b4fcd3e6a4291c98f087a94eb4f886a043d6f58a300c5da1a"
+      }
+    },
+    {
+      "transaction_no": "40",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "other-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "f636db2a992a4ba364978aa16c6422dca5edc8c9e26ae973b26501cde44181da",
+        "-540": "3526ff8134b375261db9ca86f118da1d42944d071142870ea1b1e839f3ea9f69"
+      }
+    },
+    {
+      "transaction_no": "41",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "advertising-expenses",
+      "label": "デビット1 703180 GRAPHIC",
+      "errors": [],
+      "hash": {
+        "0": "a030ab155d94a629e70466ccaf35b826d38496b44e4b33bf90afbb2b204c1cff",
+        "-540": "44eeffe7cba42aec2e9e47074b3384c5b6c1b62e99960216bea5144eb45b4eda"
+      }
+    },
+    {
+      "transaction_no": "42",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "other-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "2a1060c0f85cbecf0dd8ea0a2c9fc18a023ff7d2f73822028b876302f7c1f30c",
+        "-540": "d6f7ff9711d7a6fefdc20763712e9aee9cb1c8fce5a213d895770a62101e1e37"
+      }
+    },
+    {
+      "transaction_no": "43",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "other-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "ddda8950f95da4cb30f8d128e58eee9deb6f4497d40686590edaf116e6cd1926",
+        "-540": "97acc9da604cd0519aea6d2d501e5fb5f7674c0761b3637f6afcc89298c3a323"
+      }
+    },
+    {
+      "transaction_no": "44",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "advertising-expenses",
+      "label": "デビット1 714494 GRAPHIC",
+      "errors": [],
+      "hash": {
+        "0": "69e2d612d458ed86b928690227a836e2ec854d3eddb31e157c43ceeb604ce2c0",
+        "-540": "5c345b77ef037091f9e606858bd72c49ef0dcfab0752cdb2eeda17937726f516"
+      }
+    },
+    {
+      "transaction_no": "45",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "advertising-expenses",
+      "label": "デビット1 715348 GRAPHIC",
+      "errors": [],
+      "hash": {
+        "0": "1df6ebf8c4e527301336d7384e0609838e888aefc5fd624a4e5a751a20df35e7",
+        "-540": "16778f22d05cf167efe1a70738898b5eea56654cf961cceeb789b333b8bdb50d"
+      }
+    },
+    {
+      "transaction_no": "46",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "advertising-expenses",
+      "label": "デビット1 715800 GRAPHIC",
+      "errors": [],
+      "hash": {
+        "0": "884bdbf26ca50c8be9ec242457fcd278fa82de0da69742ba9f71071e6823ebfd",
+        "-540": "7e933bb132b84fc863c3e9094357635775a3a777ea82e8f752f08a083bc2e917"
+      }
+    },
+    {
+      "transaction_no": "50",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "advertising-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "e26f0595dfa51b22f0f0e138fe16cbe7d0eb8c2a1bb61abe5191e005292ba6c0",
+        "-540": "bf24b29209d1207b823d220b0ea29a5f502265a5c50e7a98914367ba4d2adcb5"
+      }
+    },
+    {
+      "transaction_no": "51",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "advertising-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "53bde8cda8d3f14d8b8ce75478e08763a08cfb701572b37a4178dc9499deefe9",
+        "-540": "adfbf95310fbbab79765f816ee6351453e38759d57e5c14b3f8472e44ab08827"
+      }
+    },
+    {
+      "transaction_no": "52",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "advertising-expenses",
+      "label": "デビット1 488246 ACCEA",
+      "errors": [],
+      "hash": {
+        "0": "8404d563785a397661e0e90de95c3b238b8c9a9dd0108c0f5f6da9f431f1e757",
+        "-540": "66c17470fb2a02622f8b0addb7358d0dcfdc5dbee3dacda57fa97274cdd12df1"
+      }
+    },
+    {
+      "transaction_no": "53",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "other-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "79b6375cf319ccdea42877eeebe6c6a36d9aad95efd83269f9ef120052010e0f",
+        "-540": "f9c50d17d440cd67d83656122ef78548ad857d35264ade9bdc8f503159e7f8b6"
+      }
+    },
+    {
+      "transaction_no": "71",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "advertising-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "89fed43c27786939e274c48ce7198e7ffc14573f8e793529553168e929845c20",
+        "-540": "7a122e04805ca62b66afc124147a69d14c0a5601b0c1f1a09bdab70cf2477d8c"
+      }
+    },
+    {
+      "transaction_no": "54",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "advertising-expenses",
+      "label": "デビット1 009829 ACCEA",
+      "errors": [],
+      "hash": {
+        "0": "fcd49cdf1dc4ba97574191287ea952f088356f0155b9f48d29c47a61f0932963",
+        "-540": "cdcdaec544546fda4a9a9d55ec9fc4892cb516dd26aecc9f503f4c0ca139a942"
+      }
+    }
+  ],
+  "mf-preview-edge-cases.csv": [
+    {
+      "transaction_no": "101",
+      "status": "insert",
+      "transaction_type": "income",
+      "category_key": "individual-donations",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "c8c4a71d1b7c4f0391518f7dedaa28a61c069b44f7c553397e4304b3dcd6581a",
+        "-540": "ef9ee3d18347fc69e1d225c4b507baab63f6980d45a365e9efdfd0f75e2d9200"
+      }
+    },
+    {
+      "transaction_no": "102",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "advertising-expenses",
+      "label": "デビット ポスター印刷",
+      "errors": [],
+      "hash": {
+        "0": "62ce734c49a1773b69564eea9a012317d7d3271c10891a4362f808034035f849",
+        "-540": "eacbbcc1f72b6f4e65c3ed2f14b00af0cbc919146841bce4dd07b38bf8d53d56"
+      }
+    },
+    {
+      "transaction_no": "103",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "equipment-supplies",
+      "label": "文具購入",
+      "errors": [],
+      "hash": {
+        "0": "deaa88dafeb83ad6b0f8c6ee6cf46ed139400fb263da16c605f7cae29e8c4f5f",
+        "-540": "75b6628e764266aedb10c748a4b4005010293ea995149da33484efdcebcfb34f"
+      }
+    },
+    {
+      "transaction_no": "104",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "advertising-expenses",
+      "label": "Amex 広告費",
+      "errors": [],
+      "hash": {
+        "0": "1e5a1da7bcf2cf2880d3264cd88a36649c09c228c925520604e5c69159edf0fb",
+        "-540": "052794f195baee7cf942ed4d4ef3f1496a8984b9064c7aabc7503e9c4c678460"
+      }
+    },
+    {
+      "transaction_no": "105",
+      "status": "insert",
+      "transaction_type": "non_cash_journal",
+      "category_key": "undefined",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "0bf52a26ddae86eaee231e5798940921777381a6687b295fc82ff39639ac0c0e",
+        "-540": "256a72ac52c55403052bfdb25ae1543fbc2702559ec9c2275ef22dd3c99f189d"
+      }
+    },
+    {
+      "transaction_no": "106",
+      "status": "invalid",
+      "transaction_type": "income",
+      "category_key": "individual-donations",
+      "label": null,
+      "errors": [
+        "Invalid date format: 2025/13/45"
+      ],
+      "hash": {
+        "0": "27cd61dbb853236061081096374338b3626ef806617b7dcb4c218ea96ce0d288",
+        "-540": "27cd61dbb853236061081096374338b3626ef806617b7dcb4c218ea96ce0d288"
+      }
+    },
+    {
+      "transaction_no": "107",
+      "status": "invalid",
+      "transaction_type": "income",
+      "category_key": "individual-donations",
+      "label": null,
+      "errors": [
+        "借方金額を解釈できません: \"abc\""
+      ],
+      "hash": {
+        "0": "0a308eb98bb4035170c132ae21a521844bd688223592b44e447b618ced9d95b1",
+        "-540": "98614fde052177b943d33a5005960f09af7983d36f57f75c103449477cfe9fd0"
+      }
+    },
+    {
+      "transaction_no": "108",
+      "status": "invalid",
+      "transaction_type": null,
+      "category_key": "undefined",
+      "label": null,
+      "errors": [
+        "Invalid account combination: debit=謎の科目, credit=普通預金",
+        "無効な借方科目: \"謎の科目\""
+      ],
+      "hash": {
+        "0": "3375fc0df600a6872fc1365cdbf5b7ce361e3def57da1ba8c5c9a5c861833c60",
+        "-540": "ec65a39861b17fef29507e88e8b8a56401dab5b95f537158350cc9b34a1731d8"
+      }
+    },
+    {
+      "transaction_no": "109",
+      "status": "invalid",
+      "transaction_type": "income",
+      "category_key": "individual-donations",
+      "label": null,
+      "errors": [
+        "独自のカテゴリが設定されていません"
+      ],
+      "hash": {
+        "0": "9a2877b5485e0ebb33bc8982b3b0d7dc03f4d4a7aa0cf66106e1094cf0fe566d",
+        "-540": "8a9307bf5563ea042c7c88839f40de66484566932b0d4b1fcd98e93b9618f90e"
+      }
+    },
+    {
+      "transaction_no": "110",
+      "status": "delete",
+      "transaction_type": "income",
+      "category_key": "individual-donations",
+      "label": null,
+      "errors": [
+        "タグが外されたため削除されます（取引先・寄附者の紐付けも削除されます）"
+      ],
+      "hash": {
+        "0": "7b87dfa776f58191a3d82107198ca049a608c4d6d1550e320ec86f8b4a478465",
+        "-540": "1540b656640d124e193f647ab8cbde1acb1b9e44ec9c3a894d961c2a09273d3a"
+      }
+    },
+    {
+      "transaction_no": "111",
+      "status": "update",
+      "transaction_type": "income",
+      "category_key": "individual-donations",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "54f679ed38ac8b555617495482fa9187da9c0f4dbc834c67ae707c9546302268",
+        "-540": "55164418e50a69b06032347e4d13122f8a0f9af7de317511076d1e330ebe61bd"
+      }
+    },
+    {
+      "transaction_no": "112",
+      "status": "insert",
+      "transaction_type": "expense",
+      "category_key": "advertising-expenses",
+      "label": null,
+      "errors": [],
+      "hash": {
+        "0": "6dd38f9867824043b6bf7a494d7278ac8ecd80b7a2b1f966c23bc96547423a34",
+        "-540": "1f14a57f18f02771a3ed22eaa8c1b2252420006ede758a2fb48dab469bcddde6"
+      }
+    }
+  ],
+  "sample-shift-jis.csv": [
+    {
+      "transaction_no": "1",
+      "status": "invalid",
+      "transaction_type": null,
+      "category_key": "undefined",
+      "label": null,
+      "errors": [
+        "Invalid account combination: debit=普通預金, credit=寄附_個人からの寄附",
+        "無効な貸方科目: \"寄附_個人からの寄附\"",
+        "独自のカテゴリが設定されていません"
+      ],
+      "hash": {
+        "0": "34d2da0205650f41241c2d54a61f8579a429b0ca862d66e42759ef8e7cf89796",
+        "-540": "982b303bf7c4057a3fbc8152e716fabc114cf533f47c8c07ac153154d116e466"
+      }
+    },
+    {
+      "transaction_no": "2",
+      "status": "invalid",
+      "transaction_type": null,
+      "category_key": "undefined",
+      "label": null,
+      "errors": [
+        "Invalid account combination: debit=普通預金, credit=寄附_個人からの寄附",
+        "無効な貸方科目: \"寄附_個人からの寄附\"",
+        "独自のカテゴリが設定されていません"
+      ],
+      "hash": {
+        "0": "04982be67bcf7a7f9c47c0cc5d376428139b2f2f48623254c72f4f33b5b806c5",
+        "-540": "f3ca480a5a4eaac558f59c0adcd6b465ee6f30fec5c17cdfcd379328530ec679"
+      }
+    }
+  ]
+}

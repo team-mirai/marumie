@@ -5,6 +5,7 @@ import SiteBottomBlock from "@/client/components/common/SiteBottomBlock";
 import TransparencySection from "@/client/components/common/TransparencySection";
 import Breadcrumbs from "@/client/components/layout/Breadcrumbs";
 import MainColumn from "@/client/components/layout/MainColumn";
+import RevealOnScroll from "@/client/components/layout/RevealOnScroll";
 import BalanceSheetSection from "@/client/components/top-page/BalanceSheetSection";
 import MonthlyTrendsSection from "@/client/components/top-page/MonthlyTrendsSection";
 import OrganizationCashFlowSection from "@/client/components/top-page/OrganizationCashFlowSection";
@@ -14,17 +15,13 @@ import TransactionsSection from "@/client/components/top-page/TransactionsSectio
 import { loadTopPageData } from "@/server/contexts/public-finance/presentation/loaders/load-top-page-data";
 import { loadOrganizations } from "@/server/contexts/public-finance/presentation/loaders/load-organizations";
 import { loadOrganizationProfile } from "@/server/contexts/public-finance/presentation/loaders/load-organization-profile";
+import { PublishedFiscalYears } from "@/server/contexts/public-finance/domain/models/published-fiscal-years";
 import { formatUpdatedAt } from "@/client/lib/format-date";
 import { getBalanceSheetAsOf } from "@/client/lib/balance-sheet-heading";
 import { buildProfileLinks } from "@/client/lib/profile-links";
+import { shareMetadata } from "@/app/site-metadata";
 
 export const revalidate = 300; // 5 minutes
-
-const VALID_YEARS = [2025, 2026] as const;
-
-// 政党ページとして見せる団体。ほかは政治団体ページ（代表者の写真・SNS の見出し）にする。
-// シードの sample-party は、E2E で政党ページを確かめるために政党として扱う
-const PARTY_SLUGS: readonly string[] = ["team-mirai", "sample-party"];
 
 interface OrgPageProps {
   params: Promise<{
@@ -34,45 +31,34 @@ interface OrgPageProps {
 }
 
 export async function generateMetadata({ params }: OrgPageProps): Promise<Metadata> {
-  const { slug, year: yearParam } = await params;
-
-  if (
-    !/^\d{4}$/.test(yearParam) ||
-    !VALID_YEARS.includes(parseInt(yearParam, 10) as (typeof VALID_YEARS)[number])
-  ) {
-    return {
-      title: "みらいまる見え政治資金",
-    };
-  }
+  const { slug, year } = await params;
 
   const { organizations } = await loadOrganizations();
   const currentOrganization = organizations.find((org) => org.slug === slug);
 
-  if (!currentOrganization) {
-    return {
-      title: "みらいまる見え政治資金",
-    };
-  }
-
-  return {
-    title: `${currentOrganization.displayName} - みらいまる見え政治資金`,
-  };
+  // 見つからなければサイト名だけのタイトルとトップの画像（ルートの既定）にする
+  if (!currentOrganization?.displayName) return {};
+  const title = `${currentOrganization.displayName}の収支`;
+  // シェアしたときの画像は、その団体・その年の収支の図（データが無ければ画像の側でトップの画像を返す）
+  return PublishedFiscalYears.includes(Number(year))
+    ? {
+        title,
+        ...shareMetadata({
+          url: `/o/${encodeURIComponent(slug)}/${year}/og-image`,
+          alt: `${title}（${year}年）`,
+        }),
+      }
+    : { title };
 }
 
 export default async function OrgPage({ params }: OrgPageProps) {
   const { slug, year: yearParam } = await params;
 
-  // 年度の妥当性をチェック
-  if (!/^\d{4}$/.test(yearParam)) {
+  // 年度の妥当性をチェック（4桁の数字でない・公開していない年度は 404）
+  const financialYear = Number(yearParam);
+  if (!/^\d{4}$/.test(yearParam) || !PublishedFiscalYears.includes(financialYear)) {
     notFound();
   }
-
-  const yearNumber = parseInt(yearParam, 10);
-  if (!VALID_YEARS.includes(yearNumber as (typeof VALID_YEARS)[number])) {
-    notFound();
-  }
-
-  const financialYear = yearNumber as (typeof VALID_YEARS)[number];
 
   // slugの妥当性をチェック
   const { organizations } = await loadOrganizations();
@@ -97,8 +83,12 @@ export default async function OrgPage({ params }: OrgPageProps) {
 
   const updatedAt = formatUpdatedAt(data?.transactionData?.lastUpdatedAt ?? null);
   const eyebrow = `${organizationName}・${financialYear}年`;
-  const years = VALID_YEARS.map((y) => ({ year: y, href: `/o/${slug}/${y}` }));
-  const isParty = PARTY_SLUGS.includes(slug);
+  const years = PublishedFiscalYears.all.map((y) => ({ year: y, href: `/o/${slug}/${y}` }));
+  // 政党ページにするかは、トップページ・メニューと同じく政治団体区分から決めた種別で決める。
+  // ほかは政治団体ページ（代表者の写真・SNS の見出し）にする
+  const isParty = currentOrganization?.kind === "party";
+  const pageTitle = `${organizationName}の収支`;
+  const breadcrumbLabel = `${pageTitle}・${financialYear}年`;
 
   const profile = isParty
     ? null
@@ -123,6 +113,8 @@ export default async function OrgPage({ params }: OrgPageProps) {
         eyebrow={eyebrow}
       />
       <SiteBottomBlock />
+      <Breadcrumbs current={breadcrumbLabel} position="bottom" />
+      <RevealOnScroll />
     </>
   );
 
@@ -130,10 +122,11 @@ export default async function OrgPage({ params }: OrgPageProps) {
     return (
       <MainColumn spacing="compact">
         <div className="flex flex-col gap-5">
-          <Breadcrumbs current={`${organizationName}の収支`} />
+          <Breadcrumbs current={breadcrumbLabel} />
+          <h1 className="sr-only">{pageTitle}</h1>
           <OrganizationHeadingSection
             organizationName={organizationName}
-            subtitle={`${currentOrganization?.orgName || organizationName}・${financialYear}年`}
+            formalName={currentOrganization?.orgName || organizationName}
             photoUrl={
               photoVersion
                 ? `/api/organizations/${encodeURIComponent(slug)}/photo?v=${encodeURIComponent(photoVersion)}`
@@ -149,6 +142,7 @@ export default async function OrgPage({ params }: OrgPageProps) {
           updatedAt={updatedAt}
           political={data?.political ?? null}
           friendly={data?.friendly ?? null}
+          summary={data?.summary ?? null}
         />
         <MonthlyTrendsSection
           monthlyData={data?.monthlyData}
@@ -163,15 +157,17 @@ export default async function OrgPage({ params }: OrgPageProps) {
   return (
     <MainColumn spacing="compact">
       <div className="flex flex-col gap-5">
-        <Breadcrumbs current={`${organizationName}の収支`} />
+        <Breadcrumbs current={breadcrumbLabel} />
         <PartyHeadingSection
           organizationName={organizationName}
           slug={slug}
+          hasPhoto={currentOrganization?.hasPhoto ?? false}
           year={financialYear}
-          years={VALID_YEARS}
+          years={PublishedFiscalYears.all}
           updatedAt={updatedAt}
           political={data?.political ?? null}
           friendly={data?.friendly ?? null}
+          summary={data?.summary ?? null}
         />
       </div>
       <MonthlyTrendsSection
@@ -179,7 +175,7 @@ export default async function OrgPage({ params }: OrgPageProps) {
         updatedAt={updatedAt}
         eyebrow={eyebrow}
       />
-      <TransparencySection title="党首もこれを見て、お金をやりくりしています👀" />
+      <TransparencySection variant="party" />
       {latterSections}
     </MainColumn>
   );

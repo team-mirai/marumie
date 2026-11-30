@@ -46,6 +46,8 @@ test.describe("political_fund だけのユーザー", () => {
 		await expectRedirectedToDashboard(page, "/politicians/1/books/1/entries");
 		await expectRedirectedToDashboard(page, "/users");
 		await expectRedirectedToDashboard(page, "/sync-export");
+		await expectRedirectedToDashboard(page, "/research-fund-sync-export");
+		await expectRedirectedToDashboard(page, "/research-fund-sync-import");
 	});
 
 	test("調査研究費の Route Handler は 403 で拒否される", async ({ page }) => {
@@ -90,10 +92,17 @@ test.describe("research_fund だけのユーザー", () => {
 		await expectRedirectedToDashboard(page, "/export-report");
 		await expectRedirectedToDashboard(page, "/users");
 		await expectRedirectedToDashboard(page, "/politicians/new");
+		await expectRedirectedToDashboard(page, "/research-fund-sync-export");
+		await expectRedirectedToDashboard(page, "/research-fund-sync-import");
 	});
 
 	test("政治資金の Route Handler は 403 で拒否される", async ({ page }) => {
 		const response = await page.request.get("/api/transactions");
+		expect(response.status()).toBe(403);
+	});
+
+	test("調研費の同期用エクスポートの Route Handler は 403 で拒否される", async ({ page }) => {
+		const response = await page.request.get("/api/export-research-fund-sync?politicianId=1");
 		expect(response.status()).toBe(403);
 	});
 
@@ -104,6 +113,12 @@ test.describe("research_fund だけのユーザー", () => {
 		await expect(page.getByRole("link", { name: "議員を追加" })).toHaveCount(0);
 		await expect(page.getByRole("link", { name: "編集" })).toHaveCount(0);
 		await expect(page.getByRole("button", { name: "削除" })).toHaveCount(0);
+	});
+
+	test("担当外の議員のプロフィール編集画面は開けない（#2031）", async ({ page }) => {
+		// シードの baz@example.com は担当の議員を持たないので、どの議員のプロフィールも編集できない
+		const response = await page.goto("/politicians/1/edit");
+		expect(response?.status()).toBe(404);
 	});
 
 	test("担当外の議員室は閲覧できるが、書き込み用のボタン・フォームは無効になる（#1773）", async ({ page }) => {

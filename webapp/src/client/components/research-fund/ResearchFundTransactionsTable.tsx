@@ -20,13 +20,18 @@ import {
   resolveResearchFundCategories,
   sortResearchFundExpenses,
   sumResearchFundTransactions,
-  toggleAmountSort,
-  toggleDateSort,
-  type ResearchFundTransactionSort,
   type ResearchFundTransactionsQuery,
 } from "@/client/lib/research-fund-transactions";
+import {
+  amountColumnSortState,
+  dateColumnSortState,
+  toggleAmountSort,
+  toggleDateSort,
+  type TransactionSort,
+} from "@/client/lib/transaction-sort";
+import ColumnSortButton from "@/client/components/transactions/ColumnSortButton";
+import TransactionSortTabs from "@/client/components/transactions/TransactionSortTabs";
 import type { ResearchFundExpenseView } from "@/server/contexts/research-fund/domain/models/research-fund-page";
-import { RESEARCH_FUND_RECEIPTS_PUBLISHED } from "@/server/contexts/research-fund/domain/models/research-fund-receipt-publication";
 
 interface Props {
   /** URL の slug の区間（プレビュー URL ならプレビュー用の文字列を含む）。リンクはこれを引き継ぐ */
@@ -38,16 +43,12 @@ interface Props {
   query: ResearchFundTransactionsQuery;
 }
 
-/** SP（≤760px）ではヘッダー行の代わりに並び替えタブと絞り込みボタンを出し、1行を縦積みにする。 */
-const ROW_GRID = "min-[761px]:grid-cols-[140px_200px_1fr_180px]";
-
-/** SP の並び替えタブ。政治団体の全件ページ（TransactionTableMobileHeader）と同じ見た目。金額順は入金・出金を区別せず額の大きさで並べる。 */
-const MOBILE_SORT_TABS: { id: ResearchFundTransactionSort; label: string }[] = [
-  { id: "new", label: "新しい順" },
-  { id: "old", label: "古い順" },
-  { id: "amountDesc", label: "金額が多い順" },
-  { id: "amountAsc", label: "金額が少ない順" },
-];
+/**
+ * SP（≤640px）ではヘッダー行の代わりに並び替えタブ（新しい順・古い順・支出が多い順・収入が多い順）と絞り込みボタンを出し、1行を縦積みにする。
+ * 641〜760px は固定列を詰めて項目列の幅を残す。項目列は minmax(0,1fr) にし、中身が広くてもヘッダーと列がずれないようにする。
+ */
+const ROW_GRID =
+  "min-[641px]:grid-cols-[128px_160px_minmax(0,1fr)_160px] min-[761px]:grid-cols-[140px_200px_minmax(0,1fr)_180px]";
 
 /** カテゴリー絞り込みを開くボタン。絞り込み中は件数を出す。 */
 function CategoryFilterButton({
@@ -86,25 +87,6 @@ function CategoryFilterButton({
       </svg>
       {count > 0 && count}
     </button>
-  );
-}
-
-function SortChevron({ flipped }: { flipped: boolean }) {
-  return (
-    <svg
-      width="21"
-      height="21"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={`transition-transform ${flipped ? "rotate-180" : ""}`}
-    >
-      <polyline points="6 9 12 15 18 9" />
-    </svg>
   );
 }
 
@@ -179,7 +161,9 @@ export default function ResearchFundTransactionsTable({
   const navigate = (next: Partial<ResearchFundTransactionsQuery>) =>
     router.push(hrefFor(next), { scroll: false });
 
-  const changeSort = (next: ResearchFundTransactionSort) => navigate({ sort: next });
+  const changeSort = (next: TransactionSort) => navigate({ sort: next });
+  const dateSort = dateColumnSortState(sort);
+  const amountSort = amountColumnSortState(sort);
 
   const toggleFilter = (at: "pc" | "sp") => setOpenFilter((open) => (open === at ? null : at));
 
@@ -196,38 +180,16 @@ export default function ResearchFundTransactionsTable({
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <div className="relative flex items-center gap-4 min-[761px]:hidden">
-          <fieldset className="m-0 flex min-w-0 flex-1 gap-6 overflow-x-auto border-0 p-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <legend className="sr-only">並び順</legend>
-            {MOBILE_SORT_TABS.map((tab) => {
-              const isActive = sort === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => changeSort(tab.id)}
-                  aria-pressed={isActive}
-                  className="relative flex cursor-pointer touch-manipulation flex-col items-center justify-center whitespace-nowrap px-0 py-2"
-                >
-                  <span
-                    className={`text-sm font-bold leading-[1.2857142857142858em] ${
-                      isActive ? "text-[#2AA693]" : "text-[#9CA3AF]"
-                    }`}
-                  >
-                    {tab.label}
-                  </span>
-                  {isActive && (
-                    <span className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#2AA693]" />
-                  )}
-                </button>
-              );
-            })}
-          </fieldset>
-          <CategoryFilterButton
-            count={categories.length}
-            expanded={openFilter === "sp"}
-            onClick={() => toggleFilter("sp")}
-          />
+        {/* 並び替えの4つのタブで1行を使い切るので、絞り込みボタンはその下の右端に置く */}
+        <div className="relative min-[641px]:hidden">
+          <TransactionSortTabs current={sort} onChange={changeSort} />
+          <div className="flex justify-end pt-2">
+            <CategoryFilterButton
+              count={categories.length}
+              expanded={openFilter === "sp"}
+              onClick={() => toggleFilter("sp")}
+            />
+          </div>
           {openFilter === "sp" && (
             <ResearchFundCategoryFilter
               options={options}
@@ -238,113 +200,124 @@ export default function ResearchFundTransactionsTable({
             />
           )}
         </div>
-        <div
-          className={`hidden h-12 items-center border-b border-[#D5DBE1] text-sm font-bold text-gray-800 min-[761px]:grid ${ROW_GRID}`}
-        >
-          <div className="flex items-center gap-1 px-4">
-            日付
-            <button
-              type="button"
-              onClick={() => changeSort(toggleDateSort(sort))}
-              aria-label="日付で並び替え"
-              className="inline-flex h-6 w-6 cursor-pointer items-center justify-center text-[#238778]"
+        {/* SP では1行を縦積みにするため、表の要素の display を grid / block に変えて組む（表の意味はそのまま残る） */}
+        <table className="block w-full">
+          <thead className="hidden min-[641px]:block">
+            <tr
+              className={`grid h-12 items-center border-b border-[#D5DBE1] text-sm font-bold text-gray-800 ${ROW_GRID}`}
             >
-              <SortChevron flipped={sort === "old"} />
-            </button>
-          </div>
-          <div className="relative flex items-center gap-1 pl-4">
-            カテゴリー
-            <CategoryFilterButton
-              count={categories.length}
-              expanded={openFilter === "pc"}
-              onClick={() => toggleFilter("pc")}
-            />
-            {openFilter === "pc" && (
-              <ResearchFundCategoryFilter
-                options={options}
-                selected={categories}
-                onCancel={() => setOpenFilter(null)}
-                onApply={applyCategories}
-              />
-            )}
-          </div>
-          <div className="tracking-[0.071em]">項目</div>
-          <div className="flex items-center justify-end gap-0.5 pr-6">
-            金額
-            <button
-              type="button"
-              onClick={() => changeSort(toggleAmountSort(sort))}
-              aria-label="金額で並び替え"
-              className="inline-flex h-6 w-6 cursor-pointer items-center justify-center text-[#238778]"
-            >
-              <SortChevron flipped={sort === "amountAsc"} />
-            </button>
-          </div>
-        </div>
+              <th
+                scope="col"
+                aria-sort={dateSort.ariaSort}
+                className="flex items-center px-4 text-left"
+              >
+                日付
+                <ColumnSortButton
+                  state={dateSort}
+                  onClick={() => changeSort(toggleDateSort(sort))}
+                />
+              </th>
+              <th scope="col" className="relative flex items-center gap-1 pl-4 text-left">
+                カテゴリー
+                <CategoryFilterButton
+                  count={categories.length}
+                  expanded={openFilter === "pc"}
+                  onClick={() => toggleFilter("pc")}
+                />
+                {openFilter === "pc" && (
+                  <ResearchFundCategoryFilter
+                    options={options}
+                    selected={categories}
+                    onCancel={() => setOpenFilter(null)}
+                    onApply={applyCategories}
+                  />
+                )}
+              </th>
+              <th scope="col" className="text-left tracking-[0.071em]">
+                項目
+              </th>
+              <th
+                scope="col"
+                aria-sort={amountSort.ariaSort}
+                className="flex items-center justify-end gap-0.5 pr-6"
+              >
+                金額
+                <ColumnSortButton
+                  state={amountSort}
+                  onClick={() => changeSort(toggleAmountSort(sort))}
+                />
+              </th>
+            </tr>
+          </thead>
+          {current.rows.length > 0 && (
+            <tbody className="block">
+              {current.rows.map((row) => (
+                <tr
+                  key={row.id}
+                  className={`grid grid-cols-1 gap-1 border-b border-[#D5DBE1] py-3 min-[641px]:min-h-16 min-[641px]:items-center min-[641px]:gap-0 min-[641px]:py-0 ${ROW_GRID}`}
+                >
+                  <td className="text-xs text-[#4B5563] min-[641px]:px-4 min-[641px]:text-base min-[641px]:font-bold min-[641px]:text-gray-800">
+                    {formatResearchFundDate(row.date)}
+                  </td>
+                  <td className="order-3 flex flex-wrap items-center gap-2 min-[641px]:order-none min-[641px]:pl-4">
+                    <ResearchFundCategoryPill
+                      category={row.detailed}
+                      href={hrefFor({ categories: [row.accountKey] })}
+                    />
+                    {row.hasReceipt && (
+                      <span className="min-[641px]:hidden">
+                        <ResearchFundReceiptPill
+                          ready={row.receiptReady}
+                          onClick={() => setReceipt(row)}
+                        />
+                      </span>
+                    )}
+                  </td>
+                  <td className="order-2 flex items-baseline justify-between gap-3 min-[641px]:order-none min-[641px]:block min-[641px]:py-3">
+                    <span className="flex items-center gap-2">
+                      <span className="text-sm font-bold text-gray-800 min-[641px]:text-base">
+                        {row.description}
+                      </span>
+                      {row.hasReceipt && (
+                        <span className="hidden min-[641px]:inline-flex">
+                          <ResearchFundReceiptPill
+                            ready={row.receiptReady}
+                            onClick={() => setReceipt(row)}
+                          />
+                        </span>
+                      )}
+                    </span>
+                    <ResearchFundAmount row={row} className="text-base min-[641px]:hidden" />
+                    {row.note && (
+                      <p className="mt-0.5 hidden text-xs leading-relaxed text-[#6B7280] min-[641px]:block">
+                        {row.note}
+                      </p>
+                    )}
+                  </td>
+                  <td className="hidden pr-6 text-right min-[641px]:block">
+                    <ResearchFundAmount row={row} className="text-xl" />
+                  </td>
+                  {/* SP だけで出す特記事項。PC では項目のセルの中に出すので隠す */}
+                  {row.note && (
+                    <td className="order-4 text-xs leading-relaxed text-[#6B7280] min-[641px]:hidden">
+                      {row.note}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          )}
+        </table>
 
-        {current.rows.length === 0 ? (
+        {current.rows.length === 0 && (
           <p role="status" className="py-6 text-center text-gray-500">
             該当する出入金はありません
           </p>
-        ) : (
-          current.rows.map((row) => (
-            <div
-              key={row.id}
-              className={`grid grid-cols-1 gap-1 border-b border-[#D5DBE1] py-3 min-[761px]:min-h-16 min-[761px]:items-center min-[761px]:gap-0 min-[761px]:py-0 ${ROW_GRID}`}
-            >
-              <div className="text-xs text-[#4B5563] min-[761px]:px-4 min-[761px]:text-base min-[761px]:font-bold min-[761px]:text-gray-800">
-                {formatResearchFundDate(row.date)}
-              </div>
-              <div className="order-3 flex flex-wrap items-center gap-2 min-[761px]:order-none min-[761px]:pl-4">
-                <ResearchFundCategoryPill
-                  category={row.detailed}
-                  href={hrefFor({ categories: [row.accountKey] })}
-                />
-                {RESEARCH_FUND_RECEIPTS_PUBLISHED && row.hasReceipt && (
-                  <span className="min-[761px]:hidden">
-                    <ResearchFundReceiptPill
-                      ready={row.receiptReady}
-                      onClick={() => setReceipt(row)}
-                    />
-                  </span>
-                )}
-              </div>
-              <div className="order-2 flex items-baseline justify-between gap-3 min-[761px]:order-none min-[761px]:block min-[761px]:py-3">
-                <span className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-gray-800 min-[761px]:text-base">
-                    {row.description}
-                  </span>
-                  {RESEARCH_FUND_RECEIPTS_PUBLISHED && row.hasReceipt && (
-                    <span className="hidden min-[761px]:inline-flex">
-                      <ResearchFundReceiptPill
-                        ready={row.receiptReady}
-                        onClick={() => setReceipt(row)}
-                      />
-                    </span>
-                  )}
-                </span>
-                <ResearchFundAmount row={row} className="text-base min-[761px]:hidden" />
-                {row.note && (
-                  <p className="mt-0.5 hidden text-xs leading-relaxed text-[#6B7280] min-[761px]:block">
-                    {row.note}
-                  </p>
-                )}
-              </div>
-              <div className="hidden pr-6 text-right min-[761px]:block">
-                <ResearchFundAmount row={row} className="text-xl" />
-              </div>
-              {row.note && (
-                <p className="order-4 text-xs leading-relaxed text-[#6B7280] min-[761px]:hidden">
-                  {row.note}
-                </p>
-              )}
-            </div>
-          ))
         )}
       </div>
 
-      <div className="flex flex-col items-center gap-3 min-[761px]:grid min-[761px]:grid-cols-[1fr_auto_1fr]">
-        <div className="hidden min-[761px]:block" />
+      <div className="flex flex-col items-center gap-3 min-[641px]:grid min-[641px]:grid-cols-[1fr_auto_1fr]">
+        <div className="hidden min-[641px]:block" />
         <nav aria-label="ページ" className="flex flex-wrap items-center justify-center gap-1.5">
           <PagerButton
             onClick={() => goToPage(current.page - 1)}
@@ -383,7 +356,7 @@ export default function ResearchFundTransactionsTable({
             次へ
           </PagerButton>
         </nav>
-        <div className="min-[761px]:flex min-[761px]:justify-end">
+        <div className="min-[641px]:flex min-[641px]:justify-end">
           <ResearchFundCsvDownloadLink
             pathSlug={pathSlug}
             financialYear={financialYear}

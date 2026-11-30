@@ -1,10 +1,27 @@
-interface BalanceSnapshot {
-  id: string;
-  political_organization_id: string;
-  snapshot_date: Date;
-  balance: number;
-  created_at: Date;
-  updated_at: Date;
+import type {
+  BalanceSnapshot,
+  BalanceSnapshotOverview,
+} from "@/server/contexts/shared/domain/models/balance-snapshot";
+
+/** JSON で受け取った残高スナップショット（日付は ISO 8601 の文字列） */
+type BalanceSnapshotJson = Omit<BalanceSnapshot, "snapshot_date" | "created_at" | "updated_at"> & {
+  snapshot_date: string;
+  created_at: string;
+  updated_at: string;
+};
+
+interface BalanceSnapshotOverviewJson {
+  snapshots: BalanceSnapshotJson[];
+  current: BalanceSnapshotJson | null;
+}
+
+function toBalanceSnapshot(json: BalanceSnapshotJson): BalanceSnapshot {
+  return {
+    ...json,
+    snapshot_date: new Date(json.snapshot_date),
+    created_at: new Date(json.created_at),
+    updated_at: new Date(json.updated_at),
+  };
 }
 
 interface ExportReportParams {
@@ -37,8 +54,14 @@ class ApiClient {
     return response.json();
   }
 
-  async getBalanceSnapshots(orgId: string): Promise<BalanceSnapshot[]> {
-    return this.request<BalanceSnapshot[]>(`/api/balance-snapshots?orgId=${orgId}`);
+  async getBalanceSnapshots(orgId: string): Promise<BalanceSnapshotOverview> {
+    const data = await this.request<BalanceSnapshotOverviewJson>(
+      `/api/balance-snapshots?orgId=${orgId}`,
+    );
+    return {
+      snapshots: data.snapshots.map(toBalanceSnapshot),
+      current: data.current ? toBalanceSnapshot(data.current) : null,
+    };
   }
 
   async downloadReport(
@@ -59,6 +82,15 @@ class ApiClient {
     const searchParams = new URLSearchParams({ politicalOrganizationId });
 
     return this.downloadFile(`/api/export-organization-sync?${searchParams.toString()}`);
+  }
+
+  /** 選んだ議員室の調研費データをまとめた環境間同期用 JSON をダウンロードする（admin ロールのみ） */
+  async downloadResearchFundSync(
+    politicianIds: string[],
+  ): Promise<{ blob: Blob; filename: string | null }> {
+    const searchParams = new URLSearchParams(politicianIds.map((id) => ["politicianId", id]));
+
+    return this.downloadFile(`/api/export-research-fund-sync?${searchParams.toString()}`);
   }
 
   private async downloadFile(url: string): Promise<{ blob: Blob; filename: string | null }> {

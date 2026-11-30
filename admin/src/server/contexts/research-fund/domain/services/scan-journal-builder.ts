@@ -1,5 +1,9 @@
 import "server-only";
 import type { ExtractedReceipt } from "@/server/contexts/research-fund/domain/models/extracted-receipt";
+import {
+  JournalEntry,
+  type JournalEntryStatus,
+} from "@/server/contexts/research-fund/domain/models/journal-entry";
 import { JournalEntryHash } from "@/server/contexts/research-fund/domain/models/journal-entry-hash";
 import {
   JournalPosting,
@@ -11,9 +15,10 @@ import {
   RF_ERROR_CODES,
   type ResearchFundResult,
 } from "@/server/contexts/research-fund/domain/types/validation";
+import { BANK_ACCOUNT_KEY } from "@/shared/research-fund/journal-line";
 
 /** スキャンの下書き仕訳が使う決済科目。現金払いかどうかは読み取れないので普通預金に寄せる */
-const ASSET_ACCOUNT_KEY = "bank";
+const ASSET_ACCOUNT_KEY = BANK_ACCOUNT_KEY;
 
 export interface ScanDraftEntry {
   entryDate: string;
@@ -27,6 +32,8 @@ export interface ScanDraftEntry {
   splitGroup: string | null;
   hash: string;
   lines: readonly JournalLine[];
+  /** 作る仕訳の状態（JournalEntry.initialStatus） */
+  status: JournalEntryStatus;
 }
 
 /**
@@ -95,6 +102,7 @@ export function buildScanDraftEntries(
       splitGroup: resolveSplitGroup(receipt.items.length, context.documentId),
       hash: hash.value,
       lines: posting.value.lines,
+      status: JournalEntry.initialStatus("scan"),
     });
   }
   return { status: "valid", value: entries };

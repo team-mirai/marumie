@@ -1,3 +1,8 @@
+import {
+  chooseResearchFundPageYear,
+  mergeResearchFundPoliticiansAcrossYears,
+} from "@/server/contexts/research-fund/domain/models/research-fund-politicians-across-years";
+
 /** 前後の切り替え・インジケーター・ほかの議員の一覧に並べる議員 */
 export interface PoliticianNavMember {
   slug: string;
@@ -36,7 +41,32 @@ export function buildPoliticianNav<T extends PoliticianNavMember>(
   };
 }
 
-/** 議員ページの URL。年度はいま見ているページと同じにする */
+/**
+ * 年度をまたいで、前後の切り替え・ほかの議員の一覧に並べる議員をまとめる。
+ * 並び順とリンク先の年度は、ヘッダーのメニューと同じくドメインの定義
+ * （mergeResearchFundPoliticiansAcrossYears / chooseResearchFundPageYear）で決める。
+ * どの年度にも公開していない（「準備中」だけの）議員は表示中の年度へのリンクにする。
+ */
+export function mergeNavMembersAcrossYears<T extends PoliticianNavMember & { comingSoon: boolean }>(
+  currentYear: number,
+  listsByYear: { financialYear: number; members: T[] }[],
+): (T & { financialYear: number })[] {
+  return mergeResearchFundPoliticiansAcrossYears(
+    listsByYear.map(({ financialYear, members }) => ({ financialYear, politicians: members })),
+    (member) => !member.comingSoon,
+  ).map(({ latest, publishedYears }) => {
+    const year = chooseResearchFundPageYear(
+      publishedYears.map((entry) => entry.financialYear),
+      currentYear,
+    );
+    const chosen = publishedYears.find((entry) => entry.financialYear === year);
+    return chosen
+      ? { ...chosen.politician, financialYear: chosen.financialYear }
+      : { ...latest, financialYear: currentYear };
+  });
+}
+
+/** 議員ページの URL（その年度のページ） */
 export function politicianPageHref(pathSlug: string, financialYear: number): string {
   return `/p/${encodeURIComponent(pathSlug)}/${financialYear}`;
 }

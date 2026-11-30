@@ -1,3 +1,4 @@
+import { INVALID_JOURNAL_AMOUNT_MESSAGE } from "@/server/contexts/research-fund/domain/models/journal-amount";
 import { RegisterGrantUsecase } from "@/server/contexts/research-fund/application/usecases/register-grant-usecase";
 
 const accounts = [
@@ -34,6 +35,7 @@ test("支給は下書きを経ず確認済で、借方 普通預金／貸方 調
         { side: "debit", accountKey: "bank", amount: 1_000_000 },
         { side: "credit", accountKey: "grant-income", amount: 1_000_000 },
       ],
+      status: "approved",
     },
     "user",
   );
@@ -160,7 +162,7 @@ test.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, "1000000" as unknow
     const { repository, usecase } = setup();
     await expect(
       usecase.execute("1", "2026-05", "user", "2026-09-10", "2026-05-01", amount),
-    ).rejects.toThrow("1円以上の整数");
+    ).rejects.toThrow(INVALID_JOURNAL_AMOUNT_MESSAGE);
     expect(repository.create).not.toHaveBeenCalled();
   },
 );

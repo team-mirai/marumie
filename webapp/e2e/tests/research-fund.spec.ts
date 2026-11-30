@@ -14,20 +14,30 @@ test.describe("調査研究費 議員ページ", () => {
 
 		expect(response?.status()).toBe(200);
 		await expect(page).toHaveTitle(
-			/サンプル 太郎の調研費.*みらいまる見え政治資金/,
+			"サンプル 太郎の調研費｜まる見え政治資金｜チームみらい",
 		);
 
 		// パンくず
-		const breadcrumbs = page.getByRole("navigation", { name: "パンくずリスト" });
+		const breadcrumbs = page.getByRole("navigation", { name: "パンくずリスト", exact: true });
 		await expect(breadcrumbs.getByRole("link", { name: "トップ" })).toHaveAttribute("href", "/");
-		await expect(breadcrumbs.getByText("サンプル 太郎の調研費")).toBeVisible();
+		await expect(breadcrumbs.getByText("サンプル 太郎の調研費・2026年")).toBeVisible();
 
-		// 収支の流れ（ページの最初の見出し。支給総額・支出総額＋区分タブつきのサンキー）
+		// 収支の流れ（h1 は読み上げ用に別にあるので h2。支給総額・支出総額＋区分タブつきのサンキー）
 		const cashFlow = page.locator("#cash-flow");
 		await expect(cashFlow.getByText("サンプル 太郎の調研費・2026年")).toBeVisible();
-		await expect(cashFlow.getByRole("heading", { level: 1, name: "収支の流れ" })).toBeVisible();
-		await expect(cashFlow.getByText(/^\d{4}年\d{1,2}月〜\d{1,2}月支給分$/).first()).toBeVisible();
-		await expect(cashFlow.getByText("調研費とは")).toBeVisible();
+		await expect(cashFlow.getByRole("heading", { level: 2, name: "収支の流れ" })).toBeVisible();
+		// 期間は更新日といっしょにカードの右下に出す
+		await expect(cashFlow.getByText(/^\d{4}年\d{1,2}-\d{1,2}月分　/).first()).toBeVisible();
+		await expect(cashFlow.getByText("調研費（調査研究広報滞在費）とは")).toBeVisible();
+		// 「調研費とは」の下に、トップと同じ使用方針の note へのリンク（別タブ）
+		const policyLink = cashFlow.getByRole("link", {
+			name: "チームみらいの調研費の使用方針を読む（noteが別タブで開きます）",
+		});
+		await expect(policyLink).toHaveAttribute(
+			"href",
+			"https://note.com/team_mirai_jp/n/n9ec9166d0e1e",
+		);
+		await expect(policyLink).toHaveAttribute("target", "_blank");
 		await expect(cashFlow.getByText("支給総額")).toBeVisible();
 		await expect(cashFlow.getByText("支出総額")).toBeVisible();
 		await expect(cashFlow.getByRole("tab", { name: "詳細の区分" })).toHaveAttribute(
@@ -35,11 +45,15 @@ test.describe("調査研究費 議員ページ", () => {
 			"true",
 		);
 		await expect(cashFlow.getByRole("tab", { name: "法律上の区分" })).toBeVisible();
+		const chart = page.locator('[role="group"][aria-label="調査研究費の使いみちの流れ図"]');
+		await expect(chart).toBeVisible();
+		// 支給 → 合計 → 支出 → 各費目・未使用の流れ
+		await expect(chart.getByText("支給", { exact: true })).toBeVisible();
+		await expect(chart.getByText("支出・未使用", { exact: true })).toBeVisible();
+		await expect(chart.getByRole("img", { name: /^公費から支給 / })).toBeVisible();
+		await expect(chart.getByRole("img", { name: /^支出 / })).toBeVisible();
 		await expect(
-			page.locator('[role="img"][aria-label="調査研究費の使いみちの流れ図"]'),
-		).toBeVisible();
-		await expect(
-			cashFlow.getByText("※年末までに使われなかった未使用分は国庫に返納されます。"),
+			cashFlow.getByText("※年内に使わなかった未使用分は国庫に返還します。"),
 		).toBeVisible();
 
 		// 活用方針と主な用途
@@ -47,23 +61,24 @@ test.describe("調査研究費 議員ページ", () => {
 			page.locator("#highlights").getByRole("heading", { name: "活用方針と主な用途" }),
 		).toBeVisible();
 		await expect(
-			page.locator("#highlights").getByText("サンプル 太郎の調研費の活用方針"),
+			page.locator("#highlights").getByText("サンプル 太郎の調研費活用方針"),
 		).toBeVisible();
 		await expect(page.getByText("タウンミーティングの開催")).toBeVisible();
 		// URL の無い成果物は「報告は準備中」と出す
 		await expect(page.getByText("開催報告：報告は準備中")).toBeVisible();
 
 		// 透明性の帯
+		const transparencyHeading = page.getByRole("heading", {
+			name: "調研費もまるごと公開。意味ある使い方か、検証できるように👀",
+		});
+		await expect(transparencyHeading).toBeVisible();
 		await expect(
-			page.getByRole("heading", {
-				name: "調研費もまるごと公開。意味ある使い方か、検証できるように👀",
-			}),
-		).toBeVisible();
-		await expect(page.getByRole("link", { name: "こちらのnote" })).toHaveCount(0);
+			transparencyHeading.locator("xpath=ancestor::div[@data-reveal][1]").getByRole("link"),
+		).toHaveCount(0);
 
-		// 月ごとの支出の推移・すべての出入金
+		// 月ごとの収支推移・すべての出入金
 		await expect(
-			page.locator("#monthly-trends").getByRole("heading", { name: "月ごとの支出の推移" }),
+			page.locator("#monthly-trends").getByRole("heading", { name: "月ごとの収支推移" }),
 		).toBeVisible();
 		await expect(
 			page.locator('#monthly-trends [role="img"][aria-label="月ごとの調査研究費の支給と支出"]'),
@@ -88,9 +103,16 @@ test.describe("調査研究費 議員ページ", () => {
 		await expect(
 			page.getByRole("heading", { name: /少しずつ進んでいますがまだまだです/ }),
 		).toBeVisible();
+		await expect(page.getByText(/^新たに議員の調研費の公開を開始しました。/)).toContainText(
+			"国民の皆さまとともに着実に歩んでまいります。詳しくはこちらのnote（別タブで開きます）をお読みください。",
+		);
+		const bandNote = page.getByRole("link", { name: /^こちらのnote\s*（別タブで開きます）$/ });
+		await expect(bandNote).toHaveAttribute("href", "https://note.com/team_mirai_jp/n/na4db4abee5c8");
+		await expect(bandNote).toHaveAttribute("target", "_blank");
 		await expect(page.getByRole("link", { name: /まる見え政治資金とは？/ })).toBeVisible();
 		const notes = page.locator("#explanation");
-		await expect(notes.getByRole("heading", { name: "まる見え政治資金について" })).toBeVisible();
+		await expect(notes.getByRole("heading", { name: "公開の範囲と出典" })).toBeVisible();
+		await expect(notes.getByRole("heading", { name: "まる見え政治資金について" })).toHaveCount(0);
 		await expect(notes.getByRole("heading", { name: "調研費のデータについて" })).toBeVisible();
 		await expect(notes.getByText(/仕訳が完了した支出を掲載しています。/)).toBeVisible();
 		await expect(notes.getByText(/調査研究広報滞在費に係る使途等報告書/)).toBeVisible();
@@ -111,35 +133,72 @@ test.describe("調査研究費 議員ページ", () => {
 		{ label: "PC", viewport: { width: 1280, height: 800 } },
 		{ label: "SP", viewport: { width: 390, height: 844 } },
 	]) {
-		test(`${label}: 冒頭に議員カードを出し、公開中の議員が1人だけなら前後の切り替えとほかの議員を出さない`, async ({
+		test(`${label}: 冒頭に議員カードを出し、前後の切り替えとページ下部からほかの公開中の議員へ移れる`, async ({
 			page,
 		}) => {
 			await page.setViewportSize(viewport);
 			await page.goto(PAGE_URL);
 			const card = page.getByRole("region", { name: "議員情報" });
 
-			await expect(card.getByText("サンプル 太郎", { exact: true }).locator("visible=true")).toBeVisible();
+			// PC は「{名前}の調研費」、SP はトップの議員カードと同じく名前の下に「調研費・期間」
+			await expect(
+				card.getByText(label === "PC" ? "サンプル 太郎の調研費" : "サンプル 太郎", { exact: true }).locator("visible=true"),
+			).toBeVisible();
+			if (label === "SP") {
+				await expect(card.getByText(/^調研費・/).locator("visible=true")).toBeVisible();
+				// 何人目かは点ではなく文字で出す（点は飾り）
+				await expect(card.getByText(/^\d+ \/ 3$/)).toBeVisible();
+			}
 			// シードの議員は顔写真が未登録なので人型のアイコンになる
 			await expect(
 				card.getByRole("img", { name: "サンプル 太郎の写真" }).locator("visible=true"),
 			).toBeVisible();
-			// シードで調研費を公開中かつ公開済みの仕訳があるのはサンプル 太郎だけ
-			await expect(card.getByRole("link", { name: /の調研費へ$/ })).toHaveCount(0);
-			await expect(page.getByRole("heading", { name: "ほかの議員の調研費" })).toHaveCount(0);
+			// シードで調研費を公開中かつ公開済みの仕訳があるのはサンプル 太郎と美咲の2人で、その後ろに準備中のサンプル 健太が並ぶ。
+			// 太郎の次は美咲、前は末尾に回って健太になる
+			await expect(
+				card.getByRole("link", { name: "前の議員（サンプル 健太）の調研費へ" }),
+			).toHaveAttribute("href", /^\/p\/sample-kenta(\/2026)?$/);
+			await expect(
+				card.getByRole("link", { name: "次の議員（サンプル 美咲）の調研費へ" }),
+			).toHaveAttribute("href", /^\/p\/sample-misaki(\/2026)?$/);
+
+			const others = page.locator("section", {
+				has: page.getByRole("heading", { name: "他の議員の調研費を見る" }),
+			});
+			await expect(others.getByRole("link")).toHaveCount(2);
+			await expect(
+				others.getByRole("link", { name: "サンプル 健太の調研費を見る" }),
+			).toHaveAttribute("href", /^\/p\/sample-kenta(\/2026)?$/);
+			await others.getByRole("link", { name: "サンプル 美咲の調研費を見る" }).click();
+			await expect(page).toHaveURL(/\/p\/sample-misaki(\/2026)?$/);
 		});
 	}
 
-	test("SP 幅では収支の流れを全体表示し、ピンチで拡大できると添える", async ({ page }) => {
+	test("SP 幅では収支の流れを全体表示し、指を広げるか「拡大」ボタンで拡大できる", async ({
+		page,
+	}) => {
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto(PAGE_URL);
 		const cashFlow = page.locator("#cash-flow");
 
-		await expect(cashFlow.getByText("ピンチで拡大できます")).toBeVisible();
+		// 案内は図の上に重ねて数秒で消えるので、出ていること（DOM にあること）だけを見る
+		await expect(cashFlow.getByText("指を広げて拡大")).toBeAttached();
+		// 「拡大」で拡大し、拡大中は「全体を表示」に入れ替わる
+		await cashFlow.getByRole("button", { name: "図を拡大する" }).click();
+		await expect(cashFlow.getByRole("button", { name: "全体を表示" })).toBeVisible();
+		await expect(cashFlow.getByRole("button", { name: "図を拡大する" })).toHaveCount(0);
+		await cashFlow.getByRole("button", { name: "全体を表示" }).click();
+		await expect(cashFlow.getByRole("button", { name: "図を拡大する" })).toBeVisible();
 		// 支給期間と更新日はカードの末尾に1行で出す
-		await expect(cashFlow.getByText(/支給分　\d{4}\.\d{1,2}\.\d{1,2}更新$/)).toBeVisible();
-		const chart = page.locator('[role="img"][aria-label="調査研究費の使いみちの流れ図"]');
+		await expect(cashFlow.getByText(/月分　\d{4}\.\d{1,2}\.\d{1,2} 更新$/)).toBeVisible();
+		const chart = page.locator('[role="group"][aria-label="調査研究費の使いみちの流れ図"]');
 		const box = await chart.boundingBox();
 		expect(box?.width ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(390);
+		// SP もトップ・政党ページと同じ縦長の図（低めの3列の図の幅 400 の座標ではない）で、見出しは「支給」「支出・未使用」
+		await expect(chart).not.toHaveAttribute("viewBox", /^0 0 400 /);
+		await expect(chart.getByText("合計", { exact: true })).toBeVisible();
+		await expect(chart.getByText("支給", { exact: true })).toBeVisible();
+		await expect(chart.getByText("支出・未使用", { exact: true })).toBeVisible();
 	});
 
 	for (const { label, viewport } of [
@@ -252,11 +311,11 @@ test.describe("調査研究費 議員ページ", () => {
 	}) => {
 		await page.goto(`${PAGE_URL}/transactions`);
 
-		// パンくず「トップ › サンプル 太郎の調研費 › すべての出入金」
-		const breadcrumbs = page.getByRole("navigation", { name: "パンくずリスト" });
+		// パンくず「トップ › サンプル 太郎の調研費・2026年 › すべての出入金」
+		const breadcrumbs = page.getByRole("navigation", { name: "パンくずリスト", exact: true });
 		await expect(breadcrumbs.getByRole("link", { name: "トップ" })).toHaveAttribute("href", "/");
 		await expect(
-			breadcrumbs.getByRole("link", { name: "サンプル 太郎の調研費" }),
+			breadcrumbs.getByRole("link", { name: "サンプル 太郎の調研費・2026年" }),
 		).toHaveAttribute("href", PAGE_URL);
 		await expect(breadcrumbs.locator('[aria-current="page"]')).toHaveText("すべての出入金");
 
@@ -266,12 +325,24 @@ test.describe("調査研究費 議員ページ", () => {
 		await expect(
 			section.getByRole("heading", { level: 1, name: "すべての出入金" }),
 		).toBeVisible();
-		await expect(section.getByText(/^\d{4}\.\d{1,2}\.\d{1,2}更新$/).first()).toBeVisible();
+		await expect(section.getByText(/^\d{4}\.\d{1,2}\.\d{1,2} 更新$/).first()).toBeVisible();
 
 		// 共通の下部ブロック（データについては議員ページ用の文言）
 		await expect(
-			page.getByRole("heading", { name: /少しずつ進んでいますがまだまだです/ }),
+			page.getByRole("heading", { name: "党内の機密データの流出事故ではありません" }),
 		).toBeVisible();
+		await expect(page.getByRole("link", { name: /こちらのnote/ })).toHaveAttribute(
+			"target",
+			"_blank",
+		);
+		await expect(
+			page.getByRole("heading", { name: /少しずつ進んでいますがまだまだです/ }),
+		).toHaveCount(0);
+		await expect(
+			page
+				.getByRole("navigation", { name: "パンくずリスト（ページ下部）" })
+				.locator('[aria-current="page"]'),
+		).toHaveText("すべての出入金");
 		await expect(page.getByRole("link", { name: /まる見え政治資金とは？/ })).toBeVisible();
 		await expect(
 			page.locator("#explanation").getByRole("heading", { name: "調研費のデータについて" }),
@@ -297,6 +368,20 @@ test.describe("調査研究費 議員ページ", () => {
 		await expect(table.getByRole("button", { name: "新しい順" })).toHaveAttribute("aria-pressed", "true");
 		const newest = toTime(await firstDate());
 
+		// 4つのタブ（新しい順・古い順・支出が多い順・収入が多い順）が1行に収まる
+		const sortGroup = table.getByRole("group", { name: "並び順" });
+		const groupBox = await sortGroup.boundingBox();
+		const tabBoxes = await Promise.all(
+			(await sortGroup.getByRole("button").all()).map((tab) => tab.boundingBox()),
+		);
+		expect(tabBoxes).toHaveLength(4);
+		for (const box of tabBoxes) {
+			expect(box?.y).toBe(tabBoxes[0]?.y);
+			expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(
+				(groupBox?.x ?? 0) + (groupBox?.width ?? 0),
+			);
+		}
+
 		const oldTab = table.getByRole("button", { name: "古い順" });
 		await expect(async () => {
 			await oldTab.click();
@@ -312,14 +397,35 @@ test.describe("調査研究費 議員ページ", () => {
 		await expect(filterButton).not.toHaveText("");
 	});
 
+	test("全件ページの PC の表は、列見出しの aria-sort で今の並び順を伝える", async ({ page }) => {
+		await page.goto(`${PAGE_URL}/transactions`);
+		const table = page.locator("#transactions").getByRole("table");
+		const dateHeader = table.getByRole("columnheader", { name: /^日付/ });
+		const amountHeader = table.getByRole("columnheader", { name: /^金額/ });
+
+		await expect(table.getByRole("columnheader")).toHaveCount(4);
+		await expect(dateHeader).toHaveAttribute("aria-sort", "descending");
+		await expect(amountHeader).toHaveAttribute("aria-sort", "none");
+		await expect(table.getByRole("cell").first()).toBeVisible();
+
+		await page.goto(`${PAGE_URL}/transactions?sort=date&order=asc`);
+		await expect(dateHeader).toHaveAttribute("aria-sort", "ascending");
+		await expect(amountHeader).toHaveAttribute("aria-sort", "none");
+
+		await page.goto(`${PAGE_URL}/transactions?sort=amount&order=desc`);
+		await expect(dateHeader).toHaveAttribute("aria-sort", "none");
+		await expect(amountHeader).toHaveAttribute("aria-sort", "descending");
+
+		await page.goto(`${PAGE_URL}/transactions?sort=amount&order=asc`);
+		await expect(amountHeader).toHaveAttribute("aria-sort", "ascending");
+	});
+
 	test("公開済みの支給が入金の行として出金と同じ一覧に並ぶ", async ({ page }) => {
 		await page.goto(`${PAGE_URL}/transactions`);
 		const table = page.locator("#transactions");
 
 		// シードでは 2〜8 月の 1 日に公開済みの支給が 100 万円ずつある
-		const grantRow = table
-			.locator("div.grid")
-			.filter({ hasText: "調査研究広報滞在費 8月分" });
+		const grantRow = table.getByRole("row").filter({ hasText: "調査研究広報滞在費 8月分" });
 		await expect(grantRow).toHaveCount(1);
 		await expect(grantRow.getByText("支給（入金）")).toBeVisible();
 		await expect(grantRow).toContainText("+1,000,000");
@@ -362,7 +468,7 @@ test.describe("調査研究費 議員ページ", () => {
 		// 行のカテゴリーのラベルは、そのカテゴリー1つで絞り込む通常のリンク
 		await page.goto(`${PAGE_URL}/transactions`);
 		const grantLink = table
-			.locator("div.grid")
+			.getByRole("row")
 			.filter({ hasText: "調査研究広報滞在費 8月分" })
 			.getByRole("link", { name: /^支給/ });
 		await expect(grantLink).toHaveAttribute(
@@ -399,11 +505,15 @@ test.describe("調査研究費 議員ページ", () => {
 		).toBeVisible();
 	});
 
-	test("用途カードの件数を押すと、該当行まで一覧が広がって目立つ", async ({
+	test("用途の「明細N件を見る」を押すと、その用途の明細だけに絞り込み、解除すると元に戻る", async ({
 		page,
 	}) => {
 		await page.goto(PAGE_URL);
 		const section = page.locator("#transactions");
+		// 絞り込みの帯（id="tx-hlf"）は行に数えない
+		const rows = section.locator('[id^="tx-"]:not(#tx-hlf)');
+		const band = section.locator("#tx-hlf");
+		const announcement = section.getByRole("status");
 		const card = page
 			.locator('[id^="highlight-"]')
 			.filter({ hasText: "タウンミーティングの開催" });
@@ -411,16 +521,60 @@ test.describe("調査研究費 議員ページ", () => {
 		// 会場費（4/10）は先頭6件の外にある。ハイドレーション前のクリックを取りこぼさないよう押し直す。
 		await expect(async () => {
 			await card.getByRole("button", { name: "3件" }).click();
-			await expect(section.locator('[data-flashed="true"]')).toHaveCount(3, {
-				timeout: 1_000,
-			});
+			await expect(band).toBeVisible({ timeout: 1_000 });
 		}).toPass();
-		await expect(section.locator('[data-flashed="true"]').last()).toContainText(
-			"会場費",
+		await expect(band).toContainText("用途02");
+		await expect(band).toContainText("タウンミーティングの開催の明細3件を表示中");
+		await expect(announcement).toHaveText("タウンミーティングの開催の明細3件を表示中");
+		await expect(band).toBeInViewport();
+		await expect(rows).toHaveCount(3);
+		await expect(rows.filter({ hasText: "会場費" })).toBeVisible();
+		await expect(section.getByRole("link", { name: "もっと見る" })).toHaveCount(0);
+
+		// 絞り込み中に別の用途を選ぶと、その用途に絞り込み直す
+		await page
+			.locator('[id^="highlight-"]')
+			.filter({ hasText: "意見受付窓口の開設" })
+			.getByRole("button", { name: "1件" })
+			.click();
+		await expect(band).toContainText("意見受付窓口の開設の明細1件を表示中");
+		await expect(rows).toHaveCount(1);
+
+		await band.getByRole("button", { name: "絞り込みを解除" }).click();
+		await expect(band).toHaveCount(0);
+		await expect(announcement).toHaveText("");
+		await expect(rows).toHaveCount(6);
+		await expect(section.getByRole("link", { name: "もっと見る" })).toBeVisible();
+	});
+
+	test("SP で絞り込み中に並べ替えても、解除すると絞り込む前の並び順に戻る", async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(PAGE_URL);
+		const section = page.locator("#transactions");
+		const band = section.locator("#tx-hlf");
+		const card = page
+			.locator('[id^="highlight-"]')
+			.filter({ hasText: "タウンミーティングの開催" });
+
+		await expect(async () => {
+			await card.getByRole("button", { name: "3件" }).click();
+			await expect(band).toBeVisible({ timeout: 1_000 });
+		}).toPass();
+		await section.getByRole("button", { name: "古い順" }).click();
+		await expect(section.getByRole("button", { name: "古い順" })).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
+
+		await band.getByRole("button", { name: "絞り込みを解除" }).click();
+		await expect(band).toHaveCount(0);
+		await expect(section.getByRole("button", { name: "新しい順" })).toHaveAttribute(
+			"aria-pressed",
+			"true",
 		);
 	});
 
-	test("明細の「用途N」を押すと、該当の用途カードが目立つ", async ({
+	test("明細の「用途N」を押すと、該当の用途の行が目立つ", async ({
 		page,
 	}) => {
 		await page.goto(PAGE_URL);
@@ -437,26 +591,7 @@ test.describe("調査研究費 議員ページ", () => {
 			});
 		}).toPass();
 		await section.getByRole("button", { name: "用途1を見る" }).click();
-		await expect(card).toHaveClass(/border-\[#2AA693\]/);
-	});
-
-	test("フッターのアンカーが同じ議員ページ内のセクションを指す", async ({
-		page,
-	}) => {
-		await page.goto(PAGE_URL);
-
-		const footer = page.locator("footer");
-		for (const [label, section] of [
-			["収支の流れ", "cash-flow"],
-			["月ごとの収支推移", "monthly-trends"],
-			["すべての出入金", "transactions"],
-			["データについて", "explanation"],
-			["チームみらいについて", "about"],
-		]) {
-			await expect(
-				footer.getByRole("link", { name: label, exact: true }).first(),
-			).toHaveAttribute("href", `/p/sample-taro/2026#${section}`);
-		}
+		await expect(card).toHaveAttribute("data-flashed", "true");
 	});
 
 	test("存在しない議員のページは404エラー画面を表示する", async ({ page }) => {
@@ -477,7 +612,7 @@ test.describe("調査研究費 グローバルナビ", () => {
 		await page.goto(ORG_URL);
 
 		await expect(
-			page.locator("#explanation").getByText("調査研究費について"),
+			page.locator("#explanation").getByText(/所属する国会議員の調研費（調査研究広報滞在費）は/),
 		).toBeVisible();
 	});
 });

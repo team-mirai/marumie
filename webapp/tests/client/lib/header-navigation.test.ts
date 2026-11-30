@@ -1,4 +1,5 @@
 import {
+  buildComingSoonPoliticianMenuItems,
   buildOrganizationMenuItems,
   buildPoliticianMenuItems,
   getCurrentNavKey,
@@ -62,9 +63,9 @@ describe("parseHeaderPath / getCurrentNavKey", () => {
 
 describe("buildOrganizationMenuItems", () => {
   const ORGANIZATIONS = [
-    { slug: "team-mirai", displayName: "チームみらい", orgName: "政党" },
-    { slug: "digimin", displayName: "安野貴博の政治団体", orgName: null },
-  ];
+    { slug: "team-mirai", displayName: "チームみらい", orgName: "政党", kind: "party", hasPhoto: false },
+    { slug: "digimin", displayName: "安野貴博の政治団体", orgName: null, kind: "group", hasPhoto: true },
+  ] as const;
 
   it("表示中の団体に「表示中」を付け、その年を選ぶ", () => {
     const items = buildOrganizationMenuItems(
@@ -76,6 +77,8 @@ describe("buildOrganizationMenuItems", () => {
       slug: "team-mirai",
       name: "チームみらい",
       officialName: "政党",
+      kind: "party",
+      hasPhoto: false,
       isCurrent: true,
       href: "/o/team-mirai/2025",
       years: [
@@ -84,6 +87,8 @@ describe("buildOrganizationMenuItems", () => {
       ],
     });
     expect(items[1].isCurrent).toBe(false);
+    expect(items[1].kind).toBe("group");
+    expect(items[1].hasPhoto).toBe(true);
     expect(items[1].href).toBe("/o/digimin/2026");
     expect(items[1].years.some((year) => year.isSelected)).toBe(false);
   });
@@ -151,5 +156,37 @@ describe("buildPoliticianMenuItems", () => {
 
     expect(items[0].photoUrl).toBe("/api/research-fund/politicians/sample-taro/photo");
     expect(items[1].photoUrl).toBeNull();
+  });
+});
+
+describe("buildComingSoonPoliticianMenuItems", () => {
+  const USAMI = { slug: "sample-usami", name: "サンプル準備", hasPhoto: true };
+  const TARO = { slug: "sample-taro", name: "サンプル太郎", hasPhoto: false };
+
+  it("準備中の議員を、最新の年度のページ（準備中の表示）へのリンクにする", () => {
+    expect(buildComingSoonPoliticianMenuItems([USAMI], [])).toEqual([
+      {
+        slug: "sample-usami",
+        name: "サンプル準備",
+        photoUrl: "/api/research-fund/politicians/sample-usami/photo",
+        isCurrent: false,
+        href: "/p/sample-usami/2026",
+      },
+    ]);
+  });
+
+  it("公開中の行にもいる議員は重ねて出さない", () => {
+    expect(buildComingSoonPoliticianMenuItems([USAMI, TARO], [{ slug: "sample-taro" }])).toEqual([
+      expect.objectContaining({ slug: "sample-usami" }),
+    ]);
+  });
+
+  it("表示中の議員のページなら isCurrent にする", () => {
+    const [item] = buildComingSoonPoliticianMenuItems(
+      [USAMI],
+      [],
+      parseHeaderPath("/p/sample-usami/2026"),
+    );
+    expect(item.isCurrent).toBe(true);
   });
 });

@@ -5,13 +5,20 @@ import {
   type PublishedAccount,
   type PublishedExpenditureGroup,
   type PublishedExpense,
-  type PublishedPartyResearchFund,
   type PublishedPoliticianProfile,
   type PublishedPoliticianResearchFund,
   type PublishedResearchFund,
   type PublishedResearchFundPageRef,
 } from "@/server/contexts/research-fund/domain/models/published-research-fund";
-import type { ResearchFundPoliticianSource } from "@/server/contexts/research-fund/domain/models/research-fund-politician-list";
+import type {
+  ResearchFundComingSoonPolitician,
+  ResearchFundPoliticianSource,
+} from "@/server/contexts/research-fund/domain/models/research-fund-politician-list";
+import {
+  COMING_SOON_POLITICIAN_CONDITION,
+  PUBLIC_RESEARCH_FUND_POLITICIAN_CONDITION,
+  PUBLISHED_JOURNAL_ENTRY_CONDITION,
+} from "@/server/contexts/research-fund/domain/models/research-fund-publication";
 import type { ResearchFundRepository } from "@/server/contexts/research-fund/domain/repositories/research-fund-repository.interface";
 import type { ResearchFundRow } from "@/shared/research-fund/aggregation";
 import {
@@ -20,6 +27,7 @@ import {
   legalCategoryOverrideOf,
   type ResearchFundLegalCategory,
 } from "@/shared/research-fund/legal-category";
+import { expenseLinesOf, researchFundRowsOf } from "@/shared/research-fund/journal-line";
 
 /**
  * 公開ページに出す仕訳の取り出し方。
@@ -75,12 +83,6 @@ type SummaryLine = Prisma.ResearchFundJournalEntryGetPayload<{
   select: typeof summaryEntrySelect;
 }>["lines"][number];
 
-/** 公開の集計に使うのは「借方の費用」と「貸方の調査研究費収入」だけ。相手勘定の普通預金は数えない。 */
-const isExpenseLine = <T extends SummaryLine>(line: T) =>
-  line.side === "debit" && line.account.type === "expense";
-const isGrantLine = <T extends SummaryLine>(line: T) =>
-  line.side === "credit" && line.accountKey === "grant-income";
-
 type OverridableEntry = { legalCategoryOverride?: { legalCategoryKey: string } | null };
 
 /** 仕訳の法定区分の上書き。上書きの無い仕訳は null（科目の既定に従う） */
@@ -89,13 +91,6 @@ function overrideOf(
   catalog: LegalCategoryCatalog,
 ): ResearchFundLegalCategory | null {
   return legalCategoryOverrideOf(entry.legalCategoryOverride?.legalCategoryKey, catalog);
-}
-
-/**
- * 上書きがあるときだけ行に添える。上書きの無い帳簿の出力は、上書きの導入前と同じ形のままにする。
- */
-function withOverride(override: ResearchFundLegalCategory | null) {
-  return override ? { legalCategoryOverride: override } : {};
 }
 
 /**
@@ -153,14 +148,14 @@ export class PrismaResearchFundRepository implements ResearchFundRepository {
             isResearchFundPublic: true,
             // 年の切り替えに出す年度。published の仕訳が 1 件も無い帳簿は開いても中身が無いので数えない
             books: {
-              where: { journalEntries: { some: { status: "published" } } },
+              where: { journalEntries: { some: PUBLISHED_JOURNAL_ENTRY_CONDITION } },
               select: { financialYear: true },
               orderBy: { financialYear: "asc" },
             },
           },
         },
         journalEntries: {
-          where: { status: "published" },
+          where: PUBLISHED_JOURNAL_ENTRY_CONDITION,
           select: entrySelect,
           orderBy: [{ entryDate: "desc" }, { id: "asc" }],
         },
@@ -176,7 +171,7 @@ export class PrismaResearchFundRepository implements ResearchFundRepository {
             },
             items: {
               // 未公開の仕訳を成果カードの集計に混ぜない。
-              where: { entry: { status: "published" } },
+              where: { entry: PUBLISHED_JOURNAL_ENTRY_CONDITION },
               select: { entry: { select: entrySelect } },
             },
           },
@@ -193,70 +188,66 @@ export class PrismaResearchFundRepository implements ResearchFundRepository {
     for (const entry of book.journalEntries) {
       const date = dateOf(entry.entryDate);
       const override = overrideOf(entry, catalog);
-      for (const line of entry.lines) {
-        if (isGrantLine(line)) {
-          rows.push({
-            date,
-            accountKey: line.accountKey,
-            amount: line.amount.toNumber(),
-            type: "grant",
-          });
+      // 集計に使う行の読み取りは admin の公開プレビューと同じ規則で行う（shared/research-fund/journal-line.ts）
+      for (const { line, row } of researchFundRowsOf({
+        date,
+        lines: entry.lines,
+        legalCategoryOverride: override,
+      })) {
+        rows.push(row);
+        if (row.type === "grant") {
           expenses.push({
             kind: "grant",
             id: String(line.id),
             entryId: String(entry.id),
             date,
-            accountKey: line.accountKey,
+            accountKey: row.accountKey,
             description: entry.description,
-            amount: line.amount.toNumber(),
+            amount: row.amount,
             note: entry.note,
             splitGroup: null,
             ...receiptOf(entry.document),
           });
           continue;
         }
-        if (!isExpenseLine(line)) continue;
         accounts[line.accountKey] = accountOf(line);
-        rows.push({
-          date,
-          accountKey: line.accountKey,
-          amount: line.amount.toNumber(),
-          type: "expense",
-          ...withOverride(override),
-        });
         expenses.push({
           kind: "expense",
           id: String(line.id),
           entryId: String(entry.id),
           date,
-          accountKey: line.accountKey,
+          accountKey: row.accountKey,
           description: entry.description,
-          amount: line.amount.toNumber(),
+          amount: row.amount,
           note: entry.note,
           splitGroup: entry.splitGroup,
           ...receiptOf(entry.document),
-          ...withOverride(override),
+          ...(override ? { legalCategoryOverride: override } : {}),
         });
       }
     }
 
-    const groups: PublishedExpenditureGroup[] = book.expenditureGroups.map((group) => ({
-      id: String(group.id),
-      title: group.title,
-      description: group.description,
-      outcomes: group.outcomes.map((outcome) => ({ label: outcome.label, url: outcome.url })),
-      entries: group.items.flatMap(({ entry }) =>
-        entry.lines.filter(isExpenseLine).map((line) => {
-          accounts[line.accountKey] = accountOf(line);
-          return {
-            entryId: String(entry.id),
-            entryDate: dateOf(entry.entryDate),
-            amount: line.amount.toNumber(),
-            accountKey: line.accountKey,
-          };
-        }),
-      ),
-    }));
+    // 公開済みの仕訳が 1 件も紐づかない支出群は、先の月の下書きとして公開ページに出さない（#1903）。
+    // items は published の仕訳だけに絞ってあるので、空なら紐づけ無し・未公開の仕訳だけのどちらか。
+    const groups: PublishedExpenditureGroup[] = book.expenditureGroups
+      .filter((group) => group.items.length > 0)
+      .map((group) => ({
+        id: String(group.id),
+        title: group.title,
+        description: group.description,
+        outcomes: group.outcomes.map((outcome) => ({ label: outcome.label, url: outcome.url })),
+        entries: group.items.flatMap(({ entry }) =>
+          expenseLinesOf(entry.lines).map((line) => {
+            accounts[line.accountKey] = accountOf(line);
+            return {
+              entryId: String(entry.id),
+              entryDate: dateOf(entry.entryDate),
+              amount: line.amount.toNumber(),
+              accountKey: line.accountKey,
+            };
+          }),
+        ),
+      }));
 
     return {
       politician: profileOf(book.politician),
@@ -275,108 +266,75 @@ export class PrismaResearchFundRepository implements ResearchFundRepository {
     };
   }
 
-  async findPublishedByOrganization(
-    slug: string,
-    financialYear: number,
-  ): Promise<PublishedPartyResearchFund | null> {
-    const organization = await this.prisma.politicalOrganization.findUnique({
-      where: { slug },
+  async findPublishedForHome(financialYear: number): Promise<PublishedPoliticianResearchFund[]> {
+    const politicians = await this.prisma.politician.findMany({
+      // 政治団体への所属（membership）や、団体の政党／政治団体の区分には左右させない。
+      // 調研費を「公開しない」議員と、その年度に published の仕訳が無い（準備中の）議員は出さない。
+      where: {
+        ...PUBLIC_RESEARCH_FUND_POLITICIAN_CONDITION,
+        books: {
+          some: { financialYear, journalEntries: { some: PUBLISHED_JOURNAL_ENTRY_CONDITION } },
+        },
+      },
+      orderBy: [{ displayOrder: "asc" }, { id: "asc" }],
       select: {
+        name: true,
         slug: true,
-        displayName: true,
-        politicianMemberships: {
-          // 現在所属している議員だけを出す（ended_on が入っていれば離党・任期満了）。
-          // 調研費を「公開しない」議員は、準備中としても出さない。
-          where: { endedOn: null, politician: { isResearchFundPublic: true } },
-          orderBy: [{ politician: { displayOrder: "asc" } }, { politicianId: "asc" }],
+        nameKana: true,
+        house: true,
+        photoPath: true,
+        books: {
+          where: { financialYear },
           select: {
-            politician: {
-              select: {
-                name: true,
-                slug: true,
-                nameKana: true,
-                house: true,
-                photoPath: true,
-                books: {
-                  where: { financialYear },
-                  select: {
-                    asOfDate: true,
-                    publishedThrough: true,
-                    journalEntries: {
-                      where: { status: "published" },
-                      select: summaryEntrySelect,
-                      orderBy: [{ entryDate: "asc" }, { id: "asc" }],
-                    },
-                  },
-                },
-              },
+            asOfDate: true,
+            publishedThrough: true,
+            journalEntries: {
+              where: PUBLISHED_JOURNAL_ENTRY_CONDITION,
+              select: summaryEntrySelect,
+              orderBy: [{ entryDate: "asc" }, { id: "asc" }],
             },
           },
         },
       },
     });
-    if (!organization || organization.politicianMemberships.length === 0) return null;
     const catalog = await this.legalCategoryCatalog(
-      organization.politicianMemberships.flatMap(
-        ({ politician }) => politician.books[0]?.journalEntries ?? [],
-      ),
+      politicians.flatMap((politician) => politician.books[0]?.journalEntries ?? []),
     );
 
-    const politicians: PublishedPoliticianResearchFund[] = organization.politicianMemberships.map(
-      ({ politician }) => {
-        const book = politician.books[0];
-        const rows: ResearchFundRow[] = [];
-        const accounts: Record<string, PublishedAccount> = {};
-        let expenseCount = 0;
+    return politicians.map((politician): PublishedPoliticianResearchFund => {
+      const book = politician.books[0];
+      const rows: ResearchFundRow[] = [];
+      const accounts: Record<string, PublishedAccount> = {};
+      let expenseCount = 0;
 
-        for (const entry of book?.journalEntries ?? []) {
-          const date = dateOf(entry.entryDate);
-          const override = overrideOf(entry, catalog);
-          for (const line of entry.lines) {
-            if (isGrantLine(line)) {
-              rows.push({
-                date,
-                accountKey: line.accountKey,
-                amount: line.amount.toNumber(),
-                type: "grant",
-              });
-              continue;
-            }
-            if (!isExpenseLine(line)) continue;
-            accounts[line.accountKey] = accountOf(line);
-            rows.push({
-              date,
-              accountKey: line.accountKey,
-              amount: line.amount.toNumber(),
-              type: "expense",
-              ...withOverride(override),
-            });
-            expenseCount += 1;
-          }
+      for (const entry of book?.journalEntries ?? []) {
+        for (const { line, row } of researchFundRowsOf({
+          date: dateOf(entry.entryDate),
+          lines: entry.lines,
+          legalCategoryOverride: overrideOf(entry, catalog),
+        })) {
+          rows.push(row);
+          if (row.type !== "expense") continue;
+          accounts[line.accountKey] = accountOf(line);
+          expenseCount += 1;
         }
+      }
 
-        return {
-          politician: {
-            name: politician.name,
-            slug: politician.slug,
-            nameKana: politician.nameKana,
-            house: politician.house,
-            hasPhoto: politician.photoPath !== null,
-          },
-          asOfDate: book?.asOfDate ? dateOf(book.asOfDate) : null,
-          publishedThrough: book?.publishedThrough ? dateOf(book.publishedThrough) : null,
-          rows,
-          accounts,
-          expenseCount,
-        };
-      },
-    );
-
-    return {
-      organization: { slug: organization.slug, displayName: organization.displayName },
-      financialYear,
-      politicians,
-    };
+      return {
+        politician: {
+          name: politician.name,
+          slug: politician.slug,
+          nameKana: politician.nameKana,
+          house: politician.house,
+          hasPhoto: politician.photoPath !== null,
+        },
+        asOfDate: book?.asOfDate ? dateOf(book.asOfDate) : null,
+        publishedThrough: book?.publishedThrough ? dateOf(book.publishedThrough) : null,
+        rows,
+        accounts,
+        expenseCount,
+      };
+    });
   }
 
   /**
@@ -399,11 +357,12 @@ export class PrismaResearchFundRepository implements ResearchFundRepository {
     const politicians = await this.prisma.politician.findMany({
       // 帳簿の無い議員はセレクタに出さない（開いても中身が無いため）。
       // 調研費を「公開しない」議員も出さない（プレビュー URL を知っていれば開ける）。
-      where: { isResearchFundPublic: true, books: { some: { financialYear } } },
+      where: { ...PUBLIC_RESEARCH_FUND_POLITICIAN_CONDITION, books: { some: { financialYear } } },
       orderBy: [{ displayOrder: "asc" }, { id: "asc" }],
       select: {
         name: true,
         slug: true,
+        nameKana: true,
         house: true,
         constituency: true,
         photoPath: true,
@@ -412,7 +371,7 @@ export class PrismaResearchFundRepository implements ResearchFundRepository {
           select: {
             publishedThrough: true,
             journalEntries: {
-              where: { status: "published" },
+              where: PUBLISHED_JOURNAL_ENTRY_CONDITION,
               select: { entryDate: true },
               orderBy: { entryDate: "asc" },
             },
@@ -426,6 +385,7 @@ export class PrismaResearchFundRepository implements ResearchFundRepository {
       return {
         slug: politician.slug,
         name: politician.name,
+        nameKana: politician.nameKana,
         house: politician.house,
         constituency: politician.constituency,
         hasPhoto: politician.photoPath !== null,
@@ -437,13 +397,49 @@ export class PrismaResearchFundRepository implements ResearchFundRepository {
     });
   }
 
+  async findComingSoonPoliticians(): Promise<ResearchFundComingSoonPolitician[]> {
+    // 添え書きがある議員が「準備中」（COMING_SOON_POLITICIAN_CONDITION）
+    const politicians = await this.prisma.politician.findMany({
+      where: COMING_SOON_POLITICIAN_CONDITION,
+      orderBy: [{ displayOrder: "asc" }, { id: "asc" }],
+      select: {
+        slug: true,
+        name: true,
+        nameKana: true,
+        photoPath: true,
+        researchFundComingSoonNote: true,
+      },
+    });
+    return politicians.map((politician) => ({
+      slug: politician.slug,
+      name: politician.name,
+      nameKana: politician.nameKana,
+      hasPhoto: politician.photoPath !== null,
+      note: politician.researchFundComingSoonNote?.trim() || null,
+    }));
+  }
+
+  async findComingSoonProfile(
+    slug: string,
+  ): Promise<{ politician: PublishedPoliticianProfile; note: string | null } | null> {
+    const politician = await this.prisma.politician.findFirst({
+      where: { slug, ...COMING_SOON_POLITICIAN_CONDITION },
+      select: { ...politicianProfileSelect, researchFundComingSoonNote: true },
+    });
+    if (!politician) return null;
+    return {
+      politician: profileOf(politician),
+      note: politician.researchFundComingSoonNote?.trim() || null,
+    };
+  }
+
   async findPublishedPageRefs(): Promise<PublishedResearchFundPageRef[]> {
     // 公開する仕訳が 1 件も無い帳簿はページとして中身が無いので sitemap に載せない。
     // 調研費を「公開しない」議員のページも載せない。
     const books = await this.prisma.researchFundBook.findMany({
       where: {
-        politician: { isResearchFundPublic: true },
-        journalEntries: { some: { status: "published" } },
+        politician: PUBLIC_RESEARCH_FUND_POLITICIAN_CONDITION,
+        journalEntries: { some: PUBLISHED_JOURNAL_ENTRY_CONDITION },
       },
       select: { financialYear: true, politician: { select: { slug: true } } },
       orderBy: [{ politicianId: "asc" }, { financialYear: "asc" }],
@@ -457,7 +453,7 @@ export class PrismaResearchFundRepository implements ResearchFundRepository {
 
   async findPublishedReceipt(entryId: string) {
     const entry = await this.prisma.researchFundJournalEntry.findFirst({
-      where: { id: BigInt(entryId), status: "published" },
+      where: { id: BigInt(entryId), ...PUBLISHED_JOURNAL_ENTRY_CONDITION },
       select: { document: { select: { maskingStatus: true, maskedKey: true } } },
     });
     const maskedKey = maskedKeyOf(entry?.document ?? null);

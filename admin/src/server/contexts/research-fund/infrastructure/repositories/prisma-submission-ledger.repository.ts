@@ -11,6 +11,7 @@ import {
   type LegalCategoryCatalog,
   resolveLegalLabel,
 } from "@/shared/research-fund/legal-category";
+import { EXPENSE_LINE, expenseLinesOf } from "@/shared/research-fund/journal-line";
 
 const include = {
   lines: { include: { account: true } },
@@ -21,11 +22,12 @@ const include = {
 type Row = Prisma.ResearchFundJournalEntryGetPayload<{ include: typeof include }>;
 
 function model(row: Row, catalog: LegalCategoryCatalog): SubmissionLedgerEntry | null {
-  const expenseLine = row.lines.find((l) => l.side === "debit" && l.account.type === "expense");
+  const [expenseLine] = expenseLinesOf(row.lines);
   if (!expenseLine || row.source === "grant") return null;
   return {
     id: String(row.id),
     entryDate: row.entryDate.toISOString().slice(0, 10),
+    status: row.status,
     source: row.source,
     // 支出項目と並び順は、上書きがあればそれ、無ければ科目の既定の法定区分で決める（#1880）
     legalLabel: resolveLegalLabel(expenseLine.account.legalLabel, overrideOf(row, catalog)),
@@ -55,7 +57,7 @@ export class PrismaSubmissionLedgerRepository implements SubmissionLedgerReposit
         bookId: BigInt(bookId),
         status: "published",
         source: { in: ["manual", "scan"] },
-        lines: { some: { side: "debit", account: { type: "expense" } } },
+        lines: { some: EXPENSE_LINE },
       },
       include,
       orderBy: [{ entryDate: "asc" }, { id: "asc" }],

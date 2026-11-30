@@ -87,7 +87,9 @@ test("所属を外すと過去の履歴を削除せず終了日を設定する",
 });
 test("同じ所属での氏名更新は履歴を増やさない", async () => {
   const { tx, repository } = setup();
-  tx.politicianOrgMembership.findMany.mockResolvedValue([{ politicalOrganizationId: BigInt(2) }]);
+  tx.politicianOrgMembership.findMany.mockResolvedValue([
+    { id: BigInt(3), politicalOrganizationId: BigInt(2), startedOn: new Date("2026-02-08") },
+  ]);
   await repository.save("1", input);
   expect(tx.politicianOrgMembership.update).not.toHaveBeenCalled();
   expect(tx.politicianOrgMembership.create).not.toHaveBeenCalled();
@@ -228,12 +230,34 @@ test("予期しない保存エラーの内部情報を公開しない", async ()
   );
 });
 
-test("調研費の公開フラグだけを更新する", async () => {
+test("調研費の公開フラグと「準備中」の添え書きを1回の更新で書く", async () => {
   const { tx, repository } = setup();
-  await repository.setResearchFundPublic("1", true);
+  await repository.setResearchFundPublic("1", {
+    isResearchFundPublic: true,
+    researchFundComingSoonNote: null,
+  });
+  expect(tx.politician.update).toHaveBeenCalledTimes(1);
   expect(tx.politician.update).toHaveBeenCalledWith({
     where: { id: BigInt(1) },
-    data: { isResearchFundPublic: true },
+    data: { isResearchFundPublic: true, researchFundComingSoonNote: null },
+  });
+});
+
+test("非公開にするときは公開フラグだけを更新し、添え書きには触れない", async () => {
+  const { tx, repository } = setup();
+  await repository.setResearchFundPublic("1", { isResearchFundPublic: false });
+  expect(tx.politician.update).toHaveBeenCalledWith({
+    where: { id: BigInt(1) },
+    data: { isResearchFundPublic: false },
+  });
+});
+
+test("「準備中」の添え書きだけを更新する", async () => {
+  const { tx, repository } = setup();
+  await repository.setResearchFundComingSoonNote("1", "準備中です");
+  expect(tx.politician.update).toHaveBeenCalledWith({
+    where: { id: BigInt(1) },
+    data: { researchFundComingSoonNote: "準備中です" },
   });
 });
 
@@ -258,6 +282,33 @@ test("プロフィールを保存し、未入力は null にする", async () =>
     }),
   });
   expect(tx.politician.create.mock.calls[0][0].data).not.toHaveProperty("photoPath");
+});
+
+test("プロフィールだけの保存は、氏名・スラッグ・当選日・所属に触れない", async () => {
+  const { prisma, tx, repository } = setup();
+  await repository.saveProfile("1", {
+    nameKana: "ぎいん",
+    house: "sangiin",
+    constituency: "",
+    profileUrl: "",
+    websiteUrl: "https://example.com",
+    snsUrls: ["https://x.com/a"],
+  });
+  expect(tx.politician.update).toHaveBeenCalledWith({
+    where: { id: BigInt(1) },
+    data: {
+      nameKana: "ぎいん",
+      house: "sangiin",
+      constituency: null,
+      profileUrl: null,
+      websiteUrl: "https://example.com",
+      snsUrls: ["https://x.com/a"],
+    },
+  });
+  expect(prisma.$transaction).not.toHaveBeenCalled();
+  expect(tx.politicianOrgMembership.findMany).not.toHaveBeenCalled();
+  expect(tx.politicianOrgMembership.create).not.toHaveBeenCalled();
+  expect(tx.politicianOrgMembership.update).not.toHaveBeenCalled();
 });
 
 test("保存したプロフィールと顔写真のキーを読み出す", async () => {

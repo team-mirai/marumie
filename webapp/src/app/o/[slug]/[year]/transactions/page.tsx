@@ -2,15 +2,31 @@ import "server-only";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import SiteBottomBlock from "@/client/components/common/SiteBottomBlock";
+import TransparencySection from "@/client/components/common/TransparencySection";
 import Breadcrumbs from "@/client/components/layout/Breadcrumbs";
 import MainColumn from "@/client/components/layout/MainColumn";
+import RevealOnScroll from "@/client/components/layout/RevealOnScroll";
 import SectionCard from "@/client/components/layout/SectionCard";
 import InteractiveTransactionTable from "@/client/components/top-page/features/transactions-table/InteractiveTransactionTable";
 import { loadTransactionsPageData } from "@/server/contexts/public-finance/presentation/loaders/load-transactions-page-data";
 import { loadOrganizations } from "@/server/contexts/public-finance/presentation/loaders/load-organizations";
+import { PublishedFiscalYears } from "@/server/contexts/public-finance/domain/models/published-fiscal-years";
 import { formatUpdatedAt } from "@/client/lib/format-date";
+import { parseTransactionSort, type TransactionSort } from "@/client/lib/transaction-sort";
+import type { TransactionListSortBy } from "@/server/contexts/public-finance/domain/repositories/transaction-list-repository.interface";
 
-const VALID_YEARS = [2025, 2026] as const;
+/** 並び順をサーバーでの並べ方にする。支出・収入が多い順は、収入をプラス・支出をマイナスとした金額で並べる */
+const SERVER_SORT: Record<
+  TransactionSort,
+  { sortBy: TransactionListSortBy; order: "asc" | "desc" }
+> = {
+  new: { sortBy: "date", order: "desc" },
+  old: { sortBy: "date", order: "asc" },
+  amountDesc: { sortBy: "amount", order: "desc" },
+  amountAsc: { sortBy: "amount", order: "asc" },
+  expDesc: { sortBy: "signedAmount", order: "asc" },
+  incDesc: { sortBy: "signedAmount", order: "desc" },
+};
 
 interface TransactionsPageProps {
   params: Promise<{
@@ -25,48 +41,25 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string; year: string }>;
 }): Promise<Metadata> {
-  const { slug, year: yearParam } = await params;
-
-  if (
-    !/^\d{4}$/.test(yearParam) ||
-    !VALID_YEARS.includes(parseInt(yearParam, 10) as (typeof VALID_YEARS)[number])
-  ) {
-    return {
-      title: "みらいまる見え政治資金",
-    };
-  }
-
+  const { slug } = await params;
   const { organizations } = await loadOrganizations();
   const organization = organizations.find((org) => org.slug === slug);
 
-  if (!organization) {
-    return {
-      title: "みらいまる見え政治資金",
-    };
-  }
-
   return {
-    title: `${organization.displayName}:全ての出入金 - みらいまる見え政治資金`,
-    description: `${organization.displayName}の政治資金取引一覧を表示しています。`,
+    title: organization?.displayName
+      ? `${organization.displayName}のすべての出入金`
+      : "すべての出入金",
   };
 }
 
 export default async function TransactionsPage({ params, searchParams }: TransactionsPageProps) {
   const { slug, year: yearParam } = await params;
 
-  // 年度の妥当性をチェック
-  if (!/^\d{4}$/.test(yearParam)) {
+  // 年度の妥当性をチェック（4桁の数字でない・公開していない年度は 404）
+  const financialYear = Number(yearParam);
+  if (!/^\d{4}$/.test(yearParam) || !PublishedFiscalYears.includes(financialYear)) {
     notFound();
-    return;
   }
-
-  const yearNumber = parseInt(yearParam, 10);
-  if (!VALID_YEARS.includes(yearNumber as (typeof VALID_YEARS)[number])) {
-    notFound();
-    return;
-  }
-
-  const financialYear = yearNumber as (typeof VALID_YEARS)[number];
 
   // slugの妥当性をチェック
   const { organizations } = await loadOrganizations();
@@ -92,15 +85,15 @@ export default async function TransactionsPage({ params, searchParams }: Transac
 
   const transactionType = filterType as "income" | "expense" | undefined;
 
-  // sortBy: 'date' | 'amount' (read from 'sort' URL parameter)
-  const sortBy = Array.isArray(searchParamsResolved.sort)
-    ? searchParamsResolved.sort[0]
-    : searchParamsResolved.sort;
-
-  // order: 'asc' | 'desc'
-  const order = Array.isArray(searchParamsResolved.order)
-    ? searchParamsResolved.order[0]
-    : searchParamsResolved.order;
+  // sort / order: 並び順（date / amount / expense / income と asc / desc）
+  const sort = parseTransactionSort(
+    Array.isArray(searchParamsResolved.sort)
+      ? searchParamsResolved.sort[0]
+      : searchParamsResolved.sort,
+    Array.isArray(searchParamsResolved.order)
+      ? searchParamsResolved.order[0]
+      : searchParamsResolved.order,
+  );
 
   // categories: multiple category keys for filtering (comma-separated)
   const categories = searchParamsResolved.categories
@@ -114,22 +107,22 @@ export default async function TransactionsPage({ params, searchParams }: Transac
       perPage,
       transactionType,
       financialYear,
-      sortBy: sortBy as "date" | "amount" | undefined,
-      order: order as "asc" | "desc" | undefined,
+      ...SERVER_SORT[sort],
       categories,
     });
 
     const organization = data.politicalOrganizations.find((org) => org.slug === slug);
     const organizationName = organization?.displayName || "未登録の政治団体";
     const updatedAt = formatUpdatedAt(data.lastUpdatedAt ?? null);
+    const parent = {
+      label: `${organizationName}の収支・${financialYear}年`,
+      href: `/o/${slug}/${financialYear}`,
+    };
 
     return (
       <MainColumn spacing="compact">
         <div className="flex flex-col gap-5">
-          <Breadcrumbs
-            parent={{ label: `${organizationName}の収支`, href: `/o/${slug}/${financialYear}` }}
-            current="すべての出入金"
-          />
+          <Breadcrumbs parent={parent} current="すべての出入金" />
           <SectionCard
             id="transactions"
             iconSrc="/icons/icon-cashback.svg"
@@ -148,10 +141,13 @@ export default async function TransactionsPage({ params, searchParams }: Transac
               perPage={data.perPage}
               totalPages={data.totalPages}
               selectedCategories={categories}
+              sort={sort}
             />
           </SectionCard>
         </div>
-        <SiteBottomBlock />
+        <SiteBottomBlock band={<TransparencySection variant="transactions" />} />
+        <Breadcrumbs parent={parent} current="すべての出入金" position="bottom" />
+        <RevealOnScroll />
       </MainColumn>
     );
   } catch (error) {

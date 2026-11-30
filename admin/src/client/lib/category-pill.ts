@@ -34,22 +34,15 @@ const NON_CASH_JOURNAL_PILL: CategoryPillStyle = {
 
 /**
  * 取引からカテゴリ表示に使う勘定科目を決める。
- * - 相殺収入は貸方、相殺支出は借方
- * - それ以外は借方が費用系なら借方、そうでなければ貸方
+ * 借方が費用系なら借方、そうでなければ貸方
  */
 function resolveCategoryAccount(source: CategoryPillSource): string {
-  if (source.transaction_type === "offset_income") {
-    return source.credit_account;
-  }
-  if (source.transaction_type === "offset_expense") {
-    return source.debit_account;
-  }
   const debitInfo = PL_CATEGORIES[source.debit_account];
   return debitInfo?.type === "expense" ? source.debit_account : source.credit_account;
 }
 
 function isIncomeTransactionType(type: TransactionType | null | undefined): boolean {
-  return type === "income" || type === "offset_income";
+  return type === "income";
 }
 
 /**

@@ -15,8 +15,8 @@ function collectPageErrors(page: Page): string[] {
 async function expectPartyPage(page: Page, year: number) {
 	await expect(page).toHaveURL(`/o/sample-party/${year}`);
 	const heading = page.getByRole("region", { name: "政党情報" });
-	await expect(heading.getByText("サンプル党の収支")).toBeVisible();
-	await expect(heading).toContainText(`政党・${year}年`);
+	await expect(heading.getByRole("heading", { level: 1, name: "サンプル党の収支" })).toBeVisible();
+	await expect(heading).toContainText(`${year}年`);
 }
 
 async function expectGroupPage(page: Page, year: number) {
@@ -25,15 +25,16 @@ async function expectGroupPage(page: Page, year: number) {
 		`E2Eテスト団体・${year}年`,
 	);
 	await expect(
-		page.locator("#cash-flow").getByRole("heading", { level: 1, name: "収支の流れ" }),
+		page.locator("#cash-flow").getByRole("heading", { level: 2, name: "収支の流れ" }),
 	).toBeVisible();
+	await expect(page.getByRole("heading", { level: 1, name: "E2Eテスト団体の収支" })).toBeAttached();
 }
 
 async function expectPoliticianPage(page: Page) {
 	await expect(page).toHaveURL("/p/sample-taro/2026");
 	const cashFlow = page.locator("#cash-flow");
 	await expect(cashFlow.getByText("サンプル 太郎の調研費・2026年")).toBeVisible();
-	await expect(cashFlow.getByRole("heading", { level: 1, name: "収支の流れ" })).toBeVisible();
+	await expect(cashFlow.getByRole("heading", { level: 2, name: "収支の流れ" })).toBeVisible();
 }
 
 test.describe("主要な導線", () => {
@@ -58,7 +59,7 @@ test.describe("主要な導線", () => {
 
 		await page
 			.getByRole("region", { name: "所属議員の調研費" })
-			.getByRole("link", { name: "サンプル 太郎の調研費を詳しく" })
+			.getByRole("link", { name: "サンプル 太郎の調研費を詳しく", exact: true })
 			.click();
 
 		await expectPoliticianPage(page);
@@ -75,22 +76,19 @@ test.describe("主要な導線", () => {
 		await nav.getByRole("button", { name: "政党・政治団体" }).click();
 		await menu
 			.getByRole("navigation", { name: "サンプル党の表示する年" })
-			.getByRole("link", { name: "2025" })
+			.getByRole("link", { name: "2025年" })
 			.click();
 		await expectPartyPage(page, 2025);
 
 		await nav.getByRole("button", { name: "政党・政治団体" }).click();
 		await menu
 			.getByRole("navigation", { name: "E2Eテスト団体の表示する年" })
-			.getByRole("link", { name: "2025" })
+			.getByRole("link", { name: "2025年" })
 			.click();
 		await expectGroupPage(page, 2025);
 
 		await nav.getByRole("button", { name: "調研費" }).click();
-		await menu
-			.getByRole("navigation", { name: "サンプル 太郎の調研費の表示する年" })
-			.getByRole("link", { name: "2026" })
-			.click();
+		await menu.getByRole("link", { name: /サンプル 太郎/ }).click();
 		await expectPoliticianPage(page);
 
 		await nav.getByRole("link", { name: "まる見え政治資金とは" }).click();

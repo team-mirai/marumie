@@ -17,7 +17,7 @@ test.describe("取引一覧ページ", () => {
 
 		expect(response, "page.goto() が失敗しました").not.toBeNull();
 		expect(response!.status()).toBe(200);
-		await expect(page).toHaveTitle(/全ての出入金.*みらいまる見え政治資金/);
+		await expect(page).toHaveTitle(/すべての出入金｜まる見え政治資金｜チームみらい$/);
 
 		// 取引一覧の見出しが描画されるまで待機（networkidle依存を避ける）
 		await expect(
@@ -40,10 +40,10 @@ test.describe("取引一覧ページ", () => {
 	}) => {
 		await page.goto("/o/sample-party/2026/transactions");
 
-		// パンくず「トップ › サンプル党の収支 › すべての出入金」
-		const breadcrumbs = page.getByRole("navigation", { name: "パンくずリスト" });
+		// パンくず「トップ › サンプル党の収支・2026年 › すべての出入金」
+		const breadcrumbs = page.getByRole("navigation", { name: "パンくずリスト", exact: true });
 		await expect(breadcrumbs.getByRole("link", { name: "トップ" })).toHaveAttribute("href", "/");
-		await expect(breadcrumbs.getByRole("link", { name: "サンプル党の収支" })).toHaveAttribute(
+		await expect(breadcrumbs.getByRole("link", { name: "サンプル党の収支・2026年" })).toHaveAttribute(
 			"href",
 			"/o/sample-party/2026",
 		);
@@ -55,7 +55,7 @@ test.describe("取引一覧ページ", () => {
 		await expect(
 			section.getByRole("heading", { level: 1, name: "すべての出入金" }),
 		).toBeVisible();
-		await expect(section.getByText(/^\d{4}\.\d{1,2}\.\d{1,2}更新$/).first()).toBeVisible();
+		await expect(section.getByText(/^\d{4}\.\d{1,2}\.\d{1,2} 更新$/).first()).toBeVisible();
 
 		// 件数と CSV のダウンロード
 		await expect(section.getByText(/\d+件中 \d+-\d+件を表示/).first()).toBeVisible();
@@ -63,8 +63,20 @@ test.describe("取引一覧ページ", () => {
 
 		// 共通の下部ブロック
 		await expect(
-			page.getByRole("heading", { name: /少しずつ進んでいますがまだまだです/ }),
+			page.getByRole("heading", { name: "党内の機密データの流出事故ではありません" }),
 		).toBeVisible();
+		await expect(page.getByRole("link", { name: /こちらのnote/ })).toHaveAttribute(
+			"target",
+			"_blank",
+		);
+		await expect(
+			page.getByRole("heading", { name: /少しずつ進んでいますがまだまだです/ }),
+		).toHaveCount(0);
+		await expect(
+			page
+				.getByRole("navigation", { name: "パンくずリスト（ページ下部）" })
+				.locator('[aria-current="page"]'),
+		).toHaveText("すべての出入金");
 		await expect(
 			page
 				.getByRole("navigation", { name: "このサイトについて" })
@@ -74,8 +86,7 @@ test.describe("取引一覧ページ", () => {
 			page.locator("#explanation").getByRole("heading", { name: "データの出典" }),
 		).toBeVisible();
 
-		// 外したもの：透明性の帯、他団体へのリンク、進捗、党の紹介、寄附・党員の応援カード
-		await expect(page.getByText("党内の機密データの流出事故ではありません☺️")).toHaveCount(0);
+		// 外したもの：他団体へのリンク、進捗、党の紹介、寄附・党員の応援カード
 		await expect(page.locator("main #about")).toHaveCount(0);
 		await expect(page.locator("main").getByText("寄附で応援する")).toHaveCount(0);
 	});
@@ -84,27 +95,29 @@ test.describe("取引一覧ページ", () => {
 		await page.goto("/o/sample-party/2026/transactions");
 
 		const table = page.getByRole("table", { name: "政治資金取引一覧表" });
-		const dateSortButton = table.getByRole("button", { name: "日付順でソート" });
-		const amountSortButton = table.getByRole("button", { name: "金額順でソート" });
+		const dateSortButton = table.getByRole("button", { name: /^日付で並び替え/ });
+		const amountSortButton = table.getByRole("button", { name: /^金額で並び替え/ });
 		const dateHeader = dateSortButton.locator("xpath=ancestor::th");
 		const amountHeader = amountSortButton.locator("xpath=ancestor::th");
 
-		await expect(table.locator("th[aria-sort]")).toHaveCount(1);
 		await expect(dateHeader).toHaveAttribute("aria-sort", "descending");
-		expect(await amountHeader.getAttribute("aria-sort")).toBeNull();
-		expect(await dateSortButton.getAttribute("aria-describedby")).toBeNull();
-		expect(await amountSortButton.getAttribute("aria-describedby")).toBeNull();
-		await expect(dateSortButton.locator("img")).toHaveAttribute("alt", "");
-		await expect(amountSortButton.locator("img")).toHaveAttribute("alt", "");
+		await expect(amountHeader).toHaveAttribute("aria-sort", "none");
+		await expect(dateSortButton).toHaveAccessibleName("日付で並び替え（今は新しい順）");
+		await expect(amountSortButton).toHaveAccessibleName("金額で並び替え（今は金額順ではありません）");
+
+		// 押せる範囲は 44px 四方
+		const box = await dateSortButton.boundingBox();
+		expect(box?.width).toBe(44);
+		expect(box?.height).toBe(44);
 
 		await dateSortButton.click();
 		await expect(page).toHaveURL(/sort=date.*order=asc/);
 		await expect(dateHeader).toHaveAttribute("aria-sort", "ascending");
+		await expect(dateSortButton).toHaveAccessibleName("日付で並び替え（今は古い順）");
 
 		await amountSortButton.click();
 		await expect(page).toHaveURL(/sort=amount.*order=desc/);
-		await expect(table.locator("th[aria-sort]")).toHaveCount(1);
-		expect(await dateHeader.getAttribute("aria-sort")).toBeNull();
+		await expect(dateHeader).toHaveAttribute("aria-sort", "none");
 		await expect(amountHeader).toHaveAttribute("aria-sort", "descending");
 
 		await amountSortButton.click();
@@ -129,6 +142,17 @@ test.describe("取引一覧ページ", () => {
 		await expect(sortGroup.locator('button[aria-pressed="true"]')).toHaveCount(1);
 		await expect(newestButton).toHaveAttribute("aria-pressed", "false");
 		await expect(oldestButton).toHaveAttribute("aria-pressed", "true");
+
+		// 支出が多い順は収入・支出で絞り込まず、並べ替えたら1ページ目に戻る
+		await page.goto("/o/sample-party/2026/transactions?page=2");
+		await sortGroup.getByRole("button", { name: "支出が多い順" }).click();
+		await expect(page).toHaveURL(/sort=expense&order=desc/);
+		await expect(page).toHaveURL(/page=1/);
+		await expect(page).not.toHaveURL(/filterType=/);
+		await expect(sortGroup.getByRole("button", { name: "支出が多い順" })).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
 	});
 
 	test("行のカテゴリーのラベルから、そのカテゴリーで絞り込めること", async ({ page }) => {

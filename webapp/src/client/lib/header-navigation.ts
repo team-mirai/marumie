@@ -1,23 +1,28 @@
 import { politicianPhotoUrl } from "@/client/lib/politician-photo-url";
 import { parsePoliticianPathSegment } from "@/shared/research-fund/preview-path";
+import { PublishedFiscalYears } from "@/server/contexts/public-finance/domain/models/published-fiscal-years";
+import { ResearchFundPublication } from "@/server/contexts/research-fund/domain/models/research-fund-publication";
+import {
+  chooseResearchFundPageYear,
+  mergeResearchFundPoliticiansAcrossYears,
+} from "@/server/contexts/research-fund/domain/models/research-fund-politicians-across-years";
 
 export const FAQ_URL = "https://team-mirai.notion.site/FAQ-27ef6f56bae180c085e9f97d05a5d59c";
+export const SOURCE_CODE_URL = "https://github.com/team-mirai/marumie";
+/** 調研費についてのご意見の募集（Google フォーム） */
+export const RESEARCH_FUND_FEEDBACK_URL = "https://forms.gle/MSYSfpJRU9AR1B7s9";
 export const ABOUT_HREF = "/about";
 /** トップの「データについて」（共通の下部ブロック） */
 export const DATA_NOTES_HREF = "/#explanation";
 
-/** ヘッダーで切り替えられる年。年の切り替えは左から古い順に並べる */
-export const HEADER_YEARS = [2025, 2026] as const;
-const DEFAULT_HEADER_YEAR = 2026;
-
 /**
  * ヘッダーのナビの項目（デザイン v8 の B 案・5項目）。
- * - pf / rf はメガメニュー（SP では次の段階）を開く
+ * - pf / rf はメガメニューを開く（SP のメニューは HeaderSpMenu で項目を並べ直す）
  * - about / data は同じタブで、faq は別タブで移る
  */
-export type HeaderNavKey = "pf" | "rf" | "about" | "faq" | "data";
+type HeaderNavKey = "pf" | "rf" | "about" | "faq" | "data";
 
-export interface HeaderNavItem {
+interface HeaderNavItem {
   key: HeaderNavKey;
   label: string;
 }
@@ -40,7 +45,7 @@ export function getHeaderNavItems(hasResearchFundPoliticians: boolean): readonly
     : HEADER_NAV_ITEMS.filter((item) => item.key !== "rf");
 }
 
-/** メガメニュー（SP では次の段階）を開く項目か */
+/** メガメニューを開く項目か */
 export function isMenuNavKey(key: HeaderNavKey): key is "pf" | "rf" {
   return key === "pf" || key === "rf";
 }
@@ -94,6 +99,10 @@ export interface HeaderOrganizationMenuItem {
   name: string;
   /** 正式名（未登録なら null） */
   officialName: string | null;
+  /** 政党か、それ以外の政治団体か */
+  kind: "party" | "group";
+  /** 代表者の顔写真を配信できるか */
+  hasPhoto: boolean;
   /** そのページを表示中か（「表示中」を付ける） */
   isCurrent: boolean;
   /** 名前を押したときの行き先 */
@@ -103,7 +112,13 @@ export interface HeaderOrganizationMenuItem {
 }
 
 export function buildOrganizationMenuItems(
-  organizations: readonly { slug: string; displayName: string; orgName: string | null }[],
+  organizations: readonly {
+    slug: string;
+    displayName: string;
+    orgName: string | null;
+    kind: "party" | "group";
+    hasPhoto: boolean;
+  }[],
   current: HeaderCurrentPage,
 ): HeaderOrganizationMenuItem[] {
   return organizations.map((organization) => {
@@ -113,9 +128,15 @@ export function buildOrganizationMenuItems(
       slug: organization.slug,
       name: organization.displayName,
       officialName: organization.orgName,
+      kind: organization.kind,
+      hasPhoto: organization.hasPhoto,
       isCurrent,
-      href: organizationYearHref(organization.slug, selectedYear ?? DEFAULT_HEADER_YEAR),
-      years: HEADER_YEARS.map((year) => ({
+      href: organizationYearHref(
+        organization.slug,
+        selectedYear ?? PublishedFiscalYears.defaultYear,
+      ),
+      // 年の切り替えは左から古い順に並べる
+      years: PublishedFiscalYears.all.map((year) => ({
         year,
         href: organizationYearHref(organization.slug, year),
         isSelected: selectedYear === year,
@@ -140,7 +161,8 @@ export interface HeaderPoliticianMenuItem {
 /**
  * 年度ごとの公開中の議員一覧から、メガメニューの議員の行を作る。
  * 一覧には調研費を公開している議員しか入っていないので、非公開の議員（プレビュー URL で見ている議員を含む）は出ない。
- * 並びは最新の年度の一覧の順で、それより前の年度にしかいない議員を後ろに足す。
+ * 並び順と名前を押したときの年度は、議員ページの前後の切り替えと同じくドメインの定義
+ * （mergeResearchFundPoliticiansAcrossYears / chooseResearchFundPageYear）で決める。
  */
 export function buildPoliticianMenuItems(
   politiciansByYear: Readonly<
@@ -148,34 +170,24 @@ export function buildPoliticianMenuItems(
   >,
   current: HeaderCurrentPage,
 ): HeaderPoliticianMenuItem[] {
-  const yearsNewestFirst = [...HEADER_YEARS].sort((a, b) => b - a);
-  const politicians = new Map<string, { name: string; hasPhoto: boolean; years: number[] }>();
-  for (const year of yearsNewestFirst) {
-    for (const politician of politiciansByYear[year] ?? []) {
-      const entry = politicians.get(politician.slug);
-      if (entry) {
-        entry.years.push(year);
-      } else {
-        politicians.set(politician.slug, {
-          name: politician.name,
-          hasPhoto: politician.hasPhoto,
-          years: [year],
-        });
-      }
-    }
-  }
+  const merged = mergeResearchFundPoliticiansAcrossYears(
+    PublishedFiscalYears.all.map((financialYear) => ({
+      financialYear,
+      politicians: politiciansByYear[financialYear] ?? [],
+    })),
+  );
 
-  return [...politicians].map(([slug, { name, hasPhoto, years }]) => {
+  return merged.map(({ slug, latest: { name, hasPhoto }, publishedYears }) => {
+    const years = publishedYears.map((entry) => entry.financialYear);
     const isCurrent = current.kind === "politician" && current.slug === slug;
-    const selectedYear =
-      isCurrent && current.year !== null && years.includes(current.year) ? current.year : null;
-    const latestYear = years[0];
+    const pageYear = chooseResearchFundPageYear(years, isCurrent ? current.year : null) ?? years[0];
+    const selectedYear = isCurrent && pageYear === current.year ? pageYear : null;
     return {
       slug,
       name,
       photoUrl: hasPhoto ? politicianPhotoUrl(slug) : null,
       isCurrent,
-      href: politicianYearHref(slug, selectedYear ?? latestYear),
+      href: politicianYearHref(slug, pageYear),
       years: [...years]
         .sort((a, b) => a - b)
         .map((year) => ({
@@ -185,4 +197,34 @@ export function buildPoliticianMenuItems(
         })),
     };
   });
+}
+
+/** メニュー・フッターに「準備中」のタグを添えて出す議員。リンク先は準備中の表示のページ */
+export interface ComingSoonPoliticianMenuItem {
+  slug: string;
+  name: string;
+  /** 顔写真の URL。未登録なら null（名前の1文字目のアイコンにする） */
+  photoUrl: string | null;
+  isCurrent: boolean;
+  /** 最新の年度のページ（準備中の表示） */
+  href: string;
+}
+
+/**
+ * 「準備中」の議員のメニューの行。公開中の議員の行（published）と同じ議員は重ねて出さない。
+ * 並びは渡した順（ふりがなの五十音順）のままで、呼び出し側が公開中の議員の後ろに置く。
+ */
+export function buildComingSoonPoliticianMenuItems(
+  comingSoon: readonly { slug: string; name: string; hasPhoto: boolean }[],
+  published: readonly { slug: string }[],
+  current: HeaderCurrentPage = { kind: "other" },
+): ComingSoonPoliticianMenuItem[] {
+  const latestYear = Math.max(...PublishedFiscalYears.all);
+  return ResearchFundPublication.excludePublished(comingSoon, published).map((politician) => ({
+    slug: politician.slug,
+    name: politician.name,
+    photoUrl: politician.hasPhoto ? politicianPhotoUrl(politician.slug) : null,
+    isCurrent: current.kind === "politician" && current.slug === politician.slug,
+    href: politicianYearHref(politician.slug, latestYear),
+  }));
 }

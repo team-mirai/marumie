@@ -25,6 +25,7 @@ jest.mock("@/client/components/common/TransparencySection", () =>
   mockComponent("TransparencySection"),
 );
 jest.mock("@/client/components/layout/Breadcrumbs", () => mockComponent("Breadcrumbs"));
+jest.mock("@/client/components/layout/RevealOnScroll", () => mockComponent("RevealOnScroll"));
 jest.mock("@/client/components/top-page/BalanceSheetSection", () =>
   mockComponent("BalanceSheetSection"),
 );
@@ -77,7 +78,7 @@ describe("OrgPage（政党ページ）", () => {
     notFoundMock.mockClear();
     loadOrganizationsMock.mockResolvedValue({
       default: "team-mirai",
-      organizations: [{ slug: "team-mirai", orgName: null, displayName: "チームみらい" }],
+      organizations: [{ slug: "team-mirai", orgName: null, displayName: "チームみらい", kind: "party" }],
     });
     loadTopPageDataMock.mockResolvedValue(null);
   });
@@ -93,14 +94,28 @@ describe("OrgPage（政党ページ）", () => {
       "BalanceSheetSection",
       "TransactionsSection",
       "SiteBottomBlock",
+      "Breadcrumbs",
+      "RevealOnScroll",
     ]);
+  });
+
+  it("政党ページの一言コメントの帯を出し、フッターのすぐ上にもパンくずを出す", async () => {
+    const sections = await renderSections();
+
+    expect(sections.find((s) => s.name === "TransparencySection")?.props).toEqual({
+      variant: "party",
+    });
+    expect(sections.filter((s) => s.name === "Breadcrumbs").at(-1)?.props).toEqual({
+      current: "チームみらいの収支・2026年",
+      position: "bottom",
+    });
   });
 
   it("パンくずと見出しカードに団体名と年を渡す", async () => {
     const sections = await renderSections("2025");
 
     expect(sections.find((s) => s.name === "Breadcrumbs")?.props).toEqual({
-      current: "チームみらいの収支",
+      current: "チームみらいの収支・2025年",
     });
     expect(sections.find((s) => s.name === "PartyHeadingSection")?.props).toMatchObject({
       organizationName: "チームみらい",
@@ -110,6 +125,29 @@ describe("OrgPage（政党ページ）", () => {
     });
     expect(sections.find((s) => s.name === "MonthlyTrendsSection")?.props).toMatchObject({
       eyebrow: "チームみらい・2025年",
+    });
+  });
+
+  it("見出しカードの丸に、admin で登録した代表者の写真を出せるかを渡す", async () => {
+    loadOrganizationsMock.mockResolvedValue({
+      default: "team-mirai",
+      organizations: [
+        { slug: "team-mirai", orgName: null, displayName: "チームみらい", kind: "party", hasPhoto: true },
+      ],
+    });
+
+    const sections = await renderSections();
+
+    expect(sections.find((s) => s.name === "PartyHeadingSection")?.props).toMatchObject({
+      hasPhoto: true,
+    });
+  });
+
+  it("写真が未登録（配信できない）なら、見出しカードの丸を人型のアイコンにするよう渡す", async () => {
+    const sections = await renderSections();
+
+    expect(sections.find((s) => s.name === "PartyHeadingSection")?.props).toMatchObject({
+      hasPhoto: false,
     });
   });
 
@@ -127,8 +165,13 @@ describe("OrgPage（政治団体ページ）", () => {
     loadOrganizationsMock.mockResolvedValue({
       default: "team-mirai",
       organizations: [
-        { slug: "team-mirai", orgName: null, displayName: "チームみらい" },
-        { slug: "digimin", orgName: "デジタル民主主義を考える会", displayName: "安野貴博の政治団体" },
+        { slug: "team-mirai", orgName: null, displayName: "チームみらい", kind: "party" },
+        {
+          slug: "digimin",
+          orgName: "デジタル民主主義を考える会",
+          displayName: "安野貴博の政治団体",
+          kind: "group",
+        },
       ],
     });
     loadTopPageDataMock.mockResolvedValue(null);
@@ -139,7 +182,7 @@ describe("OrgPage（政治団体ページ）", () => {
     });
   });
 
-  it("パンくず・見出しカードの後に、収支の流れ → 毎月の収支推移 → 貸借対照表 → すべての出入金の順で並べる", async () => {
+  it("パンくず・見出しカードの後に、収支の流れ → 月ごとの収支推移 → 貸借対照表 → すべての出入金の順で並べる", async () => {
     const sections = await renderSections("2026", "digimin");
 
     expect(sections.map((section) => section.name)).toEqual([
@@ -150,6 +193,8 @@ describe("OrgPage（政治団体ページ）", () => {
       "BalanceSheetSection",
       "TransactionsSection",
       "SiteBottomBlock",
+      "Breadcrumbs",
+      "RevealOnScroll",
     ]);
   });
 
@@ -157,11 +202,11 @@ describe("OrgPage（政治団体ページ）", () => {
     const sections = await renderSections("2025", "digimin");
 
     expect(sections.find((s) => s.name === "Breadcrumbs")?.props).toEqual({
-      current: "安野貴博の政治団体の収支",
+      current: "安野貴博の政治団体の収支・2025年",
     });
     expect(sections.find((s) => s.name === "OrganizationHeadingSection")?.props).toEqual({
       organizationName: "安野貴博の政治団体",
-      subtitle: "デジタル民主主義を考える会・2025年",
+      formalName: "デジタル民主主義を考える会",
       photoUrl: "/api/organizations/digimin/photo?v=abc",
       links: [
         { type: "site", url: "https://example.com/", label: "公式サイト" },
@@ -202,51 +247,14 @@ describe("OrgPage（政治団体ページ）", () => {
   });
 });
 
-describe("OrgPage（404 バリデーション・メタデータ）", () => {
+describe("OrgPage（404 バリデーション）", () => {
   beforeEach(() => {
     notFoundMock.mockClear();
     loadOrganizationsMock.mockResolvedValue({
       default: "team-mirai",
-      organizations: [{ slug: "team-mirai", orgName: null, displayName: "チームみらい" }],
+      organizations: [{ slug: "team-mirai", orgName: null, displayName: "チームみらい", kind: "party" }],
     });
     loadTopPageDataMock.mockResolvedValue(null);
-  });
-
-  describe("generateMetadata", () => {
-    it("存在する slug かつ有効な年度でタイトルを生成する", async () => {
-      const metadata = await generateMetadata({
-        params: Promise.resolve({ slug: "team-mirai", year: "2026" }),
-      });
-      expect(metadata.title).toBe("チームみらい - みらいまる見え政治資金");
-    });
-
-    it("年度が数字でない場合はデフォルトタイトルを返す", async () => {
-      const metadata = await generateMetadata({
-        params: Promise.resolve({ slug: "team-mirai", year: "invalid-year" }),
-      });
-      expect(metadata.title).toBe("みらいまる見え政治資金");
-    });
-
-    it("年度が4桁でない場合はデフォルトタイトルを返す", async () => {
-      const metadata = await generateMetadata({
-        params: Promise.resolve({ slug: "team-mirai", year: "02026" }),
-      });
-      expect(metadata.title).toBe("みらいまる見え政治資金");
-    });
-
-    it("年度が対象外（VALID_YEARS外）の場合はデフォルトタイトルを返す", async () => {
-      const metadata = await generateMetadata({
-        params: Promise.resolve({ slug: "team-mirai", year: "2024" }),
-      });
-      expect(metadata.title).toBe("みらいまる見え政治資金");
-    });
-
-    it("存在しない slug の場合はデフォルトタイトルを返す", async () => {
-      const metadata = await generateMetadata({
-        params: Promise.resolve({ slug: "unknown-slug", year: "2026" }),
-      });
-      expect(metadata.title).toBe("みらいまる見え政治資金");
-    });
   });
 
   describe("バリデーション", () => {
@@ -264,7 +272,7 @@ describe("OrgPage（404 バリデーション・メタデータ）", () => {
       expect(notFoundMock).toHaveBeenCalledTimes(1);
     });
 
-    it("年度が対象外（VALID_YEARS外）の場合は notFound() を呼び出す", async () => {
+    it("公開していない年度の場合は notFound() を呼び出す", async () => {
       await expect(
         OrgPage({ params: Promise.resolve({ slug: "team-mirai", year: "2024" }) }),
       ).rejects.toThrow(notFoundError);
@@ -277,5 +285,35 @@ describe("OrgPage（404 バリデーション・メタデータ）", () => {
       ).rejects.toThrow(notFoundError);
       expect(notFoundMock).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe("generateMetadata（シェアしたときのカード）", () => {
+  beforeEach(() => {
+    loadOrganizationsMock.mockResolvedValue({
+      default: "team-mirai",
+      organizations: [{ slug: "team-mirai", orgName: null, displayName: "チームみらい", kind: "party" }],
+    });
+  });
+
+  const metadataFor = (slug: string, year: string) =>
+    generateMetadata({ params: Promise.resolve({ slug, year }) });
+
+  it("og:image と twitter:image を、その団体・その年の画像にする", async () => {
+    const metadata = await metadataFor("team-mirai", "2025");
+
+    expect(metadata.title).toBe("チームみらいの収支");
+    expect(metadata.openGraph?.images).toEqual([
+      expect.objectContaining({ url: "/o/team-mirai/2025/og-image", width: 1200, height: 630 }),
+    ]);
+    expect(metadata.twitter?.images).toEqual([
+      expect.objectContaining({ url: "/o/team-mirai/2025/og-image" }),
+    ]);
+    // ページで openGraph を書くとルートの文言が消えるので、文言もいっしょに入れる
+    expect(metadata.openGraph?.title).toBe("まる見え政治資金｜チームみらい");
+  });
+
+  it("団体が無ければルートの既定（トップの画像）のままにする", async () => {
+    expect(await metadataFor("unknown", "2026")).toEqual({});
   });
 });

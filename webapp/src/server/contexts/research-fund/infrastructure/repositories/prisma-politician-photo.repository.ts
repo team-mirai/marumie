@@ -1,5 +1,6 @@
 import "server-only";
 import type { PrismaClient } from "@prisma/client";
+import { ResearchFundPublication } from "@/server/contexts/research-fund/domain/models/research-fund-publication";
 import type {
   PoliticianPhotoRepository,
   PoliticianPhotoSource,
@@ -11,9 +12,13 @@ export class PrismaPoliticianPhotoRepository implements PoliticianPhotoRepositor
   async findPhoto(slug: string): Promise<PoliticianPhotoSource | null> {
     const politician = await this.prisma.politician.findUnique({
       where: { slug },
-      select: { isResearchFundPublic: true, photoPath: true },
+      select: { isResearchFundPublic: true, researchFundComingSoonNote: true, photoPath: true },
     });
     if (!politician) return null;
-    return { isPublic: politician.isResearchFundPublic, photoPath: politician.photoPath };
+    return {
+      isPublic: politician.isResearchFundPublic,
+      isComingSoon: ResearchFundPublication.isComingSoon(politician.researchFundComingSoonNote),
+      photoPath: politician.photoPath,
+    };
   }
 }

@@ -40,8 +40,21 @@ export default function TransactionTableRow({
     return transaction.label ? `${baseTitle} - ${transaction.label}` : baseTitle;
   };
 
+  // 返金・取り消しの行は、通常の収入・支出と金額の向きが逆になる。
+  // 支出のカテゴリーなのにプラス（収入のカテゴリーなのにマイナス）である理由が分かるように明示する。
+  // 返金か、キャンセルや記帳の訂正かは仕訳から区別できないので、文言は「返金」と断定しない
+  const reversalBadge = transaction.isReversal ? (
+    // デザイン「返金・取消ラベル」の F 案（うすい面）。角丸 4px のうすい面に、太字の小さな文字を載せる。
+    // 行内での位置は、親の flex（items-center）でタイトルの行の上下中央に合わせる
+    // （inline の vertical-align だと和文の中心より下に寄る）
+    <span className="inline-block shrink-0 whitespace-nowrap rounded-[4px] bg-[#F4F8F6] px-[6px] py-px text-xs font-bold leading-[1.4] text-[#5B6470]">
+      返金・取消
+    </span>
+  ) : null;
+
   const getCategoryColors = (transaction: DisplayTransaction) => {
-    const isIncome = transaction.amount > 0;
+    // 塗り分けは金額の符号ではなく種別で決める（支出の返金は金額がプラスでも支出のカテゴリー）
+    const isIncome = transaction.transactionType === "income";
 
     // Find mapping based on account (original account name)
     const mapping = PL_CATEGORIES[transaction.account];
@@ -73,7 +86,11 @@ export default function TransactionTableRow({
     };
   };
 
-  const isIncome = transaction.transactionType === "income";
+  // 金額の符号と色はお金の向きで決める。支出の返金はプラス、収入の返金はマイナスになる
+  // （0 円は種別に合わせる）
+  const isInflow =
+    transaction.amount > 0 ||
+    (transaction.amount === 0 && transaction.transactionType === "income");
   const categoryColors = getCategoryColors(transaction);
   // 絞り込みはサーバーが保存済みの category_key で照合するので、行の勘定科目から決まるキーと
   // 一致するときだけリンクにする。マッピングの無い科目（ラベルが「不明」になる行）や、
@@ -86,7 +103,7 @@ export default function TransactionTableRow({
   return (
     <tr className="w-full border-b border-[#D5DBE1]">
       {/* SP Layout - Mobile Card Layout */}
-      <td colSpan={4} className="md:hidden p-0">
+      <td colSpan={4} className="min-[641px]:hidden p-0">
         <div className="flex flex-col bg-white gap-1 px-0 py-2">
           {/* Date section */}
           <div className="flex">
@@ -97,15 +114,18 @@ export default function TransactionTableRow({
 
           {/* Title and Amount section */}
           <div className="flex items-center justify-between gap-4">
-            <span className="text-sm font-bold text-gray-800 flex-1 leading-[1.43em]">
-              {getDisplayTitle(transaction)}
-            </span>
+            <div className="flex min-w-0 flex-1 items-center gap-[10px]">
+              <span className="text-sm font-bold text-gray-800 leading-[1.43em]">
+                {getDisplayTitle(transaction)}
+              </span>
+              {reversalBadge}
+            </div>
             <span
               className={`text-base font-bold text-right ${
-                isIncome ? "text-[#238778]" : "text-[#DC2626]"
+                isInflow ? "text-[#238778]" : "text-[#DC2626]"
               }`}
             >
-              {isIncome ? "+" : "-"}
+              {isInflow ? "+" : "-"}
               {formatCurrency(Math.abs(transaction.amount))}
               <span className="text-[10px] text-gray-600 font-normal"> 円</span>
             </span>
@@ -126,14 +146,14 @@ export default function TransactionTableRow({
 
       {/* Desktop Layout - Table row layout */}
       {/* Date column - 140px width */}
-      <td className="hidden md:table-cell px-4 h-16 w-[140px]">
+      <td className="hidden min-[641px]:table-cell px-4 h-16 w-[140px]">
         <span className="leading-4 font-bold text-base text-gray-800">
           {formatDate(transaction.date)}
         </span>
       </td>
 
       {/* Category column - 160px width */}
-      <td className="hidden md:table-cell pl-4 h-16 w-[160px]">
+      <td className="hidden min-[641px]:table-cell pl-4 h-16 w-[160px]">
         <div className="flex justify-start items-center h-11">
           <TransactionCategoryPill
             label={getCategoryLabel(transaction)}
@@ -146,20 +166,23 @@ export default function TransactionTableRow({
       </td>
 
       {/* Title column - flexible width */}
-      <td className="hidden md:table-cell h-16">
-        <span className="leading-7 font-bold text-base text-gray-800">
-          {getDisplayTitle(transaction)}
-        </span>
+      <td className="hidden min-[641px]:table-cell h-16">
+        <div className="flex items-center gap-[10px]">
+          <span className="leading-7 font-bold text-base text-gray-800">
+            {getDisplayTitle(transaction)}
+          </span>
+          {reversalBadge}
+        </div>
       </td>
 
       {/* Amount column - 180px width */}
-      <td className="hidden md:table-cell text-right pr-6 h-16 w-[180px]">
+      <td className="hidden min-[641px]:table-cell text-right pr-6 h-16 w-[180px]">
         <span
           className={`leading-[1em] font-bold text-xl tracking-[0.01em] ${
-            isIncome ? "text-[#238778]" : "text-[#DC2626]"
+            isInflow ? "text-[#238778]" : "text-[#DC2626]"
           }`}
         >
-          {isIncome ? "+" : "-"}
+          {isInflow ? "+" : "-"}
           {formatCurrency(Math.abs(transaction.amount))}
           <span className="text-[12px] text-gray-600 font-normal"> 円</span>
         </span>

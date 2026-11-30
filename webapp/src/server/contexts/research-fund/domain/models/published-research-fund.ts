@@ -55,7 +55,10 @@ export interface PublishedOutcome {
   url: string | null;
 }
 
-/** 支出群（主要な支出の成果）。金額・件数・期間は紐づいた仕訳から集計する。 */
+/**
+ * 支出群（主要な支出の成果）。金額・件数・期間は紐づいた仕訳から集計する。
+ * published の仕訳が 1 件も紐づかない支出群は含めない。
+ */
 export interface PublishedExpenditureGroup {
   id: string;
   title: string;
@@ -93,7 +96,7 @@ export interface PublishedResearchFund {
   /** 議員が調研費を「公開する」設定か。false ならプレビュー URL でだけ表示し、導線・sitemap から外して noindex にする */
   isPublic: boolean;
   financialYear: number;
-  /** 「2026.8.20更新」。未設定なら null */
+  /** 「2026.8.20 更新」。未設定なら null */
   asOfDate: string | null;
   /** 「次回更新 11月ごろ」。未設定なら null */
   nextUpdateNote: string | null;
@@ -132,7 +135,7 @@ export interface PublishedPoliticianResearchFund {
     /** 顔写真が登録されているか。写真のキーは公開ページに渡さず、配信は API が行う */
     hasPhoto: boolean;
   };
-  /** 「2026.8.20更新」。未設定なら null */
+  /** 「2026.8.20 更新」。未設定なら null */
   asOfDate: string | null;
   /** 何月分まで公開したか（YYYY-MM-DD）。未設定なら null */
   publishedThrough: string | null;
@@ -141,14 +144,6 @@ export interface PublishedPoliticianResearchFund {
   accounts: Record<string, PublishedAccount>;
   /** published の支出の件数（B-4 の行数と同じ数え方）。 */
   expenseCount: number;
-}
-
-/** トップページの「所属議員の調研費」が読む、所属議員全員分の published 射影。 */
-export interface PublishedPartyResearchFund {
-  organization: { slug: string; displayName: string };
-  financialYear: number;
-  /** 当選期順（display_order）。準備中の議員も含む。 */
-  politicians: PublishedPoliticianResearchFund[];
 }
 
 /** sitemap に載せる公開ページの所在（議員の slug と年度）。 */

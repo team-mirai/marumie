@@ -1,20 +1,15 @@
 "use server";
 
-import { bufferToString } from "@/server/contexts/data-import/domain/services/encoding-converter";
+import { bufferToString } from "@/server/contexts/shared/domain/services/encoding-converter";
 import { prisma } from "@/server/contexts/shared/infrastructure/prisma";
 import { PrismaTransactionRepository } from "@/server/contexts/shared/infrastructure/repositories/prisma-transaction.repository";
 import { PreviewMfCsvUsecase } from "@/server/contexts/data-import/application/usecases/preview-mf-csv-usecase";
 import type { PreviewMfCsvResult } from "@/server/contexts/data-import/application/usecases/preview-mf-csv-usecase";
-import { MfCsvFormatError } from "@/server/contexts/data-import/domain/errors/mf-csv-format-error";
-import { MfCsvLoader } from "@/server/contexts/data-import/infrastructure/mf/mf-csv-loader";
-import { MfRecordConverter } from "@/server/contexts/data-import/infrastructure/mf/mf-record-converter";
+import { ImportFormatError } from "@/server/contexts/data-import/domain/errors/import-format-error";
+import { MfCsvJournalSource } from "@/server/contexts/data-import/infrastructure/mf/mf-csv-journal-source";
 import { requireRole } from "@/server/contexts/auth/presentation/loaders/require-role";
 const transactionRepository = new PrismaTransactionRepository(prisma);
-const previewUsecase = new PreviewMfCsvUsecase(
-  transactionRepository,
-  new MfCsvLoader(),
-  new MfRecordConverter(),
-);
+const previewUsecase = new PreviewMfCsvUsecase(transactionRepository, new MfCsvJournalSource());
 
 export interface PreviewCsvRequest {
   file: File;
@@ -55,7 +50,7 @@ export async function previewCsv(data: PreviewCsvRequest): Promise<PreviewCsvRes
 
     return { ok: true, result };
   } catch (error) {
-    if (error instanceof MfCsvFormatError) {
+    if (error instanceof ImportFormatError) {
       return { ok: false, error: error.message };
     }
     console.error("Preview CSV error:", error);
