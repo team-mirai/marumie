@@ -101,9 +101,14 @@ export class SavePreviewTransactionsUsecase {
       }
 
       // タグが外された取引の削除。削除対象の ID はブラウザから戻った値ではなく、サーバーで照合し直した既存の取引から取る
-      for (const transaction of deletableTransactions) {
-        if (!transaction.existingTransactionId) continue;
-        await this.transactionRepository.delete(transaction.existingTransactionId);
+      // 同じ取引No のタグ無し行が複数あっても、同じ既存取引は 1 回だけ削除する
+      const deletingIds = new Set(
+        deletableTransactions.flatMap((t) =>
+          t.existingTransactionId ? [t.existingTransactionId] : [],
+        ),
+      );
+      for (const id of deletingIds) {
+        await this.transactionRepository.delete(id);
         result.deletedCount += 1;
       }
     } catch (error) {

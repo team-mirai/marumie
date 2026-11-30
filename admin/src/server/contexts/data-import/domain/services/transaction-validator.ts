@@ -6,8 +6,8 @@ import type { Transaction } from "@/shared/models/transaction";
 export const TAG_REMOVED_DELETE_MESSAGE =
   "タグが外されたため削除されます（取引先・寄附者の紐付けも削除されます）";
 
-/** 同じ取引No にタグの付いた行もあるため、削除を見送るときの理由 */
-export const TAG_REMOVED_CONFLICT_MESSAGE = "同じ取引Noにタグの付いた行があるため削除しません";
+/** 同じ取引No に削除対象外の行（タグ付き・無効など）もあるため、削除を見送るときの理由 */
+export const TAG_REMOVED_CONFLICT_MESSAGE = "同じ取引Noに削除対象外の行があるため削除しません";
 
 export class TransactionValidator {
   public validatePreviewTransactions(

@@ -663,6 +663,22 @@ TXN-001,2025/6/1,人件費,,,,,,1000,普通預金,,,,,,1000,給与支払,,人件
       expect(mockCacheInvalidator.invalidateWebappCache).toHaveBeenCalledTimes(1);
     });
 
+    it("同じ取引No のタグ無し行が複数あっても、既存の取引は 1 回だけ削除する", async () => {
+      await mockExistingFrom(taggedCsv);
+      const previewResult = await previewUsecase.execute({ csvContent: `${untaggedCsv}
+1,2025/6/1,人件費,,,,,,1000,普通預金,,,,,,1000,給与支払,,`, politicalOrganizationId: "1" });
+
+      const result = await usecase.execute({
+        validTransactions: previewResult.transactions,
+        politicalOrganizationId: "1",
+      });
+
+      expect(result.errors).toEqual([]);
+      expect(result.deletedCount).toBe(1);
+      expect(mockRepository.delete).toHaveBeenCalledTimes(1);
+      expect(mockRepository.delete).toHaveBeenCalledWith("existing-id");
+    });
+
     it("タグの無い仕訳でも、同じ取引が無ければ削除せず無効のままにする", async () => {
       const previewResult = await previewUsecase.execute({ csvContent: untaggedCsv, politicalOrganizationId: "1" });
       expect(previewResult.transactions[0].status).toBe("invalid");
