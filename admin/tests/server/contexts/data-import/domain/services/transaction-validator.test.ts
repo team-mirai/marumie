@@ -1,4 +1,7 @@
-import { TransactionValidator } from "@/server/contexts/data-import/domain/services/transaction-validator";
+import {
+  TAG_REMOVED_DELETE_MESSAGE,
+  TransactionValidator,
+} from "@/server/contexts/data-import/domain/services/transaction-validator";
 import { PreviewTransaction } from "@/server/contexts/data-import/domain/models/preview-transaction";
 
 describe("TransactionValidator", () => {
@@ -311,6 +314,78 @@ describe("TransactionValidator", () => {
 
       expect(result[0].status).toBe("invalid");
       expect(result[0].errors).toContain("独自のカテゴリが設定されていません");
+    });
+
+    describe("タグ（独自のカテゴリ）が外された仕訳", () => {
+      const existingTransaction = (overrides: Record<string, unknown> = {}) => ({
+        id: "existing-1",
+        political_organization_id: "org1",
+        transaction_no: "1",
+        transaction_date: new Date("2025-06-06"),
+        financial_year: 2025,
+        transaction_type: "expense" as const,
+        debit_account: "人件費",
+        debit_amount: 1000,
+        credit_account: "普通預金",
+        credit_amount: 1000,
+        description: "",
+        friendly_category: "テストカテゴリ",
+        memo: "",
+        category_key: "personnel",
+        label: "",
+        hash: "old-hash",
+        created_at: new Date(),
+        updated_at: new Date(),
+        ...overrides,
+      });
+
+      it("同じ取引（団体・年度・取引No）が既にあれば削除と判定し、削除する取引の ID を持つ", () => {
+        const result = validator.validatePreviewTransactions(
+          [createMockTransaction({ friendly_category: "" })],
+          [existingTransaction()],
+        );
+
+        expect(result[0].status).toBe("delete");
+        expect(result[0].existingTransactionId).toBe("existing-1");
+        expect(result[0].errors).toEqual([TAG_REMOVED_DELETE_MESSAGE]);
+      });
+
+      it("別年度に同じ取引No があっても削除せず無効にする", () => {
+        const result = validator.validatePreviewTransactions(
+          [createMockTransaction({ friendly_category: "" })],
+          [existingTransaction({ financial_year: 2024, transaction_date: new Date("2024-06-06") })],
+        );
+
+        expect(result[0].status).toBe("invalid");
+        expect(result[0].errors).toContain("独自のカテゴリが設定されていません");
+      });
+
+      it("科目にも問題がある行は、同じ取引があっても削除せず無効にする", () => {
+        const result = validator.validatePreviewTransactions(
+          [createMockTransaction({ friendly_category: "", debit_account: "無効な借方科目" })],
+          [existingTransaction()],
+        );
+
+        expect(result[0].status).toBe("invalid");
+        expect(result[0].errors).toContain("独自のカテゴリが設定されていません");
+      });
+
+      it("タグを必須としない非現金仕訳は、タグが無くても削除しない", () => {
+        const result = validator.validatePreviewTransactions(
+          [
+            createMockTransaction({
+              friendly_category: "",
+              debit_account: "普通預金",
+              credit_account: "未収入金",
+              transaction_type: "non_cash_journal",
+              hash: "old-hash",
+            }),
+          ],
+          [existingTransaction({ debit_account: "普通預金", credit_account: "未収入金", transaction_type: "non_cash_journal" })],
+        );
+
+        expect(result[0].status).toBe("skip");
+      });
     });
 
     it("should allow empty friendly_category for offset transactions", () => {
