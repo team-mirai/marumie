@@ -26,7 +26,7 @@ export interface PreviewTransaction {
   existingTransactionId?: string;
 }
 
-/** 既存の取引を特定するキー。MF の取引No は年度ごとに振り直されるため、団体・年度・取引No の組で特定する */
+/** 既存の取引を特定するキー。取り込み元の取引No は年度ごとに振り直されるため、団体・年度・取引No の組で特定する */
 interface ExistingTransactionKey {
   politicalOrganizationId: string;
   financialYear: number;

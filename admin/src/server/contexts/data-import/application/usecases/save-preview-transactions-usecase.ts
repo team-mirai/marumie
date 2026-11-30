@@ -2,7 +2,7 @@ import "server-only";
 
 import type { ITransactionRepository } from "@/server/contexts/shared/domain/repositories/transaction-repository.interface";
 import type { ICacheInvalidator } from "@/server/contexts/shared/domain/services/cache-invalidator.interface";
-import { MfJournal } from "@/server/contexts/data-import/domain/models/mf-journal";
+import { JournalEntry } from "@/server/contexts/data-import/domain/models/journal-entry";
 import { PreviewTransaction } from "@/server/contexts/data-import/domain/models/preview-transaction";
 import { TransactionValidator } from "@/server/contexts/data-import/domain/services/transaction-validator";
 
@@ -54,7 +54,7 @@ export class SavePreviewTransactionsUsecase {
       // ブラウザから戻った行の状態・取引種別・ハッシュは信じず、仕訳の内容と既存の取引から判定し直す
       const politicalOrganizationId = input.politicalOrganizationId;
       const rebuiltTransactions = input.validTransactions.map((t) =>
-        MfJournal.fromReturnedPreview(t, politicalOrganizationId),
+        JournalEntry.fromReturnedPreview(t, politicalOrganizationId),
       );
       const existingTransactions = await this.transactionRepository.findByTransactionNos(
         rebuiltTransactions.map((t) => t.transaction_no),

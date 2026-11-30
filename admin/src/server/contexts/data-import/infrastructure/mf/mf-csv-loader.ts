@@ -1,9 +1,8 @@
-import type { MfCsvRecord } from "@/server/contexts/data-import/domain/models/mf-csv-record";
-import { MfCsvFormatError } from "@/server/contexts/data-import/domain/errors/mf-csv-format-error";
-import type { IMfCsvLoader } from "@/server/contexts/data-import/domain/repositories/mf-csv-loader.interface";
+import type { MfCsvRecord } from "@/server/contexts/data-import/infrastructure/mf/mf-csv-record";
+import { ImportFormatError } from "@/server/contexts/data-import/domain/errors/import-format-error";
 import { parseCsv } from "@/server/contexts/shared/infrastructure/csv/parse-csv";
 
-export class MfCsvLoader implements IMfCsvLoader {
+export class MfCsvLoader {
   private readonly columnMapping: Record<string, keyof MfCsvRecord> = {
     取引No: "transaction_no",
     取引日: "transaction_date",
@@ -39,12 +38,12 @@ export class MfCsvLoader implements IMfCsvLoader {
     const [headers, ...dataRecords] = parseCsv(csvContent.trim());
 
     if (!headers || headers.length === 0) {
-      throw new MfCsvFormatError("CSV に見出し行がありません。");
+      throw new ImportFormatError("CSV に見出し行がありません。");
     }
 
     const hasValidHeaders = headers.some((header) => header in this.columnMapping);
     if (!hasValidHeaders) {
-      throw new MfCsvFormatError(
+      throw new ImportFormatError(
         "MFクラウド会計の仕訳帳の形式ではありません。見出し行に「取引No」「取引日」などの列が見つかりませんでした。",
       );
     }

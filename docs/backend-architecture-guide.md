@@ -95,7 +95,9 @@ contexts/{コンテキスト名}/
 実装を直接参照すると Usecase から差し替えられなくなり、テストで実物を動かさざるを得なくなる。
 外部サービスのインターフェースは `domain/repositories/` に置き、Usecase はそのインターフェースだけに依存する。
 実装のインスタンス化は Presentation 層（actions / loaders）で行い、コンストラクタ経由で注入する。
-外部形式の生データ型（`MfCsvRecord`、`DonorCsvRecord` 等）も同様に `domain/models/` に置く。
+外部形式の生データ型（`DonorCsvRecord` 等）も、インターフェースが参照するなら同様に `domain/models/` に置く。
+取り込み元が差し替わりうるもの（data-import の仕訳の取り込み元 `IJournalSource` など）は、インターフェースが取り込み元に依存しない型（`JournalEntry`）を返し、
+取り込み元に固有の生データ型（`MfCsvRecord`）と変換は実装と一緒に `infrastructure/` に置く。
 
 ### 3.2.1 クライアント層（UI）からの依存ルール
 
