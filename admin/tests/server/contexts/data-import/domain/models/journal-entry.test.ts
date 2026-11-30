@@ -1,10 +1,9 @@
 import {
-  MfJournal,
-  type MfJournalInput,
-} from "@/server/contexts/data-import/domain/models/mf-journal";
+  JournalEntry,
+} from "@/server/contexts/data-import/domain/models/journal-entry";
 import { PreviewTransaction } from "@/server/contexts/data-import/domain/models/preview-transaction";
 
-describe("MfJournal", () => {
+describe("JournalEntry", () => {
   describe("classify", () => {
     describe("現金主義（現金類と PL 科目の仕訳）", () => {
       it.each([
@@ -13,7 +12,7 @@ describe("MfJournal", () => {
         ["事務所費", "普通預金", "expense", "office-expenses"],
         ["事務所費", "現金", "expense", "office-expenses"],
       ])("借方 %s / 貸方 %s は %s（%s）", (debit, credit, type, categoryKey) => {
-        expect(MfJournal.classify(debit, credit)).toEqual({
+        expect(JournalEntry.classify(debit, credit)).toEqual({
           transactionType: type,
           categoryKey,
         });
@@ -32,12 +31,12 @@ describe("MfJournal", () => {
         ["未払費用", "宣伝事業費", "expense"],
         ["仮払金", "事務所費", "expense"],
       ])("借方 %s / 貸方 %s は %s", (debit, credit, type) => {
-        expect(MfJournal.classify(debit, credit).transactionType).toBe(type);
+        expect(JournalEntry.classify(debit, credit).transactionType).toBe(type);
       });
 
       it("カテゴリは PL 科目から決まる", () => {
-        expect(MfJournal.classify("未払費用", "宣伝事業費").categoryKey).toBe(
-          MfJournal.classify("宣伝事業費", "普通預金").categoryKey,
+        expect(JournalEntry.classify("未払費用", "宣伝事業費").categoryKey).toBe(
+          JournalEntry.classify("宣伝事業費", "普通預金").categoryKey,
         );
       });
     });
@@ -48,7 +47,7 @@ describe("MfJournal", () => {
         ["普通預金", "未収入金"],
         ["仮払金", "未払費用"],
       ])("借方 %s / 貸方 %s は non_cash_journal でカテゴリなし", (debit, credit) => {
-        expect(MfJournal.classify(debit, credit)).toEqual({
+        expect(JournalEntry.classify(debit, credit)).toEqual({
           transactionType: "non_cash_journal",
           categoryKey: "undefined",
         });
@@ -63,24 +62,23 @@ describe("MfJournal", () => {
         ["相殺項目（費用）", "普通預金"],
         ["普通預金", "相殺項目（収入）"],
       ])("借方 %s / 貸方 %s は null", (debit, credit) => {
-        expect(MfJournal.classify(debit, credit).transactionType).toBeNull();
+        expect(JournalEntry.classify(debit, credit).transactionType).toBeNull();
       });
     });
   });
 
   describe("isKnownAccount", () => {
     it.each(["事務所費", "個人からの寄附", "普通預金", "未払費用"])("%s は取り込める科目", (account) => {
-      expect(MfJournal.isKnownAccount(account)).toBe(true);
+      expect(JournalEntry.isKnownAccount(account)).toBe(true);
     });
 
     it.each(["未払金/未払費用", "テスト科目", "", "相殺項目（費用）", "相殺項目（収入）"])("%s は取り込めない科目", (account) => {
-      expect(MfJournal.isKnownAccount(account)).toBe(false);
+      expect(JournalEntry.isKnownAccount(account)).toBe(false);
     });
   });
 
   describe("toPreviewTransaction", () => {
-    const createInput = (overrides: Partial<MfJournalInput> = {}): MfJournalInput => ({
-      politicalOrganizationId: "org-1",
+    const createInput = (overrides: Partial<JournalEntry> = {}): JournalEntry => ({
       transactionNo: "1",
       transactionDate: new Date("2025/06/06"),
       rawTransactionDate: "2025/06/06",
@@ -93,7 +91,7 @@ describe("MfJournal", () => {
     });
 
     it("分類した取引種別とカテゴリを持つ insert の取引にし、ハッシュを付ける", () => {
-      const result = MfJournal.toPreviewTransaction(createInput());
+      const result = JournalEntry.toPreviewTransaction(createInput(), "org-1");
 
       expect(result).toMatchObject({
         political_organization_id: "org-1",
@@ -112,10 +110,11 @@ describe("MfJournal", () => {
     });
 
     it("分類できない科目の組み合わせは理由つきで無効にする", () => {
-      const result = MfJournal.toPreviewTransaction(
+      const result = JournalEntry.toPreviewTransaction(
         createInput({
           debit: { account: "事務所費", subAccount: undefined, amount: 1000, rawAmount: "1000" },
         }),
+        "org-1",
       );
 
       expect(result.status).toBe("invalid");
@@ -126,8 +125,9 @@ describe("MfJournal", () => {
     });
 
     it("解釈できない取引日は理由つきで無効にする", () => {
-      const result = MfJournal.toPreviewTransaction(
+      const result = JournalEntry.toPreviewTransaction(
         createInput({ transactionDate: null, rawTransactionDate: "2025/13/45" }),
+        "org-1",
       );
 
       expect(result.status).toBe("invalid");
@@ -135,11 +135,12 @@ describe("MfJournal", () => {
     });
 
     it("解釈できない金額は理由つきで無効にする", () => {
-      const result = MfJournal.toPreviewTransaction(
+      const result = JournalEntry.toPreviewTransaction(
         createInput({
           debit: { account: "普通預金", subAccount: undefined, amount: null, rawAmount: "abc" },
           credit: { account: "個人からの寄附", subAccount: undefined, amount: null, rawAmount: "" },
         }),
+        "org-1",
       );
 
       expect(result.status).toBe("invalid");
@@ -151,8 +152,8 @@ describe("MfJournal", () => {
   });
 
   describe("fromReturnedPreview", () => {
-    const original = MfJournal.toPreviewTransaction({
-      politicalOrganizationId: "1",
+    const original = JournalEntry.toPreviewTransaction(
+      {
       transactionNo: "1",
       transactionDate: new Date("2025/06/06"),
       rawTransactionDate: "2025/06/06",
@@ -161,14 +162,16 @@ describe("MfJournal", () => {
       description: "振込",
       label: "振込",
       friendlyCategory: "寄附",
-    });
+      },
+      "1",
+    );
 
     it("書き換えられていない行は、プレビューと同じ取引に組み立て直す", () => {
-      expect(MfJournal.fromReturnedPreview(original, "1")).toEqual(original);
+      expect(JournalEntry.fromReturnedPreview(original, "1")).toEqual(original);
     });
 
     it("送られてきた取引種別・カテゴリ・ハッシュ・団体は使わず、科目と内容から計算し直す", () => {
-      const result = MfJournal.fromReturnedPreview(
+      const result = JournalEntry.fromReturnedPreview(
         {
           ...original,
           political_organization_id: "999",
@@ -186,8 +189,8 @@ describe("MfJournal", () => {
     });
 
     it("無効と判定された行は、状態を書き換えられても無効に戻す", () => {
-      const invalid = MfJournal.toPreviewTransaction({
-        politicalOrganizationId: "1",
+      const invalid = JournalEntry.toPreviewTransaction(
+        {
         transactionNo: "2",
         transactionDate: new Date("2025/06/06"),
         rawTransactionDate: "2025/06/06",
@@ -196,9 +199,11 @@ describe("MfJournal", () => {
         description: undefined,
         label: undefined,
         friendlyCategory: "寄附",
-      });
+        },
+        "1",
+      );
 
-      const result = MfJournal.fromReturnedPreview(
+      const result = JournalEntry.fromReturnedPreview(
         { ...invalid, status: "insert", errors: [], transaction_type: "expense" },
         "1",
       );
@@ -208,7 +213,7 @@ describe("MfJournal", () => {
     });
 
     it("日付や金額として解釈できない値が送られてきた行は無効にする", () => {
-      const result = MfJournal.fromReturnedPreview(
+      const result = JournalEntry.fromReturnedPreview(
         {
           ...original,
           transaction_date: "not-a-date" as unknown as Date,

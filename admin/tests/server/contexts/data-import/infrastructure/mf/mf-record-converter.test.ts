@@ -1,5 +1,5 @@
 import { MfRecordConverter } from "@/server/contexts/data-import/infrastructure/mf/mf-record-converter";
-import { MfCsvRecord } from "@/server/contexts/data-import/domain/models/mf-csv-record";
+import type { MfCsvRecord } from "@/server/contexts/data-import/infrastructure/mf/mf-csv-record";
 
 describe("MfRecordConverter", () => {
   let converter: MfRecordConverter;
@@ -8,7 +8,7 @@ describe("MfRecordConverter", () => {
     converter = new MfRecordConverter();
   });
 
-  describe("convertRow", () => {
+  describe("toJournalEntry", () => {
     const createMockRecord = (
       overrides: Partial<MfCsvRecord> = {},
     ): MfCsvRecord => ({
@@ -40,10 +40,10 @@ describe("MfRecordConverter", () => {
         credit_amount: "500000",
       });
 
-      const result = converter.convertRow(record, "test-org-id");
+      const result = converter.toJournalEntry(record);
 
-      expect(result.debit_amount).toBe(1500000);
-      expect(result.credit_amount).toBe(500000);
+      expect(result.debit.amount).toBe(1500000);
+      expect(result.credit.amount).toBe(500000);
     });
 
     it("should handle amounts with commas", () => {
@@ -52,71 +52,46 @@ describe("MfRecordConverter", () => {
         credit_amount: "500,000",
       });
 
-      const result = converter.convertRow(record, "test-org-id");
+      const result = converter.toJournalEntry(record);
 
-      expect(result.debit_amount).toBe(1500000);
-      expect(result.credit_amount).toBe(500000);
+      expect(result.debit.amount).toBe(1500000);
+      expect(result.credit.amount).toBe(500000);
     });
 
-    it("空の金額は 0 円にせず、理由つきの無効な行にする", () => {
+    it("空の金額は 0 円にせず、解釈できない金額として書かれていたままの値を添える", () => {
       const record = createMockRecord({
-        debit_account: "普通預金",
-        credit_account: "個人からの寄附",
         debit_amount: "",
         credit_amount: "",
       });
 
-      const result = converter.convertRow(record, "test-org-id");
+      const result = converter.toJournalEntry(record);
 
-      expect(result.status).toBe("invalid");
-      expect(result.errors).toEqual([
-        '借方金額を解釈できません: ""',
-        '貸方金額を解釈できません: ""',
-      ]);
+      expect(result.debit).toMatchObject({ amount: null, rawAmount: "" });
+      expect(result.credit).toMatchObject({ amount: null, rawAmount: "" });
     });
 
     it.each(["invalid", "abc123", "123abc", "1000.5"])(
-      "数値として解釈できない金額 %s は理由つきの無効な行にする",
+      "数値として解釈できない金額 %s は、解釈できない金額として書かれていたままの値を添える",
       (amount) => {
         const record = createMockRecord({
-          debit_account: "普通預金",
-          credit_account: "個人からの寄附",
           debit_amount: amount,
         });
 
-        const result = converter.convertRow(record, "test-org-id");
+        const result = converter.toJournalEntry(record);
 
-        expect(result.status).toBe("invalid");
-        expect(result.errors).toEqual([`借方金額を解釈できません: "${amount}"`]);
+        expect(result.debit).toMatchObject({ amount: null, rawAmount: amount });
       },
     );
 
-    it("解釈できない取引日は理由つきの無効な行にする", () => {
+    it("解釈できない取引日は、書かれていたままの値を添える", () => {
       const record = createMockRecord({
-        debit_account: "普通預金",
-        credit_account: "個人からの寄附",
         transaction_date: "not-a-date",
       });
 
-      const result = converter.convertRow(record, "test-org-id");
+      const result = converter.toJournalEntry(record);
 
-      expect(result.status).toBe("invalid");
-      expect(result.errors).toEqual(["Invalid date format: not-a-date"]);
-    });
-
-    it("正常な行は取引種別とカテゴリを付けて insert にする", () => {
-      const record = createMockRecord({
-        debit_account: "普通預金",
-        credit_account: "個人からの寄附",
-      });
-
-      const result = converter.convertRow(record, "test-org-id");
-
-      expect(result.status).toBe("insert");
-      expect(result.errors).toEqual([]);
-      expect(result.transaction_type).toBe("income");
-      expect(result.category_key).toBe("individual-donations");
-      expect(result.hash).toMatch(/^[0-9a-f]{64}$/);
+      expect(result.transactionDate).toBeNull();
+      expect(result.rawTransactionDate).toBe("not-a-date");
     });
 
     it("should set label when description starts with デビット", () => {
@@ -124,7 +99,7 @@ describe("MfRecordConverter", () => {
         description: "デビット1 123456 TEST",
       });
 
-      const result = converter.convertRow(record, "test-org-id");
+      const result = converter.toJournalEntry(record);
 
       expect(result.label).toBe("デビット1 123456 TEST");
     });
@@ -135,7 +110,7 @@ describe("MfRecordConverter", () => {
         memo: "Upsider",
       });
 
-      const result = converter.convertRow(record, "test-org-id");
+      const result = converter.toJournalEntry(record);
 
       expect(result.label).toBe("通常の明細");
     });
@@ -145,7 +120,7 @@ describe("MfRecordConverter", () => {
         description: "AMEX 123456 TEST",
       });
 
-      const result = converter.convertRow(record, "test-org-id");
+      const result = converter.toJournalEntry(record);
 
       expect(result.label).toBe("AMEX 123456 TEST");
     });
@@ -156,7 +131,7 @@ describe("MfRecordConverter", () => {
         memo: "別のメモ",
       });
 
-      const result = converter.convertRow(record, "test-org-id");
+      const result = converter.toJournalEntry(record);
 
       expect(result.label).toBeUndefined();
     });
@@ -172,14 +147,13 @@ describe("MfRecordConverter", () => {
         memo: "テストメモ",
       });
 
-      const result = converter.convertRow(record, "test-org-id");
+      const result = converter.toJournalEntry(record);
 
-      expect(result.political_organization_id).toBe("test-org-id");
-      expect(result.transaction_no).toBe("123");
-      expect(result.transaction_date).toEqual(new Date("2025/12/31"));
-      expect(result.debit_account).toBe("普通預金");
-      expect(result.debit_sub_account).toBe("テスト銀行");
-      expect(result.friendly_category).toBe("テストタグ");
+      expect(result.transactionNo).toBe("123");
+      expect(result.transactionDate).toEqual(new Date("2025/12/31"));
+      expect(result.debit.account).toBe("普通預金");
+      expect(result.debit.subAccount).toBe("テスト銀行");
+      expect(result.friendlyCategory).toBe("テストタグ");
     });
 
     it("should preserve friendly_category field as-is", () => {
@@ -187,9 +161,9 @@ describe("MfRecordConverter", () => {
         friendly_category: "テストタグ値",
       });
 
-      const result = converter.convertRow(record, "test-org-id");
+      const result = converter.toJournalEntry(record);
 
-      expect(result.friendly_category).toBe("テストタグ値");
+      expect(result.friendlyCategory).toBe("テストタグ値");
     });
   });
 

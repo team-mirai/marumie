@@ -1,4 +1,4 @@
-import { MfJournal } from "@/server/contexts/data-import/domain/models/mf-journal";
+import { JournalEntry } from "@/server/contexts/data-import/domain/models/journal-entry";
 import { PreviewTransaction } from "@/server/contexts/data-import/domain/models/preview-transaction";
 import type { Transaction } from "@/shared/models/transaction";
 
@@ -60,7 +60,7 @@ export class TransactionValidator {
     const categoryValidationError = this.validateFriendlyCategory(transaction);
 
     // タグ（独自のカテゴリ）だけが欠けていて、同じ取引（団体・年度・取引No）が既にある行は、
-    // MF 側でタグを外して連携を解除したものとして削除する。
+    // 取り込み元でタグを外して連携を解除したものとして削除する。
     // 科目や日付・金額にも問題がある行は、タグを外した意図が読み取れないので削除せず無効のままにする
     if (categoryValidationError && conversionErrors.length === 0 && validationErrors.length === 0) {
       const existing = PreviewTransaction.findExisting(transaction, existingTransactions);
@@ -122,11 +122,11 @@ export class TransactionValidator {
   private validateAccounts(transaction: PreviewTransaction): string[] {
     const errors: string[] = [];
 
-    if (!MfJournal.isKnownAccount(transaction.debit_account)) {
+    if (!JournalEntry.isKnownAccount(transaction.debit_account)) {
       errors.push(`無効な借方科目: "${transaction.debit_account}"`);
     }
 
-    if (!MfJournal.isKnownAccount(transaction.credit_account)) {
+    if (!JournalEntry.isKnownAccount(transaction.credit_account)) {
       errors.push(`無効な貸方科目: "${transaction.credit_account}"`);
     }
 
