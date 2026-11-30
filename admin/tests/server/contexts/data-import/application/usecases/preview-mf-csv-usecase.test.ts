@@ -184,7 +184,8 @@ describe("PreviewMfCsvUsecase", () => {
   /**
    * 取り込み元を MF クラウドに依存しないポートへ切り離す前（#2212）の結果を tests/data/mf-preview-expected.json に記録してある。
    * 同じ CSV をプレビューしたときに、各行の状態・取引種別・カテゴリ・ラベル・ハッシュ・却下理由が変わらないことを確かめる。
-   * ハッシュは取引日を UTC の日付にして計算するため実行環境のタイムゾーンで変わる。UTC（CI）と JST の両方の値を記録してある
+   * ハッシュは取引日を UTC の日付にして計算するため実行環境のタイムゾーンで変わる。UTC（CI）と JST の両方の値を記録してあり、
+   * jest は tests/global-setup.js で TZ=UTC に固定して実行する
    */
   describe("MF クラウドの CSV のプレビュー結果が変わらない", () => {
     type ExpectedRow = {
