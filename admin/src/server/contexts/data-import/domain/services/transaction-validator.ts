@@ -134,15 +134,10 @@ export class TransactionValidator {
   }
 
   private validateFriendlyCategory(transaction: PreviewTransaction): string | null {
-    const isOffsetTransaction = MfJournal.isOffset(
-      transaction.debit_account,
-      transaction.credit_account,
-    );
     // 非現金仕訳（BS科目同士の仕訳）は収支として表示されないため、独自のカテゴリを必須にしない
     const isNonCashJournal = transaction.transaction_type === "non_cash_journal";
 
     if (
-      !isOffsetTransaction &&
       !isNonCashJournal &&
       (!transaction.friendly_category || transaction.friendly_category.trim() === "")
     ) {

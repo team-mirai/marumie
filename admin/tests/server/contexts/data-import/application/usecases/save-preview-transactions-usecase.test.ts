@@ -86,17 +86,11 @@ describe("SavePreviewTransactionsUsecase", () => {
         .filter((t) => t.transaction_type === "income")
         .reduce((sum, t) => sum + t.credit_amount, 0);
 
-      const otherTotal = capturedTransactions
-        .filter((t) => t.transaction_type === "offset_income" || t.transaction_type === "offset_expense")
-        .reduce((sum, t) => sum + Math.max(t.debit_amount, t.credit_amount), 0);
-
       // サンプルデータから期待値を計算
       // income: 普通預金が借方（寄附収入）= 12,252,423円
       // expense: 普通預金が貸方（支出）= 10,058,725円
-      // other: 普通預金以外の取引 = 0円（サンプルデータには該当なし）
       expect(incomeTotal).toBe(12252423);
       expect(expenseTotal).toBe(10058725);
-      expect(otherTotal).toBe(0);
 
       // Repository呼び出し検証
       expect(mockRepository.createMany).toHaveBeenCalledTimes(1);
@@ -104,7 +98,7 @@ describe("SavePreviewTransactionsUsecase", () => {
         expect.arrayContaining([
           expect.objectContaining({
             political_organization_id: "test-org-id",
-            transaction_type: expect.stringMatching(/^(income|expense|offset_income|offset_expense)$/),
+            transaction_type: expect.stringMatching(/^(income|expense)$/),
           }),
         ])
       );

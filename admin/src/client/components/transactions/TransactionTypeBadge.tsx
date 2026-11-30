@@ -9,17 +9,13 @@ const TYPE_LABELS: Record<TransactionType, string> = {
   income: "現金収入",
   expense: "現金支出",
   non_cash_journal: "非現金仕訳",
-  offset_income: "相殺収入",
-  offset_expense: "相殺支出",
 };
 
 function getTypeBadgeClass(type: TransactionType): string {
   switch (type) {
     case "income":
-    case "offset_income":
       return "border-primary-active text-primary-active bg-accent";
     case "expense":
-    case "offset_expense":
       return "border-destructive text-destructive bg-card";
     case "non_cash_journal":
       return "border-subtle-foreground text-muted-foreground bg-secondary";

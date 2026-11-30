@@ -42,22 +42,6 @@ describe("MfJournal", () => {
       });
     });
 
-    describe("相殺", () => {
-      it("借方が相殺項目（費用）なら相殺の支出", () => {
-        expect(MfJournal.classify("相殺項目（費用）", "事務所費")).toEqual({
-          transactionType: "offset_expense",
-          categoryKey: "office-expenses",
-        });
-      });
-
-      it("貸方が相殺項目（収入）なら相殺の収入", () => {
-        expect(MfJournal.classify("個人からの寄附", "相殺項目（収入）")).toEqual({
-          transactionType: "offset_income",
-          categoryKey: "individual-donations",
-        });
-      });
-    });
-
     describe("現金の動かない仕訳（BS 科目どうし）", () => {
       it.each([
         ["未払費用", "普通預金"],
@@ -76,29 +60,20 @@ describe("MfJournal", () => {
         ["事務所費", "個人からの寄附"],
         ["事務所費", "未払金/未払費用"],
         ["テスト借方", "テスト貸方"],
+        ["相殺項目（費用）", "普通預金"],
+        ["普通預金", "相殺項目（収入）"],
       ])("借方 %s / 貸方 %s は null", (debit, credit) => {
         expect(MfJournal.classify(debit, credit).transactionType).toBeNull();
       });
     });
   });
 
-  describe("isOffset", () => {
-    it("借方の相殺項目（費用）か貸方の相殺項目（収入）なら相殺の仕訳", () => {
-      expect(MfJournal.isOffset("相殺項目（費用）", "事務所費")).toBe(true);
-      expect(MfJournal.isOffset("個人からの寄附", "相殺項目（収入）")).toBe(true);
-      expect(MfJournal.isOffset("事務所費", "普通預金")).toBe(false);
-    });
-  });
-
   describe("isKnownAccount", () => {
-    it.each(["事務所費", "個人からの寄附", "普通預金", "未払費用", "相殺項目（費用）", "相殺項目（収入）"])(
-      "%s は取り込める科目",
-      (account) => {
-        expect(MfJournal.isKnownAccount(account)).toBe(true);
-      },
-    );
+    it.each(["事務所費", "個人からの寄附", "普通預金", "未払費用"])("%s は取り込める科目", (account) => {
+      expect(MfJournal.isKnownAccount(account)).toBe(true);
+    });
 
-    it.each(["未払金/未払費用", "テスト科目", ""])("%s は取り込めない科目", (account) => {
+    it.each(["未払金/未払費用", "テスト科目", "", "相殺項目（費用）", "相殺項目（収入）"])("%s は取り込めない科目", (account) => {
       expect(MfJournal.isKnownAccount(account)).toBe(false);
     });
   });

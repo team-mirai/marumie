@@ -174,16 +174,6 @@ export function calculateDisplayAmount(transaction: Transaction): {
  * @returns 表示用に変換されたDisplayTransactionオブジェクト
  */
 export function convertToDisplayTransaction(transaction: Transaction): DisplayTransaction {
-  // offset系のトランザクションタイプが渡された場合は警告を出力
-  if (
-    transaction.transaction_type === "offset_income" ||
-    transaction.transaction_type === "offset_expense"
-  ) {
-    console.warn(
-      `offset（相殺取引）を直接表示することは想定されていません。データ取得方法が間違っていないか確認しましょう。transaction_type: ${transaction.transaction_type}, transaction ID: ${transaction.id}`,
-    );
-  }
-
   const yearmonth = formatYearMonth(new Date(transaction.transaction_date));
   const { transactionType, account, isReversal } = readTransactionAsCashFlow(transaction);
   const categoryMapping = getCategoryMapping(account);

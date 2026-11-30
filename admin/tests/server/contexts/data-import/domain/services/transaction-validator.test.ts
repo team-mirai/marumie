@@ -404,26 +404,18 @@ describe("TransactionValidator", () => {
       });
     });
 
-    it("should allow empty friendly_category for offset transactions", () => {
+    it("相殺項目は廃止した科目なので無効な科目として弾く", () => {
       const transactions = [
-        createMockTransaction({
-          debit_account: "相殺項目（費用）",
-          friendly_category: "",
-          transaction_type: "offset_expense",
-        }),
-        createMockTransaction({
-          credit_account: "相殺項目（収入）",
-          friendly_category: "",
-          transaction_type: "offset_income",
-        }),
+        createMockTransaction({ debit_account: "相殺項目（費用）", transaction_type: null }),
+        createMockTransaction({ credit_account: "相殺項目（収入）", transaction_type: null }),
       ];
 
       const result = validator.validatePreviewTransactions(transactions);
 
-      expect(result[0].status).toBe("insert");
-      expect(result[0].errors).toHaveLength(0);
-      expect(transactions[1].status).toBe("insert");
-      expect(transactions[1].errors).toHaveLength(0);
+      expect(result[0].status).toBe("invalid");
+      expect(result[0].errors).toContain('無効な借方科目: "相殺項目（費用）"');
+      expect(result[1].status).toBe("invalid");
+      expect(result[1].errors).toContain('無効な貸方科目: "相殺項目（収入）"');
     });
 
     it("should preserve existing errors and add validation errors", () => {

@@ -1,10 +1,4 @@
-import {
-  BS_CATEGORIES,
-  CASH_ACCOUNTS,
-  OFFSET_EXPENSE_ACCOUNT,
-  OFFSET_INCOME_ACCOUNT,
-  PL_CATEGORIES,
-} from "@/shared/accounting/account-category";
+import { BS_CATEGORIES, CASH_ACCOUNTS, PL_CATEGORIES } from "@/shared/accounting/account-category";
 import type { TransactionType } from "@/shared/models/transaction";
 import { PreviewTransaction } from "@/server/contexts/data-import/domain/models/preview-transaction";
 
@@ -64,13 +58,6 @@ function determineTransactionType(
   debitAccount: string,
   creditAccount: string,
 ): TransactionType | null {
-  if (debitAccount === OFFSET_EXPENSE_ACCOUNT) {
-    return "offset_expense";
-  }
-  if (creditAccount === OFFSET_INCOME_ACCOUNT) {
-    return "offset_income";
-  }
-
   const isDebitBS = isBS(debitAccount);
   const isCreditBS = isBS(creditAccount);
   const isDebitPL = isPL(debitAccount);
@@ -113,19 +100,9 @@ export const MfJournal = {
   }),
 
   /**
-   * 相殺項目を使った仕訳か
+   * 取り込める科目か（PL科目・BS科目のいずれか）
    */
-  isOffset: (debitAccount: string, creditAccount: string): boolean =>
-    debitAccount === OFFSET_EXPENSE_ACCOUNT || creditAccount === OFFSET_INCOME_ACCOUNT,
-
-  /**
-   * 取り込める科目か（PL科目・BS科目・相殺項目のいずれか）
-   */
-  isKnownAccount: (account: string): boolean =>
-    isPL(account) ||
-    isBS(account) ||
-    account === OFFSET_EXPENSE_ACCOUNT ||
-    account === OFFSET_INCOME_ACCOUNT,
+  isKnownAccount: (account: string): boolean => isPL(account) || isBS(account),
 
   /**
    * 仕訳をプレビュー用の取引にする。分類できない科目の組み合わせや、解釈できない日付・金額の行は理由つきで無効にする

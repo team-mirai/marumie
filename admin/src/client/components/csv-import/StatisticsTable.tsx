@@ -25,8 +25,6 @@ const ROWS: PreviewTransaction["status"][] = ["insert", "update", "delete", "inv
 const COLUMNS: { key: StatisticsColumn; label: string }[] = [
   { key: "income", label: "収入" },
   { key: "expense", label: "支出" },
-  { key: "offset_income", label: "収入（相殺）" },
-  { key: "offset_expense", label: "支出（相殺）" },
 ];
 
 /** 取り込み状態 × 取引種別ごとの件数・金額サマリ。 */
