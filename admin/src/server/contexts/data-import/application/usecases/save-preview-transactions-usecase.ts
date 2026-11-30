@@ -74,15 +74,13 @@ export class SavePreviewTransactionsUsecase {
       const insertTransactions = saveableTransactions.filter((t) => t.status === "insert");
       const updateTransactions = saveableTransactions.filter((t) => t.status === "update");
 
-      let savedCount = 0;
-
       // bulk insert
       if (insertTransactions.length > 0) {
         const createInputs = insertTransactions.map((transaction) =>
           PreviewTransaction.toCreateInput(transaction, politicalOrganizationId),
         );
         const createdTransactions = await this.transactionRepository.createMany(createInputs);
-        savedCount += createdTransactions.length;
+        result.savedCount += createdTransactions.length;
       }
 
       // bulk update
@@ -99,10 +97,8 @@ export class SavePreviewTransactionsUsecase {
           };
         });
         const updatedTransactions = await this.transactionRepository.updateMany(updateData);
-        savedCount += updatedTransactions.length;
+        result.savedCount += updatedTransactions.length;
       }
-
-      result.savedCount = savedCount;
 
       // タグが外された取引の削除。削除対象の ID はブラウザから戻った値ではなく、サーバーで照合し直した既存の取引から取る
       for (const transaction of deletableTransactions) {
@@ -113,10 +109,9 @@ export class SavePreviewTransactionsUsecase {
     } catch (error) {
       console.error("Upload CSV error:", error);
       result.errors.push("データの保存中にエラーが発生しました");
-      return result;
     }
 
-    // 保存成功時に webapp のキャッシュを無効化する。
+    // 1 件でも保存・削除が確定していれば、途中で失敗していても webapp のキャッシュを無効化する。
     // 保存自体は確定しているので、無効化の失敗は保存エラーにせず警告として返す。
     if (result.savedCount > 0 || result.deletedCount > 0) {
       try {

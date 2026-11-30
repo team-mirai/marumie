@@ -1,4 +1,5 @@
 import {
+  TAG_REMOVED_CONFLICT_MESSAGE,
   TAG_REMOVED_DELETE_MESSAGE,
   TransactionValidator,
 } from "@/server/contexts/data-import/domain/services/transaction-validator";
@@ -348,6 +349,21 @@ describe("TransactionValidator", () => {
         expect(result[0].status).toBe("delete");
         expect(result[0].existingTransactionId).toBe("existing-1");
         expect(result[0].errors).toEqual([TAG_REMOVED_DELETE_MESSAGE]);
+      });
+
+      it("同じ取引No にタグの付いた行もある場合は、更新と削除が重ならないよう削除せず無効にする", () => {
+        const result = validator.validatePreviewTransactions(
+          [
+            createMockTransaction({ friendly_category: "", hash: "untagged-hash" }),
+            createMockTransaction({ hash: "new-hash" }),
+          ],
+          [existingTransaction()],
+        );
+
+        expect(result[0].status).toBe("invalid");
+        expect(result[0].errors).toEqual([TAG_REMOVED_CONFLICT_MESSAGE]);
+        expect(result[0].existingTransactionId).toBeUndefined();
+        expect(result[1].status).toBe("update");
       });
 
       it("別年度に同じ取引No があっても削除せず無効にする", () => {

@@ -635,6 +635,34 @@ TXN-001,2025/6/1,人件費,,,,,,1000,普通預金,,,,,,1000,給与支払,,人件
       expect(mockCacheInvalidator.invalidateWebappCache).toHaveBeenCalled();
     });
 
+    it("削除の途中で失敗しても、確定した分があればキャッシュを無効化する", async () => {
+      const taggedTwoRows = `${taggedCsv}
+2,2025/6/2,人件費,,,,,,1000,普通預金,,,,,,1000,給与支払,,人件費`;
+      const untaggedTwoRows = `${untaggedCsv}
+2,2025/6/2,人件費,,,,,,1000,普通預金,,,,,,1000,給与支払,,`;
+      const saved = (await previewUsecase.execute({ csvContent: taggedTwoRows, politicalOrganizationId: "1" })).transactions;
+      mockRepository.findByTransactionNos.mockResolvedValue(saved.map((t, index) => ({
+        ...PreviewTransaction.toCreateInput(t, "1"),
+        id: `existing-id-${index}`,
+        label: t.label ?? "",
+        created_at: new Date(),
+        updated_at: new Date(),
+      })));
+      mockRepository.delete
+        .mockResolvedValueOnce(undefined)
+        .mockRejectedValueOnce(new Error("Database connection failed"));
+      const previewResult = await previewUsecase.execute({ csvContent: untaggedTwoRows, politicalOrganizationId: "1" });
+
+      const result = await usecase.execute({
+        validTransactions: previewResult.transactions,
+        politicalOrganizationId: "1",
+      });
+
+      expect(result.errors).toContain("データの保存中にエラーが発生しました");
+      expect(result.deletedCount).toBe(1);
+      expect(mockCacheInvalidator.invalidateWebappCache).toHaveBeenCalledTimes(1);
+    });
+
     it("タグの無い仕訳でも、同じ取引が無ければ削除せず無効のままにする", async () => {
       const previewResult = await previewUsecase.execute({ csvContent: untaggedCsv, politicalOrganizationId: "1" });
       expect(previewResult.transactions[0].status).toBe("invalid");

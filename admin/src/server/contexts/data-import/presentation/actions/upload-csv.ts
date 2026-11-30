@@ -50,6 +50,12 @@ export async function uploadCsv(data: UploadCsvRequest): Promise<UploadCsvRespon
       politicalOrganizationId,
     });
 
+    // 途中で失敗しても、保存・削除が確定した分があれば一覧のキャッシュを無効化する
+    if (result.savedCount > 0 || result.deletedCount > 0) {
+      updateTag("transactions-data");
+      updateTag("transactions-for-csv");
+    }
+
     if (result.errors.length > 0) {
       return {
         ok: false,
@@ -59,6 +65,7 @@ export async function uploadCsv(data: UploadCsvRequest): Promise<UploadCsvRespon
         deletedCount: result.deletedCount,
         message: `${result.processedCount}件を処理し、${result.savedCount}件を保存、${result.deletedCount}件を削除、${result.skippedCount}件をスキップしました`,
         errors: result.errors,
+        cacheWarning: result.cacheWarning,
       };
     }
 
@@ -68,10 +75,6 @@ export async function uploadCsv(data: UploadCsvRequest): Promise<UploadCsvRespon
       result.skippedCount > 0
         ? `${result.processedCount}件を処理し、${result.savedCount}件を新規保存${deletedMessage}、${result.skippedCount}件を重複のためスキップしました`
         : `${result.processedCount}件を処理し、${result.savedCount}件を保存${deletedMessage}しました`;
-
-    // キャッシュを無効化してトランザクション一覧を更新
-    updateTag("transactions-data");
-    updateTag("transactions-for-csv");
 
     return {
       ok: true,

@@ -6,13 +6,40 @@ import type { Transaction } from "@/shared/models/transaction";
 export const TAG_REMOVED_DELETE_MESSAGE =
   "タグが外されたため削除されます（取引先・寄附者の紐付けも削除されます）";
 
+/** 同じ取引No にタグの付いた行もあるため、削除を見送るときの理由 */
+export const TAG_REMOVED_CONFLICT_MESSAGE = "同じ取引Noにタグの付いた行があるため削除しません";
+
 export class TransactionValidator {
   public validatePreviewTransactions(
     transactions: PreviewTransaction[],
     existingTransactions: Transaction[] = [],
   ): PreviewTransaction[] {
-    return transactions.map((transaction) =>
+    const judged = transactions.map((transaction) =>
       this.validateSingleTransaction(transaction, existingTransactions),
+    );
+    return this.withoutConflictingDeletes(judged);
+  }
+
+  /**
+   * 同じ取引（団体・年度・取引No）に削除と判定した行とそれ以外の行が混在するときは、
+   * 1 回の保存で更新と削除が同じ既存取引に重ならないよう、削除を見送って無効にする
+   */
+  private withoutConflictingDeletes(transactions: PreviewTransaction[]): PreviewTransaction[] {
+    const keyOf = (tx: PreviewTransaction) => {
+      const key = PreviewTransaction.existingTransactionKey(tx);
+      return `${key.politicalOrganizationId}:${key.financialYear}:${key.transactionNo}`;
+    };
+    const nonDeleteKeys = new Set(transactions.filter((tx) => tx.status !== "delete").map(keyOf));
+
+    return transactions.map((tx) =>
+      tx.status === "delete" && nonDeleteKeys.has(keyOf(tx))
+        ? {
+            ...tx,
+            status: "invalid",
+            errors: [TAG_REMOVED_CONFLICT_MESSAGE],
+            existingTransactionId: undefined,
+          }
+        : tx,
     );
   }
 
