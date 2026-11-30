@@ -14,17 +14,20 @@ jest.mock("@/server/contexts/public-finance/domain/models/published-fiscal-years
   };
 });
 
-/** redirect は本物と同じく投げて、その後の処理を止める */
+/** redirect・notFound は本物と同じく投げて、その後の処理を止める */
 class RedirectError extends Error {
   constructor(readonly url: string) {
     super(`redirect: ${url}`);
   }
 }
+class NotFoundError extends Error {}
 jest.mock("next/navigation", () => ({
   redirect: jest.fn((url: string) => {
     throw new RedirectError(url);
   }),
-  notFound: jest.fn(),
+  notFound: jest.fn(() => {
+    throw new NotFoundError();
+  }),
 }));
 
 jest.mock("@/server/contexts/public-finance/presentation/loaders/load-organizations", () => ({
@@ -212,13 +215,13 @@ describe("公開している年度に 2027年を足すと", () => {
     expect(propsOf(page.props.children, "PartyHeadingSection")?.years).toEqual([2025, 2026, 2027]);
   });
 
-  it("政治団体ページは公開していない年度を 2027年へ寄せる", async () => {
+  it("政治団体ページは公開していない年度を 404 にする", async () => {
     await expect(
-      redirectedTo(() => OrgPage({ params: Promise.resolve({ slug: "team-mirai", year: "2024" }) })),
-    ).resolves.toBe("/o/team-mirai/2027");
+      OrgPage({ params: Promise.resolve({ slug: "team-mirai", year: "2024" }) }),
+    ).rejects.toThrow(NotFoundError);
   });
 
-  it("取引一覧は 2027年を表示でき、公開していない年度を 2027年へ寄せる", async () => {
+  it("取引一覧は 2027年を表示でき、公開していない年度を 404 にする", async () => {
     await TransactionsPage({
       params: Promise.resolve({ slug: "team-mirai", year: "2027" }),
       searchParams: Promise.resolve({}),
@@ -228,13 +231,11 @@ describe("公開している年度に 2027年を足すと", () => {
     );
 
     await expect(
-      redirectedTo(() =>
-        TransactionsPage({
-          params: Promise.resolve({ slug: "team-mirai", year: "2024" }),
-          searchParams: Promise.resolve({}),
-        }),
-      ),
-    ).resolves.toBe("/o/team-mirai/2027/transactions");
+      TransactionsPage({
+        params: Promise.resolve({ slug: "team-mirai", year: "2024" }),
+        searchParams: Promise.resolve({}),
+      }),
+    ).rejects.toThrow(NotFoundError);
   });
 
   it("年度なしの URL は 2027年へリダイレクトする", async () => {

@@ -1,6 +1,6 @@
 import "server-only";
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import SiteBottomBlock from "@/client/components/common/SiteBottomBlock";
 import TransparencySection from "@/client/components/common/TransparencySection";
 import Breadcrumbs from "@/client/components/layout/Breadcrumbs";
@@ -42,10 +42,8 @@ export async function generateMetadata({
   params: Promise<{ slug: string; year: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const { default: defaultSlug, organizations } = await loadOrganizations();
-  const validSlug = organizations.some((org) => org.slug === slug) ? slug : defaultSlug;
-
-  const organization = organizations.find((org) => org.slug === validSlug);
+  const { organizations } = await loadOrganizations();
+  const organization = organizations.find((org) => org.slug === slug);
 
   return {
     title: organization?.displayName
@@ -57,21 +55,17 @@ export async function generateMetadata({
 export default async function TransactionsPage({ params, searchParams }: TransactionsPageProps) {
   const { slug, year: yearParam } = await params;
 
-  // 年度の妥当性をチェック
-  const yearNumber = parseInt(yearParam, 10);
-  const financialYear = PublishedFiscalYears.includes(yearNumber)
-    ? yearNumber
-    : PublishedFiscalYears.defaultYear;
-
-  // 年度が不正な場合はデフォルト年度にリダイレクト
-  if (financialYear !== yearNumber) {
-    redirect(`/o/${slug}/${PublishedFiscalYears.defaultYear}/transactions`);
+  // 年度の妥当性をチェック（4桁の数字でない・公開していない年度は 404）
+  const financialYear = Number(yearParam);
+  if (!/^\d{4}$/.test(yearParam) || !PublishedFiscalYears.includes(financialYear)) {
+    notFound();
   }
 
-  // slugの妥当性をチェックし、必要に応じてリダイレクト
-  const { default: defaultSlug, organizations } = await loadOrganizations();
+  // slugの妥当性をチェック
+  const { organizations } = await loadOrganizations();
   if (!organizations.some((org) => org.slug === slug)) {
-    redirect(`/o/${defaultSlug}/${financialYear}/transactions`);
+    notFound();
+    return;
   }
 
   const slugs = [slug];

@@ -1,4 +1,10 @@
-jest.mock("next/navigation", () => ({ redirect: jest.fn() }));
+const notFoundError = new Error("NEXT_HTTP_ERROR_FALLBACK;404");
+const notFoundMock = jest.fn(() => {
+  throw notFoundError;
+});
+jest.mock("next/navigation", () => ({
+  notFound: () => notFoundMock(),
+}));
 jest.mock("@/server/contexts/public-finance/presentation/loaders/load-organizations", () => ({
   loadOrganizations: jest.fn(),
 }));
@@ -69,6 +75,7 @@ async function renderSections(year = "2026", slug = "team-mirai") {
 
 describe("OrgPage（政党ページ）", () => {
   beforeEach(() => {
+    notFoundMock.mockClear();
     loadOrganizationsMock.mockResolvedValue({
       default: "team-mirai",
       organizations: [{ slug: "team-mirai", orgName: null, displayName: "チームみらい", kind: "party" }],
@@ -236,6 +243,47 @@ describe("OrgPage（政治団体ページ）", () => {
     expect(sections.find((s) => s.name === "OrganizationHeadingSection")?.props).toMatchObject({
       photoUrl: null,
       links: [],
+    });
+  });
+});
+
+describe("OrgPage（404 バリデーション）", () => {
+  beforeEach(() => {
+    notFoundMock.mockClear();
+    loadOrganizationsMock.mockResolvedValue({
+      default: "team-mirai",
+      organizations: [{ slug: "team-mirai", orgName: null, displayName: "チームみらい", kind: "party" }],
+    });
+    loadTopPageDataMock.mockResolvedValue(null);
+  });
+
+  describe("バリデーション", () => {
+    it("年度が数字でない場合は notFound() を呼び出す", async () => {
+      await expect(
+        OrgPage({ params: Promise.resolve({ slug: "team-mirai", year: "2025abc" }) }),
+      ).rejects.toThrow(notFoundError);
+      expect(notFoundMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("年度が4桁でない場合（前置ゼロ付き等）は notFound() を呼び出す", async () => {
+      await expect(
+        OrgPage({ params: Promise.resolve({ slug: "team-mirai", year: "02026" }) }),
+      ).rejects.toThrow(notFoundError);
+      expect(notFoundMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("公開していない年度の場合は notFound() を呼び出す", async () => {
+      await expect(
+        OrgPage({ params: Promise.resolve({ slug: "team-mirai", year: "2024" }) }),
+      ).rejects.toThrow(notFoundError);
+      expect(notFoundMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("存在しない slug の場合は notFound() を呼び出す", async () => {
+      await expect(
+        OrgPage({ params: Promise.resolve({ slug: "unknown-org", year: "2026" }) }),
+      ).rejects.toThrow(notFoundError);
+      expect(notFoundMock).toHaveBeenCalledTimes(1);
     });
   });
 });

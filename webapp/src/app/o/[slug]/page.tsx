@@ -1,5 +1,5 @@
 import "server-only";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { loadOrganizations } from "@/server/contexts/public-finance/presentation/loaders/load-organizations";
 import { PublishedFiscalYears } from "@/server/contexts/public-finance/domain/models/published-fiscal-years";
 
@@ -12,10 +12,15 @@ interface OrgPageProps {
 export default async function OrgPage({ params }: OrgPageProps) {
   const { slug } = await params;
 
-  // slugの妥当性をチェックし、必要に応じてデフォルトslugを使用
-  const { default: defaultSlug, organizations } = await loadOrganizations();
-  const validSlug = organizations.some((org) => org.slug === slug) ? slug : defaultSlug;
+  // slugの妥当性をチェック
+  const { organizations } = await loadOrganizations();
+  const isValidSlug = organizations.some((org) => org.slug === slug);
+
+  if (!isValidSlug) {
+    notFound();
+    return;
+  }
 
   // デフォルト年度にリダイレクト
-  redirect(`/o/${validSlug}/${PublishedFiscalYears.defaultYear}`);
+  redirect(`/o/${slug}/${PublishedFiscalYears.defaultYear}`);
 }

@@ -1,6 +1,6 @@
 import "server-only";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import SiteBottomBlock from "@/client/components/common/SiteBottomBlock";
 import TransparencySection from "@/client/components/common/TransparencySection";
 import Breadcrumbs from "@/client/components/layout/Breadcrumbs";
@@ -54,28 +54,21 @@ export async function generateMetadata({ params }: OrgPageProps): Promise<Metada
 export default async function OrgPage({ params }: OrgPageProps) {
   const { slug, year: yearParam } = await params;
 
-  // 年度の妥当性をチェック
-  const yearNumber = parseInt(yearParam, 10);
-  const financialYear = PublishedFiscalYears.includes(yearNumber)
-    ? yearNumber
-    : PublishedFiscalYears.defaultYear;
-
-  // 年度が不正な場合はデフォルト年度にリダイレクト
-  if (financialYear !== yearNumber) {
-    redirect(`/o/${slug}/${PublishedFiscalYears.defaultYear}`);
+  // 年度の妥当性をチェック（4桁の数字でない・公開していない年度は 404）
+  const financialYear = Number(yearParam);
+  if (!/^\d{4}$/.test(yearParam) || !PublishedFiscalYears.includes(financialYear)) {
+    notFound();
   }
 
-  // slugの妥当性をチェックし、必要に応じてリダイレクト
-  const { default: defaultSlug, organizations } = await loadOrganizations();
-  if (!organizations.some((org) => org.slug === slug)) {
-    redirect(`/o/${defaultSlug}/${financialYear}`);
+  // slugの妥当性をチェック
+  const { organizations } = await loadOrganizations();
+  const currentOrganization = organizations.find((org) => org.slug === slug);
+  if (!currentOrganization) {
+    notFound();
   }
 
   const slugs = [slug];
-
-  // 現在のslugに対応する組織を取得
-  const currentOrganization = organizations.find((org) => org.slug === slug);
-  const organizationName = currentOrganization?.displayName || "未登録の政治団体";
+  const organizationName = currentOrganization.displayName || "未登録の政治団体";
 
   // 統合アクションで全データを取得
   const data = await loadTopPageData({
