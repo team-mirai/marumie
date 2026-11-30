@@ -21,7 +21,7 @@ interface StatisticsTableProps {
   statistics: PreviewStatistics;
 }
 
-const ROWS: PreviewTransaction["status"][] = ["insert", "update", "invalid", "skip"];
+const ROWS: PreviewTransaction["status"][] = ["insert", "update", "delete", "invalid", "skip"];
 const COLUMNS: { key: StatisticsColumn; label: string }[] = [
   { key: "income", label: "収入" },
   { key: "expense", label: "支出" },
