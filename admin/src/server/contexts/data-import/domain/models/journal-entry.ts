@@ -1,40 +1,37 @@
-import {
-  BS_CATEGORIES,
-  CASH_ACCOUNTS,
-  OFFSET_EXPENSE_ACCOUNT,
-  OFFSET_INCOME_ACCOUNT,
-  PL_CATEGORIES,
-} from "@/shared/accounting/account-category";
+import { BS_CATEGORIES, CASH_ACCOUNTS, PL_CATEGORIES } from "@/shared/accounting/account-category";
 import type { TransactionType } from "@/shared/models/transaction";
 import { PreviewTransaction } from "@/server/contexts/data-import/domain/models/preview-transaction";
 
 /** 仕訳の片側（借方または貸方） */
-export interface MfJournalSide {
+export interface JournalEntrySide {
   account: string;
   subAccount: string | undefined;
   /** 解釈できなかった場合は null */
   amount: number | null;
-  /** CSV に書かれていたままの金額（却下理由に使う） */
+  /** 取り込み元に書かれていたままの金額（却下理由に使う） */
   rawAmount: string;
 }
 
-/** CSV の列をフィールドに対応させ、日付と金額を解釈した後の仕訳 */
-export interface MfJournalInput {
-  politicalOrganizationId: string;
+/**
+ * 取り込み元（会計ソフトの CSV など）から読み取り、日付と金額を解釈した後の仕訳。
+ * 取り込み元に固有の形式からこの形への変換は Infrastructure 層の取り込み元の実装が行う
+ */
+export interface JournalEntry {
   transactionNo: string;
   /** 解釈できなかった場合は null */
   transactionDate: Date | null;
-  /** CSV に書かれていたままの取引日（却下理由に使う） */
+  /** 取り込み元に書かれていたままの取引日（却下理由に使う） */
   rawTransactionDate: string;
-  debit: MfJournalSide;
-  credit: MfJournalSide;
+  debit: JournalEntrySide;
+  credit: JournalEntrySide;
   description: string | undefined;
+  /** 公開するラベル。摘要を公開するかは取り込み元ごとの書き方に依存するため、取り込み元の実装が決める */
   label: string | undefined;
   friendlyCategory: string;
 }
 
 /** 仕訳の借方・貸方の科目から決まる取引種別とカテゴリ */
-interface MfJournalClassification {
+interface JournalEntryClassification {
   /** 収支として扱えない科目の組み合わせなら null */
   transactionType: TransactionType | null;
   categoryKey: string;
@@ -64,13 +61,6 @@ function determineTransactionType(
   debitAccount: string,
   creditAccount: string,
 ): TransactionType | null {
-  if (debitAccount === OFFSET_EXPENSE_ACCOUNT) {
-    return "offset_expense";
-  }
-  if (creditAccount === OFFSET_INCOME_ACCOUNT) {
-    return "offset_income";
-  }
-
   const isDebitBS = isBS(debitAccount);
   const isCreditBS = isBS(creditAccount);
   const isDebitPL = isPL(debitAccount);
@@ -101,37 +91,30 @@ function determineTransactionType(
 }
 
 /**
- * MFクラウドの仕訳を政治資金の取引として分類する会計上のルール
+ * 仕訳を政治資金の取引として分類する会計上のルール（取り込み元に依存しない）
  */
-export const MfJournal = {
+export const JournalEntry = {
   /**
    * 借方・貸方の科目から取引種別とカテゴリを決める
    */
-  classify: (debitAccount: string, creditAccount: string): MfJournalClassification => ({
+  classify: (debitAccount: string, creditAccount: string): JournalEntryClassification => ({
     transactionType: determineTransactionType(debitAccount, creditAccount),
     categoryKey: determineCategoryKey(debitAccount, creditAccount),
   }),
 
   /**
-   * 相殺項目を使った仕訳か
+   * 取り込める科目か（PL科目・BS科目のいずれか）
    */
-  isOffset: (debitAccount: string, creditAccount: string): boolean =>
-    debitAccount === OFFSET_EXPENSE_ACCOUNT || creditAccount === OFFSET_INCOME_ACCOUNT,
-
-  /**
-   * 取り込める科目か（PL科目・BS科目・相殺項目のいずれか）
-   */
-  isKnownAccount: (account: string): boolean =>
-    isPL(account) ||
-    isBS(account) ||
-    account === OFFSET_EXPENSE_ACCOUNT ||
-    account === OFFSET_INCOME_ACCOUNT,
+  isKnownAccount: (account: string): boolean => isPL(account) || isBS(account),
 
   /**
    * 仕訳をプレビュー用の取引にする。分類できない科目の組み合わせや、解釈できない日付・金額の行は理由つきで無効にする
    */
-  toPreviewTransaction: (input: MfJournalInput): PreviewTransaction => {
-    const { transactionType, categoryKey } = MfJournal.classify(
+  toPreviewTransaction: (
+    input: JournalEntry,
+    politicalOrganizationId: string,
+  ): PreviewTransaction => {
+    const { transactionType, categoryKey } = JournalEntry.classify(
       input.debit.account,
       input.credit.account,
     );
@@ -153,7 +136,7 @@ export const MfJournal = {
     }
 
     const transaction: PreviewTransaction = {
-      political_organization_id: input.politicalOrganizationId,
+      political_organization_id: politicalOrganizationId,
       transaction_no: input.transactionNo,
       transaction_date: input.transactionDate ?? new Date(UNPARSED_DATE_PLACEHOLDER),
       transaction_type: transactionType,
@@ -185,27 +168,29 @@ export const MfJournal = {
     returned: PreviewTransaction,
     politicalOrganizationId: string,
   ): PreviewTransaction =>
-    MfJournal.toPreviewTransaction({
+    JournalEntry.toPreviewTransaction(
+      {
+        transactionNo: returned.transaction_no,
+        transactionDate: toValidDate(returned.transaction_date),
+        rawTransactionDate: String(returned.transaction_date),
+        debit: {
+          account: returned.debit_account,
+          subAccount: returned.debit_sub_account,
+          amount: toValidAmount(returned.debit_amount),
+          rawAmount: String(returned.debit_amount),
+        },
+        credit: {
+          account: returned.credit_account,
+          subAccount: returned.credit_sub_account,
+          amount: toValidAmount(returned.credit_amount),
+          rawAmount: String(returned.credit_amount),
+        },
+        description: returned.description,
+        label: returned.label,
+        friendlyCategory: returned.friendly_category,
+      },
       politicalOrganizationId,
-      transactionNo: returned.transaction_no,
-      transactionDate: toValidDate(returned.transaction_date),
-      rawTransactionDate: String(returned.transaction_date),
-      debit: {
-        account: returned.debit_account,
-        subAccount: returned.debit_sub_account,
-        amount: toValidAmount(returned.debit_amount),
-        rawAmount: String(returned.debit_amount),
-      },
-      credit: {
-        account: returned.credit_account,
-        subAccount: returned.credit_sub_account,
-        amount: toValidAmount(returned.credit_amount),
-        rawAmount: String(returned.credit_amount),
-      },
-      description: returned.description,
-      label: returned.label,
-      friendlyCategory: returned.friendly_category,
-    }),
+    ),
 } as const;
 
 function toValidDate(value: unknown): Date | null {

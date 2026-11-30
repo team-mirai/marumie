@@ -4,7 +4,7 @@ type PreviewStatus = PreviewTransaction["status"];
 
 interface PreviewStatusBadge {
   label: string;
-  /** ピルバッジの色クラス。挿入・更新 = teal 系、スキップ = グレー系、無効 = 赤系（ブランド外の色は使わない） */
+  /** ピルバッジの色クラス。挿入・更新 = teal 系、スキップ = グレー系、削除・無効 = 赤系（ブランド外の色は使わない） */
   className: string;
   /** 行に付随するエラー/理由文の文字色クラス */
   messageClassName: string;
@@ -26,6 +26,11 @@ const PREVIEW_STATUS_BADGES: Record<PreviewStatus, PreviewStatusBadge> = {
     className: "border-subtle-foreground text-muted-foreground bg-secondary",
     messageClassName: "text-muted-foreground",
   },
+  delete: {
+    label: "削除",
+    className: "border-destructive text-destructive bg-accent",
+    messageClassName: "text-destructive",
+  },
   invalid: {
     label: "無効",
     className: "border-destructive text-destructive bg-card",
@@ -34,9 +39,9 @@ const PREVIEW_STATUS_BADGES: Record<PreviewStatus, PreviewStatusBadge> = {
 };
 
 /**
- * CSV 取り込みプレビューの行状態（挿入 / 更新 / スキップ / 無効）を
+ * CSV 取り込みプレビューの行状態（挿入 / 更新 / 削除 / スキップ / 無効）を
  * バッジ表示用のラベルと色クラスに解決する。
- * 語彙は teal（取り込まれる）/ グレー（変更なし）/ 赤（取り込めない）の 3 系統に限定する。
+ * 語彙は teal（取り込まれる）/ グレー（変更なし）/ 赤（削除される・取り込めない）の 3 系統に限定する。
  */
 export function resolvePreviewStatusBadge(status: PreviewStatus): PreviewStatusBadge {
   return PREVIEW_STATUS_BADGES[status];

@@ -704,8 +704,6 @@ enum TransactionType {
   income
   expense
   non_cash_journal
-  offset_income
-  offset_expense
 }
 
 // 議員の院。shugiin = 衆議院 / sangiin = 参議院

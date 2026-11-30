@@ -2,7 +2,7 @@ import "server-only";
 
 import type { ITransactionRepository } from "@/server/contexts/shared/domain/repositories/transaction-repository.interface";
 import type { ICacheInvalidator } from "@/server/contexts/shared/domain/services/cache-invalidator.interface";
-import { MfJournal } from "@/server/contexts/data-import/domain/models/mf-journal";
+import { JournalEntry } from "@/server/contexts/data-import/domain/models/journal-entry";
 import { PreviewTransaction } from "@/server/contexts/data-import/domain/models/preview-transaction";
 import { TransactionValidator } from "@/server/contexts/data-import/domain/services/transaction-validator";
 
@@ -15,6 +15,8 @@ interface SavePreviewTransactionsResult {
   processedCount: number;
   savedCount: number;
   skippedCount: number;
+  /** タグが外されたため削除した取引の件数 */
+  deletedCount: number;
   errors: string[];
   /** 保存はできたが webapp のキャッシュを無効化できなかったときの理由。保存の失敗とは分けて伝える */
   cacheWarning: string | null;
@@ -32,6 +34,7 @@ export class SavePreviewTransactionsUsecase {
       processedCount: 0,
       savedCount: 0,
       skippedCount: 0,
+      deletedCount: 0,
       errors: [],
       cacheWarning: null,
     };
@@ -51,7 +54,7 @@ export class SavePreviewTransactionsUsecase {
       // ブラウザから戻った行の状態・取引種別・ハッシュは信じず、仕訳の内容と既存の取引から判定し直す
       const politicalOrganizationId = input.politicalOrganizationId;
       const rebuiltTransactions = input.validTransactions.map((t) =>
-        MfJournal.fromReturnedPreview(t, politicalOrganizationId),
+        JournalEntry.fromReturnedPreview(t, politicalOrganizationId),
       );
       const existingTransactions = await this.transactionRepository.findByTransactionNos(
         rebuiltTransactions.map((t) => t.transaction_no),
@@ -62,6 +65,7 @@ export class SavePreviewTransactionsUsecase {
         existingTransactions,
       );
       const saveableTransactions = judgedTransactions.filter(PreviewTransaction.isSaveable);
+      const deletableTransactions = judgedTransactions.filter(PreviewTransaction.isDeletable);
 
       result.processedCount = input.validTransactions.length;
       result.skippedCount = judgedTransactions.filter((t) => t.status === "skip").length;
@@ -70,15 +74,13 @@ export class SavePreviewTransactionsUsecase {
       const insertTransactions = saveableTransactions.filter((t) => t.status === "insert");
       const updateTransactions = saveableTransactions.filter((t) => t.status === "update");
 
-      let savedCount = 0;
-
       // bulk insert
       if (insertTransactions.length > 0) {
         const createInputs = insertTransactions.map((transaction) =>
           PreviewTransaction.toCreateInput(transaction, politicalOrganizationId),
         );
         const createdTransactions = await this.transactionRepository.createMany(createInputs);
-        savedCount += createdTransactions.length;
+        result.savedCount += createdTransactions.length;
       }
 
       // bulk update
@@ -95,19 +97,28 @@ export class SavePreviewTransactionsUsecase {
           };
         });
         const updatedTransactions = await this.transactionRepository.updateMany(updateData);
-        savedCount += updatedTransactions.length;
+        result.savedCount += updatedTransactions.length;
       }
 
-      result.savedCount = savedCount;
+      // タグが外された取引の削除。削除対象の ID はブラウザから戻った値ではなく、サーバーで照合し直した既存の取引から取る
+      // 同じ取引No のタグ無し行が複数あっても、同じ既存取引は 1 回だけ削除する
+      const deletingIds = new Set(
+        deletableTransactions.flatMap((t) =>
+          t.existingTransactionId ? [t.existingTransactionId] : [],
+        ),
+      );
+      for (const id of deletingIds) {
+        await this.transactionRepository.delete(id);
+        result.deletedCount += 1;
+      }
     } catch (error) {
       console.error("Upload CSV error:", error);
       result.errors.push("データの保存中にエラーが発生しました");
-      return result;
     }
 
-    // 保存成功時に webapp のキャッシュを無効化する。
+    // 1 件でも保存・削除が確定していれば、途中で失敗していても webapp のキャッシュを無効化する。
     // 保存自体は確定しているので、無効化の失敗は保存エラーにせず警告として返す。
-    if (result.savedCount > 0) {
+    if (result.savedCount > 0 || result.deletedCount > 0) {
       try {
         await this.cacheInvalidator.invalidateWebappCache();
       } catch (error) {

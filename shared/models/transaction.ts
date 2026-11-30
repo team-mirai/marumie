@@ -2,9 +2,7 @@
 export type TransactionType =
   | "income" // 現金収入
   | "expense" // 現金支出
-  | "non_cash_journal" // 非現金仕訳
-  | "offset_income"
-  | "offset_expense";
+  | "non_cash_journal"; // 非現金仕訳
 
 export interface Transaction {
   id: string;

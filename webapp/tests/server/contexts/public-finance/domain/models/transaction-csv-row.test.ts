@@ -66,6 +66,22 @@ describe("toTransactionCsvRow", () => {
     expect(row.account).toBe("個人からの寄附");
   });
 
+  it("支出の返金は元の支出科目のマイナスの支出にする", () => {
+    const row = toTransactionCsvRow(
+      createTransaction({
+        transaction_type: "income",
+        debit_account: "普通預金",
+        debit_amount: 300,
+        credit_account: "事務所費",
+        credit_amount: 300,
+      }),
+    );
+
+    expect(row.typeLabel).toBe("支出");
+    expect(row.amount).toBe(-300);
+    expect(row.account).toBe("事務所費");
+  });
+
   it("日付は UTC の YYYY-MM-DD にする", () => {
     const row = toTransactionCsvRow(
       createTransaction({ transaction_date: new Date("2025-12-31T23:30:00Z") }),

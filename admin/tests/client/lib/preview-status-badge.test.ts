@@ -29,8 +29,15 @@ describe("resolvePreviewStatusBadge", () => {
     expect(badge.messageClassName).toBe("text-destructive");
   });
 
+  it("削除は赤枠・赤文字になり、理由文も赤になる", () => {
+    const badge = resolvePreviewStatusBadge("delete");
+    expect(badge.label).toBe("削除");
+    expect(badge.className).toContain("border-destructive");
+    expect(badge.messageClassName).toBe("text-destructive");
+  });
+
   it("旧テーマの Tailwind パレット直書きを含まない", () => {
-    for (const status of ["insert", "update", "skip", "invalid"] as const) {
+    for (const status of ["insert", "update", "skip", "invalid", "delete"] as const) {
       const badge = resolvePreviewStatusBadge(status);
       expect(`${badge.className} ${badge.messageClassName}`).not.toMatch(
         /(red|green|blue|yellow|purple|orange|gray|slate|amber)-\d{3}/,

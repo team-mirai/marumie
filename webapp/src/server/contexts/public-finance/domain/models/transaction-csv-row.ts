@@ -1,15 +1,12 @@
 import type { Transaction } from "@/shared/models/transaction";
-import {
-  getAccountFromTransaction,
-  getAmountFromTransaction,
-} from "@/server/contexts/public-finance/domain/models/display-transaction";
+import { readTransactionAsCashFlow } from "@/server/contexts/public-finance/domain/models/display-transaction";
 
 /**
  * TransactionCsvRow ドメインモデル
  *
  * CSV ダウンロードの 1 行に載せる値を表現する。
- * 金額と科目は表示用の変換（DisplayTransaction）と同じ規則で、
- * 収入なら貸方、支出なら借方から取る。
+ * 種別・金額・科目は画面の一覧と同じ読み方（readTransactionAsCashFlow）で決める。
+ * 返金・取り消しは金額がマイナスになる。
  */
 
 /** CSV の列見出し（TransactionCsvRow の並び順） */
@@ -45,12 +42,13 @@ interface TransactionCsvRow {
 export function toTransactionCsvRow(
   transaction: Transaction & { political_organization_name: string },
 ): TransactionCsvRow {
+  const cashFlow = readTransactionAsCashFlow(transaction);
   return {
     date: new Date(transaction.transaction_date).toISOString().split("T")[0],
     politicalOrganizationName: transaction.political_organization_name,
-    typeLabel: transaction.transaction_type === "income" ? "収入" : "支出",
-    amount: getAmountFromTransaction(transaction),
-    account: getAccountFromTransaction(transaction),
+    typeLabel: cashFlow.transactionType === "income" ? "収入" : "支出",
+    amount: cashFlow.netAmount,
+    account: cashFlow.account,
     friendlyCategory: transaction.friendly_category,
     label: transaction.label,
   };

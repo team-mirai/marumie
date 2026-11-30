@@ -9,6 +9,7 @@ function transaction(overrides: Partial<DisplayTransaction>): DisplayTransaction
     date: new Date("2026-05-10"),
     yearmonth: "2026.05",
     transactionType: "expense",
+    isReversal: false,
     category: "経常経費",
     subcategory: "事務所費",
     account: "事務所費",
@@ -127,5 +128,80 @@ describe("TransactionTable", () => {
 
     expect(parse(html).querySelectorAll("tbody a")).toHaveLength(0);
     expect(html).toContain("事務所費");
+  });
+
+  it("支出の返金は、金額をプラス・緑で、カテゴリーのラベルは支出の白抜きのまま表示する", () => {
+    const html = renderToStaticMarkup(
+      <TransactionTable
+        transactions={[
+          transaction({ transactionType: "expense", isReversal: true, absAmount: 714, amount: 714 }),
+        ]}
+      />,
+    );
+
+    const amount = parse(html).querySelectorAll("tbody td").at(-1)?.querySelector("span");
+    expect(amount?.text).toBe("+714 円");
+    expect(amount?.getAttribute("class")).toContain("text-[#238778]");
+
+    const pill = categoryCells(html).pc?.querySelector("div > div");
+    expect(pill?.getAttribute("style")).toContain("background-color:#FFFFFF");
+  });
+
+  it("収入の返金は、金額をマイナス・赤で、カテゴリーのラベルは収入の塗りつぶしのまま表示する", () => {
+    const html = renderToStaticMarkup(
+      <TransactionTable
+        transactions={[
+          transaction({
+            transactionType: "income",
+            isReversal: true,
+            category: "寄附",
+            subcategory: "個人からの寄附",
+            account: "個人からの寄附",
+            categoryKey: "individual-donations",
+            shortLabel: "個人寄附",
+            absAmount: 3000,
+            amount: -3000,
+          }),
+        ]}
+      />,
+    );
+
+    const amount = parse(html).querySelectorAll("tbody td").at(-1)?.querySelector("span");
+    expect(amount?.text).toBe("-3,000 円");
+    expect(amount?.getAttribute("class")).toContain("text-[#DC2626]");
+
+    const pill = categoryCells(html).pc?.querySelector("div > div");
+    expect(pill?.getAttribute("style")).toContain("background-color:#BBF7D0");
+  });
+
+  it("返金・取り消しの行は、PC・SP どちらのタイトルにも「返金・取消」と表示する", () => {
+    const html = renderToStaticMarkup(
+      <TransactionTable
+        transactions={[
+          transaction({ transactionType: "expense", isReversal: true, absAmount: 714, amount: 714 }),
+        ]}
+      />,
+    );
+
+    const badges = parse(html)
+      .querySelectorAll("tbody span")
+      .filter((span) => span.text === "返金・取消");
+    expect(badges).toHaveLength(2);
+    for (const badge of badges) {
+      // タイトルと同じ flex の行に並べ、行の上下中央に置く
+      expect(badge.parentNode?.text).toBe("事務所の家賃返金・取消");
+      expect(badge.parentNode?.getAttribute("class")).toContain("flex");
+      expect(badge.parentNode?.getAttribute("class")).toContain("items-center");
+      // デザインの F 案（うすい面）: 角丸 4px、うすい面、グレーの文字
+      expect(badge.getAttribute("class")).toContain("rounded-[4px]");
+      expect(badge.getAttribute("class")).toContain("bg-[#F4F8F6]");
+      expect(badge.getAttribute("class")).toContain("text-[#5B6470]");
+    }
+  });
+
+  it("通常の収入・支出の行には「返金・取消」と表示しない", () => {
+    const html = renderToStaticMarkup(<TransactionTable transactions={[transaction({})]} />);
+
+    expect(html).not.toContain("返金・取消");
   });
 });

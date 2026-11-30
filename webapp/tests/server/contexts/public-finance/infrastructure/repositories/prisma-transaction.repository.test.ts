@@ -67,7 +67,7 @@ describe("PrismaTransactionRepository#getCategoryAggregationForSankey", () => {
       ]);
     });
 
-    it("相殺項目（offset系）を集計対象から除外する", async () => {
+    it("非現金仕訳を集計対象から除外する", async () => {
       const { prisma, groupBy } = createPrismaMock({ credit: [], debit: [] });
       const repository = new PrismaTransactionRepository(prisma);
 
