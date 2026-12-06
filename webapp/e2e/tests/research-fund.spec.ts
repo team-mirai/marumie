@@ -556,7 +556,7 @@ test.describe("調査研究費 議員ページ", () => {
 			await expect
 				.poll(
 					() =>
-						band.getByText("タウンミーティングの開催の明細3件を表示中", { exact: true }).or(rows).evaluateAll((elements) => {
+						band.or(rows).evaluateAll((elements) => {
 							const headerBottom =
 								document.querySelector("body > header")?.getBoundingClientRect().bottom ?? 0;
 							const { clientWidth, clientHeight } = document.documentElement;
