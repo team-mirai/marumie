@@ -247,6 +247,63 @@ describe("ExpenseAssembler", () => {
     });
   });
 
+  describe("交付金に係る支出（SYUUSHI07_16）", () => {
+    it("明細記載の基準（5万円）未満の交付金支出も、その16に全件出す", async () => {
+      setupEmptyMocks();
+      mockRepository.findUtilityExpenseTransactions.mockResolvedValue([
+        createExpenseTransaction({
+          transactionNo: "T-1",
+          debitAmount: 100000,
+          counterpartName: "サンプル党東京都連",
+          isGrantExpenditure: true,
+        }),
+        createExpenseTransaction({
+          transactionNo: "T-2",
+          debitAmount: 30000,
+          counterpartName: "サンプル党東京都連",
+          isGrantExpenditure: true,
+        }),
+        createExpenseTransaction({ transactionNo: "T-3", debitAmount: 20000 }),
+      ]);
+      mockRepository.findOrganizationExpenseTransactions.mockResolvedValue([
+        createExpenseTransaction({
+          transactionNo: "T-4",
+          friendlyCategory: "会議費",
+          debitAmount: 10000,
+          counterpartName: "サンプル党大阪府連",
+          isGrantExpenditure: true,
+        }),
+      ]);
+
+      const result = await assembler.assemble(defaultInput);
+
+      expect(result.grantExpenditures.rows.map((row) => row.kingaku)).toEqual([
+        100000, 30000, 10000,
+      ]);
+      expect(result.grantExpenditures.rows.map((row) => row.shisyutuKmk)).toEqual([
+        "光熱水費",
+        "光熱水費",
+        "組織活動費",
+      ]);
+      expect(result.grantExpenditures.rows.map((row) => row.ichirenNo)).toEqual(["1", "2", "3"]);
+      expect(result.grantExpenditures.totalAmount).toBe(140000);
+    });
+
+    it("基準未満の交付金支出は、その14・その15では従来どおり「その他の支出」に合算する", async () => {
+      setupEmptyMocks();
+      mockRepository.findUtilityExpenseTransactions.mockResolvedValue([
+        createExpenseTransaction({ debitAmount: 100000, isGrantExpenditure: true }),
+        createExpenseTransaction({ debitAmount: 30000, isGrantExpenditure: true }),
+      ]);
+
+      const result = await assembler.assemble(defaultInput);
+
+      expect(result.utilityExpenses.rows.map((row) => row.kingaku)).toEqual([100000]);
+      expect(result.utilityExpenses.underThresholdAmount).toBe(30000);
+      expect(result.utilityExpenses.totalAmount).toBe(130000);
+    });
+  });
+
   describe("リポジトリエラーの伝播", () => {
     it("リポジトリがエラーを投げた場合は例外を伝播する", async () => {
       setupEmptyMocks();

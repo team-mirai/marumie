@@ -21,6 +21,7 @@ import {
   ResearchExpenseSection,
   SuppliesExpenseSection,
   UtilityExpenseSection,
+  toAllExpenseRows,
 } from "@/server/contexts/report/domain/models/expense-transaction";
 import { GrantExpenditureSection } from "@/server/contexts/report/domain/models/grant-expenditure";
 import type { ExpenseData } from "@/server/contexts/report/domain/models/report-data";
@@ -98,20 +99,26 @@ export class ExpenseAssembler {
       otherPoliticalTransactions,
     );
 
-    // Build Sheet 16 (SYUUSHI07_16) from all expense sections with koufukin flag
+    // Build Sheet 16 (SYUUSHI07_16) from all expense transactions with koufukin flag.
+    // 交付金に係る支出は金額に関係なく全件記載するため、明細記載の基準（5万円）で
+    // 絞ったあとの各セクションの rows ではなく、すべての取引から作る。
+    // 基準未満の取引は、その14・その15では従来どおり「その他の支出」に合算される（その16は再掲）。
+    const allRows = (transactions: Parameters<typeof toAllExpenseRows>[0]) => ({
+      rows: toAllExpenseRows(transactions),
+    });
     const grantExpenditures = GrantExpenditureSection.fromExpenseSections({
-      utilityExpenses,
-      suppliesExpenses,
-      officeExpenses,
-      organizationExpenses,
-      electionExpenses,
-      publicationExpenses,
-      advertisingExpenses,
-      fundraisingPartyExpenses,
-      otherBusinessExpenses,
-      researchExpenses,
-      donationGrantExpenses,
-      otherPoliticalExpenses,
+      utilityExpenses: allRows(utilityTransactions),
+      suppliesExpenses: allRows(suppliesTransactions),
+      officeExpenses: allRows(officeTransactions),
+      organizationExpenses: [allRows(organizationTransactions)],
+      electionExpenses: [allRows(electionTransactions)],
+      publicationExpenses: [allRows(publicationTransactions)],
+      advertisingExpenses: [allRows(advertisingTransactions)],
+      fundraisingPartyExpenses: [allRows(fundraisingPartyTransactions)],
+      otherBusinessExpenses: [allRows(otherBusinessTransactions)],
+      researchExpenses: [allRows(researchTransactions)],
+      donationGrantExpenses: [allRows(donationGrantTransactions)],
+      otherPoliticalExpenses: [allRows(otherPoliticalTransactions)],
     });
 
     return {

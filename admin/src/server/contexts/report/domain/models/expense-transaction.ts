@@ -147,6 +147,17 @@ function aggregateExpenseSection(transactions: BaseExpenseTransaction[]): Regula
 }
 
 /**
+ * 明細記載の基準で絞らずに、すべての取引を明細行に変換する
+ *
+ * 様式その16（本部又は支部に対する交付金の支出）は、交付金に係る支出を金額に関係なく
+ * 全件記載する（政治資金規正法18条4項）。その14・その15の rows は基準額以上の取引だけ
+ * なので、その16はこの関数で作った行から交付金フラグ付きのものを拾う。
+ */
+export function toAllExpenseRows(transactions: BaseExpenseTransaction[]): ExpenseRow[] {
+  return transactions.map((tx, index) => toExpenseRow(tx, index));
+}
+
+/**
  * 政治活動費セクションの集約ロジック（共通）
  * friendlyCategory（費目）でグループ化し、費目ごとに複数のセクションを返す
  */
