@@ -6,6 +6,10 @@
  */
 
 import type { ExpenseRow } from "@/server/contexts/report/domain/models/expense-transaction";
+import {
+  type ValidationError,
+  ValidationErrorCode,
+} from "@/server/contexts/report/domain/types/validation";
 
 /**
  * シート16の明細行
@@ -142,6 +146,48 @@ export const GrantExpenditureSection = {
       totalAmount,
       rows: grantRows,
     };
+  },
+
+  /**
+   * 明細行の必須項目を検証する
+   *
+   * 本支部名称・主たる事務所の所在地・金額はその16の必須記載事項。
+   * 明細記載の基準（5万円）未満の交付金支出は、その14・その15の明細行の検証を通らないため、
+   * ここで検証する。
+   */
+  validate(section: GrantExpenditureSection): ValidationError[] {
+    const errors: ValidationError[] = [];
+    const sheetName = "本部又は支部に対する交付金の支出";
+    section.rows.forEach((row, index) => {
+      const rowNum = index + 1;
+      const rowPath = `expenses.grantExpenditures.rows[${index}]`;
+      const label = `${sheetName}の${rowNum}行目（${row.shisyutuKmk}）`;
+      if (!row.honsibuNm) {
+        errors.push({
+          path: `${rowPath}.honsibuNm`,
+          code: ValidationErrorCode.REQUIRED,
+          message: `${label}: 本支部の名称が入力されていません（取引先を紐付けてください）`,
+          severity: "error",
+        });
+      }
+      if (!row.jimuAdr) {
+        errors.push({
+          path: `${rowPath}.jimuAdr`,
+          code: ValidationErrorCode.REQUIRED,
+          message: `${label}: 主たる事務所の所在地が入力されていません（取引先を紐付けてください）`,
+          severity: "error",
+        });
+      }
+      if (!(row.kingaku > 0)) {
+        errors.push({
+          path: `${rowPath}.kingaku`,
+          code: ValidationErrorCode.NEGATIVE_VALUE,
+          message: `${label}: 金額は正の整数で入力してください`,
+          severity: "error",
+        });
+      }
+    });
+    return errors;
   },
 
   /**

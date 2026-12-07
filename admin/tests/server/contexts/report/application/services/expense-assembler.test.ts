@@ -304,6 +304,37 @@ describe("ExpenseAssembler", () => {
     });
   });
 
+  describe("交付金に係る支出の並び順（SYUUSHI07_16）", () => {
+    it("政治活動費の交付金支出は、その15と同じ費目（HIMOKU）順に並べる", async () => {
+      setupEmptyMocks();
+      mockRepository.findOrganizationExpenseTransactions.mockResolvedValue([
+        createExpenseTransaction({
+          transactionNo: "T-1",
+          friendlyCategory: "旅費",
+          debitAmount: 100000,
+          transactionDate: new Date("2024-01-01"),
+          isGrantExpenditure: true,
+        }),
+        createExpenseTransaction({
+          transactionNo: "T-2",
+          friendlyCategory: "会議費",
+          debitAmount: 100000,
+          transactionDate: new Date("2024-02-01"),
+          isGrantExpenditure: true,
+        }),
+      ]);
+
+      const result = await assembler.assemble(defaultInput);
+
+      const sheet15Order = result.organizationExpenses.flatMap((section) =>
+        section.rows.map((row) => row.dt.toISOString()),
+      );
+      expect(result.grantExpenditures.rows.map((row) => row.dt.toISOString())).toEqual(
+        sheet15Order,
+      );
+    });
+  });
+
   describe("リポジトリエラーの伝播", () => {
     it("リポジトリがエラーを投げた場合は例外を伝播する", async () => {
       setupEmptyMocks();

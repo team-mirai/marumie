@@ -147,24 +147,24 @@ function aggregateExpenseSection(transactions: BaseExpenseTransaction[]): Regula
 }
 
 /**
- * 明細記載の基準で絞らずに、すべての取引を明細行に変換する
- *
- * 様式その16（本部又は支部に対する交付金の支出）は、交付金に係る支出を金額に関係なく
- * 全件記載する（政治資金規正法18条4項）。その14・その15の rows は基準額以上の取引だけ
- * なので、その16はこの関数で作った行から交付金フラグ付きのものを拾う。
- */
-export function toAllExpenseRows(transactions: BaseExpenseTransaction[]): ExpenseRow[] {
-  return transactions.map((tx, index) => toExpenseRow(tx, index));
-}
-
-/**
  * 政治活動費セクションの集約ロジック（共通）
  * friendlyCategory（費目）でグループ化し、費目ごとに複数のセクションを返す
  */
 function aggregatePoliticalActivitySections(
   transactions: BaseExpenseTransaction[],
 ): PoliticalActivityExpenseSection[] {
-  // friendlyCategoryでグループ化
+  return groupByHimoku(transactions).map(([himoku, groupTransactions]) => ({
+    himoku,
+    ...aggregateExpenseSection(groupTransactions),
+  }));
+}
+
+/**
+ * friendlyCategory（費目）でグループ化し、費目順（空文字は最後）に並べる
+ */
+function groupByHimoku(
+  transactions: BaseExpenseTransaction[],
+): Array<[string, BaseExpenseTransaction[]]> {
   const groupedByHimoku = new Map<string, BaseExpenseTransaction[]>();
   for (const tx of transactions) {
     const himoku = tx.friendlyCategory ?? "";
@@ -173,20 +173,38 @@ function aggregatePoliticalActivitySections(
     groupedByHimoku.set(himoku, group);
   }
 
-  // 各グループに対してセクションを作成
-  const sections = Array.from(groupedByHimoku, ([himoku, groupTransactions]) => ({
-    himoku,
-    ...aggregateExpenseSection(groupTransactions),
-  }));
-
-  // 費目でソート（空文字は最後に）
-  sections.sort((a, b) => {
-    if (a.himoku === "" && b.himoku !== "") return 1;
-    if (a.himoku !== "" && b.himoku === "") return -1;
-    return a.himoku.localeCompare(b.himoku, "ja");
+  return Array.from(groupedByHimoku).sort(([a], [b]) => {
+    if (a === "" && b !== "") return 1;
+    if (a !== "" && b === "") return -1;
+    return a.localeCompare(b, "ja");
   });
+}
 
-  return sections;
+/**
+ * 様式その16（本部又は支部に対する交付金の支出）の元になる明細行を作る
+ *
+ * 交付金に係る支出は金額に関係なく全件記載する（政治資金規正法18条4項）。
+ * その14・その15の rows は明細記載の基準以上の取引だけなので、その16は
+ * 基準で絞らずに、交付金フラグ付きの取引から作る。
+ */
+export const GrantExpenditureSource = {
+  /** 経常経費（その14）の費目: 取引の並び順のまま */
+  fromRegularExpenseTransactions(transactions: BaseExpenseTransaction[]): { rows: ExpenseRow[] } {
+    return { rows: toGrantRows(transactions) };
+  },
+
+  /** 政治活動費（その15）の費目: その15と同じ費目（HIMOKU）順に並べる */
+  fromPoliticalActivityTransactions(
+    transactions: BaseExpenseTransaction[],
+  ): Array<{ rows: ExpenseRow[] }> {
+    return groupByHimoku(transactions).map(([, group]) => ({ rows: toGrantRows(group) }));
+  },
+} as const;
+
+function toGrantRows(transactions: BaseExpenseTransaction[]): ExpenseRow[] {
+  return transactions
+    .filter((tx) => tx.isGrantExpenditure)
+    .map((tx, index) => toExpenseRow(tx, index));
 }
 
 /**
