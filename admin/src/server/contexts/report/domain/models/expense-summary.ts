@@ -5,6 +5,10 @@
  * This aggregates data from SYUUSHI07_14 (経常経費) and SYUUSHI07_15 (政治活動費).
  */
 
+import {
+  type GrantCategoryKey,
+  GrantExpenditureSection,
+} from "@/server/contexts/report/domain/models/grant-expenditure";
 import type { ExpenseData } from "@/server/contexts/report/domain/models/report-data";
 
 /**
@@ -66,29 +70,10 @@ const createSummaryItem = (
 });
 
 /**
- * 経常経費セクションから交付金金額を計算するヘルパー関数
+ * 費目ごとの交付金金額（様式その16 と同じ行から数える。GrantExpenditureSection.totalForCategory を参照）
  */
-const calculateRegularExpenseGrantAmount = (section: {
-  rows: Array<{ kingaku: number; koufukin?: number }>;
-}): number => {
-  return section.rows
-    .filter((row) => row.koufukin === 1)
-    .reduce((sum, row) => sum + row.kingaku, 0);
-};
-
-/**
- * 政治活動費セクション配列から交付金金額を計算するヘルパー関数
- */
-const calculatePoliticalExpenseGrantAmount = (
-  sections: Array<{ rows: Array<{ kingaku: number; koufukin?: number }> }>,
-): number => {
-  return sections.reduce((total, section) => {
-    const sectionGrant = section.rows
-      .filter((row) => row.koufukin === 1)
-      .reduce((sum, row) => sum + row.kingaku, 0);
-    return total + sectionGrant;
-  }, 0);
-};
+const grantAmountOf = (expenseData: ExpenseData, categoryKey: GrantCategoryKey): number =>
+  GrantExpenditureSection.totalForCategory(expenseData.grantExpenditures, categoryKey);
 
 /**
  * 交付金金額を null または正の数値に変換するヘルパー関数
@@ -117,9 +102,9 @@ export const ExpenseSummaryData = {
     // 経常経費の交付金金額を計算
     // 人件費は明細行を持たないため交付金金額は0
     const personnelGrantAmount = 0;
-    const utilityGrantAmount = calculateRegularExpenseGrantAmount(expenseData.utilityExpenses);
-    const suppliesGrantAmount = calculateRegularExpenseGrantAmount(expenseData.suppliesExpenses);
-    const officeGrantAmount = calculateRegularExpenseGrantAmount(expenseData.officeExpenses);
+    const utilityGrantAmount = grantAmountOf(expenseData, "utility-expenses");
+    const suppliesGrantAmount = grantAmountOf(expenseData, "supplies-expenses");
+    const officeGrantAmount = grantAmountOf(expenseData, "office-expenses");
 
     // 経常経費小計
     const regularSubtotal = personnelAmount + utilityAmount + suppliesAmount + officeAmount;
@@ -159,29 +144,15 @@ export const ExpenseSummaryData = {
     );
 
     // 政治活動費の交付金金額を計算
-    const organizationGrantAmount = calculatePoliticalExpenseGrantAmount(
-      expenseData.organizationExpenses,
-    );
-    const electionGrantAmount = calculatePoliticalExpenseGrantAmount(expenseData.electionExpenses);
-    const publicationGrantAmount = calculatePoliticalExpenseGrantAmount(
-      expenseData.publicationExpenses,
-    );
-    const advertisingGrantAmount = calculatePoliticalExpenseGrantAmount(
-      expenseData.advertisingExpenses,
-    );
-    const partyGrantAmount = calculatePoliticalExpenseGrantAmount(
-      expenseData.fundraisingPartyExpenses,
-    );
-    const otherBusinessGrantAmount = calculatePoliticalExpenseGrantAmount(
-      expenseData.otherBusinessExpenses,
-    );
-    const researchGrantAmount = calculatePoliticalExpenseGrantAmount(expenseData.researchExpenses);
-    const donationGrantGrantAmount = calculatePoliticalExpenseGrantAmount(
-      expenseData.donationGrantExpenses,
-    );
-    const otherPoliticalGrantAmount = calculatePoliticalExpenseGrantAmount(
-      expenseData.otherPoliticalExpenses,
-    );
+    const organizationGrantAmount = grantAmountOf(expenseData, "organization-expenses");
+    const electionGrantAmount = grantAmountOf(expenseData, "election-expenses");
+    const publicationGrantAmount = grantAmountOf(expenseData, "publication-expenses");
+    const advertisingGrantAmount = grantAmountOf(expenseData, "advertising-expenses");
+    const partyGrantAmount = grantAmountOf(expenseData, "fundraising-party-expenses");
+    const otherBusinessGrantAmount = grantAmountOf(expenseData, "other-business-expenses");
+    const researchGrantAmount = grantAmountOf(expenseData, "research-expenses");
+    const donationGrantGrantAmount = grantAmountOf(expenseData, "donation-grant-expenses");
+    const otherPoliticalGrantAmount = grantAmountOf(expenseData, "other-political-expenses");
 
     // 機関紙誌の発行その他の事業費（4項目の合計）
     const businessAmount =

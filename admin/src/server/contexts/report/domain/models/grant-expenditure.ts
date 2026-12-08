@@ -35,7 +35,7 @@ export interface GrantExpenditureSection {
 /**
  * カテゴリキーから費目名へのマッピング
  */
-const CATEGORY_TO_SHISYUTU_KMK: Record<string, string> = {
+const CATEGORY_TO_SHISYUTU_KMK = {
   "utility-expenses": "光熱水費",
   "supplies-expenses": "備品・消耗品費",
   "office-expenses": "事務所費",
@@ -48,7 +48,10 @@ const CATEGORY_TO_SHISYUTU_KMK: Record<string, string> = {
   "research-expenses": "調査研究費",
   "donation-grant-expenses": "寄附・交付金",
   "other-political-expenses": "その他の経費",
-};
+} as const satisfies Record<string, string>;
+
+/** その16 の費目のキー（その13 の費目別の交付金額を引くときにも使う） */
+export type GrantCategoryKey = keyof typeof CATEGORY_TO_SHISYUTU_KMK;
 
 /**
  * ExpenseRow から GrantExpenditureRow に変換する
@@ -60,7 +63,7 @@ function convertToGrantExpenditureRow(
 ): GrantExpenditureRow {
   return {
     ichirenNo: (index + 1).toString(),
-    shisyutuKmk: CATEGORY_TO_SHISYUTU_KMK[categoryKey] ?? categoryKey,
+    shisyutuKmk: (CATEGORY_TO_SHISYUTU_KMK as Record<string, string>)[categoryKey] ?? categoryKey,
     kingaku: row.kingaku,
     dt: row.dt,
     honsibuNm: row.nm,
@@ -146,6 +149,19 @@ export const GrantExpenditureSection = {
       totalAmount,
       rows: grantRows,
     };
+  },
+
+  /**
+   * 費目ごとの交付金の合計（様式その13の「うち本部又は支部に対する交付金」の欄に使う）
+   *
+   * その13 の交付金額は、その16 と同じ行から数える。その14・その15 の rows は明細記載の基準
+   * （5万円）以上の取引だけなので、そこから数えると基準未満の交付金が抜け、その16 の合計と食い違う。
+   */
+  totalForCategory(section: GrantExpenditureSection, categoryKey: GrantCategoryKey): number {
+    const shisyutuKmk = CATEGORY_TO_SHISYUTU_KMK[categoryKey];
+    return section.rows
+      .filter((row) => row.shisyutuKmk === shisyutuKmk)
+      .reduce((sum, row) => sum + row.kingaku, 0);
   },
 
   /**

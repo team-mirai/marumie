@@ -4,6 +4,7 @@ import {
 } from "@/server/contexts/report/application/services/expense-assembler";
 import type { IReportTransactionRepository } from "@/server/contexts/report/domain/repositories/report-transaction-repository.interface";
 import type { UtilityExpenseTransaction } from "@/server/contexts/report/domain/models/expense-transaction";
+import { ExpenseSummaryData } from "@/server/contexts/report/domain/models/expense-summary";
 
 /**
  * ExpenseAssembler のテスト
@@ -301,6 +302,30 @@ describe("ExpenseAssembler", () => {
       expect(result.utilityExpenses.rows.map((row) => row.kingaku)).toEqual([100000]);
       expect(result.utilityExpenses.underThresholdAmount).toBe(30000);
       expect(result.utilityExpenses.totalAmount).toBe(130000);
+    });
+  });
+
+  describe("交付金の金額の整合（SYUUSHI07_13 と SYUUSHI07_16）", () => {
+    it("その13の費目別の交付金額に、基準未満の交付金支出も含め、その16の合計と一致させる", async () => {
+      setupEmptyMocks();
+      mockRepository.findUtilityExpenseTransactions.mockResolvedValue([
+        createExpenseTransaction({ debitAmount: 100000, isGrantExpenditure: true }),
+        createExpenseTransaction({ debitAmount: 30000, isGrantExpenditure: true }),
+        createExpenseTransaction({ debitAmount: 20000 }),
+      ]);
+      mockRepository.findOrganizationExpenseTransactions.mockResolvedValue([
+        createExpenseTransaction({ friendlyCategory: "会議費", debitAmount: 10000, isGrantExpenditure: true }),
+      ]);
+
+      const expenseData = await assembler.assemble(defaultInput);
+      const summary = ExpenseSummaryData.fromExpenseData(expenseData);
+
+      expect(summary.regularExpenses.utilityExpense.grantAmount).toBe(130000);
+      expect(summary.politicalActivityExpenses.organizationExpense.grantAmount).toBe(10000);
+      expect(
+        (summary.regularExpenses.subtotal.grantAmount ?? 0) +
+          (summary.politicalActivityExpenses.subtotal.grantAmount ?? 0),
+      ).toBe(expenseData.grantExpenditures.totalAmount);
     });
   });
 
