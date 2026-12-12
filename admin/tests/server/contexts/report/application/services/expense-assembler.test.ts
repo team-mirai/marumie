@@ -4,6 +4,7 @@ import {
 } from "@/server/contexts/report/application/services/expense-assembler";
 import type { IReportTransactionRepository } from "@/server/contexts/report/domain/repositories/report-transaction-repository.interface";
 import type { UtilityExpenseTransaction } from "@/server/contexts/report/domain/models/expense-transaction";
+import { ExpenseSummaryData } from "@/server/contexts/report/domain/models/expense-summary";
 
 /**
  * ExpenseAssembler のテスト
@@ -244,6 +245,118 @@ describe("ExpenseAssembler", () => {
       expect(result).toHaveProperty("researchExpenses");
       expect(result).toHaveProperty("donationGrantExpenses");
       expect(result).toHaveProperty("otherPoliticalExpenses");
+    });
+  });
+
+  describe("交付金に係る支出（SYUUSHI07_16）", () => {
+    it("明細記載の基準（5万円）未満の交付金支出も、その16に全件出す", async () => {
+      setupEmptyMocks();
+      mockRepository.findUtilityExpenseTransactions.mockResolvedValue([
+        createExpenseTransaction({
+          transactionNo: "T-1",
+          debitAmount: 100000,
+          counterpartName: "サンプル党東京都連",
+          isGrantExpenditure: true,
+        }),
+        createExpenseTransaction({
+          transactionNo: "T-2",
+          debitAmount: 30000,
+          counterpartName: "サンプル党東京都連",
+          isGrantExpenditure: true,
+        }),
+        createExpenseTransaction({ transactionNo: "T-3", debitAmount: 20000 }),
+      ]);
+      mockRepository.findOrganizationExpenseTransactions.mockResolvedValue([
+        createExpenseTransaction({
+          transactionNo: "T-4",
+          friendlyCategory: "会議費",
+          debitAmount: 10000,
+          counterpartName: "サンプル党大阪府連",
+          isGrantExpenditure: true,
+        }),
+      ]);
+
+      const result = await assembler.assemble(defaultInput);
+
+      expect(result.grantExpenditures.rows.map((row) => row.kingaku)).toEqual([
+        100000, 30000, 10000,
+      ]);
+      expect(result.grantExpenditures.rows.map((row) => row.shisyutuKmk)).toEqual([
+        "光熱水費",
+        "光熱水費",
+        "組織活動費",
+      ]);
+      expect(result.grantExpenditures.rows.map((row) => row.ichirenNo)).toEqual(["1", "2", "3"]);
+      expect(result.grantExpenditures.totalAmount).toBe(140000);
+    });
+
+    it("基準未満の交付金支出は、その14・その15では従来どおり「その他の支出」に合算する", async () => {
+      setupEmptyMocks();
+      mockRepository.findUtilityExpenseTransactions.mockResolvedValue([
+        createExpenseTransaction({ debitAmount: 100000, isGrantExpenditure: true }),
+        createExpenseTransaction({ debitAmount: 30000, isGrantExpenditure: true }),
+      ]);
+
+      const result = await assembler.assemble(defaultInput);
+
+      expect(result.utilityExpenses.rows.map((row) => row.kingaku)).toEqual([100000]);
+      expect(result.utilityExpenses.underThresholdAmount).toBe(30000);
+      expect(result.utilityExpenses.totalAmount).toBe(130000);
+    });
+  });
+
+  describe("交付金の金額の整合（SYUUSHI07_13 と SYUUSHI07_16）", () => {
+    it("その13の費目別の交付金額に、基準未満の交付金支出も含め、その16の合計と一致させる", async () => {
+      setupEmptyMocks();
+      mockRepository.findUtilityExpenseTransactions.mockResolvedValue([
+        createExpenseTransaction({ debitAmount: 100000, isGrantExpenditure: true }),
+        createExpenseTransaction({ debitAmount: 30000, isGrantExpenditure: true }),
+        createExpenseTransaction({ debitAmount: 20000 }),
+      ]);
+      mockRepository.findOrganizationExpenseTransactions.mockResolvedValue([
+        createExpenseTransaction({ friendlyCategory: "会議費", debitAmount: 10000, isGrantExpenditure: true }),
+      ]);
+
+      const expenseData = await assembler.assemble(defaultInput);
+      const summary = ExpenseSummaryData.fromExpenseData(expenseData);
+
+      expect(summary.regularExpenses.utilityExpense.grantAmount).toBe(130000);
+      expect(summary.politicalActivityExpenses.organizationExpense.grantAmount).toBe(10000);
+      expect(
+        (summary.regularExpenses.subtotal.grantAmount ?? 0) +
+          (summary.politicalActivityExpenses.subtotal.grantAmount ?? 0),
+      ).toBe(expenseData.grantExpenditures.totalAmount);
+    });
+  });
+
+  describe("交付金に係る支出の並び順（SYUUSHI07_16）", () => {
+    it("政治活動費の交付金支出は、その15と同じ費目（HIMOKU）順に並べる", async () => {
+      setupEmptyMocks();
+      mockRepository.findOrganizationExpenseTransactions.mockResolvedValue([
+        createExpenseTransaction({
+          transactionNo: "T-1",
+          friendlyCategory: "旅費",
+          debitAmount: 100000,
+          transactionDate: new Date("2024-01-01"),
+          isGrantExpenditure: true,
+        }),
+        createExpenseTransaction({
+          transactionNo: "T-2",
+          friendlyCategory: "会議費",
+          debitAmount: 100000,
+          transactionDate: new Date("2024-02-01"),
+          isGrantExpenditure: true,
+        }),
+      ]);
+
+      const result = await assembler.assemble(defaultInput);
+
+      const sheet15Order = result.organizationExpenses.flatMap((section) =>
+        section.rows.map((row) => row.dt.toISOString()),
+      );
+      expect(result.grantExpenditures.rows.map((row) => row.dt.toISOString())).toEqual(
+        sheet15Order,
+      );
     });
   });
 
