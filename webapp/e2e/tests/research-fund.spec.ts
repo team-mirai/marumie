@@ -505,46 +505,94 @@ test.describe("調査研究費 議員ページ", () => {
 		).toBeVisible();
 	});
 
-	test("用途の「明細N件を見る」を押すと、その用途の明細だけに絞り込み、解除すると元に戻る", async ({
-		page,
-	}) => {
-		await page.goto(PAGE_URL);
-		const section = page.locator("#transactions");
-		// 絞り込みの帯（id="tx-hlf"）は行に数えない
-		const rows = section.locator('[id^="tx-"]:not(#tx-hlf)');
-		const band = section.locator("#tx-hlf");
-		const announcement = section.getByRole("status");
-		const card = page
-			.locator('[id^="highlight-"]')
-			.filter({ hasText: "タウンミーティングの開催" });
+	test.describe("PC の用途絞り込み", () => {
+		test.use({ viewport: { width: 1280, height: 800 } });
+		// 1回のクリックで反応しなければ、そのまま失敗にする。
+		test.describe.configure({ retries: 0 });
 
-		// 会場費（4/10）は先頭6件の外にある。ハイドレーション前のクリックを取りこぼさないよう押し直す。
-		await expect(async () => {
-			await card.getByRole("button", { name: "3件" }).click();
-			await expect(band).toBeVisible({ timeout: 1_000 });
-		}).toPass();
-		await expect(band).toContainText("用途02");
-		await expect(band).toContainText("タウンミーティングの開催の明細3件を表示中");
-		await expect(announcement).toHaveText("タウンミーティングの開催の明細3件を表示中");
-		await expect(band).toBeInViewport();
-		await expect(rows).toHaveCount(3);
-		await expect(rows.filter({ hasText: "会場費" })).toBeVisible();
-		await expect(section.getByRole("link", { name: "もっと見る" })).toHaveCount(0);
+		test("用途の「明細N件を見る」を押すと、その用途の明細だけに絞り込み、解除すると元に戻る", async ({
+			page,
+		}) => {
+			await page.goto(PAGE_URL);
+			const section = page.locator("#transactions");
+			// 絞り込みの帯（id="tx-hlf"）は行に数えない
+			const rows = section.locator('[id^="tx-"]:not(#tx-hlf)');
+			const band = section.locator("#tx-hlf");
+			const announcement = section.getByRole("status");
+			const more = section.getByRole("link", { name: "もっと見る" });
+			const venueFee = rows.getByText("会場費", { exact: true });
+			const meetingRoomFees = rows.getByText("会議室利用料", { exact: true });
+			const earphoneFee = rows.getByText("イヤホン代", { exact: true });
+			const highlights = page.locator('[id^="highlight-"]');
+			const rowIds = () => rows.evaluateAll((elements) => elements.map((element) => element.id));
 
-		// 絞り込み中に別の用途を選ぶと、その用途に絞り込み直す
-		await page
-			.locator('[id^="highlight-"]')
-			.filter({ hasText: "意見受付窓口の開設" })
-			.getByRole("button", { name: "1件" })
-			.click();
-		await expect(band).toContainText("意見受付窓口の開設の明細1件を表示中");
-		await expect(rows).toHaveCount(1);
+			await expect(rows).toHaveCount(6);
+			await expect(band).toHaveCount(0);
+			await expect(announcement).toHaveText("");
+			await expect(more).toBeVisible();
+			await expect(earphoneFee).toBeVisible();
+			// 会場費（4/10）は先頭6件の外にある。
+			await expect(venueFee).toHaveCount(0);
+			const initialRowIds = await rowIds();
 
-		await band.getByRole("button", { name: "絞り込みを解除" }).click();
-		await expect(band).toHaveCount(0);
-		await expect(announcement).toHaveText("");
-		await expect(rows).toHaveCount(6);
-		await expect(section.getByRole("link", { name: "もっと見る" })).toBeVisible();
+			await highlights
+				.filter({ hasText: "タウンミーティングの開催" })
+				.getByRole("button", { name: "明細3件を見る", exact: true })
+				.click();
+			await expect(band).toBeVisible();
+			await expect(band).toContainText("用途02");
+			await expect(band).toContainText("タウンミーティングの開催の明細3件を表示中");
+			await expect(announcement).toHaveText("タウンミーティングの開催の明細3件を表示中");
+			await expect(rows).toHaveCount(3);
+			await expect(meetingRoomFees).toHaveCount(2);
+			await expect(meetingRoomFees.nth(0)).toBeVisible();
+			await expect(meetingRoomFees.nth(1)).toBeVisible();
+			await expect(venueFee).toBeVisible();
+			await expect(earphoneFee).toHaveCount(0);
+			await expect(more).toHaveCount(0);
+
+			// テストからスクロールせず、帯と3行が固定ヘッダーに隠れず同時に収まることを確認する。
+			await expect(section).toHaveCSS("opacity", "1");
+			await expect
+				.poll(
+					() =>
+						band.or(rows).evaluateAll((elements) => {
+							const headerBottom =
+								document.querySelector("body > header")?.getBoundingClientRect().bottom ?? 0;
+							const { clientWidth, clientHeight } = document.documentElement;
+							return elements.map((element) => {
+								const { top, right, bottom, left, width, height } = element.getBoundingClientRect();
+								return (
+									width > 0 &&
+									height > 0 &&
+									top >= headerBottom &&
+									bottom <= clientHeight &&
+									left >= 0 &&
+									right <= clientWidth
+								);
+							});
+						}),
+					{ message: "帯と3件の明細が同じ画面に収まる" },
+				)
+				.toEqual([true, true, true, true]);
+
+			// 絞り込み中に別の用途を選ぶと、その用途に絞り込み直す
+			await highlights
+				.filter({ hasText: "意見受付窓口の開設" })
+				.getByRole("button", { name: "明細1件を見る", exact: true })
+				.click();
+			await expect(band).toContainText("意見受付窓口の開設の明細1件を表示中");
+			await expect(announcement).toHaveText("意見受付窓口の開設の明細1件を表示中");
+			await expect(rows).toHaveCount(1);
+			await expect(rows.getByText("ボネクタ利用料", { exact: true })).toBeVisible();
+
+			await band.getByRole("button", { name: "絞り込みを解除" }).click();
+			await expect(band).toHaveCount(0);
+			await expect(announcement).toHaveText("");
+			await expect(rows).toHaveCount(6);
+			expect(await rowIds()).toEqual(initialRowIds);
+			await expect(more).toBeVisible();
+		});
 	});
 
 	test("SP で絞り込み中に並べ替えても、解除すると絞り込む前の並び順に戻る", async ({ page }) => {

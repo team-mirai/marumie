@@ -177,10 +177,10 @@ export default function ResearchFundExpensesSection({ data, pathSlug, eyebrow, u
 
   // 「明細N件を見る」を押したら、絞り込んだ描画のあとで帯の位置へ移動する。
   // 一覧を広げずに絞り込むので、セクションが縦に長くなりすぎてフェードインが始まらない（真っ白のまま）ことはないが、
-  // 念のためセクションのフェードインは済ませてから移動する。
+  // セクションのフェードイン用のずれを外してから、帯の位置を測る。
   useEffect(() => {
     if (!rowsFilter) return;
-    document.getElementById("transactions")?.classList.add("is-in");
+    document.getElementById("transactions")?.classList.remove("reveal-armed");
     const top = filterBandScrollTop();
     if (top === null) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
