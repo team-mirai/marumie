@@ -79,6 +79,8 @@ export default function InteractiveTransactionTable({
 
   const startItem = (page - 1) * perPage + 1;
   const endItem = Math.min(page * perPage, total);
+  const rangeLabel =
+    total > 0 ? `${total}件中 ${startItem}-${endItem}件を表示` : "該当する取引はありません";
 
   return (
     <>
@@ -106,12 +108,14 @@ export default function InteractiveTransactionTable({
 
           {/* 中央のページャー */}
           <div className="flex justify-center">
-            <PCPaginator
-              currentPage={page}
-              totalPages={totalPages}
-              onPageChange={handlePageChange}
-              maxVisiblePages={7}
-            />
+            {total > 0 && (
+              <PCPaginator
+                currentPage={page}
+                totalPages={totalPages}
+                onPageChange={handlePageChange}
+                maxVisiblePages={7}
+              />
+            )}
           </div>
 
           {/* 右側のCSVダウンロードリンク */}
@@ -125,7 +129,7 @@ export default function InteractiveTransactionTable({
         </div>
         {/* 件数表示を下に配置 */}
         <div className="text-center text-sm font-medium text-[#6A7383] leading-5 tracking-[0.5%] mt-3">
-          {total}件中 {startItem}-{endItem}件を表示
+          {rangeLabel}
         </div>
       </div>
 
@@ -133,14 +137,16 @@ export default function InteractiveTransactionTable({
       <div className="min-[641px]:hidden py-3.5">
         <div className="flex items-center justify-between">
           <div className="text-sm font-medium text-[#6A7383] leading-5 tracking-[0.5%]">
-            {total}件中 {startItem}-{endItem}件を表示
+            {rangeLabel}
           </div>
 
-          <MobilePaginator
-            currentPage={page}
-            totalPages={totalPages}
-            onPageChange={handlePageChange}
-          />
+          {total > 0 && (
+            <MobilePaginator
+              currentPage={page}
+              totalPages={totalPages}
+              onPageChange={handlePageChange}
+            />
+          )}
         </div>
 
         {/* SP版CSVダウンロードリンク */}
