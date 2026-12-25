@@ -83,11 +83,22 @@ const CARD_BOUNDARY_BEFORE = `(?<![0-9A-Za-z${CARD_MASK}])`;
 const CARD_BOUNDARY_AFTER = `(?![0-9A-Za-z${CARD_MASK}])`;
 /**
  * 4 桁ずつ区切った形（19 桁の 4-4-4-4-3 を含む）・アメックスの 4-6-5 の形・先頭 6 桁と末尾 4 桁を見せる 6-6-4 の形・区切りの無い形。
- * 同じ位置で複数の形に当てはまるときは先に書いた形が選ばれるので、長い形を先に書く
+ * 長い形を先に書く（同じ位置で複数の形に当てはまるときは、カード番号と言える形のうち先に書いた形を選ぶ）
  */
+const CARD_SHAPES = [
+  `(?:${CARD_CHAR}{4}[\\s-]){4}${CARD_CHAR}{1,3}`,
+  `(?:${CARD_CHAR}{4}[\\s-]){3}${CARD_CHAR}{1,7}`,
+  `${CARD_CHAR}{4}[\\s-]${CARD_CHAR}{6}[\\s-]${CARD_CHAR}{4,5}`,
+  `${CARD_CHAR}{6}[\\s-]${CARD_CHAR}{6}[\\s-]${CARD_CHAR}{4}`,
+  `${CARD_CHAR}{13,19}`,
+];
 const CARD_NUMBER = new RegExp(
-  `${CARD_BOUNDARY_BEFORE}(?:(?:${CARD_CHAR}{4}[\\s-]){4}${CARD_CHAR}{1,3}|(?:${CARD_CHAR}{4}[\\s-]){3}${CARD_CHAR}{1,7}|${CARD_CHAR}{4}[\\s-]${CARD_CHAR}{6}[\\s-]${CARD_CHAR}{4,5}|${CARD_CHAR}{6}[\\s-]${CARD_CHAR}{6}[\\s-]${CARD_CHAR}{4}|${CARD_CHAR}{13,19})${CARD_BOUNDARY_AFTER}`,
+  `${CARD_BOUNDARY_BEFORE}(?:${CARD_SHAPES.join("|")})${CARD_BOUNDARY_AFTER}`,
   "g",
+);
+/** 候補の開始位置で、形ごとに当てはまるかを調べる（sticky） */
+const CARD_SHAPES_AT = CARD_SHAPES.map(
+  (shape) => new RegExp(`(?:${shape})${CARD_BOUNDARY_AFTER}`, "y"),
 );
 /** 伏せ字に続く末尾 4 桁（「****1234」「XX-1234」など） */
 const CARD_LAST_FOUR_MASKED = new RegExp(
@@ -104,7 +115,7 @@ const SHAPE_RULES: ShapeRule[] = [
   {
     label: "カード番号",
     find: (line) => [
-      ...matches(line, CARD_NUMBER).filter((found) => isCardNumberShape(found.value)),
+      ...findCardNumbers(line),
       ...matches(line, CARD_LAST_FOUR_MASKED),
       // 一致の末尾が数字（言葉の後ろ）なので、数字の位置は一致の終わりから数える
       ...Array.from(line.matchAll(CARD_LAST_FOUR_WORDED), (match) => ({
@@ -114,6 +125,22 @@ const SHAPE_RULES: ShapeRule[] = [
     ],
   },
 ];
+
+/**
+ * カード番号の形をした文字列。
+ * 長い形の候補がカード番号と言えなくても（「4111 1111 1111 1111 123円」の 19 桁など）、
+ * 同じ開始位置の短い形の候補がカード番号と言えれば、そちらを塗る
+ */
+function findCardNumbers(line: string): Found[] {
+  return matches(line, CARD_NUMBER).flatMap((found) => {
+    for (const shape of CARD_SHAPES_AT) {
+      shape.lastIndex = found.index;
+      const value = shape.exec(line)?.[0];
+      if (value !== undefined && isCardNumberShape(value)) return [{ value, index: found.index }];
+    }
+    return [];
+  });
+}
 
 /**
  * カード番号の形の候補が、カード番号と言えるか。
@@ -185,16 +212,24 @@ const HEADING_RULES: HeadingRule[] = [
 
 /** 見出しと値の間に置かれる区切り */
 const SEPARATOR = /^[\s:：#.=】」)\]]*/;
+/**
+ * 空白で区切られた数字の続きの終わり。空白・行末か、句読点（「1234 567。」）で終わる。
+ * 円などの単位や、桁区切りのカンマ（「567,890円」）が続く数字は金額なので続きに含めない
+ */
+const DIGIT_GROUP_END = "(?=\\s|$|[、。,.)](?![0-9]))";
 /** 英数字の番号。空白で区切られた数字の続き（「12 3456 7890」など）も値に含める */
-const CODE_VALUE = /^[0-9A-Za-z][0-9A-Za-z\-_/*]*(?:\s{1,2}[0-9][0-9-]*(?=\s|$))*/;
+const CODE_VALUE = new RegExp(
+  `^[0-9A-Za-z][0-9A-Za-z\\-_/*]*(?:\\s{1,2}[0-9][0-9-]*${DIGIT_GROUP_END})*`,
+);
 /** 番号と言える値の最短の長さ。短い値は同じ行の金額などに一致して塗りすぎる */
 const CODE_MIN_LENGTH = 4;
 const LATIN_NAME = /^[A-Z][A-Za-z.'-]*(?:\s[A-Z][A-Za-z.'-]*){0,3}/;
 const JAPANESE_NAME =
   /^[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}ー々]{1,10}(?:\s[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}ー々]{1,10})?/u;
 /** 口座番号。空白で区切られた数字の続き（「123 4567」など）も値に含める */
-const ACCOUNT_VALUE =
-  /^(?:\(?(?:普通|当座|貯蓄)(?:預金)?\)?\s*)?([0-9][0-9-]*(?:\s{1,2}[0-9][0-9-]*(?=\s|$))*)/;
+const ACCOUNT_VALUE = new RegExp(
+  `^(?:\\(?(?:普通|当座|貯蓄)(?:預金)?\\)?\\s*)?([0-9][0-9-]*(?:\\s{1,2}[0-9][0-9-]*${DIGIT_GROUP_END})*)`,
+);
 
 /**
  * 見出しに続く値。見出しが行末にあって値が無ければ、次の行の先頭の値を見る
