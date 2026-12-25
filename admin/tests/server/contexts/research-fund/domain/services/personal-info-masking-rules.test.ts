@@ -188,6 +188,7 @@ describe("findRuleMaskingTargets", () => {
     it("見出しの次の行が日付なら、年の数字を番号として塗らない", () => {
       expect(values("予約番号", "2024年3月1日", "お客様番号 1234円")).toEqual([]);
       expect(selected("予約番号", "2024-0301 3月分")).toEqual([{ lineIndex: 1, text: "2024-0301" }]);
+      expect(values("予約番号 AB1234日時: 2024年3月1日")).toEqual(["AB1234"]);
     });
 
     it("番号の一部になっている見出しの文字（SERIAL など）では値を切らない", () => {
