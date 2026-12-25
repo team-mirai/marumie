@@ -17,6 +17,7 @@ import type { PageTextReader } from "@/server/contexts/research-fund/domain/repo
 import type { PersonalInfoRegionDetector } from "@/server/contexts/research-fund/domain/repositories/personal-info-region-detector.interface";
 import type { PersonalInfoTextSelector } from "@/server/contexts/research-fund/domain/repositories/personal-info-text-selector.interface";
 import { locateMaskingTargets } from "@/server/contexts/research-fund/domain/services/masking-target-locator";
+import { findRuleMaskingTargets } from "@/server/contexts/research-fund/domain/services/personal-info-masking-rules";
 
 /**
  * LLM に渡すページ画像の長辺と画像トークン数（28 × 28 画素で 1 トークン）の上限。
@@ -45,7 +46,7 @@ export class MaskingPageLimitError extends Error {
  * 書類（PDF・JPEG・PNG）の個人情報を黒塗りした PDF を作る。
  * 下の文字が残らないよう、全ページを画像にしてから塗り、画像だけの PDF に組み直す。
  *
- * 何を塗るかは LLM が決め、どこを塗るかは書類から読み取った文字の位置で決める（#2234）。
+ * 何を塗るかは LLM と規則（形や見出しで決まる個人情報。#2235）が決め、どこを塗るかは書類から読み取った文字の位置で決める（#2234）。
  * 文字情報を持つ PDF はその文字を、画像とスキャンした PDF はサーバー内の OCR で読み取った文字を使う。
  * LLM が塗ると答えた文字列が読み取った文字に見つからないページは、漏らさないよう LLM の座標でも広めに塗る。
  *
@@ -96,11 +97,13 @@ export class ReceiptMaskingService {
     const preview = this.codec.shrink(page, detectionMaxEdge(page));
     const jpeg = this.codec.toJpeg(preview);
     const pageRegions = await withPageError(index, async () => {
-      const targets = await this.selector.select({
+      const selected = await this.selector.select({
         jpeg,
         lines: text.lines.map((line) => PageTextPolicy.lineText(line)),
         instruction,
       });
+      // 形や見出しで決まる個人情報は、LLM の答えに関わらず規則でも塗る（#2235）。どちらか一方でも塗るとした箇所は塗る
+      const targets = [...selected, ...findRuleMaskingTargets(text)];
       const located = locateMaskingTargets(text, targets, page);
       if (located.unresolved.length === 0) return located.regions;
       // 読み取った文字に見つからない塗る対象があった。塗らずに済ませると漏れるので、LLM の座標でも広めに塗る

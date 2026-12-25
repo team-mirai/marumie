@@ -29,7 +29,7 @@ interface LocatedMaskingTargets {
 const PADDING_RATIO = 0.2;
 
 /** 一致を探すときにそろえる、ダッシュの類の文字 */
-const DASHES = /[‐‑‒–—―−]/g;
+export const DASHES = /[‐‑‒–—―−]/g;
 
 /**
  * 塗る文字列を、読み取った文字の位置から矩形に直す（#2234）。
@@ -39,6 +39,8 @@ const DASHES = /[‐‑‒–—―−]/g;
  * 2. 見つからなければ全ての行で探す（LLM が行を取り違えても、文字列が合っていればその位置を塗る）
  * 3. それでも見つからなければ、漏らさない側に倒して LLM が示した行を丸ごと塗る
  * 4. 示した行も無ければ unresolved として返す
+ *
+ * LLM と規則（#2235）が同じ文字列を選ぶと同じ矩形になるので、同じ矩形は 1 つにまとめる（塗った箇所の数を水増ししない）。
  */
 export function locateMaskingTargets(
   text: PageText,
@@ -73,9 +75,16 @@ export function locateMaskingTargets(
       return region === null ? [] : [region];
     });
     if (located.length === 0) unresolved.push(target);
-    else regions.push(...located);
+    else
+      regions.push(
+        ...located.filter((region) => !regions.some((other) => sameRegion(region, other))),
+      );
   }
   return { regions, unresolved };
+}
+
+function sameRegion(a: MaskingRegion, b: MaskingRegion): boolean {
+  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 }
 
 /** 一致を探すために正規化した行。normalized の各文字が、元の何文字目から来たかを sources に持つ */

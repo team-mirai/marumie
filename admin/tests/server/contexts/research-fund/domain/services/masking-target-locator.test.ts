@@ -27,6 +27,21 @@ describe("locateMaskingTargets", () => {
     });
   });
 
+  it("同じ矩形になる塗る対象（LLM と規則が同じ文字列を選んだときなど）は 1 つにまとめる", () => {
+    const text: PageText = { lines: [line("携帯 090-1234-5678", 100)] };
+
+    const result = locateMaskingTargets(
+      text,
+      [
+        { lineIndex: 0, text: "090-1234-5678", label: "議員の電話番号" },
+        { lineIndex: null, text: "09012345678", label: "携帯電話の番号" },
+      ],
+      PAGE,
+    );
+
+    expect(result.regions).toHaveLength(1);
+  });
+
   it("全角・半角、空白、大文字・小文字、ダッシュの種類の違いは無視して探す", () => {
     const text: PageText = { lines: [line("ＴＥＬ ０９０−１２３４ ５６７８", 100)] };
 
