@@ -5,6 +5,7 @@ import {
 import {
   DASHES,
   type MaskingTarget,
+  normalizeForMatching,
 } from "@/server/contexts/research-fund/domain/services/masking-target-locator";
 
 /**
@@ -18,6 +19,7 @@ import {
  *
  * 発行元のインボイス登録番号（T と 13 桁の数字）と口座の残高は、どの規則でも選ばない。
  * 返す文字列は読み取った行（NFKC で正規化したもの）の一部なので、locateMaskingTargets で必ず位置が決まる。
+ * 選んだ箇所の位置（start）も返し、同じ行にある同じ文字列（残高の数字など）は塗らない。
  */
 export function findRuleMaskingTargets(text: PageText): MaskingTarget[] {
   const lines = text.lines.map((line) =>
@@ -25,35 +27,49 @@ export function findRuleMaskingTargets(text: PageText): MaskingTarget[] {
   );
   const targets: MaskingTarget[] = [];
   const seen = new Set<string>();
-  const add = (lineIndex: number, value: string, label: string) => {
-    const trimmed = value.trim();
-    const key = `${lineIndex}\u0000${trimmed}`;
-    if (trimmed === "" || seen.has(key)) return;
+  const add = (lineIndex: number, found: Found, label: string) => {
+    const trimmed = found.value.trim();
+    if (trimmed === "") return;
+    const index = found.index + (found.value.length - found.value.trimStart().length);
+    // 位置が分からなければ（起きない想定）、位置を持たせず行の中の一致する箇所を全て塗る
+    const start =
+      found.index < 0 ? undefined : normalizeForMatching(lines[lineIndex].slice(0, index)).length;
+    const key = `${lineIndex}\u0000${start}\u0000${trimmed}`;
+    if (seen.has(key)) return;
     seen.add(key);
-    targets.push({ lineIndex, text: trimmed, label });
+    targets.push({ lineIndex, text: trimmed, label, ...(start === undefined ? {} : { start }) });
   };
 
   lines.forEach((line, lineIndex) => {
     for (const rule of SHAPE_RULES)
-      for (const value of rule.find(line)) add(lineIndex, value, rule.label);
+      for (const found of rule.find(line)) add(lineIndex, found, rule.label);
     for (const rule of HEADING_RULES)
       for (const found of findHeadingValues(lines, lineIndex, rule))
-        add(found.lineIndex, found.value, rule.label);
+        add(found.lineIndex, found, rule.label);
   });
   return targets;
+}
+
+/** 規則が選んだ値と、行の中で値が始まる位置 */
+interface Found {
+  value: string;
+  index: number;
 }
 
 // ─── 形で決まるもの ─────────────────────────────────────────
 
 interface ShapeRule {
   label: string;
-  find: (line: string) => string[];
+  find: (line: string) => Found[];
 }
 
 const EMAIL = /[A-Za-z0-9._%+-]+\s?@\s?[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 
-/** 携帯電話の番号。区切りはハイフン・長音記号・括弧・空白のどれでもよく、無くてもよい */
-const MOBILE_SEPARATOR = "[-ー()\\s]?";
+/**
+ * 携帯電話の番号。区切りはハイフン・長音記号・括弧・空白のどれでもよく、無くてもよい。
+ * 「090 - 1234 - 5678」「(090) 1234-5678」のように、区切り記号の前後に空白があってもよい
+ */
+const MOBILE_SEPARATOR = "\\s{0,2}[-ー()]?\\s{0,2}";
 const MOBILE = new RegExp(
   `(?<![0-9])(?:\\+81\\s?|0)[789]0${MOBILE_SEPARATOR}[0-9]{4}${MOBILE_SEPARATOR}[0-9]{4}(?![0-9])`,
   "g",
@@ -65,9 +81,12 @@ const CARD_CHAR = `[0-9${CARD_MASK}]`;
 /** カード番号の前後に続いていたら、カード番号ではない（T で始まるインボイス登録番号・型番など） */
 const CARD_BOUNDARY_BEFORE = `(?<![0-9A-Za-z${CARD_MASK}])`;
 const CARD_BOUNDARY_AFTER = `(?![0-9A-Za-z${CARD_MASK}])`;
-/** 4 桁ずつ区切った形・アメックスの 4-6-5 の形・区切りの無い形 */
+/**
+ * 4 桁ずつ区切った形（19 桁の 4-4-4-4-3 を含む）・アメックスの 4-6-5 の形・先頭 6 桁と末尾 4 桁を見せる 6-6-4 の形・区切りの無い形。
+ * 同じ位置で複数の形に当てはまるときは先に書いた形が選ばれるので、長い形を先に書く
+ */
 const CARD_NUMBER = new RegExp(
-  `${CARD_BOUNDARY_BEFORE}(?:(?:${CARD_CHAR}{4}[\\s-]){3}${CARD_CHAR}{1,7}|${CARD_CHAR}{4}[\\s-]${CARD_CHAR}{6}[\\s-]${CARD_CHAR}{4,5}|${CARD_CHAR}{13,19})${CARD_BOUNDARY_AFTER}`,
+  `${CARD_BOUNDARY_BEFORE}(?:(?:${CARD_CHAR}{4}[\\s-]){4}${CARD_CHAR}{1,3}|(?:${CARD_CHAR}{4}[\\s-]){3}${CARD_CHAR}{1,7}|${CARD_CHAR}{4}[\\s-]${CARD_CHAR}{6}[\\s-]${CARD_CHAR}{4,5}|${CARD_CHAR}{6}[\\s-]${CARD_CHAR}{6}[\\s-]${CARD_CHAR}{4}|${CARD_CHAR}{13,19})${CARD_BOUNDARY_AFTER}`,
   "g",
 );
 /** 伏せ字に続く末尾 4 桁（「****1234」「XX-1234」など） */
@@ -85,9 +104,13 @@ const SHAPE_RULES: ShapeRule[] = [
   {
     label: "カード番号",
     find: (line) => [
-      ...matches(line, CARD_NUMBER).filter(isCardNumberShape),
+      ...matches(line, CARD_NUMBER).filter((found) => isCardNumberShape(found.value)),
       ...matches(line, CARD_LAST_FOUR_MASKED),
-      ...Array.from(line.matchAll(CARD_LAST_FOUR_WORDED), (match) => match[1]),
+      // 一致の末尾が数字（言葉の後ろ）なので、数字の位置は一致の終わりから数える
+      ...Array.from(line.matchAll(CARD_LAST_FOUR_WORDED), (match) => ({
+        value: match[1],
+        index: match.index + match[0].length - match[1].length,
+      })),
     ],
   },
 ];
@@ -118,8 +141,8 @@ function passesLuhn(digits: string): boolean {
   return sum % 10 === 0;
 }
 
-function matches(line: string, pattern: RegExp): string[] {
-  return Array.from(line.matchAll(pattern), (match) => match[0]);
+function matches(line: string, pattern: RegExp): Found[] {
+  return Array.from(line.matchAll(pattern), (match) => ({ value: match[0], index: match.index }));
 }
 
 // ─── 見出しで決まるもの ─────────────────────────────────────
@@ -169,7 +192,9 @@ const CODE_MIN_LENGTH = 4;
 const LATIN_NAME = /^[A-Z][A-Za-z.'-]*(?:\s[A-Z][A-Za-z.'-]*){0,3}/;
 const JAPANESE_NAME =
   /^[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}ー々]{1,10}(?:\s[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}ー々]{1,10})?/u;
-const ACCOUNT_VALUE = /^(?:\(?(?:普通|当座|貯蓄)(?:預金)?\)?\s*)?([0-9][0-9-]*)/;
+/** 口座番号。空白で区切られた数字の続き（「123 4567」など）も値に含める */
+const ACCOUNT_VALUE =
+  /^(?:\(?(?:普通|当座|貯蓄)(?:預金)?\)?\s*)?([0-9][0-9-]*(?:\s{1,2}[0-9][0-9-]*(?=\s|$))*)/;
 
 /**
  * 見出しに続く値。見出しが行末にあって値が無ければ、次の行の先頭の値を見る
@@ -179,20 +204,23 @@ function findHeadingValues(
   lines: string[],
   lineIndex: number,
   rule: HeadingRule,
-): { lineIndex: number; value: string }[] {
+): (Found & { lineIndex: number })[] {
   const line = lines[lineIndex];
-  const found: { lineIndex: number; value: string }[] = [];
+  const found: (Found & { lineIndex: number })[] = [];
+  // 値は区切りを除いた残り（rest）の先頭から取るので、行の中の位置は rest が始まる位置から探せば決まる
+  const push = (target: number, text: string, rest: string) => {
+    const value = extractValue(rest, rule.value);
+    if (value === null) return;
+    found.push({ lineIndex: target, value, index: text.indexOf(value, text.length - rest.length) });
+  };
   for (const match of line.matchAll(rule.heading)) {
-    const rest = skipSeparator(line.slice((match.index ?? 0) + match[0].length));
+    const rest = skipSeparator(line.slice(match.index + match[0].length));
     if (rest !== "") {
-      const value = extractValue(rest, rule.value);
-      if (value !== null) found.push({ lineIndex, value });
+      push(lineIndex, line, rest);
       continue;
     }
     const next = lines[lineIndex + 1];
-    if (next === undefined) continue;
-    const value = extractValue(skipSeparator(next), rule.value);
-    if (value !== null) found.push({ lineIndex: lineIndex + 1, value });
+    if (next !== undefined) push(lineIndex + 1, next, skipSeparator(next));
   }
   return found;
 }
@@ -225,12 +253,15 @@ function rawValue(text: string, kind: HeadingValue): string | null {
   }
 }
 
-/** 値の途中から別の見出しが始まっていたら、そこまでで切る（次の見出しを塗らない） */
+/**
+ * 値の途中から別の見出しが始まっていたら、そこまでで切る（次の見出しを塗らない）。
+ * 値の先頭から別の見出しが始まっていれば、値は無い（見出しを名義などとして塗らない）
+ */
 function cutAtHeading(value: string): string {
   let end = value.length;
   for (const rule of HEADING_RULES) {
     const index = value.search(rule.heading);
-    if (index > 0) end = Math.min(end, index);
+    if (index >= 0) end = Math.min(end, index);
   }
   return value.slice(0, end);
 }

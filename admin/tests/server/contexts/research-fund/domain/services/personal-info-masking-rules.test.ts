@@ -52,6 +52,8 @@ describe("findRuleMaskingTargets", () => {
       ["０８０ー１２３４ー５６７８", "080ー1234ー5678"],
       ["090−1234−5678", "090-1234-5678"],
       ["+81 90-1234-5678", "+81 90-1234-5678"],
+      ["携帯 090 - 1234 - 5678", "090 - 1234 - 5678"],
+      ["(090) 1234-5678", "090) 1234-5678"],
     ])("区切り文字の有無を問わず塗る: %s", (text, expected) => {
       expect(values(text)).toEqual([expected]);
     });
@@ -73,6 +75,9 @@ describe("findRuleMaskingTargets", () => {
       ["XXXX XXXX XXXX 1234", "XXXX XXXX XXXX 1234"],
       ["411111******1234", "411111******1234"],
       ["＊＊＊＊＊＊＊＊＊＊＊＊１２３４", "************1234"],
+      ["411111-******-1234", "411111-******-1234"],
+      ["4000 0000 0000 0000 006", "4000 0000 0000 0000 006"],
+      ["4111 1111 1111 1111 2024年", "4111 1111 1111 1111"],
     ])("番号の全体・一部が伏せられた形を塗る: %s", (text, expected) => {
       expect(values(text)).toContain(expected);
     });
@@ -128,6 +133,15 @@ describe("findRuleMaskingTargets", () => {
       expect(values("口座番号 普通 7654321")).toEqual(["7654321"]);
     });
 
+    it("空白で区切られた口座番号は、全体を塗る", () => {
+      expect(values("口座番号 123 4567", "口座番号 普通 1234 567")).toEqual(["123 4567", "1234 567"]);
+    });
+
+    it("見出しの後に値が無く別の見出しが続くときは、その見出しを値として塗らない", () => {
+      expect(selected("カード名義", "会員番号 12345678")).toEqual([{ lineIndex: 1, text: "12345678" }]);
+      expect(values("カード名義 会員番号 12345678")).toEqual(["12345678"]);
+    });
+
     it("同じ行の別の見出しと値は、値に巻き込まない", () => {
       expect(values("会員名 山田太郎 会員番号 12345678").sort()).toEqual(["12345678", "山田太郎"]);
       expect(values("予約番号 RSV-0001 合計 ¥12,000")).toEqual(["RSV-0001"]);
@@ -160,6 +174,30 @@ describe("findRuleMaskingTargets", () => {
     // 「お客様番号 」の 6 文字の後ろから最後の文字まで（余白は 6 画素）
     expect(located).toEqual({
       regions: [{ x: 100 + 6 * 20 - 6, y: 94, width: 12 * 20 + 12, height: 42 }],
+      unresolved: [],
+    });
+  });
+
+  it("規則で選んだ箇所だけを塗り、同じ行にある同じ文字列（残高など）は塗らない", () => {
+    const text = page("カード末尾 1234 残高 1234円");
+
+    const located = locateMaskingTargets(text, findRuleMaskingTargets(text), { width: 2000, height: 3000 });
+
+    // 「カード末尾 」の 6 文字の後ろの 4 文字だけ
+    expect(located).toEqual({
+      regions: [{ x: 100 + 6 * 20 - 6, y: 94, width: 4 * 20 + 12, height: 42 }],
+      unresolved: [],
+    });
+  });
+
+  it("半角カナで読み取られた名義も、規則が選んだ行の値の範囲に塗る（別の行の同じ名前に取り違えない）", () => {
+    const text = page("カード名義 ﾔﾏﾀﾞ ﾀﾛｳ", "参照 ヤマダ タロウ");
+
+    const located = locateMaskingTargets(text, findRuleMaskingTargets(text), { width: 2000, height: 3000 });
+
+    // 1 行目の「カード名義 」の 6 文字の後ろから、最後の文字（ｳ）まで
+    expect(located).toEqual({
+      regions: [{ x: 100 + 6 * 20 - 6, y: 94, width: 8 * 20 + 12, height: 42 }],
       unresolved: [],
     });
   });
