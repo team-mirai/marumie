@@ -32,17 +32,85 @@ describe("buildPersonalInfoMaskingPrompt", () => {
     expect(masked).toContain("議員以外の個人（宿泊者・同行者・送付先の個人など）の住所・電話番号・郵便番号");
   });
 
-  it("電話番号は、宛先が議員会館でも塗る対象のまま", () => {
-    const masked = section(buildPersonalInfoMaskingPrompt(800, 1200), "塗る対象");
+  it("議員本人の電話番号は塗る対象のまま、議員会館の電話番号は塗らない対象に改める", () => {
+    const prompt = buildPersonalInfoMaskingPrompt(800, 1200);
+    const masked = section(prompt, "塗る対象");
+    const notMasked = section(prompt, "塗らない対象");
 
     expect(masked).toContain("議員本人の電話番号");
-    expect(masked).toContain("宛先が議員会館でも電話番号は塗る");
+    expect(masked).toContain("ただし議員会館の電話番号は除く");
+    expect(masked).not.toContain("宛先が議員会館でも電話番号は塗る");
+    expect(notMasked).toContain("議員会館の電話番号");
+  });
+
+  it("線引きの原則として、お金の使い道は見せ、悪用されうる情報は隠すことを含む", () => {
+    const principle = section(buildPersonalInfoMaskingPrompt(800, 1200), "線引きの原則");
+
+    expect(principle).toContain("お金の使い道");
+    expect(principle).toContain("なりすまし・不正アクセス・個人の特定");
+  });
+
+  it("カード番号は一部しか見えなくても塗り、カード名義も塗る対象に含む", () => {
+    const masked = section(buildPersonalInfoMaskingPrompt(800, 1200), "塗る対象");
+
+    expect(masked).toContain("カード番号。一部しか見えていなくても塗る");
+    expect(masked).toContain("末尾 4 桁だけの形");
+    expect(masked).toContain("先頭 6 桁と末尾 4 桁が見える形");
+    expect(masked).toContain("「*」や「X」で一部が伏せられた形");
+    expect(masked).toContain("カード名義（ローマ字の表記を含む）");
+  });
+
+  it.each([
+    "口座番号（発行元の口座・宛先の口座のどちらのものかを問わない）",
+    "予約番号・航空券番号・照会番号・予約注文番号",
+    "RESERVATION CODE",
+    "契約番号・顧客番号",
+    "お客様番号",
+    "お客さま番号",
+    "会員番号",
+    "Agreement No.",
+    "機器のシリアル番号",
+    "ログイン ID",
+    "議員の自宅周辺だと分かる地名（タクシーの乗車地・降車地など）",
+    "取引先の社員のフルネーム",
+    "取扱担当者",
+    "出納責任者",
+  ])("塗る対象に「%s」を含む", (item) => {
+    const masked = section(buildPersonalInfoMaskingPrompt(800, 1200), "塗る対象");
+
+    expect(masked).toContain(item);
+  });
+
+  it.each([
+    "口座の残高（「お取引後の残高」など）",
+    "ホテルの部屋番号",
+    "手書きのメモ、事務所が作った添付書類（内訳書など）",
+    "会社の住所と電話番号",
+    "取引先の担当者の姓だけの表記",
+  ])("塗らない対象に「%s」を含む", (item) => {
+    const prompt = buildPersonalInfoMaskingPrompt(800, 1200);
+
+    expect(section(prompt, "塗らない対象")).toContain(item);
+    expect(section(prompt, "塗る対象")).not.toContain(item);
+  });
+
+  it("矩形は値の文字列だけを囲み、同じ行の見出し・金額・日付を含めない", () => {
+    const output = section(buildPersonalInfoMaskingPrompt(800, 1200), "出力");
+
+    expect(output).toContain("矩形は塗る値の文字列だけを囲み、同じ行にある見出し・金額・日付を含めない");
+    expect(output).toContain("請求番号だけを塗り、金額は残す");
+  });
+
+  it("1 ページに複数の領収書が並ぶときも、1 枚ずつ同じ決まりをかける", () => {
+    const output = section(buildPersonalInfoMaskingPrompt(800, 1200), "出力");
+
+    expect(output).toContain("1 ページに複数の領収書が並ぶスキャンでも、領収書 1 枚ずつに同じ決まりをかける");
   });
 
   it("議員会館の住所は、迷うものとして塗る側に倒さず、他の住所と並ぶときは議員会館の住所だけを塗らない", () => {
     const output = section(buildPersonalInfoMaskingPrompt(800, 1200), "出力");
 
-    expect(output).toContain("発行元の情報と議員会館の住所は塗らない");
+    expect(output).toContain("発行元の情報と議員会館の住所・電話番号は塗らない");
     expect(output).toContain("議員会館の住所だけを塗らず、それ以外の住所は塗る");
   });
 
@@ -60,7 +128,7 @@ describe("buildPersonalInfoMaskingPrompt", () => {
     expect(extra).toContain("より優先する");
     expect(extra).toContain("出力の形式");
     // 共通の決まりは変えずに残す
-    expect(section(prompt, "出力")).toContain("発行元の情報と議員会館の住所は塗らない");
+    expect(section(prompt, "出力")).toContain("発行元の情報と議員会館の住所・電話番号は塗らない");
     expect(prompt.indexOf("■ 出力")).toBeLessThan(prompt.indexOf("■ この書類への追加の指示"));
   });
 });
