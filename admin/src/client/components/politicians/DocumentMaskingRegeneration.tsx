@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -32,6 +32,9 @@ export function DocumentMaskingRegeneration({
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // ダイアログに DialogTrigger が無いので、閉じたときのフォーカスを自分で起動ボタンへ戻す
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const refreshRef = useRef<HTMLButtonElement>(null);
 
   return (
     <Card className="mb-6">
@@ -61,6 +64,7 @@ export function DocumentMaskingRegeneration({
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button
+            ref={triggerRef}
             disabled={progress.targetCount === 0}
             onClick={() => {
               setError(null);
@@ -69,7 +73,7 @@ export function DocumentMaskingRegeneration({
           >
             一括で作り直す
           </Button>
-          <Button variant="outline" onClick={() => router.refresh()}>
+          <Button ref={refreshRef} variant="outline" onClick={() => router.refresh()}>
             最新の状態にする
           </Button>
         </div>
@@ -80,7 +84,14 @@ export function DocumentMaskingRegeneration({
           if (!busy) setOpen(value);
         }}
       >
-        <DialogContent>
+        <DialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            // 受付後に対象が無くなり起動ボタンが無効になっていれば「最新の状態にする」へ戻す
+            const target = triggerRef.current?.disabled ? refreshRef.current : triggerRef.current;
+            target?.focus();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>
               <span className="font-latin">{progress.targetCount}</span>

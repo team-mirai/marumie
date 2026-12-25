@@ -44,6 +44,20 @@ describe("RequestAllDocumentMaskingsUsecase", () => {
     expect(queue.notify).not.toHaveBeenCalled();
   });
 
+  it("戻した後に件数を数えられなくても受付は失敗にせず、戻した数を返す（定期実行が拾い直す）", async () => {
+    repository.requestAll.mockResolvedValue(300);
+    repository.countUnfinished.mockRejectedValue(new Error("connection lost"));
+    const queue = { enabled: true, notify: jest.fn() };
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+
+    expect(await new RequestAllDocumentMaskingsUsecase(repository, queue).execute()).toEqual({
+      requested: 300,
+      notified: 0,
+    });
+    expect(queue.notify).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
   it("キューを使えない環境では戻すだけにする（定期実行の呼び出しで作る）", async () => {
     repository.requestAll.mockResolvedValue(5);
     const queue = { enabled: false, notify: jest.fn() };

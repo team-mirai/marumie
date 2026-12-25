@@ -32,8 +32,15 @@ export class RequestAllDocumentMaskingsUsecase {
     );
     if (requested === 0 || !this.queue.enabled) return { requested, notified: 0 };
 
-    // 作成中の処理は終わると次を依頼するので、空いている枠の分だけ依頼すれば足りる
-    const counts = await this.repository.countUnfinished();
+    // 作成中の処理は終わると次を依頼するので、空いている枠の分だけ依頼すれば足りる。
+    // 戻した時点で受付は済んでいるので、件数を数えられなくても失敗にしない（定期実行が拾い直す）
+    let counts: { pending: number; running: number };
+    try {
+      counts = await this.repository.countUnfinished();
+    } catch (error) {
+      console.error("[document-masking] 一括の作り直しの依頼数を数えられませんでした", error);
+      return { requested, notified: 0 };
+    }
     const notified = Math.min(counts.pending, DocumentMaskingPolicy.claimableCount(counts.running));
     for (let i = 0; i < notified; i += 1) await this.queue.notify();
     return { requested, notified };
