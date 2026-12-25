@@ -1,7 +1,7 @@
 import { readFile } from "fs/promises";
 import { join } from "path";
 import { PDFiumLibrary } from "@hyzyla/pdfium";
-import { PDFDocument, rgb } from "pdf-lib";
+import { degrees, PDFDocument, rgb, StandardFonts } from "pdf-lib";
 import type { DocumentMime } from "@/server/contexts/research-fund/domain/models/document-format";
 import type {
   RasterImage,
@@ -67,15 +67,15 @@ describe("PdfiumDocumentRasterCodec", () => {
     document.close();
   });
 
-  it("PDF は全ページを 150dpi の画像にする", async () => {
+  it("PDF は全ページを 300dpi の画像にする（小さい文字も OCR で読めるように）", async () => {
     const bytes = new Uint8Array(await readFile(join(DATA_DIR, "masking-dummy-receipts.pdf")));
     const pages = await renderAll(bytes, "application/pdf");
 
     expect(pages).toHaveLength(2);
     for (const page of pages) {
-      // A4（595 × 842 pt）を 150dpi で描画した大きさ
-      expect(page.width).toBeCloseTo((595 * 150) / 72, -1);
-      expect(page.height).toBeCloseTo((842 * 150) / 72, -1);
+      // A4（595 × 842 pt）を 300dpi で描画した大きさ
+      expect(page.width).toBeCloseTo((595 * 300) / 72, -1);
+      expect(page.height).toBeCloseTo((842 * 300) / 72, -1);
       expect(page.rgba).toHaveLength(page.width * page.height * 4);
     }
     // 白背景に文字が描かれている（真っ白でも真っ黒でもない）
@@ -102,11 +102,11 @@ describe("PdfiumDocumentRasterCodec", () => {
     expect(pages[0].rgba).toHaveLength(pages[0].width * pages[0].height * 4);
   });
 
-  it("JPEG は 1 ページの画像にし、長辺 2400 画素を超える写真は縮める", async () => {
-    const bytes = codec.toJpeg(solid(3000, 1500, [200, 50, 50]));
+  it("JPEG は 1 ページの画像にし、長辺 3600 画素を超える写真は縮める", async () => {
+    const bytes = codec.toJpeg(solid(4000, 2000, [200, 50, 50]));
     const [page] = await renderAll(bytes, "image/jpeg");
 
-    expect({ width: page.width, height: page.height }).toEqual({ width: 2400, height: 1200 });
+    expect({ width: page.width, height: page.height }).toEqual({ width: 3600, height: 1800 });
     // JPEG の圧縮で多少ずれても色は保たれる
     expect(page.rgba[0]).toBeGreaterThan(180);
     expect(page.rgba[1]).toBeLessThan(80);
@@ -131,6 +131,67 @@ describe("PdfiumDocumentRasterCodec", () => {
     const [page] = await renderAll(new Uint8Array(PNG.sync.write(png)), "image/png");
 
     expect([...page.rgba]).toEqual([255, 255, 255, 255, 0, 0, 0, 255]);
+  });
+
+  describe("readEmbeddedText", () => {
+    it("PDF に埋め込まれた文字を、行ごとに、描画したページ画像の画素座標の位置付きで返す", async () => {
+      const source = await PDFDocument.create();
+      const font = await source.embedFont(StandardFonts.Helvetica);
+      const page = source.addPage([200, 100]);
+      page.drawText("TEL 03-1111", { x: 20, y: 70, size: 10, font });
+      page.drawText("No. 42", { x: 20, y: 40, size: 10, font });
+      const document = await codec.open({ bytes: await source.save(), mime: "application/pdf" });
+
+      const image = await document.renderPage(0);
+      const text = await document.readEmbeddedText(0);
+      document.close();
+
+      expect(text.lines.map((line) => line.chars.map((char) => char.text).join(""))).toEqual([
+        "TEL 03-1111",
+        "No. 42",
+      ]);
+      // 300dpi で描画するので 1 pt = 300 / 72 画素。「T」の左端は x = 20 pt、上端は文字の高さぶんベースライン（上から 30 pt）より上
+      const scale = 300 / 72;
+      const [first] = text.lines[0].chars;
+      expect(first.box.x).toBeCloseTo(20 * scale, -1);
+      expect(first.box.y + first.box.height).toBeCloseTo(30 * scale, -1);
+      expect(first.box.height).toBeGreaterThan(5 * scale);
+      // 「0」は「TEL 」の幅だけ右にある
+      const zero = text.lines[0].chars[4];
+      expect(zero.box.x).toBeCloseTo((20 + font.widthOfTextAtSize("TEL ", 10)) * scale, -1);
+      // 2 行目は 1 行目より 30 pt 下
+      expect(text.lines[1].chars[0].box.y - first.box.y).toBeCloseTo(30 * scale, -1);
+      // 文字の位置はページ画像の中にある
+      for (const line of text.lines)
+        for (const char of line.chars) expect(char.box.x + char.box.width).toBeLessThanOrEqual(image.width);
+    });
+
+    it("回転したページでも、描画した画像の向きでの位置を返す", async () => {
+      const source = await PDFDocument.create();
+      const font = await source.embedFont(StandardFonts.Helvetica);
+      const page = source.addPage([200, 100]);
+      page.drawText("ABCDEFGHIJ", { x: 20, y: 70, size: 10, font });
+      page.setRotation(degrees(90));
+      const document = await codec.open({ bytes: await source.save(), mime: "application/pdf" });
+
+      const image = await document.renderPage(0);
+      const text = await document.readEmbeddedText(0);
+      document.close();
+
+      // 90 度回転したページは縦長に描画され、横書きの文字は上から下へ並ぶ
+      expect(image.height).toBeGreaterThan(image.width);
+      const [a, b] = text.lines[0].chars;
+      expect(b.box.y).toBeGreaterThan(a.box.y);
+      expect(a.box.height).toBeGreaterThan(a.box.width * 0.5);
+    });
+
+    it("JPEG・PNG は埋め込まれた文字を持たない", async () => {
+      const bytes = new Uint8Array(await readFile(join(DATA_DIR, "amazon-receipt-01.png")));
+      const document = await codec.open({ bytes, mime: "image/png" });
+
+      expect(await document.readEmbeddedText(0)).toEqual({ lines: [] });
+      document.close();
+    });
   });
 
   describe("shrink", () => {
@@ -161,6 +222,25 @@ describe("PdfiumDocumentRasterCodec", () => {
       const raw = Buffer.from(pdf).toString("latin1");
       for (const key of ["/Producer", "/Creator", "/CreationDate", "/Title", "/Annots", "/Font"])
         expect(raw).not.toContain(key);
+    });
+
+    it("読み取りのために上げた解像度のページ画像は、長辺 2400 画素に縮めて埋め込み、ページの大きさは描画した PDF と同じに保つ", async () => {
+      const bytes = new Uint8Array(await readFile(join(DATA_DIR, "masking-dummy-receipts.pdf")));
+      const [page] = await renderAll(bytes, "application/pdf");
+      const pdf = await toImagePdf([page]);
+
+      const library = await PDFiumLibrary.init();
+      const document = await library.loadDocument(pdf);
+      const rendered = document.getPage(0);
+      const { originalWidth, originalHeight } = rendered.getOriginalSize();
+      const [image] = [...rendered.objects()];
+      const size = image.type === "image" ? await image.render() : null;
+      document.destroy();
+      library.destroy();
+
+      expect(originalWidth).toBeCloseTo(595, -1);
+      expect(originalHeight).toBeCloseTo(842, -1);
+      expect(size === null ? null : Math.max(size.width, size.height)).toBe(2400);
     });
 
     it("PDF を画像にしてから組み直すと、ページ数は同じでテキストは残らない", async () => {

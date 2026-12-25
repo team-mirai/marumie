@@ -6,8 +6,8 @@ import type { MaskingRegion } from "@/server/contexts/research-fund/domain/model
 import type { PersonalInfoRegionDetector } from "@/server/contexts/research-fund/domain/repositories/personal-info-region-detector.interface";
 import { buildPersonalInfoMaskingPrompt } from "@/server/contexts/research-fund/domain/services/personal-info-masking-prompt";
 
-/** 黒塗り箇所の判定に使うモデル */
-function maskingModel(): string {
+/** 黒塗り箇所の判定に使うモデル（文字列を選ぶときも座標で答えさせるときも同じ） */
+export function maskingModel(): string {
   return process.env.RESEARCH_FUND_MASKING_MODEL?.trim() || "claude-opus-5-5";
 }
 
@@ -23,7 +23,10 @@ const regionsSchema = z.object({
   ),
 });
 
-/** 塗る箇所の判定も座標の特定も LLM だけで行う（OCR は使わない） */
+/**
+ * 塗る箇所の判定も座標の特定も LLM だけで行う。読み取った文字に塗る対象が見つからなかったページで、
+ * 漏らさない側に倒すためだけに使う（通常は VercelAIPersonalInfoTextSelector が文字列を選び、位置は読み取った文字で決める。#2234）
+ */
 export class VercelAIPersonalInfoRegionDetector implements PersonalInfoRegionDetector {
   async detect(page: {
     jpeg: Uint8Array;

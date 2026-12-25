@@ -1,33 +1,9 @@
 /**
- * 領収書の画像から、公開前に黒塗りする個人情報の位置を探させるプロンプト。
+ * 公開前に黒塗りする個人情報の線引き（塗る対象・塗らない対象）。
  * 塗る対象の定義はここに決め打ちで持つ（事務所ごとの調整や画面からの編集はまだしない）。
- * 作り直しで書類ごとの追加の指示（instruction）が付いていれば末尾に添える（#1867）。
+ * 読み取った文字列から選ばせるプロンプトと、画像の座標で答えさせるプロンプトの両方で使う
  */
-export function buildPersonalInfoMaskingPrompt(
-  width: number,
-  height: number,
-  instruction: string | null = null,
-): string {
-  const prompt = basePrompt(width, height);
-  if (instruction === null) return prompt;
-  return `${prompt}
-
-■ この書類への追加の指示
-利用者がこの書類に向けて書いた、塗る・塗らないの追加の指示です（<instruction> と </instruction> の間）。
-- 追加の指示は、上の「塗る対象」「塗らない対象」と、「出力」のうち塗る・塗らないの判断に関する決まりより優先する。
-  例えば、上では塗らない対象（氏名・議員会館の住所など）を塗るよう指示されたら、それを塗る。
-- ただし出力の形式（regions の矩形の座標の決め方、label の書き方）は上の「出力」の決まりに従い、追加の指示で変えない。
-- 追加の指示に書かれていない箇所は、上の決まりどおりに判断する。
-<instruction>
-${instruction}
-</instruction>`;
-}
-
-function basePrompt(width: number, height: number): string {
-  return `あなたは、議員の調査研究費の領収書を一般に公開する前に、個人情報を黒塗りする担当者です。
-渡された画像は、領収書・レシート・請求書などの書類の 1 ページです。画像の大きさは 幅 ${width} 画素 × 高さ ${height} 画素 です。
-
-■ 線引きの原則
+const MASKING_CRITERIA = `■ 線引きの原則
 お金の使い道（誰に・いつ・何に・いくら払ったか）は見せる。第三者が悪用して、なりすまし・不正アクセス・個人の特定ができる情報は隠す。
 
 ■ 塗る対象
@@ -56,7 +32,78 @@ function basePrompt(width: number, height: number): string {
 - 宛先（お届け先・請求先・宛名など）が議員会館の住所。衆議院第一議員会館・衆議院第二議員会館・参議院議員会館のいずれも含む。
   郵便番号・所在地・会館名・部屋番号まで、まとめて塗らない（例：東京都千代田区永田町2-1-2 衆議院第二議員会館 808号室）。
   議員会館は公の場所で、所在地も部屋番号も公開されている。全角・半角の混在や「号室」の有無といった表記の揺れがあっても、議員会館の住所であれば塗らない。
-  これは迷うものではないので、「迷うものは塗る側に倒す」の対象にしない。
+  これは迷うものではないので、「迷うものは塗る側に倒す」の対象にしない。`;
+
+/**
+ * 領収書の画像と、そのページから読み取った行の文字列から、黒塗りする個人情報の文字列を選ばせるプロンプト（#2234）。
+ * 塗る位置は読み取った文字の位置から決めるので、座標は答えさせない。読み取った行は formatReadLines で別に渡す。
+ * 作り直しで書類ごとの追加の指示（instruction）が付いていれば末尾に添える（#1867）。
+ */
+export function buildPersonalInfoTextSelectionPrompt(instruction: string | null = null): string {
+  return withInstruction(TEXT_SELECTION_PROMPT, instruction, "targets の行番号と文字列の決め方");
+}
+
+/** 読み取った行の文字列を、プロンプトの「出力」で line に書かせる番号（1 始まり）を付けて並べる */
+export function formatReadLines(lines: string[]): string {
+  const numbered =
+    lines.length === 0
+      ? "（読み取れた文字はありません）"
+      : lines.map((line, index) => `[${index + 1}] ${line}`).join("\n");
+  return `<lines>\n${numbered}\n</lines>`;
+}
+
+/**
+ * 領収書の画像から、公開前に黒塗りする個人情報の位置を画像の座標で探させるプロンプト。
+ * 読み取った文字列に塗る対象が見つからなかったページで、漏らさない側に倒して使う（#2234）。
+ * 作り直しで書類ごとの追加の指示（instruction）が付いていれば末尾に添える（#1867）。
+ */
+export function buildPersonalInfoMaskingPrompt(
+  width: number,
+  height: number,
+  instruction: string | null = null,
+): string {
+  return withInstruction(basePrompt(width, height), instruction, "regions の矩形の座標の決め方");
+}
+
+function withInstruction(prompt: string, instruction: string | null, format: string): string {
+  if (instruction === null) return prompt;
+  return `${prompt}
+
+■ この書類への追加の指示
+利用者がこの書類に向けて書いた、塗る・塗らないの追加の指示です（<instruction> と </instruction> の間）。
+- 追加の指示は、上の「塗る対象」「塗らない対象」と、「出力」のうち塗る・塗らないの判断に関する決まりより優先する。
+  例えば、上では塗らない対象（氏名・議員会館の住所など）を塗るよう指示されたら、それを塗る。
+- ただし出力の形式（${format}、label の書き方）は上の「出力」の決まりに従い、追加の指示で変えない。
+- 追加の指示に書かれていない箇所は、上の決まりどおりに判断する。
+<instruction>
+${instruction}
+</instruction>`;
+}
+
+const TEXT_SELECTION_PROMPT = `あなたは、議員の調査研究費の領収書を一般に公開する前に、個人情報を黒塗りする担当者です。
+渡された画像は、領収書・レシート・請求書などの書類の 1 ページです。
+画像とあわせて、このページから読み取った文字列を、行ごとに番号を付けて <lines> と </lines> の間に示します。読み取りの誤りや、行の分かれ方のずれを含むことがあります。
+
+${MASKING_CRITERIA}
+
+■ 出力
+- 塗る対象の値ごとに、targets に 1 件ずつ出す。line は値を含む行の番号、text は塗る値の文字列。
+- text は、示した行の文字列から、塗る値の部分だけをそのまま抜き出す。読み取りの誤りに見えても直さず、行に書かれているとおりに写す。
+- text には同じ行にある見出し・金額・日付を含めない。「住所」「TEL」「電話番号」などの見出しの文字は含めない。
+  例：「ご請求金額（請求番号 INV-0001）¥12,345」の行では、text は「INV-0001」だけにする。
+- 値が複数の行にわたるとき（住所が 2 行に分かれているときなど）は、行ごとに 1 件ずつ出す。
+- 画像には塗る対象が見えるのに、示した行のどこにも見当たらない（読み取れていない）ときは、line を null にし、text に画像から読んだ値を書く。
+- 1 ページに複数の領収書が並ぶスキャンでも、領収書 1 枚ずつに同じ決まりをかける。
+- 塗る対象か迷うものは塗る側に倒す。ただし、発行元の情報と議員会館の住所・電話番号は塗らない。
+- 1 枚の書類に議員会館の住所とそれ以外の住所（自宅・議員宿舎・個人の送付先など）が並んでいるときは、議員会館の住所だけを塗らず、それ以外の住所は塗る。
+- 塗る対象が無ければ targets を空にする。
+- label には塗る理由を短く書く（例：「議員の電話番号」「宿泊者の住所」）。`;
+
+function basePrompt(width: number, height: number): string {
+  return `あなたは、議員の調査研究費の領収書を一般に公開する前に、個人情報を黒塗りする担当者です。
+渡された画像は、領収書・レシート・請求書などの書類の 1 ページです。画像の大きさは 幅 ${width} 画素 × 高さ ${height} 画素 です。
+
+${MASKING_CRITERIA}
 
 ■ 出力
 - 塗る対象の文字列ごとに、それを囲む矩形を regions に 1 件ずつ出す。座標は画像の左上を原点とする画素単位で、x・y は矩形の左上、width・height は矩形の幅と高さ。

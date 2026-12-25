@@ -1,5 +1,5 @@
 import "server-only";
-import { PDFiumLibrary } from "@hyzyla/pdfium";
+import { PDFiumLibrary, type PDFiumPage } from "@hyzyla/pdfium";
 import jpeg from "jpeg-js";
 import { PDFDocument } from "pdf-lib";
 import { PNG } from "pngjs";
@@ -10,15 +10,24 @@ import type {
   ImagePdfWriter,
   RasterDocument,
 } from "@/server/contexts/research-fund/domain/repositories/document-raster-codec.interface";
+import { readPdfiumPageText } from "@/server/contexts/research-fund/infrastructure/raster/pdfium-embedded-text";
 import {
   applyOrientation,
   readJpegOrientation,
 } from "@/server/contexts/research-fund/infrastructure/raster/jpeg-orientation";
 
-/** PDF のページを画像にするときの解像度 */
-const RENDER_DPI = 150;
-/** ページ画像の長辺の上限。スマートフォンで撮った大きな写真もここまで縮める */
-const MAX_PAGE_EDGE = 2400;
+/**
+ * PDF のページを画像にするときの解像度。1 ページに複数の領収書を並べたスキャンの小さい文字も
+ * OCR で読めるよう、150dpi から上げている（#2234）
+ */
+const RENDER_DPI = 300;
+/** ページ画像の長辺の上限。A4 を 300dpi で描画した長辺（3508 画素）が収まり、大きな写真はここまで縮める */
+const MAX_PAGE_EDGE = 3600;
+/**
+ * 公開用の PDF に埋め込むページ画像の長辺の上限。読み取りのために上げた解像度のままだとファイルが大きくなるので、
+ * 塗り終えた画像をここまで縮めてから埋め込む（150dpi で描画していたときの上限と同じ）
+ */
+const OUTPUT_MAX_EDGE = 2400;
 const JPEG_QUALITY = 85;
 /** 展開する PNG の画素数の上限（jpeg-js の既定 maxResolutionInMP と同じ 100 メガピクセル） */
 const MAX_PNG_PIXELS = 100_000_000;
@@ -38,6 +47,7 @@ export class PdfiumDocumentRasterCodec implements DocumentRasterCodec {
         const image = mime === "image/png" ? decodePng(bytes) : decodeJpeg(bytes);
         return this.shrink(image, MAX_PAGE_EDGE);
       },
+      readEmbeddedText: async () => ({ lines: [] }),
       close: () => {},
     };
   }
@@ -66,8 +76,9 @@ export class PdfiumDocumentRasterCodec implements DocumentRasterCodec {
     const pdf = await PDFDocument.create({ updateMetadata: false });
     return {
       addPage: async (page) => {
-        // 埋め込むのは JPEG のバイト列だけで、画素データへの参照は残さない
-        const image = await pdf.embedJpg(this.toJpeg(page));
+        // 埋め込むのは JPEG のバイト列だけで、画素データへの参照は残さない。
+        // ページの大きさは縮める前の画像から決め、描画した PDF のページと同じ大きさに保つ
+        const image = await pdf.embedJpg(this.toJpeg(this.shrink(page, OUTPUT_MAX_EDGE)));
         const width = (page.width * 72) / RENDER_DPI;
         const height = (page.height * 72) / RENDER_DPI;
         pdf.addPage([width, height]).drawImage(image, { x: 0, y: 0, width, height });
@@ -91,19 +102,34 @@ async function openPdf(bytes: Uint8Array): Promise<RasterDocument> {
     pageCount: document.getPageCount(),
     renderPage: async (index) => {
       const page = document.getPage(index);
-      const { originalWidth, originalHeight } = page.getOriginalSize();
-      const scale = Math.min(
-        RENDER_DPI / 72,
-        MAX_PAGE_EDGE / Math.max(originalWidth, originalHeight),
-      );
+      const scale = renderScale(page);
       // 既定の描画は不透明な白背景で、@hyzyla/pdfium が REVERSE_BYTE_ORDER を付けて描くので画素は RGBA の順で返る
       const rendered = await page.render({ scale, render: "bitmap" });
       return { width: rendered.width, height: rendered.height, rgba: rendered.data };
+    },
+    readEmbeddedText: async (index) => {
+      const page = document.getPage(index);
+      return readPdfiumPageText(page, renderedSize(page, renderScale(page)));
     },
     close: () => {
       document.destroy();
       library.destroy();
     },
+  };
+}
+
+/** ページを描画するときの倍率（1 ポイント = 1/72 インチあたりの画素数） */
+function renderScale(page: PDFiumPage): number {
+  const { originalWidth, originalHeight } = page.getOriginalSize();
+  return Math.min(RENDER_DPI / 72, MAX_PAGE_EDGE / Math.max(originalWidth, originalHeight));
+}
+
+/** page.render({ scale }) が返す画像の大きさ（@hyzyla/pdfium と同じく、ポイントを切り捨ててから倍率をかけて切り捨てる） */
+function renderedSize(page: PDFiumPage, scale: number): { width: number; height: number } {
+  const { originalWidth, originalHeight } = page.getOriginalSize();
+  return {
+    width: Math.floor(Math.floor(originalWidth) * scale),
+    height: Math.floor(Math.floor(originalHeight) * scale),
   };
 }
 
