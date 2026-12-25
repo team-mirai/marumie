@@ -1,6 +1,7 @@
+import { ImportedTransaction } from "@/server/contexts/data-import/domain/models/imported-transaction";
 import { BS_CATEGORIES, CASH_ACCOUNTS, PL_CATEGORIES } from "@/shared/accounting/account-category";
 import type { TransactionType } from "@/shared/models/transaction";
-import { PreviewTransaction } from "@/server/contexts/data-import/domain/models/preview-transaction";
+import type { PreviewTransaction } from "@/server/contexts/data-import/domain/models/preview-transaction";
 
 /** 仕訳の片側（借方または貸方） */
 export interface JournalEntrySide {
@@ -154,7 +155,7 @@ export const JournalEntry = {
       status: errors.length > 0 ? "invalid" : "insert",
       errors,
     };
-    transaction.hash = PreviewTransaction.generateHash(transaction);
+    transaction.hash = ImportedTransaction.generateHash(transaction);
 
     return transaction;
   },

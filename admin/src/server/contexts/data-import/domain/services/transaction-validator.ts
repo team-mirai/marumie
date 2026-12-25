@@ -1,5 +1,6 @@
+import { ImportedTransaction } from "@/server/contexts/data-import/domain/models/imported-transaction";
 import { JournalEntry } from "@/server/contexts/data-import/domain/models/journal-entry";
-import { PreviewTransaction } from "@/server/contexts/data-import/domain/models/preview-transaction";
+import type { PreviewTransaction } from "@/server/contexts/data-import/domain/models/preview-transaction";
 import type { Transaction } from "@/shared/models/transaction";
 
 /** タグが外された取引を削除するときに行へ添える理由。取引先・寄附者の紐付けも一緒に消えることを伝える */
@@ -26,7 +27,7 @@ export class TransactionValidator {
    */
   private withoutConflictingDeletes(transactions: PreviewTransaction[]): PreviewTransaction[] {
     const keyOf = (tx: PreviewTransaction) => {
-      const key = PreviewTransaction.existingTransactionKey(tx);
+      const key = ImportedTransaction.existingTransactionKey(tx);
       return `${key.politicalOrganizationId}:${key.financialYear}:${key.transactionNo}`;
     };
     const nonDeleteKeys = new Set(transactions.filter((tx) => tx.status !== "delete").map(keyOf));
@@ -63,7 +64,7 @@ export class TransactionValidator {
     // 取り込み元でタグを外して連携を解除したものとして削除する。
     // 科目や日付・金額にも問題がある行は、タグを外した意図が読み取れないので削除せず無効のままにする
     if (categoryValidationError && conversionErrors.length === 0 && validationErrors.length === 0) {
-      const existing = PreviewTransaction.findExisting(transaction, existingTransactions);
+      const existing = ImportedTransaction.findExisting(transaction, existingTransactions);
       if (existing) {
         return {
           ...transaction,
@@ -87,7 +88,7 @@ export class TransactionValidator {
     }
 
     // 2. transaction_noチェック（早期リターン）
-    const duplicateByTransactionNo = PreviewTransaction.findExisting(
+    const duplicateByTransactionNo = ImportedTransaction.findExisting(
       transaction,
       existingTransactions,
     );
