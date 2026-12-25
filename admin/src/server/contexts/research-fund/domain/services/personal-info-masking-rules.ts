@@ -63,7 +63,9 @@ interface ShapeRule {
   find: (line: string) => Found[];
 }
 
-const EMAIL = /[A-Za-z0-9._%+-]+\s?@\s?[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+/** local part は英数字の続きの先頭からだけ探す（途中から探し直すと、長い英数字の行で時間が二乗にかかる） */
+const EMAIL =
+  /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+\s?@\s?[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 
 /**
  * 携帯電話の番号。区切りはハイフン・長音記号・括弧・空白のどれでもよく、無くてもよい。
@@ -100,6 +102,14 @@ const CARD_NUMBER = new RegExp(
 const CARD_SHAPES_AT = CARD_SHAPES.map(
   (shape) => new RegExp(`(?:${shape})${CARD_BOUNDARY_AFTER}`, "y"),
 );
+/**
+ * 区切りの位置が上の形に当てはまらない、一部を伏せたカード番号（「411111-****-**1234」など）。
+ * 伏せ字を含むものだけを選ぶ（数字だけのものは、伝票番号などの長い数字と区別できないため）
+ */
+const CARD_FREE_MASKED = new RegExp(
+  `${CARD_BOUNDARY_BEFORE}${CARD_CHAR}{1,8}(?:[\\s-]${CARD_CHAR}{1,8}){1,5}${CARD_BOUNDARY_AFTER}`,
+  "g",
+);
 /** 伏せ字に続く末尾 4 桁（「****1234」「XX-1234」など） */
 const CARD_LAST_FOUR_MASKED = new RegExp(
   `${CARD_BOUNDARY_BEFORE}[${CARD_MASK}]{2,}[\\s-]?[0-9]{4}(?![0-9])`,
@@ -116,6 +126,9 @@ const SHAPE_RULES: ShapeRule[] = [
     label: "カード番号",
     find: (line) => [
       ...findCardNumbers(line),
+      ...matches(line, CARD_FREE_MASKED).filter(
+        ({ value }) => hasCardMask(value) && isCardNumberShape(value),
+      ),
       ...matches(line, CARD_LAST_FOUR_MASKED),
       // 一致の末尾が数字（言葉の後ろ）なので、数字の位置は一致の終わりから数える
       ...Array.from(line.matchAll(CARD_LAST_FOUR_WORDED), (match) => ({
@@ -144,6 +157,7 @@ function findCardNumbers(line: string): Found[] {
 
 /**
  * カード番号の形の候補が、カード番号と言えるか。
+ * 伏せ字と数字を合わせて 13〜19 文字のものだけを候補とする。
  * 伏せ字を含むものは、伏せ字と数字がそれぞれ 4 文字以上あれば塗る（全て伏せられていれば漏れる情報が無い）。
  * 数字だけのものは、14〜19 桁で Luhn のチェックディジットが合うものだけを塗る
  * （13 桁のインボイス登録番号・JAN コードや、伝票番号などの長い数字を巻き込まないため）
@@ -151,8 +165,13 @@ function findCardNumbers(line: string): Found[] {
 function isCardNumberShape(candidate: string): boolean {
   const digits = candidate.replace(/[^0-9]/g, "");
   const masks = candidate.replace(new RegExp(`[^${CARD_MASK}]`, "g"), "").length;
+  if (digits.length + masks < 13 || digits.length + masks > 19) return false;
   if (masks > 0) return masks >= 4 && digits.length >= 4;
   return digits.length >= 14 && digits.length <= 19 && passesLuhn(digits);
+}
+
+function hasCardMask(candidate: string): boolean {
+  return new RegExp(`[${CARD_MASK}]`).test(candidate);
 }
 
 function passesLuhn(digits: string): boolean {
@@ -214,13 +233,16 @@ const HEADING_RULES: HeadingRule[] = [
 const SEPARATOR = /^[\s:：#.=】」)\]]*/;
 /**
  * 空白で区切られた数字の続きの終わり。空白・行末か、句読点（「1234 567。」）で終わる。
- * 円などの単位や、桁区切りのカンマ（「567,890円」）が続く数字は金額なので続きに含めない
+ * 円などの単位や、桁区切りのカンマ（「567,890円」）が続く数字は金額なので続きに含めない。
+ * 「、」「。」は桁区切りに使われないので、後ろに数字が続いても（「1234 567。1234円」）続きの終わりとする
  */
-const DIGIT_GROUP_END = "(?=\\s|$|[、。,.)](?![0-9]))";
+const DIGIT_GROUP_END = "(?=\\s|$|[、。]|[,.)](?![0-9]))";
 /** 英数字の番号。空白で区切られた数字の続き（「12 3456 7890」など）も値に含める */
 const CODE_VALUE = new RegExp(
   `^[0-9A-Za-z][0-9A-Za-z\\-_/*]*(?:\\s{1,2}[0-9][0-9-]*${DIGIT_GROUP_END})*`,
 );
+/** 番号のすぐ後に続いていたら、番号ではなく日付・金額の数字（「2024年3月」「1234円」） */
+const NOT_CODE_SUFFIX = /^[年月日円]/;
 /** 番号と言える値の最短の長さ。短い値は同じ行の金額などに一致して塗りすぎる */
 const CODE_MIN_LENGTH = 4;
 const LATIN_NAME = /^[A-Z][A-Za-z.'-]*(?:\s[A-Z][A-Za-z.'-]*){0,3}/;
@@ -277,6 +299,7 @@ function rawValue(text: string, kind: HeadingValue): string | null {
       const value = CODE_VALUE.exec(text)?.[0] ?? null;
       // 番号は数字を含むか、英大文字だけの予約コード（「ABCDEF」など）。英単語を巻き込まない
       if (value === null || !(/[0-9]/.test(value) || /^[A-Z]+$/.test(value))) return null;
+      if (NOT_CODE_SUFFIX.test(text.slice(value.length))) return null;
       return value;
     }
     case "name": {
@@ -290,13 +313,23 @@ function rawValue(text: string, kind: HeadingValue): string | null {
 
 /**
  * 値の途中から別の見出しが始まっていたら、そこまでで切る（次の見出しを塗らない）。
- * 値の先頭から別の見出しが始まっていれば、値は無い（見出しを名義などとして塗らない）
+ * 値の先頭から別の見出しが始まっていれば、値は無い（見出しを名義などとして塗らない）。
+ * 番号の一部になっている見出しの文字（「SERIAL-1234」「1234-SERIAL-5678」の SERIAL）は見出しとしない
  */
 function cutAtHeading(value: string): string {
   let end = value.length;
   for (const rule of HEADING_RULES) {
-    const index = value.search(rule.heading);
-    if (index >= 0) end = Math.min(end, index);
+    for (const match of value.matchAll(rule.heading)) {
+      const before = value.slice(0, match.index);
+      const after = value.slice(match.index + match[0].length);
+      if (CODE_CHAR_BEFORE.test(before) || CODE_CHAR_AFTER.test(after)) continue;
+      end = Math.min(end, match.index);
+      break;
+    }
   }
   return value.slice(0, end);
 }
+
+/** 見出しの文字の前後にこれが続いていたら、見出しではなく番号の一部 */
+const CODE_CHAR_BEFORE = /[0-9A-Za-z\-_/*]$/;
+const CODE_CHAR_AFTER = /^[0-9A-Za-z\-_/*]/;
