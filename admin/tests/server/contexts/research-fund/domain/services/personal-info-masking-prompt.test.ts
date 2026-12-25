@@ -1,4 +1,8 @@
-import { buildPersonalInfoMaskingPrompt } from "@/server/contexts/research-fund/domain/services/personal-info-masking-prompt";
+import {
+  buildPersonalInfoMaskingPrompt,
+  buildPersonalInfoTextSelectionPrompt,
+  formatReadLines,
+} from "@/server/contexts/research-fund/domain/services/personal-info-masking-prompt";
 
 function section(prompt: string, title: string): string {
   const start = prompt.indexOf(`■ ${title}`);
@@ -130,5 +134,46 @@ describe("buildPersonalInfoMaskingPrompt", () => {
     // 共通の決まりは変えずに残す
     expect(section(prompt, "出力")).toContain("発行元の情報と議員会館の住所・電話番号は塗らない");
     expect(prompt.indexOf("■ 出力")).toBeLessThan(prompt.indexOf("■ この書類への追加の指示"));
+  });
+});
+
+describe("buildPersonalInfoTextSelectionPrompt", () => {
+  it("塗る対象・塗らない対象は、座標で答えさせるプロンプトと同じ線引きを使う", () => {
+    const prompt = buildPersonalInfoTextSelectionPrompt();
+    const legacy = buildPersonalInfoMaskingPrompt(800, 1200);
+
+    for (const title of ["線引きの原則", "塗る対象", "塗らない対象"])
+      expect(section(prompt, title)).toBe(section(legacy, title));
+  });
+
+  it("座標は答えさせず、読み取った行の番号と、その行から値だけを抜き出した文字列を答えさせる", () => {
+    const output = section(buildPersonalInfoTextSelectionPrompt(), "出力");
+
+    expect(output).not.toContain("画素");
+    expect(output).toContain("line は値を含む行の番号、text は塗る値の文字列");
+    expect(output).toContain("行に書かれているとおりに写す");
+    expect(output).toContain("同じ行にある見出し・金額・日付を含めない");
+    expect(output).toContain("text は「INV-0001」だけにする");
+  });
+
+  it("読み取れていない塗る対象は、行を null にして答えさせる（漏らさないため）", () => {
+    expect(section(buildPersonalInfoTextSelectionPrompt(), "出力")).toContain("line を null にし");
+  });
+
+  it("追加の指示を添えても、行番号と文字列の決め方は変えないよう伝える", () => {
+    const extra = section(buildPersonalInfoTextSelectionPrompt("注文者の氏名も黒塗りにして"), "この書類への追加の指示");
+
+    expect(extra).toContain("<instruction>\n注文者の氏名も黒塗りにして\n</instruction>");
+    expect(extra).toContain("targets の行番号と文字列の決め方");
+  });
+});
+
+describe("formatReadLines", () => {
+  it("読み取った行に 1 から番号を付けて並べる", () => {
+    expect(formatReadLines(["電話番号", "090-1234-5678"])).toBe("<lines>\n[1] 電話番号\n[2] 090-1234-5678\n</lines>");
+  });
+
+  it("読み取れた文字が無いときはそう伝える", () => {
+    expect(formatReadLines([])).toBe("<lines>\n（読み取れた文字はありません）\n</lines>");
   });
 });

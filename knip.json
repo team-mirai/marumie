@@ -30,7 +30,7 @@
       "ignore": [
         "src/client/components/ui/**/*"
       ],
-      "ignoreDependencies": ["jest-environment-jsdom", "jsdom"]
+      "ignoreDependencies": ["jest-environment-jsdom", "jsdom", "pdfmarkdown-ppocrv5-models"]
     }
   }
 }
