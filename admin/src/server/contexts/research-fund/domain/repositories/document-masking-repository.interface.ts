@@ -1,6 +1,7 @@
 import type {
   DocumentMasking,
   DocumentMaskingStatus,
+  DocumentMaskingStatusCounts,
   StalledMaskingDestination,
 } from "@/server/contexts/research-fund/domain/models/document-masking";
 
@@ -31,6 +32,14 @@ export interface DocumentMaskingRepository {
   listByBook(bookId: string): Promise<DocumentMasking[]>;
   /** すべての帳簿の、公開用の版が未作成・作成中の書類の数 */
   countUnfinished(): Promise<{ pending: number; running: number }>;
+  /** すべての帳簿の書類の、公開用の版の状態ごとの件数（#2254） */
+  countByStatus(): Promise<DocumentMaskingStatusCounts>;
+  /**
+   * すべての帳簿の書類のうち、statuses のいずれかの状態のものを作り直す対象（pending）に戻し、戻した数を返す（#2254）。
+   * 状態の条件は更新と同じ文で確かめ、その間に着手された書類は戻さない。
+   * 書類ごとの黒塗りへの追加の指示は消さず、作り直しにもそのまま使う。前の版は作り直しが済むまで残す
+   */
+  requestAll(statuses: readonly DocumentMaskingStatus[]): Promise<number>;
   /** staleBefore より前に着手して（または着手した時刻が無いまま）running で残った書類（すべての帳簿） */
   findStalled(staleBefore: Date): Promise<StalledMaskingDocument[]>;
   /**

@@ -86,4 +86,20 @@ describe("DocumentMaskingPolicy", () => {
     expect(DocumentMaskingPolicy.errorMessage("  ")).toBe("公開用の版の作成に失敗しました");
     expect(DocumentMaskingPolicy.errorMessage("a".repeat(501))).toHaveLength(500);
   });
+
+  it.each([
+    ["pending", false],
+    ["running", false],
+    ["succeeded", true],
+    ["failed", true],
+  ] as const)("%s の書類は一括の作り直しの対象か: %p", (status, expected) => {
+    // 作成中は二重に作らないため、未作成は既に作られる順番を待っているため対象にしない
+    expect(DocumentMaskingPolicy.bulkRegenerationStatuses.includes(status)).toBe(expected);
+  });
+
+  it("状態ごとの件数から、一括の作り直しの対象・残り・失敗の件数を求める", () => {
+    expect(
+      DocumentMaskingPolicy.regenerationProgress({ pending: 4, running: 2, succeeded: 300, failed: 7 }),
+    ).toEqual({ targetCount: 307, remainingCount: 6, failedCount: 7 });
+  });
 });
