@@ -1,7 +1,7 @@
+import { ImportedTransaction } from "@/server/contexts/data-import/domain/models/imported-transaction";
 import {
   JournalEntry,
 } from "@/server/contexts/data-import/domain/models/journal-entry";
-import { PreviewTransaction } from "@/server/contexts/data-import/domain/models/preview-transaction";
 
 describe("JournalEntry", () => {
   describe("classify", () => {
@@ -106,7 +106,7 @@ describe("JournalEntry", () => {
         status: "insert",
         errors: [],
       });
-      expect(result.hash).toBe(PreviewTransaction.generateHash(result));
+      expect(result.hash).toBe(ImportedTransaction.generateHash(result));
     });
 
     it("分類できない科目の組み合わせは理由つきで無効にする", () => {

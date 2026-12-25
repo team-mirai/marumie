@@ -1,3 +1,4 @@
+import { ImportedTransaction } from "@/server/contexts/data-import/domain/models/imported-transaction";
 import "server-only";
 
 import type { ITransactionRepository } from "@/server/contexts/shared/domain/repositories/transaction-repository.interface";
@@ -77,7 +78,7 @@ export class SavePreviewTransactionsUsecase {
       // bulk insert
       if (insertTransactions.length > 0) {
         const createInputs = insertTransactions.map((transaction) =>
-          PreviewTransaction.toCreateInput(transaction, politicalOrganizationId),
+          ImportedTransaction.toCreateInput(transaction, politicalOrganizationId),
         );
         const createdTransactions = await this.transactionRepository.createMany(createInputs);
         result.savedCount += createdTransactions.length;
@@ -86,14 +87,14 @@ export class SavePreviewTransactionsUsecase {
       // bulk update
       if (updateTransactions.length > 0) {
         const updateData = updateTransactions.map((transaction) => {
-          const key = PreviewTransaction.existingTransactionKey(transaction);
+          const key = ImportedTransaction.existingTransactionKey(transaction);
           return {
             where: {
               politicalOrganizationId: BigInt(key.politicalOrganizationId),
               financialYear: key.financialYear,
               transactionNo: key.transactionNo,
             },
-            update: PreviewTransaction.toUpdateInput(transaction),
+            update: ImportedTransaction.toUpdateInput(transaction),
           };
         });
         const updatedTransactions = await this.transactionRepository.updateMany(updateData);
