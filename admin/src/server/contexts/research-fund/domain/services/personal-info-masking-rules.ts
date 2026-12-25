@@ -126,12 +126,12 @@ const SEPARATOR = /^[\s:：#.=】」)\]]*/;
 const DIGIT_GROUP_END = "(?=\\s|$|[、。])";
 /**
  * 英数字の番号。空白で区切られた数字の続き（「12 3456 7890」など）も値に含める。
- * 一部を * で伏せた番号（「**** **** **** 1234」）も値とする
+ * 一部を *・X・● で伏せた番号（「**** **** **** 1234」「XXXX XXXX XXXX 1234」）も値とする
  */
 const CODE_VALUE = new RegExp(
-  `^[0-9A-Za-z*][0-9A-Za-z\\-_/*]*(?:\\s{1,2}[0-9*][0-9*-]*${DIGIT_GROUP_END})*`,
+  `^[0-9A-Za-z*●][0-9A-Za-z\\-_/*●]*(?:\\s{1,2}[0-9*X●][0-9*X●-]*${DIGIT_GROUP_END})*`,
 );
-/** 数字だけの値のすぐ後に続いていたら、番号ではなく日付・金額の数字（「2024年3月」「1234円」） */
+/** 英字を含まない値のすぐ後に続いていたら、番号ではなく日付・金額の数字（「2024年3月」「2024/03/01日付」「1234円」） */
 const NOT_CODE_SUFFIX = /^[年月日円]/;
 /** 番号と言える値の最短の長さ。短い値は同じ行の金額などに一致して塗りすぎる */
 const CODE_MIN_LENGTH = 4;
@@ -189,7 +189,7 @@ function rawValue(text: string, kind: HeadingValue): string | null {
       const value = CODE_VALUE.exec(text)?.[0] ?? null;
       // 番号は数字を含むか、英大文字だけの予約コード（「ABCDEF」など）。英単語を巻き込まない
       if (value === null || !(/[0-9]/.test(value) || /^[A-Z]+$/.test(value))) return null;
-      if (/^[0-9]+$/.test(value) && NOT_CODE_SUFFIX.test(text.slice(value.length))) return null;
+      if (!/[A-Za-z]/.test(value) && NOT_CODE_SUFFIX.test(text.slice(value.length))) return null;
       return value;
     }
     case "name": {
