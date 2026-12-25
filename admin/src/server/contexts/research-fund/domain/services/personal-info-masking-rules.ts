@@ -189,15 +189,18 @@ function rawValue(text: string, kind: HeadingValue): string | null {
       const value = CODE_VALUE.exec(text)?.[0] ?? null;
       // 番号は数字を含むか、英大文字だけの予約コード（「ABCDEF」など）。英単語を巻き込まない
       if (value === null || !(/[0-9]/.test(value) || /^[A-Z]+$/.test(value))) return null;
-      if (/^[0-9/.-]+$/.test(value) && NOT_CODE_SUFFIX.test(text.slice(value.length))) return null;
+      if (/^[0-9/._-]+$/.test(value) && NOT_CODE_SUFFIX.test(text.slice(value.length))) return null;
       return value;
     }
     case "name": {
       const value = (LATIN_NAME.exec(text) ?? JAPANESE_NAME.exec(text))?.[0] ?? null;
       return value === null ? null : value.replace(/\s*(?:様|殿)$/, "");
     }
-    case "account":
-      return ACCOUNT_VALUE.exec(text)?.[1] ?? null;
+    case "account": {
+      const match = ACCOUNT_VALUE.exec(text);
+      if (match === null || NOT_CODE_SUFFIX.test(text.slice(match[0].length))) return null;
+      return match[1];
+    }
   }
 }
 

@@ -134,6 +134,7 @@ describe("findRuleMaskingTargets", () => {
           "口座番号 1234 567,890円",
         ),
       ).toEqual(["1234 567", "1234 567", "1234", "1234"]);
+      expect(values("口座番号 1234円 残高", "口座番号", "1234円 残高")).toEqual([]);
     });
 
     it("空白で区切られた口座番号の句点の直後に数字が続いても、口座番号の全体を塗る", () => {
@@ -156,7 +157,7 @@ describe("findRuleMaskingTargets", () => {
 
     it("見出しの次の行が日付なら、年の数字を番号として塗らない", () => {
       expect(values("予約番号", "2024年3月1日", "お客様番号 1234円")).toEqual([]);
-      expect(values("予約番号", "2024/03/01日付")).toEqual([]);
+      expect(values("予約番号", "2024/03/01日付", "予約番号", "2024_03_01日付")).toEqual([]);
       expect(selected("予約番号", "2024-0301 3月分")).toEqual([{ lineIndex: 1, text: "2024-0301" }]);
       expect(values("予約番号 AB1234日時: 2024年3月1日")).toEqual(["AB1234"]);
       expect(values("カード番号 ****1234日時: 2024年3月1日")).toEqual(["****1234"]);
