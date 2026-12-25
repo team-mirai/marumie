@@ -159,6 +159,7 @@ describe("findRuleMaskingTargets", () => {
       expect(values("予約番号", "2024/03/01日付")).toEqual([]);
       expect(selected("予約番号", "2024-0301 3月分")).toEqual([{ lineIndex: 1, text: "2024-0301" }]);
       expect(values("予約番号 AB1234日時: 2024年3月1日")).toEqual(["AB1234"]);
+      expect(values("カード番号 ****1234日時: 2024年3月1日")).toEqual(["****1234"]);
     });
 
     it("番号の一部になっている見出しの文字（SERIAL など）では値を切らない", () => {
