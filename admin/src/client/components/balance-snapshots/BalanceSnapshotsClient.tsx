@@ -2,12 +2,18 @@
 import "client-only";
 
 import { useState, useEffect, useCallback } from "react";
+import { toast } from "sonner";
 import { CircleNotch } from "@phosphor-icons/react/dist/ssr";
 import type { BalanceSnapshot } from "@/server/contexts/shared/domain/models/balance-snapshot";
 import BalanceSnapshotForm from "@/client/components/balance-snapshots/BalanceSnapshotForm";
 import BalanceSnapshotList from "@/client/components/balance-snapshots/BalanceSnapshotList";
 import CurrentBalance from "@/client/components/balance-snapshots/CurrentBalance";
 import { apiClient } from "@/client/lib/api-client";
+import {
+  createBalanceSnapshot,
+  type CreateBalanceSnapshotData,
+} from "@/server/contexts/shared/presentation/actions/create-balance-snapshot";
+import { deleteBalanceSnapshot } from "@/server/contexts/shared/presentation/actions/delete-balance-snapshot";
 
 interface BalanceSnapshotsClientProps {
   /** グローバル対象（サイドバー上部）で選択中の政治団体 */
@@ -46,26 +52,24 @@ export default function BalanceSnapshotsClient({
     loadSnapshots(politicalOrganizationId);
   }, [politicalOrganizationId, loadSnapshots]);
 
-  const handleFormSubmit = async (data: {
-    politicalOrganizationId: string;
-    snapshotDate: string;
-    balance: number;
-  }) => {
+  const handleFormSubmit = async (data: CreateBalanceSnapshotData) => {
+    const result = await createBalanceSnapshot(data);
+    if (result.success) await loadSnapshots(politicalOrganizationId);
+    return result;
+  };
+
+  const handleDelete = async (id: string) => {
     try {
-      const { createBalanceSnapshot } = await import(
-        "@/server/contexts/shared/presentation/actions/create-balance-snapshot"
-      );
-
-      await createBalanceSnapshot(data);
-
-      // TODO: 成功メッセージを表示
-      console.log("Balance snapshot created successfully");
-
-      // データを再取得してリストを更新
+      const result = await deleteBalanceSnapshot(id);
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success("残高スナップショットを削除しました");
       await loadSnapshots(politicalOrganizationId);
     } catch (error) {
-      // TODO: エラーメッセージを表示
-      console.error("Failed to create balance snapshot:", error);
+      console.error("Failed to delete balance snapshot:", error);
+      toast.error("残高スナップショットの削除に失敗しました");
     }
   };
 
@@ -94,7 +98,7 @@ export default function BalanceSnapshotsClient({
               読み込み中...
             </div>
           ) : (
-            <BalanceSnapshotList snapshots={snapshots} />
+            <BalanceSnapshotList snapshots={snapshots} onDelete={handleDelete} />
           )}
         </div>
       </div>

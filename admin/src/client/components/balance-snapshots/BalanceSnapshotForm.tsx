@@ -13,7 +13,7 @@ interface BalanceSnapshotFormProps {
     politicalOrganizationId: string;
     snapshotDate: string;
     balance: number;
-  }) => Promise<void>;
+  }) => Promise<{ success: true } | { success: false; error: string }>;
 }
 
 export default function BalanceSnapshotForm({
@@ -25,6 +25,7 @@ export default function BalanceSnapshotForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [dateError, setDateError] = useState<string>("");
   const [successMessage, setSuccessMessage] = useState<string>("");
+  const [submitError, setSubmitError] = useState<string>("");
 
   const dateInputId = useId();
   const balanceInputId = useId();
@@ -58,15 +59,20 @@ export default function BalanceSnapshotForm({
     }
 
     setIsSubmitting(true);
-    setSuccessMessage(""); // 前回のメッセージをクリア
+    setSuccessMessage("");
+    setSubmitError("");
     try {
-      await onSubmit({
+      const result = await onSubmit({
         politicalOrganizationId,
         snapshotDate,
         balance: parseFloat(balance),
       });
 
-      // 成功時の処理
+      if (!result.success) {
+        setSubmitError(result.error);
+        return;
+      }
+
       setSuccessMessage("残高スナップショットが正常に登録されました");
       setSnapshotDate("");
       setBalance("");
@@ -77,6 +83,7 @@ export default function BalanceSnapshotForm({
       }, 3000);
     } catch (error) {
       console.error("Failed to create balance snapshot:", error);
+      setSubmitError("残高スナップショットの登録に失敗しました");
     } finally {
       setIsSubmitting(false);
     }
@@ -135,6 +142,15 @@ export default function BalanceSnapshotForm({
           </Button>
         </div>
       </form>
+
+      {submitError && (
+        <div
+          role="alert"
+          className="mt-4 rounded-lg border border-destructive bg-destructive-hover p-3 text-sm text-destructive"
+        >
+          {submitError}
+        </div>
+      )}
 
       {successMessage && (
         <div
