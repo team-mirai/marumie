@@ -11,9 +11,8 @@ export class PrismaDatabaseMigrationRepository implements IDatabaseMigrationRepo
   constructor(private readonly prisma: PrismaClient) {}
 
   async findLatestAppliedMigrationName(): Promise<string | null> {
-    // _prisma_migrations は Prisma が管理するテーブルでモデル定義が無いため raw で読む。
-    // `prisma db push` で作った DB など、テーブル自体が無い環境もありうるので
-    // 取得できなければ null を返し、書き出し全体は失敗させない。
+    // why: _prisma_migrations は Prisma が管理するテーブルでモデル定義が無いので raw で読む。
+    // `prisma db push` で作った DB にはテーブル自体が無いので、読めなければ null にして書き出しは続ける
     try {
       const rows = await this.prisma.$queryRaw<MigrationNameRow[]>(Prisma.sql`
         SELECT migration_name

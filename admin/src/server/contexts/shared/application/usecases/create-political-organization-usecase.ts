@@ -14,7 +14,6 @@ export class CreatePoliticalOrganizationUsecase {
     orgName?: string,
     description?: string,
   ): Promise<PoliticalOrganization> {
-    // 入力の誤りはそのままのメッセージで返す
     const input = PoliticalOrganizationInput.normalize({ displayName, slug, orgName, description });
     const error = PoliticalOrganizationInput.validate(input);
     if (error) throw new PoliticalOrganizationInputError(error);

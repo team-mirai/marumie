@@ -14,7 +14,6 @@ export async function loadPoliticians() {
   return new ListPoliticiansUsecase(new PrismaPoliticianRepository(prisma)).execute();
 }
 
-/** 議員一覧に、調研費ページの URL（非公開の議員はプレビュー URL）を添える。 */
 export async function loadPoliticiansWithResearchFundPageUrl() {
   const politicians = await loadPoliticians();
   const webappUrl = process.env.WEBAPP_URL || "http://localhost:3000";
@@ -35,7 +34,6 @@ export async function loadPolitician(id: string) {
   return new GetPoliticianUsecase(new PrismaPoliticianRepository(prisma)).execute(id);
 }
 
-/** 編集画面のプレビューに出す顔写真の一時的な URL。写真が無い・取得できないときは null */
 export async function loadPoliticianPhotoUrl(photoPath: string | null) {
   await requireRole("research_fund");
   return new GetPoliticianPhotoUrlUsecase(() => SupabasePoliticianPhotoStorage.fromEnv()).execute(

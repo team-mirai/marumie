@@ -10,12 +10,10 @@ import { buildOrganizationSyncExport } from "@/server/contexts/shared/domain/ser
 
 interface ExportOrganizationSyncInput {
   politicalOrganizationId: string;
-  /** 書き出し元の環境識別（VERCEL_ENV 相当）。 */
   sourceEnvironment: string;
   exportedAt: Date;
 }
 
-/** 政治団体 1 件分のデータを、環境間同期用の構造に書き出す。 */
 export class ExportOrganizationSyncUsecase {
   constructor(
     private readonly syncExportRepository: IOrganizationSyncExportRepository,

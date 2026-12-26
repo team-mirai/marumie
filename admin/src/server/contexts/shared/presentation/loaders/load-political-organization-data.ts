@@ -25,7 +25,6 @@ export async function loadPoliticalOrganizationData(id: string): Promise<Politic
   }
 }
 
-/** 編集画面のプレビューに出す代表者の顔写真の一時的な URL。写真が無い・取得できないときは null */
 export async function loadPoliticalOrganizationPhotoUrl(photoPath: string | null) {
   await requireRole("political_fund");
   return new GetPoliticianPhotoUrlUsecase(() => SupabasePoliticianPhotoStorage.fromEnv()).execute(
