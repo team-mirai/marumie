@@ -1,3 +1,5 @@
+import { jstDateParts } from "@/shared/date/jst";
+
 /**
  * Serializer Utilities
  *
@@ -30,9 +32,7 @@ export function formatWarekiDate(date: Date | null | undefined): string {
     return "";
   }
 
-  const year = date.getFullYear();
-  const month = date.getMonth() + 1;
-  const day = date.getDate();
+  const { year, month, day } = jstDateParts(date);
 
   // 令和: 2019-05-01 ~
   if (year > 2019 || (year === 2019 && month >= 5)) {

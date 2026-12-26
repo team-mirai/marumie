@@ -4,6 +4,7 @@ import {
   PL_CATEGORIES,
   type CategoryMapping,
 } from "@/shared/accounting/account-category";
+import { jstDateParts } from "@/shared/date/jst";
 
 /**
  * DisplayTransaction ドメインモデル
@@ -48,9 +49,8 @@ export interface DisplayTransaction {
  * @returns "YYYY.MM" 形式の文字列
  */
 export function formatYearMonth(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  return `${year}.${month}`;
+  const { year, month } = jstDateParts(date);
+  return `${year}.${String(month).padStart(2, "0")}`;
 }
 
 /**

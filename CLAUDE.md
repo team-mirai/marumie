@@ -98,6 +98,12 @@ contexts/{コンテキスト名}/
 - まだ掃除していない場所は `scripts/check-comments.mjs` の `UNCLEANED_AREAS` で免除している。消し終えたら該当行を外す
   （外し忘れると検査が落ちる）。一覧に場所を足してはいけない
 
+### 日付とタイムゾーン
+
+- サーバーの時計は UTC なので、年月日・時分は実行環境のタイムゾーンで読まず日本時間で扱う。
+  `shared/date/jst.ts` の `jstDateParts` / `currentYearInJst` / `todayInJst` を使い、日付の `toLocale*String` と `Intl.DateTimeFormat` には `timeZone: "Asia/Tokyo"` を指定する
+- `pnpm check:timezone`（`pnpm verify` と CI に含まれる）が、`admin/src`・`webapp/src`・`shared/` で `getFullYear` などのローカル時刻の読み書きや、`timeZone` を指定しない日付の書式化を検出して落とす
+
 ### import
 
 - TypeScript の import は `@/` から始まる絶対パスを使用する（相対パス禁止）

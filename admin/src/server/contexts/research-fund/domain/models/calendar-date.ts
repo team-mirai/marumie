@@ -40,4 +40,4 @@ export function isCalendarMonth(value: string, options?: CalendarDateOptions): b
 /**
  * 日本時間の今日（YYYY-MM-DD）。残高スナップショットなど調研費以外の判定でも使うので shared に置いている
  */
-export { todayInJst } from "@/server/contexts/shared/domain/models/jst-date";
+export { todayInJst } from "@/shared/date/jst";

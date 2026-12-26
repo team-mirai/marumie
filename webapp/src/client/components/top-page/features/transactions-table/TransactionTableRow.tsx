@@ -4,6 +4,7 @@ import "client-only";
 import TransactionCategoryPill from "@/client/components/top-page/features/transactions-table/TransactionCategoryPill";
 import { PL_CATEGORIES } from "@/shared/accounting/account-category";
 import type { DisplayTransaction } from "@/server/contexts/public-finance/domain/models/display-transaction";
+import { jstDateParts } from "@/shared/date/jst";
 
 interface TransactionTableRowProps {
   transaction: DisplayTransaction;
@@ -23,10 +24,7 @@ export default function TransactionTableRow({
   };
 
   const formatDate = (date: string | Date) => {
-    const d = new Date(date);
-    const year = d.getFullYear();
-    const month = d.getMonth() + 1;
-    const day = d.getDate();
+    const { year, month, day } = jstDateParts(new Date(date));
     return `${year}.${month}.${day}`;
   };
 

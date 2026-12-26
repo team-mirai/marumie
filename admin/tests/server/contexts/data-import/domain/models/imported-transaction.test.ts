@@ -220,6 +220,21 @@ describe("ImportedTransaction.extractFinancialYear", () => {
     expect(ImportedTransaction.extractFinancialYear(new Date("2025/6/15"))).toBe(2025);
     expect(ImportedTransaction.extractFinancialYear(new Date("2025/12/31"))).toBe(2025);
   });
+
+  it("日本時間で年を決める（UTC では前年の大晦日でも、日本時間の元日なら新しい年度）", () => {
+    expect(ImportedTransaction.extractFinancialYear(new Date("2024-12-31T15:00:00Z"))).toBe(2025);
+    expect(ImportedTransaction.extractFinancialYear(new Date("2025-12-31T14:59:59Z"))).toBe(2025);
+  });
+
+  it("時刻を持たない取引日（UTC の 0 時）の年度は、UTC で読んだ年と変わらない", () => {
+    const dayMs = 24 * 60 * 60 * 1000;
+    const start = Date.UTC(2023, 0, 1);
+    const end = Date.UTC(2027, 0, 1);
+    for (let time = start; time < end; time += dayMs) {
+      const date = new Date(time);
+      expect(ImportedTransaction.extractFinancialYear(date)).toBe(date.getUTCFullYear());
+    }
+  });
 });
 
 describe("ImportedTransaction.findExisting", () => {

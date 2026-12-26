@@ -106,6 +106,10 @@ jobs:
       - name: Check comments
         run: pnpm check:comments
 
+      # 実行環境のタイムゾーンに依存する日付処理の検出（getFullYear・timeZone 無しの toLocale*String など）
+      - name: Check timezone-dependent dates
+        run: pnpm check:timezone
+
       # 本番デプロイ時の依存パッケージ一覧（Deploy Production で使うスクリプト）のテスト
       - name: Test dependency diff script
         run: pnpm test:dependency-diff

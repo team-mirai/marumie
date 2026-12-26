@@ -35,6 +35,15 @@ function categoryCells(html: string) {
 }
 
 describe("TransactionTable", () => {
+  it("取引日を実行環境のタイムゾーンによらず日本時間で表示する（UTC では前年の大晦日でも、日本時間の元日になる）", () => {
+    const html = renderToStaticMarkup(
+      <TransactionTable transactions={[transaction({ date: new Date("2025-12-31T15:00:00Z") })]} />,
+    );
+
+    expect(html).toContain("2026.1.1");
+    expect(html).not.toContain("2025.12.31");
+  });
+
   it("categoryHref を渡すと、PC・SP どちらのカテゴリーのラベルもそのカテゴリーで絞り込むリンクになる", () => {
     const html = renderToStaticMarkup(
       <TransactionTable transactions={[transaction({})]} categoryHref={categoryHref} />,

@@ -6,6 +6,7 @@ import { GetAdminTargetsUsecase } from "@/server/contexts/shared/application/use
 import { PrismaAdminTargetRepository } from "@/server/contexts/shared/infrastructure/repositories/prisma-admin-target.repository";
 import { PrismaUserRepository } from "@/server/contexts/shared/infrastructure/repositories/prisma-user.repository";
 import { prisma } from "@/server/contexts/shared/infrastructure/prisma";
+import { currentYearInJst } from "@/shared/date/jst";
 
 export const loadAdminTargets = cache(async () => {
   const user = await requireRole("political_fund", "research_fund");
@@ -16,7 +17,7 @@ export const loadAdminTargets = cache(async () => {
   ]);
   const data = await new GetAdminTargetsUsecase(new PrismaAdminTargetRepository(prisma)).execute(
     key,
-    new Date().getFullYear(),
+    currentYearInJst(),
     user.roles,
     assignedPoliticianIds,
   );

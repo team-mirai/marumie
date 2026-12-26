@@ -4,6 +4,7 @@ import type {
   CreateTransactionInput,
   UpdateTransactionInput,
 } from "@/server/contexts/shared/domain/transaction";
+import { jstDateParts } from "@/shared/date/jst";
 
 export interface ImportedTransaction {
   political_organization_id: string;
@@ -55,8 +56,7 @@ export const ImportedTransaction = {
 
   extractFinancialYear: (date: Date): number => {
     const startOfFinancialYear = 1;
-    const year = date.getFullYear();
-    const month = date.getMonth() + 1;
+    const { year, month } = jstDateParts(date);
 
     return month >= startOfFinancialYear ? year : year - 1;
   },

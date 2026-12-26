@@ -1,3 +1,5 @@
+import { currentYearInJst } from "@/shared/date/jst";
+
 /**
  * 貸借対照表セクションの日付表示を、表示中の年度に応じて決める
  *
@@ -9,16 +11,9 @@ export function getBalanceSheetAsOf(
   updatedAt: string,
   now: Date = new Date(),
 ): string {
-  if (financialYear >= getCurrentYearInJapan(now)) {
+  if (financialYear >= currentYearInJst(now)) {
     return updatedAt;
   }
 
   return `${financialYear}.12.31時点`;
-}
-
-function getCurrentYearInJapan(now: Date): number {
-  const year = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", year: "numeric" })
-    .formatToParts(now)
-    .find((part) => part.type === "year")?.value;
-  return Number(year);
 }

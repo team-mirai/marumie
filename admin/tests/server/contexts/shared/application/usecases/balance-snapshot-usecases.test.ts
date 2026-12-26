@@ -1,7 +1,7 @@
 import { CreateBalanceSnapshotUsecase } from "@/server/contexts/shared/application/usecases/create-balance-snapshot-usecase";
 import { DeleteBalanceSnapshotUsecase } from "@/server/contexts/shared/application/usecases/delete-balance-snapshot-usecase";
 import type { BalanceSnapshot } from "@/server/contexts/shared/domain/models/balance-snapshot";
-import { todayInJst } from "@/server/contexts/shared/domain/models/jst-date";
+import { todayInJst } from "@/shared/date/jst";
 import type {
   CreateBalanceSnapshotInput,
   IBalanceSnapshotRepository,
