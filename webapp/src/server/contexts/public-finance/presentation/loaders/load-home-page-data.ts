@@ -11,7 +11,6 @@ import { GetSankeyAggregationUsecase } from "@/server/contexts/public-finance/ap
 import { GetHomeOrganizationCardsUsecase } from "@/server/contexts/public-finance/application/usecases/get-home-organization-cards-usecase";
 import { CACHE_REVALIDATE_SECONDS } from "./constants";
 
-/** トップページの政党・政治団体の収支カードのデータ */
 export const loadHomePageData = unstable_cache(
   async (years: readonly number[]) => {
     const transactionRepository = new PrismaTransactionRepository(prisma);
@@ -33,6 +32,5 @@ export const loadHomePageData = unstable_cache(
     });
   },
   ["home-page-data"],
-  // 政治団体ページと同じく、データの更新（/api/refresh）で作り直す
   { revalidate: CACHE_REVALIDATE_SECONDS, tags: ["top-page-data", "organizations"] },
 );

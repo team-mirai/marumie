@@ -6,7 +6,6 @@ import type { IPoliticalOrganizationRepository } from "@/server/contexts/public-
 export class GetOrganizationProfileUsecase {
   constructor(private politicalOrganizationRepository: IPoliticalOrganizationRepository) {}
 
-  /** 政治団体ページの見出しカードに出すプロフィール。存在しない団体は null */
   async execute(slug: string): Promise<OrganizationProfile | null> {
     const organization = await this.politicalOrganizationRepository.findBySlug(slug);
     if (!organization) return null;

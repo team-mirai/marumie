@@ -8,7 +8,7 @@ jest.mock("@prisma/client", () => ({
   },
 }));
 
-// NODE_ENV は型定義上 readonly なので、テストでの差し替えはキャスト経由で行う
+// why: @types/node は NODE_ENV を readonly と定義しているので、キャスト経由で差し替える
 const setNodeEnv = (value: string | undefined) => {
   (process.env as Record<string, string | undefined>).NODE_ENV = value;
 };
@@ -17,7 +17,6 @@ const loadPrisma = (nodeEnv: string) => {
   jest.resetModules();
   constructorMock.mockClear();
   setNodeEnv(nodeEnv);
-  // 前回のモジュール読み込みが残したグローバルキャッシュを持ち越さない
   delete (globalThis as { prisma?: unknown }).prisma;
   require("@/server/contexts/public-finance/infrastructure/prisma");
   return constructorMock.mock.calls[0][0] as { log: string[] };

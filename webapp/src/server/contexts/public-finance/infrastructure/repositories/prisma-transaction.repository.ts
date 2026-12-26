@@ -78,11 +78,8 @@ export class PrismaTransactionRepository
       return this.getCategoryAggregationWithTag(politicalOrganizationIds, financialYear);
     }
 
-    // デフォルト: politicalカテゴリーの場合は、accountからcategory/subcategoryにマッピングして集計
     const baseWhere = this.buildSankeyBaseWhere(politicalOrganizationIds, financialYear);
 
-    // 返金（収入科目が借方／支出科目が貸方に来る仕訳）を正味として集計するため、
-    // transactionType ではなく勘定科目の借方・貸方の合計から収支を判定する
     const [creditAggregation, debitAggregation] = await Promise.all([
       this.prisma.transaction.groupBy({
         by: ["creditAccount"],
@@ -114,7 +111,6 @@ export class PrismaTransactionRepository
   ): Promise<SankeyCategoryAggregationResult> {
     const baseWhere = this.buildSankeyBaseWhere(politicalOrganizationIds, financialYear);
 
-    // friendlyカテゴリーの場合は、mainCategory + tagでグループ化
     const [creditAggregation, debitAggregation] = await Promise.all([
       this.prisma.transaction.groupBy({
         by: ["creditAccount", "friendlyCategory"],
@@ -152,7 +148,6 @@ export class PrismaTransactionRepository
         in: politicalOrganizationIds.map((id) => BigInt(id)),
       },
       financialYear,
-      // 非現金仕訳（non_cash_journal）は収支として表示しない
       transactionType: { in: ["income", "expense"] as DisplayTransactionType[] },
     };
   }
@@ -194,12 +189,10 @@ export class PrismaTransactionRepository
   private buildWhereClause(filters?: TransactionFilters): Prisma.TransactionWhereInput {
     const where: Prisma.TransactionWhereInput = {};
 
-    // webapp では常に offset 系のトランザクションを除外
     where.transactionType = {
       in: ["income", "expense"] as DisplayTransactionType[],
     };
 
-    // フィルターで特定の transaction_type が指定されている場合は上書き
     if (filters?.transaction_type) {
       where.transactionType = filters.transaction_type;
     }
@@ -238,7 +231,6 @@ export class PrismaTransactionRepository
       }
     }
 
-    // Filter by category keys
     if (filters?.category_keys && filters.category_keys.length > 0) {
       where.categoryKey = { in: filters.category_keys };
     }
@@ -246,14 +238,6 @@ export class PrismaTransactionRepository
     return where;
   }
 
-  /**
-   * 収入をプラス、支出をマイナスとした金額で並べた1ページ分を取得する。
-   *
-   * 符号付きの金額は列に無いので、収入と支出をそれぞれ金額で並べてつなげる。
-   * 降順（収入が多い順）は「収入の大きい順 → 支出の小さい順」、
-   * 昇順（支出が多い順）は「支出の大きい順 → 収入の小さい順」になる。
-   * 前半の件数を数え、ページの範囲が前半・後半のどちらにかかるかで取得を分ける。
-   */
   private async findPageBySignedAmount(
     where: Prisma.TransactionWhereInput,
     skip: number,
@@ -318,13 +302,9 @@ export class PrismaTransactionRepository
     const sortOrder = order || "desc";
 
     if (sortBy === "amount") {
-      // In double-entry bookkeeping, debitAmount and creditAmount are usually equal
-      // We'll sort by debitAmount since it represents the transaction value
-      // Use transaction_no as tiebreaker
       return [{ debitAmount: sortOrder }, { transactionNo: sortOrder }];
     }
 
-    // Default to sorting by date, with transaction_no as tiebreaker
     return [{ transactionDate: sortOrder }, { transactionNo: sortOrder }];
   }
 

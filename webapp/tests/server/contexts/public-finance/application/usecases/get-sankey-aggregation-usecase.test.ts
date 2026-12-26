@@ -6,7 +6,6 @@ import type { IPoliticalOrganizationRepository } from "@/server/contexts/public-
 import type { ITransactionRepository } from "@/server/contexts/public-finance/domain/repositories/transaction-repository.interface";
 import type { SankeyData } from "@/server/contexts/shared/domain/models/sankey-data";
 
-/** サンキー図の「合計」に流れ込む額と、「合計」から残高の列（nodeType が expense の最後の列）へ流れる額 */
 function sankeyTotals(sankey: SankeyData, cashNodeId: string) {
   const total = sankey.nodes.find((n) => n.nodeType === "total");
   const into = sankey.links.filter((l) => l.target === total?.id);
@@ -95,7 +94,6 @@ describe("GetSankeyAggregationUsecase", () => {
     };
     const before = await usecase.execute(params);
 
-    // 収入・支出の区分名が変わっても（図のラベルが変わっても）総額は同じ
     transactionRepository.getCategoryAggregationForSankey.mockResolvedValue({
       income: aggregation.income.map((item) => ({ ...item, category: `${item.category}（改）` })),
       expense: aggregation.expense.map((item) => ({ ...item, category: `${item.category}（改）` })),

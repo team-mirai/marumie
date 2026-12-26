@@ -17,7 +17,6 @@ export interface PaginationOptions {
   order?: "asc" | "desc";
 }
 
-// Sankey集計データの型定義
 export interface TransactionCategoryAggregation {
   category: string;
   subcategory?: string;
