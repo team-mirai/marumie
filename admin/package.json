@@ -42,7 +42,7 @@
     "clsx": "^2.1.1",
     "iconv-lite": "^0.7.2",
     "jpeg-js": "0.4.4",
-    "next": "16.4.6",
+    "next": "16.5.3",
     "onnxruntime-web": "1.31.1",
     "pdf-lib": "1.17.1",
     "pdfmarkdown-ppocrv5-models": "1.0.0",
