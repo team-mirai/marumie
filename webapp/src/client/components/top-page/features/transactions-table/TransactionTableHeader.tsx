@@ -8,7 +8,7 @@ import {
   toggleDateSort,
   type TransactionSort,
 } from "@/client/lib/transaction-sort";
-import CategoryFilter from "./CategoryFilter";
+import CategoryFilter from "@/client/components/top-page/features/transactions-table/CategoryFilter";
 
 interface TransactionTableHeaderProps {
   allowControl?: boolean;

@@ -9,7 +9,7 @@ import { PrismaBalanceSheetRepository } from "@/server/contexts/public-finance/i
 import { SupabaseOrganizationPhotoStorage } from "@/server/contexts/public-finance/infrastructure/storage/supabase-organization-photo-storage";
 import { GetSankeyAggregationUsecase } from "@/server/contexts/public-finance/application/usecases/get-sankey-aggregation-usecase";
 import { GetHomeOrganizationCardsUsecase } from "@/server/contexts/public-finance/application/usecases/get-home-organization-cards-usecase";
-import { CACHE_REVALIDATE_SECONDS } from "./constants";
+import { CACHE_REVALIDATE_SECONDS } from "@/server/contexts/public-finance/presentation/loaders/constants";
 
 /** トップページの政党・政治団体の収支カードのデータ */
 export const loadHomePageData = unstable_cache(

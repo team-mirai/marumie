@@ -101,6 +101,7 @@ contexts/{コンテキスト名}/
 ### import
 
 - TypeScript の import は `@/` から始まる絶対パスを使用する（相対パス禁止）
+- admin / webapp の `src/` では Biome の `noRestrictedImports`（`biome.json`）が相対パスの import・re-export・動的 import を検出して `pnpm verify` と CI を落とす（CSS の import は対象外）
 
 ### テストの配置
 

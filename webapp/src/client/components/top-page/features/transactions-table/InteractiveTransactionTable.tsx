@@ -5,9 +5,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { transactionsCategoryHref } from "@/client/lib/transactions-category-href";
 import type { DisplayTransaction } from "@/server/contexts/public-finance/domain/models/display-transaction";
 import { transactionSortParams, type TransactionSort } from "@/client/lib/transaction-sort";
-import TransactionTable from "./TransactionTable";
-import PCPaginator from "./PCPaginator";
-import MobilePaginator from "./MobilePaginator";
+import TransactionTable from "@/client/components/top-page/features/transactions-table/TransactionTable";
+import PCPaginator from "@/client/components/top-page/features/transactions-table/PCPaginator";
+import MobilePaginator from "@/client/components/top-page/features/transactions-table/MobilePaginator";
 import CsvDownloadLink from "@/client/components/transactions/CsvDownloadLink";
 import TransactionSortTabs from "@/client/components/transactions/TransactionSortTabs";
 

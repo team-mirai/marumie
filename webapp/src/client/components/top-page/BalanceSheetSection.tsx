@@ -1,7 +1,7 @@
 import "server-only";
 import SectionCard from "@/client/components/layout/SectionCard";
 import type { BalanceSheetData } from "@/types/balance-sheet";
-import BalanceSheetChart from "./features/charts/BalanceSheetChart";
+import BalanceSheetChart from "@/client/components/top-page/features/charts/BalanceSheetChart";
 
 interface BalanceSheetSectionProps {
   data?: BalanceSheetData;
