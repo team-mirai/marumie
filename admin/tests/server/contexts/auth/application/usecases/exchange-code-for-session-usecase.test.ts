@@ -239,8 +239,6 @@ describe("ExchangeCodeForSessionUsecase", () => {
     });
 
     it("招待済み（provider=email）のユーザーがGoogleでログインしてもドメイン制限が適用される", async () => {
-      // メールと Google の両方の identity を持つユーザー。
-      // app_metadata.provider は "email" のままだが、このサインインは Google 経由
       const session = createMockSession({
         user: createMockSupabaseUser({
           email: "invited@example.com",
@@ -381,8 +379,6 @@ describe("ExchangeCodeForSessionUsecase", () => {
     });
 
     it("ドメイン制限が設定されていても判定不能なセッションは通さない", async () => {
-      // Google 経由かどうかを特定できないセッションを通すと、
-      // 許可ドメイン外のユーザーがドメイン制限をすり抜けてしまう
       const restricted = AllowedEmailDomains.parse("team-mir.ai");
       usecase = new ExchangeCodeForSessionUsecase(
         mockAuthProvider,

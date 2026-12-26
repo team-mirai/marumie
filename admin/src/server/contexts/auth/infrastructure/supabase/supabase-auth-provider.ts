@@ -10,9 +10,6 @@ import { createSupabaseAdminClient } from "@/server/contexts/auth/infrastructure
 import { resolveSignInProvider } from "@/server/contexts/auth/infrastructure/supabase/sign-in-provider";
 import type { User as SupabaseUser, Session } from "@supabase/supabase-js";
 
-/**
- * Supabase User を SupabaseAuthUser に変換
- */
 function mapToSupabaseAuthUser(user: SupabaseUser): SupabaseAuthUser {
   return {
     id: user.id,
@@ -22,9 +19,6 @@ function mapToSupabaseAuthUser(user: SupabaseUser): SupabaseAuthUser {
   };
 }
 
-/**
- * Supabase Session を AuthSession に変換
- */
 function mapToAuthSession(session: Session): AuthSession {
   return {
     accessToken: session.access_token,
@@ -34,9 +28,6 @@ function mapToAuthSession(session: Session): AuthSession {
   };
 }
 
-/**
- * AuthProvider インターフェースの Supabase 実装
- */
 export class SupabaseAuthProvider implements AuthProvider {
   async signInWithPassword(email: string, password: string): Promise<AuthSession> {
     try {
@@ -84,7 +75,7 @@ export class SupabaseAuthProvider implements AuthProvider {
       } = await supabase.auth.getUser();
 
       if (error) {
-        // ユーザーが存在しない場合（401）はエラーではなく null を返す
+        // why: Supabase はユーザーが無いことを 401 のエラーで返す
         if (error.status === 401) {
           return null;
         }
@@ -111,7 +102,6 @@ export class SupabaseAuthProvider implements AuthProvider {
       });
 
       if (error) {
-        // パスワードバリデーションエラーを WEAK_PASSWORD として扱う
         if (error.code === "validation_failed") {
           throw new AuthError("WEAK_PASSWORD", error.message, error);
         }
@@ -219,9 +209,6 @@ export class SupabaseAuthProvider implements AuthProvider {
   }
 }
 
-/**
- * AdminAuthProvider インターフェースの Supabase 実装
- */
 export class SupabaseAdminAuthProvider implements AdminAuthProvider {
   async inviteUserByEmail(email: string, redirectTo: string): Promise<{ authId: string }> {
     try {
@@ -231,7 +218,6 @@ export class SupabaseAdminAuthProvider implements AdminAuthProvider {
       });
 
       if (error) {
-        // メールアドレスの形式エラーを判定（validation_failed コードで判定）
         if (error.code === "validation_failed") {
           throw new AuthError("INVALID_EMAIL", error.message, error);
         }

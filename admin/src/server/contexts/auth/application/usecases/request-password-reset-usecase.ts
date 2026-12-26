@@ -4,9 +4,6 @@ import type { AuthProvider } from "@/server/contexts/auth/domain/providers/auth-
 import { EmailAddressModel } from "@/server/contexts/auth/domain/models/email-address";
 import { AuthError } from "@/server/contexts/auth/domain/errors/auth-error";
 
-/**
- * パスワードリセット申請のユースケース
- */
 export class RequestPasswordResetUsecase {
   constructor(private readonly authProvider: AuthProvider) {}
 

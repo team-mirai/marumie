@@ -45,8 +45,6 @@ describe("resolveSignInProvider", () => {
   });
 
   it("app_metadata.providerがemailでもamrがoauthならgoogleと判定する", () => {
-    // 招待（メール）で登録したあとに Google の identity を紐付けたユーザー。
-    // app_metadata.provider は最初の登録方法（email）のまま残る
     const session = createSession(createAmrToken(["oauth"]), {
       provider: "email",
       providers: ["email", "google"],
@@ -71,8 +69,6 @@ describe("resolveSignInProvider", () => {
   });
 
   it("amrを読めない場合はapp_metadata.providerにフォールバックせずindeterminateを返す", () => {
-    // app_metadata.provider は初回登録時のプロバイダーでしかなく、
-    // Google identity をあとから紐付けたユーザーでは "email" のまま残るため信頼できない
     const withoutAmr = createAccessToken({ sub: "auth-user-id" });
 
     expect(resolveSignInProvider(createSession(withoutAmr, { provider: "google" }))).toBe(

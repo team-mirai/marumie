@@ -10,9 +10,6 @@ import { AuthProviderConfig } from "@/server/contexts/auth/domain/models/auth-pr
 import { AuthError, AUTH_ERROR_MESSAGES } from "@/server/contexts/auth/domain/errors/auth-error";
 import type { User } from "@/server/contexts/shared/domain/repositories/user-repository.interface";
 
-/**
- * OAuth コールバック処理アクション
- */
 export async function exchangeCodeForSession(
   code: string,
 ): Promise<

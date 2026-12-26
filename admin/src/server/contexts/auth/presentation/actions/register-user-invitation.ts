@@ -9,9 +9,6 @@ import { PrismaUserRepository } from "@/server/contexts/shared/infrastructure/re
 import { AuthError } from "@/server/contexts/auth/domain/errors/auth-error";
 import { requireRole } from "@/server/contexts/auth/presentation/loaders/require-role";
 
-/**
- * 初回ログイン前の人への招待（予約）を登録するアクション（#1882）。招待メールは送らない
- */
 export async function registerUserInvitation(
   email: string,
   roles: string[],

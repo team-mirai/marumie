@@ -4,9 +4,6 @@ import { SetupPasswordUsecase } from "@/server/contexts/auth/application/usecase
 import { SupabaseAuthProvider } from "@/server/contexts/auth/infrastructure/supabase/supabase-auth-provider";
 import { AuthError } from "@/server/contexts/auth/domain/errors/auth-error";
 
-/**
- * パスワード設定アクション
- */
 export async function setupPassword(password: string): Promise<{ ok: boolean; error?: string }> {
   const authProvider = new SupabaseAuthProvider();
   const usecase = new SetupPasswordUsecase(authProvider);

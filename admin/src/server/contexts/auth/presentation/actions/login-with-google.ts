@@ -8,12 +8,7 @@ import { AuthProviderConfig } from "@/server/contexts/auth/domain/models/auth-pr
 import { AllowedEmailDomains } from "@/server/contexts/auth/domain/models/allowed-email-domains";
 import { AuthError, AUTH_ERROR_MESSAGES } from "@/server/contexts/auth/domain/errors/auth-error";
 
-/**
- * Google ログイン開始アクション
- * Supabase の認可 URL へリダイレクトする
- */
 export async function loginWithGoogle() {
-  // UI の表示制御に加え、アクション自体でもプロバイダー設定を検証する
   const config = AuthProviderConfig.parse(process.env.ADMIN_AUTH_PROVIDERS);
   if (!AuthProviderConfig.isEnabled(config, "google")) {
     redirect(`/login?error=${encodeURIComponent("Google ログインは無効になっています")}`);

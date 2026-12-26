@@ -9,9 +9,6 @@ import { PrismaUserRepository } from "@/server/contexts/shared/infrastructure/re
 import { AuthError, AUTH_ERROR_MESSAGES } from "@/server/contexts/auth/domain/errors/auth-error";
 import { requireRole } from "@/server/contexts/auth/presentation/loaders/require-role";
 
-/**
- * 未使用の招待（#1882）を取り消すアクション
- */
 export async function cancelUserInvitation(
   invitationId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {

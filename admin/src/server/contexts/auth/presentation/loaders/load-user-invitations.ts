@@ -9,9 +9,6 @@ import { PrismaUserRepository } from "@/server/contexts/shared/infrastructure/re
 import { AuthError } from "@/server/contexts/auth/domain/errors/auth-error";
 import type { UserInvitation } from "@/server/contexts/auth/domain/models/user-invitation";
 
-/**
- * 未使用の招待（#1882）の一覧を取得するローダー（admin権限必須）
- */
 export async function loadUserInvitations(): Promise<UserInvitation[]> {
   const usecase = new GetUserInvitationsUsecase(
     new SupabaseAuthProvider(),

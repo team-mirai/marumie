@@ -1,20 +1,3 @@
-/**
- * サーバーアクション / Route Handler / 認証後のページが、ロールのガードを通っているかを機械的に検査する（#1772）。
- *
- * サーバーアクションは ID さえ分かればどの画面からでも呼べるので、画面やメニューを隠すだけでは足りない。
- * 「ログインしているか」だけを見るガードでは政治資金担当・調査研究費担当の両方が通ってしまうため、
- * 入口ごとに「どのロールで使える機能か」を宣言させ、宣言の書き忘れをここで落とす（既定で拒否）。
- *
- * 検査する規則: 関数本体の最初の文（"use server" ディレクティブを除く）でガードを呼んでいること。
- * - サーバーアクション（"use server" のファイルの export 関数、関数内 "use server" の関数）→ requireRole
- * - Route Handler（src/app 配下の route.ts の HTTP メソッド）→ requireRoleResponse
- * - 認証後のページ（src/app/(auth) 配下の page.tsx の default export）→ requireRolePage
- *
- * ログイン前・ロール付与前に使う認証フローなど、ロールを問わない入口だけを PUBLIC_ENTRIES に理由付きで列挙する。
- *
- * 調査研究費のデータを変えるサーバーアクションは、閲覧（全議員）より狭い「担当の議員室だけ」に絞るため（#1773）、
- * requireRole ではなく requireResearchFundWriter を最初に呼んでいることも検査する。
- */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import ts from "typescript";
@@ -22,7 +5,6 @@ import ts from "typescript";
 const ADMIN_ROOT = join(__dirname, "../../../../../..");
 const SRC = join(ADMIN_ROOT, "src");
 
-/** ロールを問わない入口。キーは `admin/src` からの相対パス + `#関数名` */
 const PUBLIC_ENTRIES: Record<string, string> = {
   "server/contexts/auth/presentation/actions/login.ts#loginWithPassword": "ログイン前に使う",
   "server/contexts/auth/presentation/actions/login-with-google.ts#loginWithGoogle":
@@ -98,7 +80,6 @@ function blockOf(fn: FunctionLike): ts.Block | undefined {
   return fn.body && ts.isBlock(fn.body) ? fn.body : undefined;
 }
 
-/** export されている関数宣言と、関数を初期値に持つ export 変数を列挙する */
 function exportedFunctions(sourceFile: ts.SourceFile): { name: string; fn: FunctionLike }[] {
   const found: { name: string; fn: FunctionLike }[] = [];
   for (const statement of sourceFile.statements) {
@@ -127,14 +108,12 @@ function collectEntries(): Entry[] {
     const rel = relative(SRC, abs).split(sep).join("/");
     const sourceFile = ts.createSourceFile(abs, readFileSync(abs, "utf8"), ts.ScriptTarget.Latest, true);
 
-    // ファイル単位の "use server": export した関数がすべてサーバーアクションになる
     if (hasUseServerDirective(sourceFile.statements)) {
       for (const { name, fn } of exportedFunctions(sourceFile)) {
         entries.push({ key: `${rel}#${name}`, kind: "action", body: blockOf(fn) });
       }
     }
 
-    // 関数内の "use server": その関数がサーバーアクションになる（ページ内のインラインアクションなど）
     const visit = (node: ts.Node) => {
       if (ts.isFunctionDeclaration(node) || ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
         const body = blockOf(node);
@@ -163,7 +142,6 @@ function collectEntries(): Entry[] {
   return entries;
 }
 
-/** 最初の文（ディレクティブを除く）で、指定したガードのどれかを呼んでいるか */
 function firstStatementCallsGuard(body: ts.Block | undefined, guards: readonly string[]): boolean {
   if (!body) return false;
   const first = body.statements.find(
@@ -174,7 +152,6 @@ function firstStatementCallsGuard(body: ts.Block | undefined, guards: readonly s
   let found = false;
   const visit = (node: ts.Node) => {
     if (found) return;
-    // 関数の中で呼んでいても、その関数が呼ばれるとは限らないので数えない
     if (ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isFunctionDeclaration(node)) return;
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && guards.includes(node.expression.text)) {
       found = true;
@@ -186,10 +163,6 @@ function firstStatementCallsGuard(body: ts.Block | undefined, guards: readonly s
   return found;
 }
 
-/**
- * 最初の文が `requireRole("admin")` か。admin だけが使える操作（議員室をまたぐ同期用インポートなど）は、
- * 担当の議員室で絞るガードより厳しいので、調査研究費のサーバーアクションでも許す。
- */
 function firstStatementRequiresAdmin(body: ts.Block | undefined): boolean {
   if (!body) return false;
   const first = body.statements.find(

@@ -5,10 +5,6 @@ import type { UserRepository } from "@/server/contexts/shared/domain/repositorie
 import type { AuthUser } from "@/server/contexts/auth/domain/models/auth-user";
 import { AuthError } from "@/server/contexts/auth/domain/errors/auth-error";
 
-/**
- * 現在のユーザー取得のユースケース
- * 認証プロバイダと DB の両方からユーザー情報を取得・同期する
- */
 export class GetCurrentUserUsecase {
   constructor(
     private readonly authProvider: AuthProvider,
@@ -24,10 +20,7 @@ export class GetCurrentUserUsecase {
 
       let user = await this.userRepository.findByAuthId(authUser.id);
 
-      // DB にユーザーがいない場合は作成（ロールは admin がユーザー管理画面で付けるまで持たない）。
-      // ここではメールアドレスの持ち主かどうかを確かめられない（メール確認が無効な環境では
-      // 他人のメールアドレスでパスワード登録できる）ため、招待（#1882）は使わない
-
+      // why: Supabase のメール確認が無効な環境では他人のメールアドレスで登録できるので、ここでは招待を使わない
       if (!user && authUser.email) {
         user = await this.userRepository.create({
           authId: authUser.id,
