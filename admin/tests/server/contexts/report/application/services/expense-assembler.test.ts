@@ -5,16 +5,6 @@ import {
 import type { IReportTransactionRepository } from "@/server/contexts/report/domain/repositories/report-transaction-repository.interface";
 import type { UtilityExpenseTransaction } from "@/server/contexts/report/domain/models/expense-transaction";
 
-/**
- * ExpenseAssembler のテスト
- *
- * アセンブラの責務:
- * 1. リポジトリから13種類の経費トランザクションを並列取得
- * 2. 取得したトランザクションを各ドメインモデルに委譲してセクションを構築
- *
- * 注: 閾値ロジック（5万円）や金額計算はドメインモデルの責務であり、
- * expense-transaction.test.ts でテスト済み
- */
 describe("ExpenseAssembler", () => {
   let assembler: ExpenseAssembler;
   let mockRepository: jest.Mocked<IReportTransactionRepository>;
@@ -86,12 +76,10 @@ describe("ExpenseAssembler", () => {
         financialYear: 2023,
       };
 
-      // 経常経費
       expect(mockRepository.findUtilityExpenseTransactions).toHaveBeenCalledWith(expectedFilters);
       expect(mockRepository.findSuppliesExpenseTransactions).toHaveBeenCalledWith(expectedFilters);
       expect(mockRepository.findOfficeExpenseTransactions).toHaveBeenCalledWith(expectedFilters);
 
-      // 政治活動費
       expect(mockRepository.findOrganizationExpenseTransactions).toHaveBeenCalledWith(
         expectedFilters,
       );
@@ -116,13 +104,12 @@ describe("ExpenseAssembler", () => {
         expectedFilters,
       );
 
-      // 人件費
       expect(mockRepository.findPersonnelExpenseTransactions).toHaveBeenCalledWith(expectedFilters);
     });
   });
 
   describe("並列フェッチ", () => {
-    it("13種類のトランザクションを並列で取得する", async () => {
+    it("13種類のトランザクションを、完了する順序によらずすべて取得する", async () => {
       const callOrder: string[] = [];
       const createDelayedMock = (name: string, delay: number) =>
         jest.fn().mockImplementation(
@@ -135,7 +122,6 @@ describe("ExpenseAssembler", () => {
             }),
         );
 
-      // 各メソッドに異なる遅延を設定
       mockRepository.findUtilityExpenseTransactions = createDelayedMock("utility", 50);
       mockRepository.findSuppliesExpenseTransactions = createDelayedMock("supplies", 10);
       mockRepository.findOfficeExpenseTransactions = createDelayedMock("office", 30);
@@ -158,11 +144,8 @@ describe("ExpenseAssembler", () => {
 
       await assembler.assemble(defaultInput);
 
-      // 全13メソッドが呼ばれたことを確認
       expect(callOrder).toHaveLength(13);
 
-      // 並列実行の検証: 全13種類のメソッドが呼ばれていることを確認
-      // （タイミングベースの順序チェックは非決定的なため、呼び出し完了の確認のみ行う）
       const expectedMethods = [
         "utility",
         "supplies",
@@ -196,7 +179,6 @@ describe("ExpenseAssembler", () => {
 
       const result = await assembler.assemble(defaultInput);
 
-      // 各セクションにトランザクションデータが反映されていることを確認
       expect(result.utilityExpenses.totalAmount).toBe(100000);
       expect(result.suppliesExpenses.totalAmount).toBe(120000);
       expect(result.officeExpenses.totalAmount).toBe(150000);
@@ -207,13 +189,11 @@ describe("ExpenseAssembler", () => {
 
       const result = await assembler.assemble(defaultInput);
 
-      // 経常経費
       expect(result.utilityExpenses.totalAmount).toBe(0);
       expect(result.utilityExpenses.rows).toHaveLength(0);
       expect(result.suppliesExpenses.totalAmount).toBe(0);
       expect(result.officeExpenses.totalAmount).toBe(0);
 
-      // 政治活動費（配列で返される）
       expect(result.organizationExpenses).toHaveLength(0);
       expect(result.electionExpenses).toHaveLength(0);
       expect(result.publicationExpenses).toHaveLength(0);
@@ -230,7 +210,6 @@ describe("ExpenseAssembler", () => {
 
       const result = await assembler.assemble(defaultInput);
 
-      // ExpenseDataの全プロパティが存在することを確認
       expect(result).toHaveProperty("personnelExpenses");
       expect(result).toHaveProperty("utilityExpenses");
       expect(result).toHaveProperty("suppliesExpenses");
@@ -257,10 +236,6 @@ describe("ExpenseAssembler", () => {
     });
   });
 });
-
-// ============================================================
-// Factory function
-// ============================================================
 
 function createExpenseTransaction(
   overrides: Partial<UtilityExpenseTransaction> = {},

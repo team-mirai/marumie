@@ -152,7 +152,6 @@ describe("ImportDonorCsvUsecase", () => {
 
     expect(result.importedCount).toBe(1);
     expect(result.createdDonorCount).toBe(1);
-    // 取引No は年度ごとに振り直されるので、指定した年度の取引から探す
     expect(mockTransactionRepository.findByTransactionNosForDonorCsv).toHaveBeenCalledWith(
       [previewRow.transactionNo],
       "org-123",

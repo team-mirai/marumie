@@ -12,11 +12,6 @@ import type { ExpenseAssembler } from "@/server/contexts/report/application/serv
 import type { IncomeAssembler } from "@/server/contexts/report/application/services/income-assembler";
 import type { IOrganizationReportProfileRepository } from "@/server/contexts/report/domain/repositories/organization-report-profile-repository.interface";
 
-// ============================================================
-// Types
-// ============================================================
-
-// Re-export for consumers
 export { KNOWN_FORM_IDS };
 
 interface XmlExportInput {
@@ -31,10 +26,6 @@ interface XmlExportResult {
   reportData: ReportData;
 }
 
-// ============================================================
-// Usecase
-// ============================================================
-
 export class XmlExportUsecase {
   constructor(
     private profileRepository: IOrganizationReportProfileRepository,
@@ -44,13 +35,10 @@ export class XmlExportUsecase {
   ) {}
 
   async execute(input: XmlExportInput): Promise<XmlExportResult> {
-    // Step 1: Assemble ReportData by gathering all sections
     const reportData = await this.assembleReportData(input);
 
-    // Step 2: Serialize ReportData to XML (domain layer)
     const xml = serializeReportData(reportData);
 
-    // Step 3: Encode to Shift_JIS
     const shiftJisBuffer = iconv.encode(xml, "shift_jis");
 
     const slug = await this.profileRepository.getOrganizationSlug(input.politicalOrganizationId);
@@ -63,10 +51,6 @@ export class XmlExportUsecase {
       reportData,
     };
   }
-
-  // ============================================================
-  // Assemble: Gather data from repositories and convert to domain objects
-  // ============================================================
 
   private async assembleReportData(input: XmlExportInput): Promise<ReportData> {
     const assemblerInput = {

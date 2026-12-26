@@ -7,9 +7,6 @@ import { parseCsv } from "@/server/contexts/shared/infrastructure/csv/parse-csv"
 
 const MAX_ROWS = 1000;
 
-/**
- * 日本語ヘッダーから英語カラム名へのマッピング
- */
 const COLUMN_MAPPING: Record<string, keyof Omit<DonorCsvRecord, "rowNumber">> = {
   取引No: "transaction_no",
   寄付者名: "name",
