@@ -12,9 +12,6 @@ import { readSyncImportEnvironment } from "@/server/contexts/shared/presentation
 export type PreviewSyncImportResponse =
   { ok: true; plan: OrganizationSyncImportPlan } | { ok: false; error: string };
 
-/**
- * ストレージに置かれた同期用 JSON を読み、実行したら何が起きるか（dry-run）だけを返す。DB は変更しない。
- */
 export async function previewSyncImport(data: {
   storageKey: string;
 }): Promise<PreviewSyncImportResponse> {

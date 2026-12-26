@@ -16,19 +16,11 @@ import { readSyncImportFileText } from "@/server/contexts/shared/application/ser
 import type { ICacheInvalidator } from "@/server/contexts/shared/domain/services/cache-invalidator.interface";
 
 interface ImportOrganizationSyncInput {
-  /** ブラウザがストレージに置いた同期用 JSON のキー（{@link PrepareSyncImportUploadUsecase} が発行）。 */
   storageKey: string;
-  /** 画面で入力させる団体 slug。ファイルの slug と一致しなければ実行しない。 */
   confirmationSlug: string;
   environment: SyncImportEnvironment;
 }
 
-/**
- * 同期用 JSON を取り込み、政治団体 1 件分の政治資金データを丸ごと置き換える。
- *
- * ステージングにしか残っていない取引を消してズレを解消するのが目的なので、
- * マージではなく「その団体の取引を全削除してから入れ直す」置換方式にしている。
- */
 export class ImportOrganizationSyncUsecase {
   constructor(
     private readonly repository: IOrganizationSyncImportRepository,
@@ -61,8 +53,6 @@ export class ImportOrganizationSyncUsecase {
       file,
     });
 
-    // ここまで来れば DB は置き換わっている。キャッシュ無効化の失敗で
-    // 取り込み全体を失敗扱いにはせず、警告として返す。
     let cacheInvalidationError: string | null = null;
     try {
       await this.cacheInvalidator.invalidateWebappCache();
@@ -70,7 +60,6 @@ export class ImportOrganizationSyncUsecase {
       cacheInvalidationError = error instanceof Error ? error.message : String(error);
     }
 
-    // 取り込み済みのファイルは不要なので消す。消せなくても取り込みは成功しているので失敗扱いにしない。
     try {
       await this.fileStorage.remove(input.storageKey);
     } catch (error) {

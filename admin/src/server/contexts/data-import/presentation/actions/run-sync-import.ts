@@ -14,10 +14,6 @@ import { readSyncImportEnvironment } from "@/server/contexts/shared/presentation
 export type RunSyncImportResponse =
   { ok: true; result: OrganizationSyncImportResult } | { ok: false; error: string };
 
-/**
- * ストレージに置かれた同期用 JSON を取り込み、政治団体 1 件分の政治資金データを置き換える。
- * 取り返しがつかない操作なので、画面で入力された slug がファイルと一致するときだけ実行する。
- */
 export async function runSyncImport(data: {
   storageKey: string;
   confirmationSlug: string;
@@ -37,9 +33,6 @@ export async function runSyncImport(data: {
       environment: readSyncImportEnvironment(),
     });
 
-    // ここまで来れば DB の置き換えは確定している。admin 側のデータキャッシュ無効化
-    // （webapp のキャッシュ無効化は usecase が行う）に失敗しても、取り込みを失敗扱いにはしない。
-    // 失敗扱いにすると管理者が再実行し、成功済みの置換をもう一度走らせてしまう。
     try {
       updateTag("transactions-data");
       updateTag("transactions-for-csv");

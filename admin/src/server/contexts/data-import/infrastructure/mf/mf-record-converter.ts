@@ -1,11 +1,6 @@
 import type { MfCsvRecord } from "@/server/contexts/data-import/infrastructure/mf/mf-csv-record";
 import type { JournalEntry } from "@/server/contexts/data-import/domain/models/journal-entry";
 
-/**
- * MFクラウドCSVの行を仕訳のフィールドに対応させ、日付・金額の文字列を解釈する。
- * 摘要をラベルとして公開するかは MF の摘要の書き方に依存するため、ここで決める。
- * 取引種別・カテゴリの分類と無効な行の判定はドメイン（JournalEntry）が行う
- */
 export class MfRecordConverter {
   public toJournalEntry(record: MfCsvRecord): JournalEntry {
     return {

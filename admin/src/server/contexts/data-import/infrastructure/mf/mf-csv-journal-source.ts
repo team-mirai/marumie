@@ -3,10 +3,6 @@ import type { IJournalSource } from "@/server/contexts/data-import/domain/reposi
 import { MfCsvLoader } from "@/server/contexts/data-import/infrastructure/mf/mf-csv-loader";
 import { MfRecordConverter } from "@/server/contexts/data-import/infrastructure/mf/mf-record-converter";
 
-/**
- * MFクラウド会計の仕訳帳 CSV を取り込み元とする実装。
- * CSV の行を読み（MfCsvLoader）、取り込み元に依存しない仕訳に変換する（MfRecordConverter）
- */
 export class MfCsvJournalSource implements IJournalSource {
   constructor(
     private readonly loader: MfCsvLoader = new MfCsvLoader(),

@@ -13,25 +13,11 @@ import {
 } from "@/server/contexts/data-import/domain/models/organization-sync-import";
 import { SyncImportValidationError } from "@/server/contexts/shared/domain/models/sync-import-file";
 
-/**
- * 環境間同期用 JSON を読み、現在のスキーマで取り込める形に検証する。
- *
- * ステージングは本番より先にマイグレーションされる運用なので、
- * ファイルが「今より古いスキーマ」で書かれていることがある。そのため:
- * - ファイルに**現在のスキーマが知らないカラム**があれば、取りこぼしに気づけないので拒否する
- * - ファイルに**無い新しいカラム**は、DB のデフォルトに相当する値で埋める
- */
-
 const TRANSACTION_TYPES: readonly string[] = Object.values(TransactionType);
 const DONOR_TYPES: readonly string[] = Object.values(DonorType);
 
-/** `@db.Date` のカラムの表記。 */
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-/**
- * Decimal(15, 2) のカラムの表記（精度を落とさないよう文字列で持つ）。
- * 整数部 13 桁・小数部 2 桁を超える値は DB で丸められるか桁あふれするので、ここで弾く。
- */
-const DECIMAL_PATTERN = /^-?\d{1,13}(\.\d{1,2})?$/;
+const DECIMAL_15_2_PATTERN = /^-?\d{1,13}(\.\d{1,2})?$/;
 
 function fail(message: string): never {
   throw new SyncImportValidationError(message);
@@ -49,7 +35,6 @@ function readArray(value: unknown, path: string): unknown[] {
   return value;
 }
 
-/** 現在のスキーマが知らないカラムを検出する（取りこぼしに気づけないので拒否する）。 */
 function assertKnownKeys(
   record: Record<string, unknown>,
   knownKeys: readonly string[],
@@ -71,7 +56,6 @@ function requiredString(record: Record<string, unknown>, key: string, path: stri
   return value;
 }
 
-/** ファイルに無ければ null（NULL 許容カラムの既定値）。 */
 function nullableString(record: Record<string, unknown>, key: string, path: string): string | null {
   const value = record[key];
   if (value === undefined || value === null) return null;
@@ -79,7 +63,6 @@ function nullableString(record: Record<string, unknown>, key: string, path: stri
   return value;
 }
 
-/** ファイルに無ければ fallback（NOT NULL + デフォルト有りのカラム）。 */
 function stringWithDefault(
   record: Record<string, unknown>,
   key: string,
@@ -128,15 +111,11 @@ function requiredEnum(
 
 function requiredDecimal(record: Record<string, unknown>, key: string, path: string): string {
   const value = requiredString(record, key, path);
-  if (!DECIMAL_PATTERN.test(value)) fail(`${path}.${key} は数値の文字列である必要があります`);
+  if (!DECIMAL_15_2_PATTERN.test(value)) fail(`${path}.${key} は数値の文字列である必要があります`);
   return value;
 }
 
-/**
- * 実在する日付かを確かめる。
- * `Date.parse` は 2026-02-30 のような実在しない日付を別の日付へ正規化してしまうので、
- * 解析結果を `YYYY-MM-DD` に戻して入力と一致することまで見る。
- */
+// why: Date は 2026-02-30 のような実在しない日付を別の日付へ正規化して受け付けるので、YYYY-MM-DD に戻して入力と一致するかまで見る
 function isRealDateOnly(value: string): boolean {
   const parsed = new Date(`${value}T00:00:00.000Z`);
   if (Number.isNaN(parsed.getTime())) return false;
@@ -151,7 +130,6 @@ function requiredDateOnly(record: Record<string, unknown>, key: string, path: st
   return value;
 }
 
-/** ファイルに無ければ fallback（created_at / updated_at は DB 側にもデフォルトがある）。 */
 function timestampWithDefault(
   record: Record<string, unknown>,
   key: string,
@@ -307,7 +285,6 @@ function parseReportProfile(
     officialNameKana: nullableString(record, "officialNameKana", path),
     officeAddress: nullableString(record, "officeAddress", path),
     officeAddressBuilding: nullableString(record, "officeAddressBuilding", path),
-    // details は Json 型（NOT NULL・デフォルト {}）。ファイルに無ければデフォルトで埋める。
     details: record.details === undefined || record.details === null ? {} : record.details,
     createdAt: timestampWithDefault(record, "createdAt", path, fallbackTimestamp),
     updatedAt: timestampWithDefault(record, "updatedAt", path, fallbackTimestamp),
@@ -367,11 +344,6 @@ function parseMeta(value: unknown): OrganizationSyncExport["meta"] {
   };
 }
 
-/**
- * meta の件数と実際の件数がずれていたら、ファイルが途中で欠けている。
- * 取引先・寄付者は取引にネストしているので、書き出し側と同じ自然キーで重複排除して数える
- * （ネストした値だけが欠けたファイルは、配列長だけ見ていても気づけない）。
- */
 function assertCountsMatch(parsed: OrganizationSyncExport): void {
   const { counterparts, donors } = collectDistinctCounterpartsAndDonors(parsed);
 
@@ -401,10 +373,6 @@ const ROOT_KEYS = [
   "organizationReportProfiles",
 ] as const;
 
-/**
- * 同期用 JSON のテキストを検証済みの構造にする。
- * 受け付けられない内容はすべて {@link SyncImportValidationError} で返す。
- */
 export function parseOrganizationSyncImportFile(rawText: string): OrganizationSyncExport {
   let rootValue: unknown;
   try {
@@ -417,8 +385,6 @@ export function parseOrganizationSyncImportFile(rawText: string): OrganizationSy
   assertKnownKeys(root, ROOT_KEYS, "ファイル");
 
   const meta = parseMeta(root.meta);
-  // created_at / updated_at がファイルに無い場合は、書き出し時刻を既定値にする
-  // （取り込んだ時刻より、元データの鮮度に近い）。
   const fallbackTimestamp = meta.exportedAt;
 
   const parsed: OrganizationSyncExport = {
