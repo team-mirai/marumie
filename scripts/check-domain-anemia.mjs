@@ -1,38 +1,8 @@
-/**
- * ドメインモデル貧血のうち、機械的に検出できる形を検査する（#2126）。
- *
- * ガイド（docs/backend-architecture-guide.md「ドメインモデル貧血」）で定めた形のうち、
- * 誤検知がほぼ無いものだけをここで検査する。残りはレビュー（CodeRabbit / /review）で見る。
- *
- * 検査 1: 呼ばれないドメイン
- *   ドメイン層（`{admin,webapp}/src/server/contexts/{コンテキスト}/domain/`）が export する
- *   関数・`interface + const` のメソッド・クラスの public メソッドが、本番コード（`src/` と
- *   リポジトリ直下の `shared/`）のどこからも参照されず、テストからしか呼ばれていない状態。
- *   ドメインに判定を書いたのに usecase や画面が別の実装で同じ判定をしている、という
- *   「ルールの二重化」の典型的な痕跡なので、新しく作らせない。
- *
- * 参照の解決は TypeScript の型チェッカーで行う（名前の文字列一致ではない）ので、
- * 同名のメソッドが別のモデルにあっても取り違えない。
- *
- * 検査 2: 却下理由の持ち直し
- *   ドメインが定義したエラーコード（ドメイン層のファイルに書かれた `RF_INVALID_DATE` のような
- *   大文字スネークケースの文字列、または `*_ERROR_CODES.X`）を、presentation / client / app が
- *   `switch` や対応表で受け、別の文言を返している状態。ドメインが返した却下理由が画面に届かず、
- *   対応表に無いコードは汎用エラーになる。`error.message` をそのまま返す分岐は対象外。
- *
- * 既存の違反は KNOWN_VIOLATIONS に列挙してある。後続の Issue で解消したら該当行を消す
- * （解消済みなのに残っている例外は「もう不要」として検査が落ちるので、消し忘れは起きない）。
- */
 import { dirname, join, relative, sep } from "node:path";
 import ts from "typescript";
 
-/** 検査対象のアプリ（リポジトリルートからの相対パス） */
 const APPS = ["admin", "webapp"];
 
-/**
- * 解消待ちの既存違反。キーは「検査名:ファイル#シンボル」、値は「何が違反か」。
- * 後続の Issue がリファクタするたびに 1 行ずつ消す。新しい違反をここに足してはいけない。
- */
 export const KNOWN_VIOLATIONS = {
   "unused-domain:admin/src/server/contexts/report/domain/models/donation-transaction.ts#PersonalDonationTransaction.toRow":
     "個人寄附の明細行の組み立てが、本番では同じファイルの別の箇所に重複して書かれている",
@@ -54,7 +24,6 @@ const DOMAIN_PATH = /(^|\/)src\/server\/contexts\/[^/]+\/domain\/.+\.tsx?$/;
 const isTestFile = (rel) => /\.(test|spec)\.tsx?$/.test(rel) || /(^|\/)tests\//.test(rel);
 const isDeclarationFile = (rel) => rel.endsWith(".d.ts");
 
-/** 本番コード（参照を数える対象）か。`{app}/src` とリポジトリ直下の `shared/` */
 export function isProductionFile(rel) {
   if (isTestFile(rel) || isDeclarationFile(rel)) return false;
   return /^(admin|webapp)\/src\//.test(rel) || rel.startsWith("shared/");
@@ -78,13 +47,6 @@ const propName = (node, sourceFile) =>
     ? node.text
     : node.getText(sourceFile);
 
-/**
- * ドメインファイルが export する「振る舞い」を列挙する。
- * - `export function foo()` / `export const foo = () => ...`
- * - `export const Model = { method() {}, other: () => ... }` の各メンバー
- * - `export class Service { method() {} }` の public メソッド
- * 型・定数・データは対象外（呼ばれるかどうかを問う意味が無い）。
- */
 export function collectDomainBehaviors(sourceFile) {
   const behaviors = [];
   const push = (name, nameNode, declaration) => {
@@ -135,19 +97,13 @@ export function collectDomainBehaviors(sourceFile) {
   return behaviors;
 }
 
-// ---------------------------------------------------------------------------
-// 検査 2: 却下理由の持ち直し
-// ---------------------------------------------------------------------------
-
 const CODE_PATTERN = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/;
 
-/** 持ち直しを探す範囲（ドメインの却下理由を画面へ渡す層） */
 export function isRemapScope(rel) {
   if (!isProductionFile(rel)) return false;
   return /\/src\/server\/contexts\/[^/]+\/presentation\//.test(rel) || /^(admin|webapp)\/src\/(client|app)\//.test(rel);
 }
 
-/** ドメイン層のファイルに書かれたエラーコードらしい文字列（`RF_INVALID_DATE` など）を集める */
 export function collectDomainErrorCodes(sourceFile) {
   const codes = new Set();
   const visit = (node) => {
@@ -163,7 +119,6 @@ export function collectDomainErrorCodes(sourceFile) {
 const isMessageLiteral = (node) =>
   !!node && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateExpression(node));
 
-/** `case "RF_X":` / `case RF_ERROR_CODES.X:` / `{ RF_X: "..." }` / `{ [RF_ERROR_CODES.X]: "..." }` のコードを返す */
 function codeOf(expression, sourceFile, domainCodes) {
   if (!expression) return null;
   if ((ts.isStringLiteral(expression) || ts.isIdentifier(expression)) && domainCodes.has(expression.text)) {
@@ -184,12 +139,6 @@ function enclosingName(node, sourceFile) {
   return `L${line + 1}`;
 }
 
-/**
- * ドメインのエラーコードを受けて、文言を自前で返している箇所を探す。
- * - `switch (x.code) { case "RF_X": return "..."; }`
- * - `const messages = { RF_X: "...", ... }`
- * 分岐が `error.message` などの式を返すだけなら持ち直しではないので対象外。
- */
 export function findRemappedRejections(sourceFile, domainCodes) {
   const found = [];
   const push = (node, codes) => {
@@ -228,7 +177,6 @@ export function findRemappedRejections(sourceFile, domainCodes) {
   return found;
 }
 
-/** シンボルを alias の先まで辿り、宣言ノードを返す */
 function declarationsOf(checker, symbol) {
   if (!symbol) return [];
   let target = symbol;
@@ -242,11 +190,7 @@ function declarationsOf(checker, symbol) {
   return target.declarations ?? [];
 }
 
-/**
- * クラスのメソッドが interface 経由で呼ばれる場合（`implements` したドメインサービス）、
- * 呼び出し側の参照は interface のメンバーに解決される。その場合も「使われている」と数えるため、
- * 実装しているメソッドの宣言をあわせて返す。
- */
+// why: interface 経由の呼び出しを、TypeScript の型チェッカーはクラスのメソッドではなく interface のメンバーに解決する
 function implementationsOf(declaration) {
   const parent = declaration.parent;
   if (!parent || !(ts.isInterfaceDeclaration(parent) || ts.isTypeLiteralNode(parent))) return [];
@@ -291,10 +235,6 @@ function loadProgram(repoRoot, app) {
   });
 }
 
-/**
- * 本番コードから参照されている宣言ノードの集合を作る。
- * 宣言自身の名前は参照に数えない。また、宣言の本体の中からの参照（再帰）も数えない。
- */
 function collectProductionReferences(repoRoot, program, checker) {
   const used = new Set();
   for (const sourceFile of program.getSourceFiles()) {
@@ -308,16 +248,16 @@ function collectProductionReferences(repoRoot, program, checker) {
         const isOwnName = parent && "name" in parent && parent.name === node && !ts.isPropertyAccessExpression(parent);
         if (!isOwnName) {
           let symbol = checker.getSymbolAtLocation(node);
-          // `{ validate } = Model` の分割代入は、右辺のプロパティを参照したと数える
+          // why: TypeScript の型チェッカーは、分割代入の名前を右辺のプロパティではなく新しい変数に解決する
           if (parent && ts.isBindingElement(parent) && ts.isObjectBindingPattern(parent.parent)) {
             const objType = checker.getTypeAtLocation(parent.parent);
             const key = parent.propertyName ?? parent.name;
             if (ts.isIdentifier(key)) symbol = objType.getProperty(key.text) ?? symbol;
           }
           for (const decl of declarationsOf(checker, symbol)) {
-            if (decl.getSourceFile() === sourceFile && decl.pos <= node.pos && node.end <= decl.end) {
-              continue; // 自分自身の本体からの参照
-            }
+            const isInsideOwnBody =
+              decl.getSourceFile() === sourceFile && decl.pos <= node.pos && node.end <= decl.end;
+            if (isInsideOwnBody) continue;
             used.add(decl);
             for (const impl of implementationsOf(decl)) used.add(impl);
           }
@@ -330,12 +270,6 @@ function collectProductionReferences(repoRoot, program, checker) {
   return used;
 }
 
-/**
- * リポジトリ全体を検査する。
- * - `behaviors`: 検査したドメインの振る舞いの数
- * - `violations`: 例外に載っていない違反（`{ key, file, line, name }`）
- * - `staleExceptions`: もう違反していない（= 削除すべき）例外エントリ
- */
 export function checkRepository(repoRoot, { apps = APPS, knownViolations = KNOWN_VIOLATIONS } = {}) {
   const unused = new Map();
   let behaviorCount = 0;
@@ -367,7 +301,7 @@ export function checkRepository(repoRoot, { apps = APPS, knownViolations = KNOWN
       for (const behavior of collectDomainBehaviors(sourceFile)) {
         behaviorCount += 1;
         if (used.has(behavior.declaration)) continue;
-        // 変数宣言の関数・オブジェクトのメンバーは、名前の宣言ノードに解決されることがある
+        // why: TypeScript の型チェッカーは、変数宣言の関数やオブジェクトのメンバーを名前のノードに解決することがある
         if (used.has(behavior.nameNode)) continue;
         const key = `unused-domain:${rel}#${behavior.name}`;
         unused.set(key, { key, file: rel, line: behavior.line, name: behavior.name });

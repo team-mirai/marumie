@@ -9,7 +9,6 @@ interface DonorSeedData {
 }
 
 const data: DonorSeedData[] = [
-	// 個人（individual）
 	{
 		name: '寄附　太郎',
 		address: '東京都渋谷区神南一丁目1番1号',
@@ -53,7 +52,6 @@ const data: DonorSeedData[] = [
 		occupation: '教員',
 	},
 
-	// 法人その他の団体（corporation）
 	{
 		name: '株式会社デジタル未来',
 		address: '東京都港区芝浦一丁目2番3号',
@@ -79,7 +77,6 @@ const data: DonorSeedData[] = [
 		occupation: null,
 	},
 
-	// 政治団体（political_organization）
 	{
 		name: 'デジタル政策推進団体',
 		address: '東京都千代田区永田町二丁目1番2号',
@@ -99,7 +96,6 @@ const data: DonorSeedData[] = [
 		occupation: null,
 	},
 
-	// E2Eテスト用
 	{
 		name: 'E2Eテスト寄附太郎',
 		address: '東京都渋谷区テスト二丁目2番2号',

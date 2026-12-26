@@ -400,6 +400,8 @@ if (!validation.valid) throw new AuthError("WEAK_PASSWORD", validation.error);
 `6` をリテラルで書き直さない（[画面とサーバーの関係](#画面とサーバーの関係)）。
 
 仕訳の操作可否（[4.2 の例](#usecase-の形必須)）、明細に記載する金額の基準も同じ形で二重化しやすい。
+調研費の仕訳の金額と「支出か支給か」の読み取りは `shared/research-fund/journal-line.ts`、法定区分の決め方は `shared/research-fund/legal-category.ts` の関数を、
+admin と webapp のすべての画面・出力から呼ぶ。出力ごとに書き分けると、公開プレビュー・公開ページ・提出用の帳簿で金額や区分が食い違う。
 
 ##### (2) 呼ばれないドメイン
 

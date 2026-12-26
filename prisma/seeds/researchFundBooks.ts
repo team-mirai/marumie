@@ -5,13 +5,9 @@ interface ResearchFundBookSeedData {
   politicianSlug: string;
   financialYear: number;
   status: ResearchFundBookStatus;
-  /** 公開ページの「◯◯時点」 */
   asOfDate?: string;
-  /** 公開ページの「次回更新◯◯の予定」 */
   nextUpdateNote?: string;
-  /** 公開ページ B-3 の活用方針 */
   policyComment?: string;
-  /** 公開ページ B-5「調査研究費のデータについて」の本文 */
   details?: { dataNote: string };
 }
 
@@ -36,7 +32,6 @@ const data: ResearchFundBookSeedData[] = [
     asOfDate: '2026-08-20',
     nextUpdateNote: '11月ごろ',
   },
-  // 2025 年から在職している議員。トップの「所属議員の調研費」で年を切り替える E2E のため、2025 年分も公開する
   {
     politicianSlug: 'sample-misaki',
     financialYear: 2025,

@@ -3,17 +3,11 @@ import {
   resolveLegalLabel,
 } from "@/shared/research-fund/legal-category";
 
-/** 公開範囲・年度・議員の絞り込みと複式仕訳からの射影は呼び出し側で行う。 */
 export interface ResearchFundRow {
-  /** 帳簿上の日付（YYYY-MM-DD）。タイムゾーンによる月のずれを避ける。 */
   readonly date: string;
   readonly accountKey: string;
   readonly amount: number;
   readonly type: "grant" | "expense";
-  /**
-   * 仕訳ごとの法定区分の上書き（#1880）。上書きが無ければ省略し、法定区分は科目の既定に従う。
-   * 法律上の区分の集計だけが使い、詳細の区分（科目）の集計には影響しない。
-   */
   readonly legalCategoryOverride?: ResearchFundLegalCategory | null;
 }
 
@@ -23,19 +17,15 @@ export interface ResearchFundCategory {
 }
 
 export interface ResearchFundCategoryTotal {
-  /** 法定区分では legalLabel をキーに統合する。未使用とは kind で区別する。 */
   key: string;
   label: string;
   kind: "expense" | "unused";
   totalAmount: number;
-  /** 支出の件数。未使用は支出ではないので常に0。 */
   count: number;
 }
 
 export interface ResearchFundAggregation {
-  /** 費目はキー順、未使用は0円・負数の場合も常に末尾。 */
   categories: ResearchFundCategoryTotal[];
-  /** 入力に存在する月のみを年月の昇順で返す。未公開月は補完しない。 */
   monthly: { month: string; granted: number; spent: number }[];
   kpi: { granted: number; spent: number };
   unused: number;
@@ -68,7 +58,6 @@ function invalid(
   return { status: "invalid", errors: [{ path, code, message, severity: "error" }] };
 }
 
-/** DB・アプリ固有の型に依存しない、公開ページと公開プレビュー共通の集計。 */
 export function aggregateResearchFund(
   rows: readonly ResearchFundRow[],
   accounts: Readonly<Record<string, ResearchFundCategory>>,

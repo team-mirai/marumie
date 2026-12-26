@@ -95,8 +95,6 @@ contexts/{コンテキスト名}/
 - ツールへの指示（`biome-ignore`、`@ts-expect-error`、`@jest-environment`、JS の型注釈 `@type` など）とライセンス表記は `why:` なしで書ける
 - `pnpm check:comments`（`pnpm verify` と CI に含まれる）が、`admin/`・`webapp/`・`shared/`・`prisma/`・`scripts/` の
   TypeScript / JavaScript（テスト・E2E を含む）から `why:` で始まらないコメントを検出して落とす。連続した行コメントは先頭だけを見る
-- まだ掃除していない場所は `scripts/check-comments.mjs` の `UNCLEANED_AREAS` で免除している。消し終えたら該当行を外す
-  （外し忘れると検査が落ちる）。一覧に場所を足してはいけない
 
 ### 日付とタイムゾーン
 

@@ -1,28 +1,12 @@
-/**
- * 前回の本番デプロイ（release タグ）から今回デプロイするコミットまでに変わった
- * 直接依存パッケージを、Markdown の一覧にして出力する（#1830）。
- *
- * Deploy Production ワークフローが job summary に書き出すために使う。
- * 依存の更新を自動マージに寄せても、デプロイのタイミングで「何がどう変わったか」を
- * 一か所で確認できるようにするのが狙い。
- *
- * 見るのは各 package.json に書かれた直接依存だけで、lockfile の中だけの変更（推移的な依存）は見ない。
- *
- * 使い方: node scripts/dependency-diff.mjs [比較先の ref（既定: HEAD）]
- * 出力は標準出力。一覧を作れなかった場合も、その旨を Markdown で出して終了コード 0 で終わる
- * （本番デプロイを止めないため）。
- */
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-/** 一覧の対象にする package.json（表示名 → リポジトリルートからのパス） */
 export const PACKAGE_FILES = [
   { label: "ルート", path: "package.json" },
   { label: "webapp", path: "webapp/package.json" },
   { label: "admin", path: "admin/package.json" },
 ];
 
-/** 一覧の対象にする依存の種類 */
 export const DEPENDENCY_FIELDS = [
   "dependencies",
   "devDependencies",
@@ -30,22 +14,13 @@ export const DEPENDENCY_FIELDS = [
   "optionalDependencies",
 ];
 
-/** デプロイ成功時に Deploy Production ワークフローが付けるタグ（release-YYYYMMDD-HHMMSS） */
 export const RELEASE_TAG_PATTERN = /^release-\d{8}-\d{6}$/;
 
-/**
- * タグ名の一覧から、直近の release タグを返す。無ければ null。
- * タグ名は JST の日時なので、名前順の最後が直近のデプロイになる。
- */
 export function findLatestReleaseTag(tags) {
   const releaseTags = tags.filter((tag) => RELEASE_TAG_PATTERN.test(tag)).sort();
   return releaseTags.at(-1) ?? null;
 }
 
-/**
- * バージョン指定（"^6.19.1", "~1.2", "2.5.15", "npm:foo@^3.0.0" など）から major を取り出す。
- * 数字で始まるバージョンが読み取れない指定（"workspace:*", "latest", git URL など）は null。
- */
 export function parseMajor(spec) {
   if (typeof spec !== "string") return null;
   const versionPart = spec.startsWith("npm:") ? spec.slice(spec.lastIndexOf("@") + 1) : spec;
@@ -54,17 +29,12 @@ export function parseMajor(spec) {
   return Number(match[1]);
 }
 
-/** 変更前後の major がどちらも読み取れて、かつ異なるときだけ major 更新とみなす */
 export function isMajorUpdate(before, after) {
   const beforeMajor = parseMajor(before);
   const afterMajor = parseMajor(after);
   return beforeMajor !== null && afterMajor !== null && beforeMajor !== afterMajor;
 }
 
-/**
- * 2 つの package.json（パース済みのオブジェクト。存在しなければ null）を比べて、
- * 直接依存の追加・削除・バージョン変更を返す。並びは依存の種類 → パッケージ名の順。
- */
 export function diffDependencies(beforePkg, afterPkg) {
   const changes = [];
   for (const field of DEPENDENCY_FIELDS) {
@@ -99,10 +69,6 @@ const formatChangeKind = (change) => {
   return change.major ? "⚠️ **major**" : "更新";
 };
 
-/**
- * 一覧の Markdown を組み立てる。
- * sections は PACKAGE_FILES の順に { label, path, changes } を並べたもの。
- */
 export function renderMarkdown({ baseTag, baseSha, headSha, sections }) {
   const lines = ["## 依存パッケージの変更（前回の本番デプロイから）", ""];
   lines.push(
@@ -144,13 +110,8 @@ export function renderMarkdown({ baseTag, baseSha, headSha, sections }) {
   return `${lines.join("\n")}\n`;
 }
 
-// ---------------------------------------------------------------------------
-// git からの読み出し（ここから下はワークフローから実行したときだけ使う）
-// ---------------------------------------------------------------------------
-
 const git = (args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 
-/** ref 時点の package.json を読む。その時点でファイルが無ければ null */
 function readPackageJsonAt(ref, path) {
   let text;
   try {
@@ -192,7 +153,6 @@ function main() {
   try {
     process.stdout.write(buildReport(headRef));
   } catch (error) {
-    // 一覧を作れなくても本番デプロイは止めない。理由だけ summary に残す
     const message = error instanceof Error ? error.message : String(error);
     process.stdout.write(
       [

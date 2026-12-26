@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { areaOf, checkRepository, findCommentsWithoutWhy, UNCLEANED_AREAS } from "./check-comments.mjs";
+import { checkRepository, findCommentsWithoutWhy } from "./check-comments.mjs";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const repository = checkRepository(repoRoot);
@@ -28,20 +28,6 @@ test("検査対象に `why:` で始まらないコメントが無い", () => {
       .map((v) => `  ${v.file}:${v.line} ${v.text}`)
       .join("\n")}\n\n${GUIDE}`,
   );
-});
-
-test("コメントを消し終えた場所は UNCLEANED_AREAS から外されている", () => {
-  assert.deepEqual(
-    repository.staleAreas,
-    [],
-    `もう \`why:\` の無いコメントが無い場所が残っている。scripts/check-comments.mjs の UNCLEANED_AREAS から削除すること:\n${repository.staleAreas
-      .map((area) => `  ${area}`)
-      .join("\n")}`,
-  );
-});
-
-test("UNCLEANED_AREAS に重複が無い", () => {
-  assert.equal(new Set(UNCLEANED_AREAS).size, UNCLEANED_AREAS.length);
 });
 
 test("行コメント・ブロックコメント・JSDoc・行末のコメントを検出する", () => {
@@ -120,28 +106,4 @@ test("ツールへの指示とライセンス表記は `why:` なしで書ける
     "// 指示の直後の行は別のコメントとして扱う",
   ].join("\n");
   assert.deepEqual(linesOf("x.js", source), [8]);
-});
-
-test("場所の分類", () => {
-  assert.equal(areaOf("admin/src/server/contexts/report/domain/models/a.ts"), "admin/contexts/report/domain");
-  assert.equal(areaOf("admin/tests/server/contexts/report/domain/models/a.test.ts"), "admin/contexts/report/domain");
-  assert.equal(
-    areaOf("admin/src/server/contexts/research-fund/application/usecases/a.ts"),
-    "admin/contexts/research-fund（domain 以外）",
-  );
-  assert.equal(areaOf("admin/src/server/contexts/auth/domain/a.ts"), "admin/contexts/auth");
-  assert.equal(areaOf("webapp/tests/server/contexts/public-finance/a.test.ts"), "webapp/contexts/public-finance");
-  assert.equal(areaOf("admin/src/server/contexts/new-context/domain/a.ts"), "admin/contexts/new-context");
-  assert.equal(areaOf("admin/src/client/components/a.tsx"), "admin/client");
-  assert.equal(areaOf("admin/tests/client/lib/a.test.ts"), "admin/client");
-  assert.equal(areaOf("webapp/e2e/tests/a.spec.ts"), "webapp/e2e");
-  assert.equal(areaOf("admin/next.config.ts"), "admin/その他");
-  assert.equal(areaOf("admin/src/proxy.ts"), "admin/その他");
-  assert.equal(areaOf("shared/models/a.ts"), "shared");
-  assert.equal(areaOf("prisma/seeds/a.ts"), "prisma");
-  assert.equal(areaOf("scripts/check-comments.mjs"), "scripts");
-});
-
-test("新しいコンテキストは除外リストに無く、最初から検査の対象になる", () => {
-  assert.ok(!UNCLEANED_AREAS.includes(areaOf("admin/src/server/contexts/new-context/domain/a.ts")));
 });

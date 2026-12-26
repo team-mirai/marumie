@@ -1,9 +1,3 @@
-/**
- * ドメインモデル貧血の検査（scripts/check-domain-anemia.mjs）のテスト。
- *
- * `pnpm check:domain-anemia` が実行するのはこのファイル。リポジトリ全体の検査自体を
- * テストとして書いてあるので、新しい違反を足すと `pnpm verify` と CI が落ちる。
- */
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -25,10 +19,6 @@ import {
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const parse = (source, fileName = "x.ts") =>
   ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true);
-
-// ---------------------------------------------------------------------------
-// リポジトリ全体の検査
-// ---------------------------------------------------------------------------
 
 const repository = checkRepository(repoRoot);
 
@@ -66,10 +56,6 @@ test("KNOWN_VIOLATIONS は検査名付きのキーと理由で列挙されてい
     assert.ok(typeof reason === "string" && reason.length > 0, `${key} の理由が空`);
   }
 });
-
-// ---------------------------------------------------------------------------
-// 新しい違反を足すと落ちる（一時ディレクトリに最小のアプリを作って検査する）
-// ---------------------------------------------------------------------------
 
 const fixtureRoot = mkdtempSync(join(tmpdir(), "domain-anemia-"));
 after(() => rmSync(fixtureRoot, { recursive: true, force: true }));
@@ -214,10 +200,6 @@ test("例外に載っていても違反が解消していれば staleExceptions 
   assert.deepEqual(violations, []);
   assert.deepEqual(staleExceptions, [stale]);
 });
-
-// ---------------------------------------------------------------------------
-// 部品
-// ---------------------------------------------------------------------------
 
 test("collectDomainBehaviors は関数・interface + const のメソッド・クラスの public メソッドを拾い、型や定数は拾わない", () => {
   const sourceFile = parse(`
