@@ -6,9 +6,6 @@ import type { UserInvitationRepository } from "@/server/contexts/auth/domain/rep
 import { AuthError } from "@/server/contexts/auth/domain/errors/auth-error";
 import { UserRoleModel } from "@/server/contexts/auth/domain/models/user-role";
 
-/**
- * 未使用の招待を取り消すユースケース（admin権限必須。#1882）
- */
 export class CancelUserInvitationUsecase {
   constructor(
     private readonly authProvider: AuthProvider,
@@ -17,7 +14,6 @@ export class CancelUserInvitationUsecase {
   ) {}
 
   async execute(invitationId: string): Promise<void> {
-    // 認可チェック
     const authUser = await this.authProvider.getUser();
     if (!authUser) {
       throw new AuthError("AUTH_FAILED", "ログインが必要です");

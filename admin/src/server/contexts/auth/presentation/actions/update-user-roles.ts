@@ -9,9 +9,6 @@ import { AuthError } from "@/server/contexts/auth/domain/errors/auth-error";
 import type { User } from "@/server/contexts/shared/domain/repositories/user-repository.interface";
 import { requireRole } from "@/server/contexts/auth/presentation/loaders/require-role";
 
-/**
- * ユーザーのロール（複数）更新アクション
- */
 export async function updateUserRoles(
   userId: string,
   roles: string[],

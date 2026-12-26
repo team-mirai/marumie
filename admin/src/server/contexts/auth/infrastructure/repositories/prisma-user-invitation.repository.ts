@@ -61,7 +61,7 @@ export class PrismaUserInvitationRepository implements UserInvitationRepository 
       });
       return toDomain(row);
     } catch (e) {
-      // 同じメールアドレスの招待が同時に登録された（email の一意制約）
+      // why: P2002 は Prisma の一意制約違反。同じメールアドレスの招待が同時に登録された
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return null;
       throw e;
     }
@@ -75,7 +75,6 @@ export class PrismaUserInvitationRepository implements UserInvitationRepository 
   async createUserAcceptingInvitation(data: { authId: string; email: string }): Promise<User> {
     const invitationEmail = EmailAddressModel.normalize(data.email);
     return await this.prisma.$transaction(async (tx) => {
-      // 招待を消せた場合だけ使う（同時に取り消された・使われた招待を二重に使わない）
       const invitation = invitationEmail
         ? await tx.userInvitation.findUnique({
             where: { email: invitationEmail },

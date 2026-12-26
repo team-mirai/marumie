@@ -6,9 +6,6 @@ import { SupabaseAuthProvider } from "@/server/contexts/auth/infrastructure/supa
 import { AuthProviderConfig } from "@/server/contexts/auth/domain/models/auth-provider-config";
 import { AuthError, AUTH_ERROR_MESSAGES } from "@/server/contexts/auth/domain/errors/auth-error";
 
-/**
- * ログインアクション
- */
 export async function loginWithPassword(formData: FormData) {
   const email = String(formData.get("email") || "");
   const password = String(formData.get("password") || "");

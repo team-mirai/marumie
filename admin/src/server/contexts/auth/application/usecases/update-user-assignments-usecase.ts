@@ -6,10 +6,6 @@ import { AuthError } from "@/server/contexts/auth/domain/errors/auth-error";
 import { PoliticianAssignmentModel } from "@/server/contexts/auth/domain/models/politician-assignment";
 import { UserRoleModel } from "@/server/contexts/auth/domain/models/user-role";
 
-/**
- * ユーザーが担当する議員を付け替えるユースケース（admin権限必須。#1773）
- * 渡した議員の集合で担当を置き換え、置き換えた後の担当議員の ID を返す。
- */
 export class UpdateUserAssignmentsUsecase {
   constructor(
     private readonly authProvider: AuthProvider,
@@ -17,7 +13,6 @@ export class UpdateUserAssignmentsUsecase {
   ) {}
 
   async execute(userId: string, politicianIds: readonly string[]): Promise<string[]> {
-    // 認可チェック
     const authUser = await this.authProvider.getUser();
     if (!authUser) {
       throw new AuthError("AUTH_FAILED", "ログインが必要です");
@@ -45,8 +40,6 @@ export class UpdateUserAssignmentsUsecase {
       return await this.userRepository.replaceAssignedPoliticians(user.id, normalizedIds);
     } catch (e) {
       console.error("Update user assignments failed for %s:", userId, e);
-      // AuthError 以外（存在しない議員の外部キー違反など）は AUTH_FAILED にせずそのまま投げ、
-      // アクション側の「担当の更新に失敗しました」を出す（AUTH_FAILED の文言はログイン失敗のもののため）
       throw e;
     }
   }

@@ -112,7 +112,7 @@ describe("UpdateUserRolesUsecase", () => {
       });
     });
 
-    it("updateRolesがエラーを投げた場合はAuthErrorにラップされる", async () => {
+    it("updateRolesがエラーを投げた場合はAuthErrorにラップされ、内部のエラーメッセージを利用者向け文言に出さない", async () => {
       mockAuthProvider.getUser.mockResolvedValue(createMockSupabaseUser());
       mockUserRepository.findByAuthId.mockResolvedValue(createMockUser({ roles: ["admin"] }));
       mockUserRepository.findById.mockResolvedValue(targetUser);
@@ -121,7 +121,6 @@ describe("UpdateUserRolesUsecase", () => {
       await expect(usecase.execute("target-user-id", ["admin"])).rejects.toMatchObject({
         name: "AuthError",
         code: "AUTH_FAILED",
-        // 内部のエラーメッセージは利用者向け文言に出さず、コードごとの既定文言にする
         userMessage: expect.not.stringContaining("Database error"),
       });
     });

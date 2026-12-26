@@ -8,9 +8,6 @@ import { PrismaUserRepository } from "@/server/contexts/shared/infrastructure/re
 import { PrismaUserInvitationRepository } from "@/server/contexts/auth/infrastructure/repositories/prisma-user-invitation.repository";
 import { AuthError, AUTH_ERROR_MESSAGES } from "@/server/contexts/auth/domain/errors/auth-error";
 
-/**
- * 招待セッション完了アクション
- */
 export async function completeInviteSession(
   accessToken: string,
   refreshToken: string,

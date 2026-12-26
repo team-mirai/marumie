@@ -1,8 +1,5 @@
 import "server-only";
 
-/**
- * 認証エラーコードの型定義（網羅性チェック用）
- */
 export type AuthErrorCode =
   | "UNAUTHORIZED"
   | "AUTH_FAILED"
@@ -23,11 +20,7 @@ export type AuthErrorCode =
   | "INVITATION_ALREADY_EXISTS"
   | "INVITATION_NOT_FOUND";
 
-/**
- * 認証エラークラス（単一クラス + code パターン）
- */
 export class AuthError extends Error {
-  /** ドメインが決めた利用者向けの却下理由（無ければコードごとの既定文言を使う） */
   private reason?: string;
 
   constructor(
@@ -39,26 +32,17 @@ export class AuthError extends Error {
     this.name = "AuthError";
   }
 
-  /**
-   * ドメインの判定で却下したときのエラー。理由をそのまま利用者に表示する
-   */
   static rejected(code: AuthErrorCode, reason: string): AuthError {
     const error = new AuthError(code, reason);
     error.reason = reason;
     return error;
   }
 
-  /**
-   * 利用者に表示する文言。ドメインの却下理由があればそれを、無ければコードごとの既定文言を返す
-   */
   get userMessage(): string {
     return this.reason ?? AUTH_ERROR_MESSAGES[this.code];
   }
 }
 
-/**
- * ユーザー向けメッセージ変換マップ（Presentation 層で使用）
- */
 export const AUTH_ERROR_MESSAGES: Record<AuthErrorCode, string> = {
   UNAUTHORIZED: "認証が必要です。ログインしてください",
   AUTH_FAILED: "メールアドレスまたはパスワードが正しくありません",
