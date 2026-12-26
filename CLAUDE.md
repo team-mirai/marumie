@@ -104,6 +104,12 @@ contexts/{コンテキスト名}/
   `shared/date/jst.ts` の `jstDateParts` / `currentYearInJst` / `todayInJst` を使い、日付の `toLocale*String` と `Intl.DateTimeFormat` には `timeZone: "Asia/Tokyo"` を指定する
 - `pnpm check:timezone`（`pnpm verify` と CI に含まれる）が、`admin/src`・`webapp/src`・`shared/` で `getFullYear` などのローカル時刻の読み書きや、`timeZone` を指定しない日付の書式化を検出して落とす
 
+### 認可（admin）
+
+- admin のサーバーアクション・ログイン後のページ・API の Route Handler は、それぞれの先頭で認可のガード（`requireRole` / `requireRolePage` / `requireRoleResponse` など）を呼ぶ
+- `pnpm check:auth-guard`（`pnpm verify` と CI に含まれる）が呼び忘れを検出して落とす。検査を通すために例外の一覧へ足さない。
+  ガードの選び方は [docs/backend-architecture-guide.md の 4.1 認可のガード](docs/backend-architecture-guide.md#認可のガードadmin) を参照
+
 ### import
 
 - TypeScript の import は `@/` から始まる絶対パスを使用する（相対パス禁止）
