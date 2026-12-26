@@ -153,4 +153,28 @@ describe("残高スナップショットの削除", () => {
     expect(screen.getByRole("table").textContent).toContain("1,234,567");
     expect(screen.getByRole("button", { name: "削除" }).hasAttribute("disabled")).toBe(false);
   });
+
+  it.each([
+    ["古い内容で返って", (stale: PromiseWithResolvers<typeof empty>) => stale.resolve(empty)],
+    ["失敗して", (stale: PromiseWithResolvers<typeof empty>) => stale.reject(new Error("timeout"))],
+  ])("削除後の再取得が登録後の再取得より遅れて%sも、登録した行を残す", async (_, settle) => {
+    const registered = { ...snapshot, id: "2", balance: 7654321 };
+    const stale = Promise.withResolvers<typeof empty>();
+    getSnapshots
+      .mockResolvedValueOnce(withSnapshot)
+      .mockReturnValueOnce(stale.promise)
+      .mockResolvedValueOnce({ snapshots: [registered], current: registered });
+    remove.mockResolvedValue({ success: true });
+    create.mockResolvedValue({ success: true });
+    await renderClient();
+
+    await clickDelete();
+    await submit();
+    expect(screen.getByRole("table").textContent).toContain("7,654,321");
+
+    await act(async () => settle(stale));
+
+    expect(getSnapshots).toHaveBeenCalledTimes(3);
+    expect(screen.getByRole("table").textContent).toContain("7,654,321");
+  });
 });

@@ -1,7 +1,7 @@
 "use client";
 import "client-only";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import { CircleNotch } from "@phosphor-icons/react/dist/ssr";
 import type { BalanceSnapshot } from "@/server/contexts/shared/domain/models/balance-snapshot";
@@ -26,24 +26,32 @@ export default function BalanceSnapshotsClient({
   const [currentBalance, setCurrentBalance] = useState<BalanceSnapshot | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const latestRequestId = useRef(0);
+
   const loadSnapshots = useCallback(async (orgId: string) => {
+    const requestId = ++latestRequestId.current;
+    const isLatest = () => requestId === latestRequestId.current;
+
     if (!orgId) {
       setSnapshots([]);
       setCurrentBalance(null);
+      setLoading(false);
       return;
     }
 
     setLoading(true);
     try {
       const data = await apiClient.getBalanceSnapshots(orgId);
+      if (!isLatest()) return;
       setSnapshots(data.snapshots);
       setCurrentBalance(data.current);
     } catch (error) {
       console.error("Failed to load balance snapshots:", error);
+      if (!isLatest()) return;
       setSnapshots([]);
       setCurrentBalance(null);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
   }, []);
 
