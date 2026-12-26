@@ -1,14 +1,6 @@
 /** 見出しカードに並べる SNS の種類。URL から判定する */
 export type SnsKind =
-  | "X"
-  | "Instagram"
-  | "TikTok"
-  | "YouTube"
-  | "Threads"
-  | "note"
-  | "Spotify"
-  | "LINE"
-  | "Facebook";
+  "X" | "Instagram" | "TikTok" | "YouTube" | "Threads" | "note" | "Spotify" | "LINE" | "Facebook";
 
 export type ProfileLink =
   | { type: "site"; url: string; label: string }
