@@ -5,10 +5,6 @@ import * as LabelPrimitive from "@radix-ui/react-label";
 
 import { cn } from "@/client/lib/index";
 
-/**
- * フォームラベル。ハンドオフ既定は 12px/700（text-xs font-bold）。
- * 無効表現は opacity ではなく text-disabled-foreground で行う（admin-ui-guidelines 参照）。
- */
 function Label({ className, ...props }: React.ComponentProps<typeof LabelPrimitive.Root>) {
   return (
     <LabelPrimitive.Root

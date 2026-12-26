@@ -9,14 +9,9 @@ import {
   POLITICIAN_PHOTO_TYPES,
 } from "@/shared/models/politician-photo";
 
-/** cacheWarning は保存後に公開サイト（まる見え）のキャッシュを更新できなかったときの理由 */
 type PhotoActionResult =
   { success: true; cacheWarning?: string | null } | { success: false; error: string };
 
-/**
- * 顔写真（議員・政治団体の代表者）の登録・差し替え・削除。保存はフォームとは別に、選んだ時点で行う。
- * upload / remove には対象の ID を bind したサーバーアクションを渡す
- */
 export function PhotoField({
   label,
   photoUrl,
@@ -25,7 +20,6 @@ export function PhotoField({
   remove,
 }: {
   label: string;
-  /** 今の写真のプレビュー用 URL。取得できなかったときは null */
   photoUrl: string | null;
   hasPhoto: boolean;
   upload: (formData: FormData) => Promise<PhotoActionResult>;
@@ -60,7 +54,6 @@ export function PhotoField({
   };
 
   const onSelect = (file: File) => {
-    // 大きすぎるファイルは送る前に止める（サーバーでも同じ上限で検証する）
     if (file.size > POLITICIAN_PHOTO_MAX_BYTES) {
       const message = "顔写真は3MB以下の画像にしてください";
       setError(message);
@@ -78,7 +71,7 @@ export function PhotoField({
         <Label>{label}</Label>
         <div className="flex items-center gap-5">
           {photoUrl ? (
-            // 署名 URL は一時的なので next/image の最適化は通さない
+            // why: Supabase の署名 URL は期限が切れるので、next/image の最適化は使えない
             <img
               src={photoUrl}
               alt="今の顔写真"
@@ -131,7 +124,7 @@ export function PhotoField({
           className="hidden"
           onChange={(event) => {
             const file = event.target.files?.[0];
-            // 同じファイルを選び直しても onChange が起きるように、選択を毎回空に戻す
+            // why: ブラウザは同じファイルを選び直しても change を発火しない
             event.target.value = "";
             if (file) onSelect(file);
           }}

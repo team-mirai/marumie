@@ -5,7 +5,6 @@ interface CurrentBalanceProps {
   snapshot: BalanceSnapshot | null;
 }
 
-/** 現在有効な残高（最新スナップショット）を示す白カード。金額は Poppins、日付は YYYY.MM.DD。 */
 export default function CurrentBalance({ snapshot }: CurrentBalanceProps) {
   return (
     <div className="rounded-lg border border-border bg-card p-6">

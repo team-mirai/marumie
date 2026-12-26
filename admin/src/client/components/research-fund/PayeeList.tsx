@@ -15,10 +15,6 @@ import { WriteLinkButton } from "@/client/components/research-fund/ResearchFundW
 import type { PayeeSummary } from "@/server/contexts/research-fund/domain/models/payee";
 import type { AdminTarget } from "@/server/contexts/shared/domain/models/admin-target";
 
-/**
- * 議員の支払先（支出を受けた者）の一覧。
- * 支払先は議員ごとに持ち、年度帳簿をまたいで同じ支払先を使う。作成は作成ページ、編集は各支払先の詳細ページで行う。
- */
 export function PayeeList({
   payees,
   target,

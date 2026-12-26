@@ -41,10 +41,6 @@ interface TransactionWithDonorTableProps {
 
 const columnHelper = createColumnHelper<TransactionWithDonor>();
 
-/**
- * 寄付者紐付け対象の取引一覧。取引先紐付けと同じ語彙
- * （ヘッダー下黒 1.5px・行 #E5E5E5・日付 `YYYY.MM.DD`・金額 Poppins 右寄せ・状態ピル）。
- */
 export function TransactionWithDonorTable({
   transactions,
   sortField,

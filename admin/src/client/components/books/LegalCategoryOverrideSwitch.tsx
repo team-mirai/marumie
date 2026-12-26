@@ -6,11 +6,6 @@ import { Label, Switch } from "@/client/components/ui";
 import { LegalCategoryOverridePolicy } from "@/server/contexts/research-fund/domain/models/legal-category-override";
 import { setLegalCategoryOverrideAllowed } from "@/server/contexts/research-fund/presentation/actions/manage-book";
 
-/**
- * 帳簿ごとに、仕訳の法定区分の上書きを許可・取り消しする（#1880）。管理者（admin）にだけ出す。
- * まる見え導入前に報告書を提出済みの年度の帳簿で、提出済みの区分に合わせるためだけに許可する。
- * 上書き中の仕訳が残っている間は取り消せない（スイッチを無効にして理由を出す。サーバー側でも拒否する）。
- */
 export function LegalCategoryOverrideSwitch({
   politicianId,
   bookId,
@@ -20,7 +15,6 @@ export function LegalCategoryOverrideSwitch({
   politicianId: string;
   bookId: string;
   allowed: boolean;
-  /** 上書き中の仕訳の件数 */
   count: number;
 }) {
   const router = useRouter();

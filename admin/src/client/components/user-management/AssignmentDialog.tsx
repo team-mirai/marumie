@@ -16,18 +16,11 @@ import { togglePoliticianAssignment } from "@/client/lib";
 
 interface AssignmentDialogProps {
   user: { id: string; email: string; assignedPoliticianIds: string[] };
-  /** 担当として選べる議員 */
   politicians: readonly { id: string; name: string }[];
-  /** 選んだ担当をまとめて保存する。失敗したらエラーメッセージを返す */
   onSave: (politicianIds: string[]) => Promise<{ ok: true } | { ok: false; error: string }>;
   onClose: () => void;
 }
 
-/**
- * 担当する議員を選び直すモーダル。
- * 担当の議員室にだけ調査研究費を書き込める（閲覧は research_fund ロールがあれば全議員室）。
- * 選び終えてから「保存」でまとめて反映し、キャンセルすれば何も変えない。
- */
 export function AssignmentDialog({ user, politicians, onSave, onClose }: AssignmentDialogProps) {
   const [selected, setSelected] = useState<string[]>(user.assignedPoliticianIds);
   const [isSaving, setIsSaving] = useState(false);

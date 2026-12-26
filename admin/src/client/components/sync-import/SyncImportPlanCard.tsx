@@ -1,7 +1,6 @@
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import type { OrganizationSyncImportPlan } from "@/server/contexts/data-import/domain/models/organization-sync-import";
 
-/** 「いま何件 → 何件になるか」を 1 行で見せる。 */
 function ChangeRow({ label, from, to }: { label: string; from: number; to: number }) {
   return (
     <div className="flex items-center justify-between gap-4 border-b border-border-soft py-2 last:border-b-0">
@@ -24,7 +23,6 @@ function CountRow({ label, count }: { label: string; count: number }) {
   );
 }
 
-/** 実行前の確認（dry-run）。何が消えて、何が入り、何が新しく作られるかを出す。 */
 export function SyncImportPlanCard({ plan }: { plan: OrganizationSyncImportPlan }) {
   return (
     <div className="space-y-4 rounded-lg border border-border bg-card p-6">

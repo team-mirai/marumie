@@ -58,15 +58,11 @@ type SidebarProps = {
   logoutAction: (formData: FormData) => Promise<void>;
   userRoles: UserRole[];
   userEmail: string;
-  /** 同期用インポートが利用できる環境か（サーバー側で判定した結果） */
   syncImportEnabled: boolean;
   collapsed: boolean;
   onToggleCollapsed: () => void;
 };
 
-/**
- * 折りたたみ時のみツールチップでラベルを補う（展開時はラベルが見えているので不要）
- */
 function CollapsibleTooltip({
   label,
   collapsed,
@@ -190,7 +186,6 @@ export default function Sidebar({
             {userEmail}
           </span>
         </div>
-        {/* 「ユーザー情報」ページを廃止したため、メールとロールはここだけで確認する */}
         {userRoles.length > 0 && !collapsed && (
           <div className="flex flex-wrap gap-1 px-2.5">
             {userRoles.map((role) => (

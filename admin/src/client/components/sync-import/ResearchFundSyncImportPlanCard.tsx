@@ -4,7 +4,6 @@ import type {
   ResearchFundSyncImportPlanPolitician,
 } from "@/server/contexts/research-fund/domain/models/research-fund-sync-import";
 
-/** 件数を出す項目（ファイル側と、置き換えで消える側で共通）。 */
 const COUNT_ROWS = [
   { key: "books", label: "帳簿" },
   { key: "journalEntries", label: "仕訳" },
@@ -14,7 +13,6 @@ const COUNT_ROWS = [
   { key: "addressSearchPrompts", label: "住所検索プロンプト" },
 ] as const;
 
-/** 「いま何件 → 何件になるか」を 1 行で見せる。 */
 function ChangeRow({ label, from, to }: { label: string; from: number; to: number }) {
   return (
     <div className="flex items-center justify-between gap-4 border-b border-border-soft py-2 last:border-b-0">
@@ -105,7 +103,6 @@ function PoliticianPlan({ politician }: { politician: ResearchFundSyncImportPlan
   );
 }
 
-/** 実行前の確認（dry-run）。議員室ごとに、何が消えて何が入るかを出す。 */
 export function ResearchFundSyncImportPlanCard({ plan }: { plan: ResearchFundSyncImportPlan }) {
   return (
     <div className="space-y-4 rounded-lg border border-border bg-card p-6">

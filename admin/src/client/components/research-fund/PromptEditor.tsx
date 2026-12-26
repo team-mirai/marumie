@@ -36,10 +36,6 @@ const SECTIONS: Record<
   },
 };
 
-/**
- * 議員室ごとのプロンプト 1 種類分の編集欄と版履歴。
- * 保存すると新しい版になり、過去の版へ巻き戻せる。テスト実行は読み取りプロンプトだけ。
- */
 export function PromptEditor({
   kind,
   versions,
@@ -51,7 +47,6 @@ export function PromptEditor({
   target,
 }: PromptOverview & {
   kind: PromptKind;
-  /** テスト実行で選べる書類。読み取りプロンプトだけに渡す */
   testDocuments?: PromptTestDocument[];
   target: Extract<AdminTarget, { kind: "research-fund" }>;
 }) {
@@ -66,7 +61,6 @@ export function PromptEditor({
   const [testing, startTesting] = useTransition();
   const [testResult, setTestResult] = useState<{ json: string } | { error: string } | null>(null);
   const dirty = body !== savedBody;
-  // 版が 1 つも無いうちは、デフォルトテンプレートのまま保存して v1 を作れるようにする
   const savable = body.trim().length > 0 && (dirty || activeVersion === null);
 
   function run(mutation: Parameters<typeof mutatePrompt>[2], onSuccess: (message: string) => void) {

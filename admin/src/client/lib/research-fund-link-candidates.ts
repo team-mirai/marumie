@@ -1,20 +1,13 @@
 import type { LinkCandidate } from "@/server/contexts/research-fund/domain/models/expenditure-group";
 
-/** 紐づけ候補の表示の切り替え */
 export type LinkStateFilter = "all" | "unlinked" | "this-group";
 
-/** 支出群の編集画面で、紐づけ候補の仕訳を探す条件 */
 export interface LinkCandidateFilter {
   state: LinkStateFilter;
-  /** 摘要・支払先・科目・特記事項・備考のいずれかに含む文字列。空白だけなら絞り込まない */
   query: string;
-  /** YYYY-MM-DD。空文字なら下限なし */
   dateFrom: string;
-  /** YYYY-MM-DD。空文字なら上限なし */
   dateTo: string;
-  /** 円。空欄・数字でない値なら下限なし */
   amountMin: string;
-  /** 円。空欄・数字でない値なら上限なし */
   amountMax: string;
 }
 
@@ -27,7 +20,6 @@ export const EMPTY_LINK_CANDIDATE_FILTER: LinkCandidateFilter = {
   amountMax: "",
 };
 
-/** 他の支出群に紐づいていて、この支出群（新規なら null）では選べない仕訳か */
 export function isTakenByOtherGroup(entry: LinkCandidate, groupId: string | null): boolean {
   return entry.groupId !== null && entry.groupId !== groupId;
 }
@@ -47,11 +39,6 @@ function matchesQuery(entry: LinkCandidate, query: string): boolean {
   );
 }
 
-/**
- * 紐づけ候補の絞り込み。
- * 「未紐づけ」「この支出群」は保存済みの紐づけで判定し、「この支出群」には選択中の仕訳も含める。
- * チェックを付け外ししても行が一覧から消えないようにするため。
- */
 export function filterLinkCandidates(
   entries: readonly LinkCandidate[],
   filter: LinkCandidateFilter,

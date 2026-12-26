@@ -23,7 +23,6 @@ interface CounterpartFormContentProps {
     address: string | null;
     usageCount?: number;
   };
-  /** 摘要（検索クエリ）のデフォルト値 */
   defaultSearchQuery?: string;
   onSubmit: (data: {
     name: string;
@@ -31,7 +30,6 @@ interface CounterpartFormContentProps {
     address: string | null;
   }) => Promise<void>;
   disabled?: boolean;
-  /** 送信ボタンのラベルをカスタマイズ（デフォルト: 作成/保存） */
   submitLabel?: string;
 }
 
@@ -70,7 +68,6 @@ export function CounterpartFormContent({
     }
   };
 
-  // AI検索で候補が選択されたときのハンドラ
   const handleSelect = (result: CounterpartSearchResult) => {
     setName(result.name);
     setPostalCode(result.postalCode ?? "");
@@ -94,14 +91,12 @@ export function CounterpartFormContent({
         </div>
       )}
 
-      {/* AI検索（入力補助ツール）- 最上部に配置 */}
       <AddressInput
         defaultSearchQuery={defaultSearchQuery}
         onSelect={handleSelect}
         disabled={isDisabled}
       />
 
-      {/* 目的フィールド: 社名入力 */}
       <div className="space-y-2">
         <Label htmlFor={nameId}>
           名前 <span className="text-destructive">*</span>
@@ -118,7 +113,6 @@ export function CounterpartFormContent({
         />
       </div>
 
-      {/* 目的フィールド: 郵便番号入力 */}
       <div className="space-y-2">
         <Label htmlFor={postalCodeId}>郵便番号</Label>
         <Input
@@ -132,7 +126,6 @@ export function CounterpartFormContent({
         />
       </div>
 
-      {/* 目的フィールド: 住所入力 */}
       <div className="space-y-2">
         <Label htmlFor={addressId}>住所</Label>
         <Input
@@ -159,7 +152,6 @@ export function CounterpartFormContent({
         </p>
       )}
 
-      {/* 送信ボタン */}
       <div className="flex justify-end gap-2">
         <Button type="submit" disabled={isDisabled || !isFormValid}>
           {isSubmitting ? loadingLabel : buttonLabel}

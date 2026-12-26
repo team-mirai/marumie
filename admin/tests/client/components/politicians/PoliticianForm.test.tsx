@@ -4,7 +4,6 @@
 import { render, screen } from "@testing-library/react";
 import { PoliticianForm } from "@/client/components/politicians/PoliticianForm";
 
-// 保存はサーバーアクションを読み込むので、表示だけを確かめるテストでは代役にする
 jest.mock("@/server/contexts/shared/presentation/actions/manage-politician", () => ({
   savePolitician: jest.fn(),
 }));

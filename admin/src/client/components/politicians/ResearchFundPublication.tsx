@@ -4,10 +4,6 @@ import { ResearchFundPageUrl } from "@/client/components/politicians/ResearchFun
 import { ResearchFundPublicSwitch } from "@/client/components/politicians/ResearchFundPublicSwitch";
 import type { ResearchFundPageUrl as ResearchFundPageUrlValue } from "@/server/contexts/shared/domain/services/research-fund-page-url";
 
-/**
- * 議員カードの「調研費の公開」のまとまり。公開状態をバッジで示し、ページの URL とコピー操作をまとめる。
- * 公開の切り替えは admin だけ（canManage）。それ以外には状態のバッジだけを出す（#1894, #1899）。
- */
 export function ResearchFundPublication({
   id,
   isResearchFundPublic,

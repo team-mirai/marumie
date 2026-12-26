@@ -4,7 +4,6 @@ interface AssignmentStatusBadgeProps {
   assigned: boolean;
 }
 
-/** 取引先・寄付者の紐付け状態を示すピルバッジ（11px/700・1.5px 枠）。紐付け済み = teal / 未紐付け = グレー。 */
 export function AssignmentStatusBadge({ assigned }: AssignmentStatusBadgeProps) {
   const badge = resolveAssignmentStatusBadge(assigned);
   return (

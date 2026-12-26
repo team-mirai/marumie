@@ -33,17 +33,8 @@ import {
 import type { DocumentMasking } from "@/server/contexts/research-fund/domain/models/document-masking";
 import type { AdminTarget } from "@/server/contexts/shared/domain/models/admin-target";
 
-/** 閲覧時に鉛筆で編集モードにする行（同時に開くのは 1 行だけ） */
 type EditingRow = "advance" | "receiptAbsence";
 
-/**
- * 仕訳の詳細カードの本文とフッター。本文だけをスクロールさせ、フッターは固定する。
- *
- * 本文は「公開される内容」と「事務所内の管理」の 2 つのグループに分ける。
- * - 公開中：公開される内容は読み取り表示。フッターの代わりに source を固定で出す
- * - 下書き・確認済：公開される内容は入力欄。フッターの保存で、日付〜備考と、変えた立替者を一緒に送る
- * 事務所内の管理（支払先・立替者・徴難・書類の事情）は公開内容を変えないので、公開中でも行ごとに変更できる。
- */
 export function JournalEditor({
   entry,
   entries,
@@ -72,26 +63,16 @@ export function JournalEditor({
   onCreatePayee,
 }: {
   entry: ReviewEntry;
-  /** 帳簿の全仕訳（同じ書類の仕訳を探す） */
   entries: readonly ReviewEntry[];
   accounts: ReviewAccount[];
-  /** 帳簿で仕訳ごとの法定区分の上書きが許可されているか（#1880） */
   legalCategoryOverrideAllowed: boolean;
-  /** 同じ議員室で過去に入力された立替者（入力欄の候補） */
   advancers: readonly string[];
   payees: readonly Payee[];
   target: Extract<AdminTarget, { kind: "research-fund" }>;
-  /** 紐づく書類の公開用の版の状態。書類の無い仕訳・読み込んだあとに紐づけた書類では無い */
   documentMasking?: DocumentMasking;
-  /** 本文の先頭に出す警告（二重スキャンなど） */
   banner?: ReactNode;
   pending: boolean;
-  /** 編集中の変更を破棄して画面を離れてよいか */
   allowLeave: () => boolean;
-  /**
-   * 仕訳を保存する（approve なら確認済にもする）。
-   * advancedBy は編集ビューで立替者を変えたときだけ渡し、仕訳の保存が成功したあとに続けて送る。
-   */
   onSave: (input: JournalEdit, approve: boolean, advancedBy: string | null) => void;
   onDiscard: () => void;
   onUnpublish: () => void;
@@ -99,38 +80,27 @@ export function JournalEditor({
   onSetAdvancedBy: (advancedBy: string) => void;
   onSettle: (settledAt: string) => void;
   onUnsettle: () => void;
-  /** 徴難を付ける・外す（外すと事情も消える） */
   onSetReceiptAbsent: (receiptAbsent: boolean) => void;
   onSaveReceiptAbsenceReason: (reason: string) => void;
-  /** 法定区分を上書きする・上書きを外す（null で外す） */
   onSetLegalCategoryOverride: (override: LegalCategoryOverrideInput | null) => void;
-  /** 書類の無い仕訳に、あとから領収書ファイルを紐づける */
   onAttachDocument: (file: File) => void;
-  /** 書類のある仕訳の書類ファイルを差し替える（読み取りはやり直さない） */
   onReplaceDocument: (file: File) => void;
   onLinkPayee: (targets: readonly ReviewEntry[], payeeId: string | null) => void;
   onCreatePayee: (targets: readonly ReviewEntry[], input: PayeeFormInput) => void;
 }) {
-  // 担当外の議員室は閲覧のみ。処理中と同じく、編集用の入力・ボタンをすべて無効にする
   const readOnly = useResearchFundReadOnly();
   const pending = busy || readOnly;
   const fieldId = useId();
   const [input, setInput] = useState<JournalEdit>(entry);
   const [advancedBy, setAdvancedBy] = useState(entry.advancedBy ?? "");
-  // 公開される内容と備考は、触ったら未保存とみなす（現行どおり）
   const [edited, setEdited] = useState(false);
   const [editingRow, setEditingRow] = useState<EditingRow | null>(null);
   const [rowDraft, setRowDraft] = useState("");
   const published = entry.status === "published";
   const grant = entry.source === "grant";
-  // 編集ビューでは立替者を最初から入力欄にし、フッターの保存で仕訳と一緒に送る。
-  // 精算済は、精算した額と記録が合わなくなるので立替者を変更できない（未精算に戻してから直す）。
   const advanceInForm = !published && JournalOperation.setAdvancedBy(entry) === null;
-  // フッターの操作は、サーバーと同じ判定（JournalOperation）で出し分ける。
-  // 確認済にするは、科目が要確認なだけ（除外の理由）ならボタンを出したまま押せなくする。
   const approval = JournalOperation.approve(entry, input.accountKey);
   const approvalBlocked = approval?.bulkExclusion;
-  // 立替者は元の値に戻せば未保存に数えない（戻したあとに精算・未精算に戻すなどを確認なしで送れるように）
   const advanceChanged =
     advanceInForm && !grant && normalizeAdvancedBy(advancedBy) !== entry.advancedBy;
   const dirty = edited || advanceChanged;
@@ -172,7 +142,7 @@ export function JournalEditor({
   return (
     <form
       onSubmit={(e) => {
-        // 支払先ダイアログ（ポータル）内のフォームの送信も React のツリーを伝ってくるので、自分の送信だけを扱う
+        // why: React のイベントはポータルの中からも伝わるので、支払先ダイアログのフォームの送信もここに届く
         if (e.target !== e.currentTarget) return;
         e.preventDefault();
         if (!published) submit(false);
@@ -213,7 +183,6 @@ export function JournalEditor({
             onChange={change}
           />
         </fieldset>
-        {/* 上書きを許可していない帳簿では操作を出さない。上書きが残っていれば（許可の取り消し前）表示だけはする */}
         {!grant && (legalCategoryOverrideAllowed || entry.legalCategoryOverride !== null) && (
           <JournalLegalCategoryOverrideField
             entry={entry}
@@ -281,8 +250,6 @@ export function JournalEditor({
               <JournalReceiptAbsentField
                 entry={entry}
                 pending={pending}
-                // 徴難を外して保存できると編集フォームが作り直され、事情の下書きも閉じる。
-                // 保存に失敗したときに下書きを失わないよう、ここでは閉じない
                 onChange={onSetReceiptAbsent}
               />
             )}

@@ -1,11 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/client/lib";
 
-/**
- * 団体基本情報・収支総括表などの「項目名 | 値」形式テーブル。
- * 罫線は行罫線 #E5E5E5、小見出し行は黒 1.5px の下罫線（ハンドオフのテーブル罫線ルール）。
- */
-
 export function KeyValueTable({ children }: { children: ReactNode }) {
   return (
     <div className="overflow-hidden rounded-lg border border-border-soft">
@@ -19,7 +14,6 @@ export function KeyValueTable({ children }: { children: ReactNode }) {
 interface KeyValueRowProps {
   label: string;
   value: string;
-  /** 金額など、Poppins 右寄せで表示する場合 */
   numeric?: boolean;
 }
 

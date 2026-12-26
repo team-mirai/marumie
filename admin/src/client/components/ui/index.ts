@@ -1,4 +1,3 @@
-// shadcn/ui components
 export { Button } from "@/client/components/ui/button";
 export { Input } from "@/client/components/ui/input";
 export {

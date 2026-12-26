@@ -5,12 +5,10 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { PayeeLinkDialog } from "@/client/components/research-fund/PayeeLinkDialog";
 import type { Payee } from "@/server/contexts/research-fund/domain/models/payee";
 
-// アイコンは ESM のみで配布されているので、テストでは空の要素に置き換える
 jest.mock(
   "@phosphor-icons/react/dist/ssr",
   () => new Proxy({}, { get: (_, name) => (name === "__esModule" ? false : () => null) }),
 );
-// 作成フォームはサーバーアクションを読み込むので、検索の初期値だけ見える代役に置き換える
 jest.mock("@/client/components/research-fund/PayeeForm", () => ({
   PayeeForm: ({ defaultSearchQuery }: { defaultSearchQuery: string }) => (
     <p>作成フォーム（検索の初期値：{defaultSearchQuery}）</p>

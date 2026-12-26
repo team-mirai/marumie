@@ -61,14 +61,12 @@ const STATUS_STYLES: Record<ScanJobStatus, string> = {
   failed: "border-destructive bg-destructive text-white",
 };
 
-/** 未処理が残っている間、次の処理を呼ぶまでの間隔（ミリ秒） */
 const POLL_INTERVAL_MS = 1500;
 
 function formatDate(isoDate: string) {
   return isoDate.slice(0, 10).replaceAll("-", ".");
 }
 
-/** アップロード前に弾く理由。通れば null */
 function rejectionReason(files: File[]): string | null {
   if (files.length === 0) return "書類を1枚以上選んでください";
   if (files.length > SCAN_BATCH_MAX_DOCUMENTS)
@@ -88,7 +86,6 @@ export function DocumentScan({
   maskings,
   target,
 }: ScanOverview & {
-  /** 書類 ID → 公開用の版の状態 */
   maskings: Record<string, DocumentMasking>;
   target: Extract<AdminTarget, { kind: "research-fund" }>;
 }) {
@@ -99,21 +96,15 @@ export function DocumentScan({
   const [processing, setProcessing] = useState(false);
   const [autoRun, setAutoRun] = useState(false);
   const ready = activePromptVersion !== null;
-  // 担当外の議員室は閲覧のみ。アップロード・読み取り・再実行を無効にする
   const readOnly = useResearchFundReadOnly();
   const jobs = batches.flatMap((batch) => batch.jobs);
   const unfinished = jobs.filter(
     (job) => job.status === "queued" || job.status === "running",
   ).length;
   const succeeded = jobs.filter((job) => job.status === "succeeded").length;
-  // 「処理する」を押してからこれまでに失敗した件数。通知の時点では router.refresh() の
-  // 反映が間に合わないため、props の件数ではなく自前で数える。
+  // why: Next.js の router.refresh() は反映を待てないので、通知の時点の props の件数は古い
   const failedInRun = useRef(0);
 
-  /**
-   * 待機中のジョブを少数だけ処理する。残りがあれば自動で次を呼ぶ（キュー基盤を持たないため、
-   * 画面が呼び出し役を兼ねる）。実行中は再入しない。
-   */
   const process = useCallback(async () => {
     setProcessing(true);
     try {
@@ -127,7 +118,6 @@ export function DocumentScan({
       router.refresh();
       if (!result.hasMore) {
         setAutoRun(false);
-        // 失敗したジョブがあれば「完了」と断定しない。再実行の導線は一覧の各行にある。
         if (failedInRun.current > 0)
           toast.error(`読み取りを終えましたが、${failedInRun.current}件が失敗しました`);
         else toast.success("読み取りが完了しました");
@@ -140,7 +130,6 @@ export function DocumentScan({
     }
   }, [router, target.politicianId, target.bookId]);
 
-  // 未処理が残っている間、一定間隔で処理を呼び続ける。1 回の呼び出しは少数しか進めない。
   useEffect(() => {
     if (!autoRun || processing || unfinished === 0) return;
     const timer = setTimeout(() => {
@@ -149,7 +138,6 @@ export function DocumentScan({
     return () => clearTimeout(timer);
   }, [autoRun, processing, unfinished, process]);
 
-  // 処理し切ったら自動実行を止める（失敗だけが残った場合もここで止まる）
   useEffect(() => {
     if (unfinished === 0) setAutoRun(false);
   }, [unfinished]);
@@ -186,7 +174,6 @@ export function DocumentScan({
     }
     startTransition(async () => {
       try {
-        // ファイル本体はストレージへ直接置き、登録にはキーだけを渡す（#1824）
         const uploaded = await uploadResearchFundDocuments(target, files);
         if (!uploaded.success) {
           toast.error(uploaded.error);

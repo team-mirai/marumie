@@ -20,15 +20,10 @@ import { assignedPoliticianNames, formatDate, toggleUserRole } from "@/client/li
 import type { UserRole } from "@/server/contexts/auth/domain/models/user-role";
 import type { User } from "@/server/contexts/shared/domain/repositories/user-repository.interface";
 
-/**
- * ユーザー管理画面で表示するユーザーデータ
- * セキュリティ上、authIdなどの内部情報は含まない
- */
 interface UserDisplayData {
   id: string;
   email: string;
   roles: UserRole[];
-  /** 担当する議員の ID（調査研究費の書き込みは担当の議員室だけ。#1773） */
   assignedPoliticianIds: string[];
   createdAt: Date;
 }
@@ -36,7 +31,6 @@ interface UserDisplayData {
 interface UserManagementProps {
   users: UserDisplayData[];
   availableRoles: readonly UserRole[];
-  /** 担当として選べる議員 */
   politicians: readonly { id: string; name: string }[];
   updateUserRolesAction: (
     userId: string,
@@ -49,7 +43,6 @@ interface UserManagementProps {
   inviteUserAction: (email: string, roles: UserRole[]) => Promise<{ ok: boolean; error?: string }>;
 }
 
-/** 担当する議員の名前を一覧に並べる。担当がいなければ「なし」 */
 function AssignedPoliticianNames({
   assignedPoliticianIds,
   politicians,
@@ -84,7 +77,6 @@ export default function UserManagement({
     try {
       const result = await updateUserRolesAction(userId, newRoles);
       if (result.ok) {
-        // result.userからUserDisplayDataに必要なフィールドのみを取得して更新
         setUsers((prev) =>
           prev.map((user) =>
             user.id === userId
@@ -137,7 +129,6 @@ export default function UserManagement({
         alert(`${inviteEmail}に招待を送信しました`);
         setInviteEmail("");
         setInviteRoles([]);
-        // Server ActionのrevalidatePath()によりキャッシュが無効化されるため、ルーターのrefreshで十分
         router.refresh();
       } else {
         alert(`招待の送信に失敗しました: ${result.error}`);
@@ -152,7 +143,6 @@ export default function UserManagement({
 
   return (
     <div className="space-y-4">
-      {/* Invite User Form */}
       <div className="rounded-lg border border-border bg-card p-6">
         <h2 className="mb-4 text-base font-bold text-foreground">新規ユーザー招待</h2>
         <form onSubmit={handleInviteUser} className="space-y-3">

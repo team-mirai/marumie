@@ -3,12 +3,6 @@ import { CaretDown } from "@phosphor-icons/react/dist/ssr";
 
 import { cn } from "@/client/lib/index";
 
-/**
- * ネイティブ `<select>` の admin スタイル版。
- * Radix Select（`Select` / `SelectTrigger`）を使えない箇所（フォーム送信でそのまま値を扱いたい、
- * E2E が `getByLabel` で直接 select を取りたい等）向けに、小さい角丸・黒枠・teal フォーカスリングを揃える。
- * `className` は select 本体に、`wrapperClassName` は外側の相対配置ラッパーに当たる。
- */
 function NativeSelect({
   className,
   wrapperClassName,

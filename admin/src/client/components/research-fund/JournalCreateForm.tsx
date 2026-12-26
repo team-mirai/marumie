@@ -12,7 +12,6 @@ import type {
   ReviewAccount,
 } from "@/server/contexts/research-fund/domain/models/journal-review";
 
-/** 領収書なしの支出を下書きとして手動で作るフォーム（「手動で仕訳を作成」のダイアログ） */
 export function JournalCreateForm({
   accounts,
   year,

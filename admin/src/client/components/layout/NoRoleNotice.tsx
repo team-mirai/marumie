@@ -7,10 +7,6 @@ interface NoRoleNoticeProps {
   logoutAction: (formData: FormData) => Promise<void>;
 }
 
-/**
- * ロールを 1 つも持たないユーザーに出す案内。
- * 使える機能が無いのでサイドバーも出さず、管理者への連絡とログアウトだけを促す。
- */
 export function NoRoleNotice({ userEmail, logoutAction }: NoRoleNoticeProps) {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-4 py-12">

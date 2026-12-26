@@ -18,7 +18,6 @@ interface BalanceSnapshotListProps {
   snapshots: BalanceSnapshot[];
 }
 
-/** 残高スナップショットの履歴一覧（テーブル罫線ルールは取引一覧と同一、日付は YYYY.MM.DD、金額は Poppins 右寄せ） */
 export default function BalanceSnapshotList({ snapshots }: BalanceSnapshotListProps) {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -34,11 +33,9 @@ export default function BalanceSnapshotList({ snapshots }: BalanceSnapshotListPr
       );
       await deleteBalanceSnapshot(id);
 
-      // TODO: 成功メッセージを表示
-      window.location.reload(); // 簡易的な更新
+      window.location.reload();
     } catch (error) {
       console.error("Failed to delete balance snapshot:", error);
-      // TODO: エラーメッセージを表示
     } finally {
       setDeletingId(null);
     }

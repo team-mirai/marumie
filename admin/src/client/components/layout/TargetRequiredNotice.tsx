@@ -2,16 +2,10 @@ import { ChangeTargetButton } from "@/client/components/layout/TargetSelector";
 import { PageHeader } from "@/client/components/layout/PageHeader";
 
 interface TargetRequiredNoticeProps {
-  /** PageHeader の英字ラベル */
   label: string;
-  /** PageHeader の見出し */
   title: string;
 }
 
-/**
- * グローバル対象が政治団体でない（未選択、または議員室モード）ときに出す案内。
- * 勝手に別の団体へフォールバックせず、対象の選択を促す。
- */
 export function TargetRequiredNotice({ label, title }: TargetRequiredNoticeProps) {
   return (
     <div>

@@ -21,7 +21,6 @@ test("viewBox はラベル分の余白を含まない図の描画域だけを持
     category("unused", 600_000, "unused"),
   ]);
 
-  // 右ノードの右端（400 + 12）と本体の下端（8 + 160）で切る
   expect(layout?.viewBox).toBe("0 0 412 168");
   expect(layout?.grantNode).toEqual({ x: 30, y: 8, width: 12, height: 160 });
   expect(layout?.bands.map((band) => band.node.x)).toEqual([400, 400]);
@@ -35,7 +34,6 @@ test("費目のノードは金額に比例し、費目どうしの隙間の分�
   ]);
   const heights = layout?.bands.map((band) => band.node.height) ?? [];
 
-  // 本体 160 から隙間 4 x 2 を引いた 152 を 1:1:2 で分ける
   expect(heights).toEqual([38, 38, 76]);
   expect(layout?.bands.map((band) => band.node.y)).toEqual([8, 50, 92]);
 });
@@ -46,7 +44,6 @@ test("ラベルの縦位置はノードの中心を描画域の高さに対す�
     category("unused", 500_000, "unused"),
   ]);
 
-  // 1本目は y=8 高さ=78 → 中心 47、2本目は y=90 高さ=78 → 中心 129（いずれも 168 分の割合）
   expect(layout?.bands[0].labelTopPercent).toBeCloseTo((47 / 168) * 100);
   expect(layout?.bands[1].labelTopPercent).toBeCloseTo((129 / 168) * 100);
   expect(layout?.grantLabelLeftPercent).toBeCloseTo((30 / 412) * 100);
@@ -68,14 +65,12 @@ test("リボンは支給ノードの右端から費目ノードの左端まで�
   const layout = layoutResearchFundSankey(1_000_000, [category("taxi", 1_000_000)]);
   const ribbon = layout?.bands[0].ribbon ?? "";
 
-  // 左ノード右端 x=42 の本体上端から右ノード左端 x=400 へ渡り、下端 168 を通って閉じる
   expect(ribbon.startsWith("M 42 8 C ")).toBe(true);
   expect(ribbon).toContain(" 400 8 L 400 168 C ");
   expect(ribbon.endsWith(" 42 168 Z")).toBe(true);
 });
 
 test("金額の小さい費目が続いても、ラベルの中心は最小間隔まで押し下げられる", () => {
-  // 1 費目だけ大きく、残り 10 費目はノードの帯が 1px 未満になる金額にする
   const layout = layoutResearchFundSankey(10_000_000, [
     category("big", 9_990_000),
     ...Array.from({ length: 9 }, (_, index) => category(`tiny-${index}`, 1_000)),
@@ -85,7 +80,6 @@ test("金額の小さい費目が続いても、ラベルの中心は最小間�
   const gaps = tops.slice(1).map((top, index) => top - tops[index]);
 
   expect(tops).toHaveLength(11);
-  // 11 行は下限の 200px に収まる（10 x 16 + 14 = 174px）ので、最小間隔は 16 / 200 = 8%
   expect(layout?.minHeight).toBe(200);
   for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(8 - 1e-9);
   expect(Math.min(...tops)).toBeGreaterThanOrEqual(3.5 - 1e-9);
@@ -102,7 +96,6 @@ test("費目が多くて 200px に収まらないときは、図の高さの下�
   const tops = layout?.bands.map((band) => band.labelTopPercent) ?? [];
   const gaps = tops.slice(1).map((top, index) => top - tops[index]);
 
-  // 21 行 = 20 x 16 + 14 = 334px。どの間隔も 16px 相当（16 / 334 %）を下回らない
   expect(layout?.minHeight).toBe(334);
   const minSpacing = (16 / 334) * 100;
   for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(minSpacing - 1e-9);

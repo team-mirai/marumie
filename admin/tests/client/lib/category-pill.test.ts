@@ -66,8 +66,9 @@ describe("resolveCategoryPill", () => {
       borderColor: "#99F6E4",
       bgColor: "#99F6E4",
     });
+  });
 
-    // 借方が費用系でない場合は貸方の科目を採用する（従来の判定ルールを維持）
+  it("借方が費用系でない支出は、貸方の科目を採用する", () => {
     const expense = resolveCategoryPill({
       debit_account: "未知の費用",
       credit_account: "未知の科目",

@@ -6,7 +6,6 @@ interface BackLinkProps {
   children: string;
 }
 
-/** 詳細・編集画面の左上に置く「← 一覧に戻る」リンク。ページヘッダーの上に配置する。 */
 export function BackLink({ href, children }: BackLinkProps) {
   return (
     <div className="mb-4">
