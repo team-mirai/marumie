@@ -34,11 +34,12 @@ describe("locateMaskingTargets", () => {
       text,
       [
         { lineIndex: 0, text: "090-1234-5678", label: "電話番号" },
-        { lineIndex: null, text: "09012345678", label: "個人情報" },
+        { lineIndex: null, text: "090-1234-5678", label: "個人情報" },
       ],
       PAGE,
     );
 
+    expect(result.unresolved).toEqual([]);
     expect(result.regions).toHaveLength(1);
     expect(result.regions[0].label).toBe("電話番号");
   });

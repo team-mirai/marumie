@@ -24,15 +24,46 @@ const MAX_TEXT_HEIGHT_RATIO = 0.02;
  * 文字は矩形の内側（余白を除いた範囲）に収まる大きさに縮めて中央に描き、矩形の外の画素には触れない。
  * 書き換える画素は文字の形だけから決まるので、塗った下の文字が透けることはない。
  * 入りきらない小さな矩形には描かず、黒く塗ったままにする。
+ * 矩形どうしが重なり（LLM と規則が同じ値の長さ違いを選んだときなど）文字の範囲が先に描いた文字と重なるときは、
+ * 後の方を描かない（文字が混ざって読めなくなるのを防ぐ。黒塗りは fillRegions で済んでいる）。
  */
 export function paintMaskingLabels(image: RasterImage, regions: LabeledMaskingRegion[]): void {
   const maxHeight = Math.max(image.width, image.height) * MAX_TEXT_HEIGHT_RATIO;
-  for (const region of regions) paintLabel(image, region, maxHeight);
+  const painted: TextBox[] = [];
+  for (const region of regions) {
+    const layout = layoutLabel(region, maxHeight);
+    if (layout === null || painted.some((box) => overlaps(box, layout))) continue;
+    drawLabel(image, layout);
+    painted.push(layout);
+  }
 }
 
-function paintLabel(image: RasterImage, region: LabeledMaskingRegion, maxHeight: number): void {
+/** 文字を描く範囲（画素） */
+interface TextBox {
+  left: number;
+  top: number;
+  textWidth: number;
+  textHeight: number;
+}
+
+interface LabelLayout extends TextBox {
+  strip: LabelStrip;
+  scale: number;
+}
+
+function overlaps(a: TextBox, b: TextBox): boolean {
+  return (
+    a.left < b.left + b.textWidth &&
+    b.left < a.left + a.textWidth &&
+    a.top < b.top + b.textHeight &&
+    b.top < a.top + a.textHeight
+  );
+}
+
+/** 文字の大きさと位置を決める。入りきらないか字形が無ければ null（描かない） */
+function layoutLabel(region: LabeledMaskingRegion, maxHeight: number): LabelLayout | null {
   const strip = labelStrip(region.label);
-  if (strip === null) return;
+  if (strip === null) return null;
   const { height: glyphHeight } = MASKING_LABEL_GLYPHS;
   const margin = Math.round(region.height * MARGIN_RATIO);
   const availableWidth = region.width - margin * 2;
@@ -40,12 +71,17 @@ function paintLabel(image: RasterImage, region: LabeledMaskingRegion, maxHeight:
   const textHeight = Math.floor(
     Math.min(availableHeight, (availableWidth * glyphHeight) / strip.width, maxHeight),
   );
-  if (textHeight < MIN_TEXT_HEIGHT) return;
+  if (textHeight < MIN_TEXT_HEIGHT) return null;
   const scale = textHeight / glyphHeight;
   const textWidth = Math.min(availableWidth, Math.floor(strip.width * scale));
   const left = region.x + Math.floor((region.width - textWidth) / 2);
   const top = region.y + Math.floor((region.height - textHeight) / 2);
+  return { strip, scale, left, top, textWidth, textHeight };
+}
 
+function drawLabel(image: RasterImage, layout: LabelLayout): void {
+  const { strip, scale, left, top, textWidth, textHeight } = layout;
+  const { height: glyphHeight } = MASKING_LABEL_GLYPHS;
   for (let y = 0; y < textHeight; y += 1) {
     const sourceTop = Math.floor(y / scale);
     const sourceBottom = Math.min(
@@ -73,10 +109,13 @@ function paintLabel(image: RasterImage, region: LabeledMaskingRegion, maxHeight:
   }
 }
 
+interface LabelStrip {
+  width: number;
+  alphaAt: (x: number, y: number) => number;
+}
+
 /** 種類の名前の字形を横に並べたもの。字形の無い文字があれば null（描かない） */
-function labelStrip(
-  label: string,
-): { width: number; alphaAt: (x: number, y: number) => number } | null {
+function labelStrip(label: string): LabelStrip | null {
   const glyphs = loadGlyphs();
   const characters = Array.from(label).map((character) => glyphs.get(character));
   if (characters.length === 0 || characters.some((glyph) => glyph === undefined)) return null;

@@ -104,4 +104,16 @@ describe("paintMaskingLabels", () => {
     expect(litRows.size).toBeGreaterThan(0);
     expect(Math.max(...litRows) - Math.min(...litRows) + 1).toBeLessThanOrEqual(20);
   });
+
+  it("重なる矩形では、先に描いた名前と文字の範囲が重なる後の名前を描かない（文字が混ざらない）", () => {
+    const first: LabeledMaskingRegion = { x: 50, y: 30, width: 300, height: 60, label: "電話番号" };
+    const second: LabeledMaskingRegion = { x: 50, y: 30, width: 200, height: 60, label: "個人情報" };
+    const alone = white(2000, 120);
+    const overlapped = white(2000, 120);
+
+    mask(alone, [first]);
+    mask(overlapped, [first, second]);
+
+    expect(overlapped.rgba).toEqual(alone.rgba);
+  });
 });
