@@ -90,7 +90,7 @@ describe("Politician.setResearchFundPublic", () => {
     });
   });
 
-  it("非公開にするときは公開フラグだけを変え、添え書きには触れない", () => {
+  it("非公開にするときは公開フラグだけを変え、添え書きには触れない（同時に保存された添え書きを消さない）", () => {
     expect(Politician.setResearchFundPublic(false)).toEqual({
       status: "valid",
       value: { isResearchFundPublic: false },

@@ -16,8 +16,7 @@ import { usersSeeder } from './seeds/users';
 
 const prisma = new PrismaClient();
 
-// シーダーを配列で管理（順序も制御可能）
-const seeders: Seeder[] = [
+const seedersInDependencyOrder: Seeder[] = [
   politicalOrganizationsSeeder,
   reportProfilesSeeder,
   usersSeeder,
@@ -25,8 +24,6 @@ const seeders: Seeder[] = [
   donorsSeeder,
   transactionsSeeder,
   balanceSnapshotsSeeder,
-  // 調研費: 議員（所属は既存 political_organizations を参照） → 年度帳簿
-  // 科目マスタはマイグレーション（20260916170000_seed_research_fund_accounts）で投入済み
   politiciansSeeder,
   researchFundBooksSeeder,
   researchFundJournalEntriesSeeder,
@@ -37,7 +34,7 @@ const seeders: Seeder[] = [
 async function main() {
   console.log('🌱 Seeding database...\n');
 
-  for (const seeder of seeders) {
+  for (const seeder of seedersInDependencyOrder) {
     console.log(`📦 ${seeder.name}...`);
     await seeder.seed(prisma);
     console.log('');

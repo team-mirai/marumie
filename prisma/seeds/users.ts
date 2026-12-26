@@ -16,13 +16,11 @@ const data: UserSeedData[] = [
     roles: ['admin'],
   },
   {
-    // 政治資金担当（調査研究費の画面は使えない）
     email: 'bar@example.com',
     password: 'bar@example.com',
     roles: ['political_fund'],
   },
   {
-    // 調査研究費担当（議員室の秘書を想定。政治資金系の画面は使えない）
     email: 'baz@example.com',
     password: 'baz@example.com',
     roles: ['research_fund'],
@@ -70,7 +68,7 @@ async function ensureDbUser(
     });
     console.log(`✅ DB record created: ${userData.email}`);
   } else if (user.roles.join(',') !== userData.roles.join(',')) {
-    // ロールを複数持てるようにした（#1772）より前に作られたローカルのユーザーも、シードのロールに揃える
+    // why: ロールを複数持てるようにした（#1772）より前に作られたユーザーが、ローカルの DB に残っていることがある
     await prisma.user.update({ where: { authId }, data: { roles: userData.roles } });
     console.log(`DB record roles updated: ${userData.email}`);
   }

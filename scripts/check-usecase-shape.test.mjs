@@ -1,9 +1,3 @@
-/**
- * usecase の形の検査（scripts/check-usecase-shape.mjs）のテスト。
- *
- * `pnpm check:usecase-shape` が実行するのはこのファイル。リポジトリ全体の検査自体を
- * テストとして書いてあるので、違反する usecase を足すと `pnpm verify` と CI が落ちる。
- */
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
@@ -16,10 +10,6 @@ import {
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const dummyPath = "admin/src/server/contexts/x/application/usecases/do-something-usecase.ts";
-
-// ---------------------------------------------------------------------------
-// リポジトリ全体の検査
-// ---------------------------------------------------------------------------
 
 test("admin / webapp の usecase が形のルールを守っている", () => {
   const { files, violations } = checkRepository(repoRoot);
@@ -58,10 +48,6 @@ test("KNOWN_VIOLATIONS は理由付きで列挙されている", () => {
     assert.ok(typeof reason === "string" && reason.length > 0, `${file} の理由が空`);
   }
 });
-
-// ---------------------------------------------------------------------------
-// 1 ファイル分の検査
-// ---------------------------------------------------------------------------
 
 test("public が execute だけなら合格（private / #private は可）", () => {
   const source = `

@@ -17,11 +17,10 @@ interface TransactionSeedData {
   donorAddress?: string;
   donorType?: DonorType;
   friendlyCategory?: string;
-  isGrantExpenditure?: boolean; // 交付金に係る支出フラグ（支出のみ）
+  isGrantExpenditure?: boolean;
 }
 
 const data: TransactionSeedData[] = [
-  // SYUUSHI07_03: 事業による収入
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0001',
@@ -62,7 +61,6 @@ const data: TransactionSeedData[] = [
     friendlyCategory: 'セミナー参加費',
   },
 
-  // SYUUSHI07_04: 借入金
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0004',
@@ -90,7 +88,6 @@ const data: TransactionSeedData[] = [
     counterpartName: '政治資金銀行',
   },
 
-  // SYUUSHI07_05: 本部または支部から供与された交付金
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0006',
@@ -118,7 +115,6 @@ const data: TransactionSeedData[] = [
     counterpartName: 'サンプル党東京都連',
   },
 
-  // SYUUSHI07_06: その他の収入（境界値テスト: 10万円）
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0008',
@@ -172,8 +168,6 @@ const data: TransactionSeedData[] = [
     friendlyCategory: '繰越金調整',
   },
 
-  // SYUUSHI07_07: 寄附の明細（KUBUN1: 個人、境界値テスト: 5万円）
-  // 注: 寄附はcounterpart必須ではないため、counterpartNameは削除
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0012',
@@ -250,7 +244,6 @@ const data: TransactionSeedData[] = [
     donorType: 'individual',
   },
 
-  // SYUUSHI07_07: 寄附の明細（KUBUN2: 法人）
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0017',
@@ -297,7 +290,6 @@ const data: TransactionSeedData[] = [
     donorType: 'corporation',
   },
 
-  // SYUUSHI07_07: 寄附の明細（KUBUN3: 政治団体）
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0020',
@@ -329,7 +321,6 @@ const data: TransactionSeedData[] = [
     donorType: 'political_organization',
   },
 
-  // SYUUSHI07_14: 経常経費の支出（KUBUN1: 光熱水費、境界値テスト: 5万円）
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0022',
@@ -373,7 +364,6 @@ const data: TransactionSeedData[] = [
     friendlyCategory: 'ガス料金',
   },
 
-  // SYUUSHI07_14: 経常経費の支出（KUBUN2: 備品・消耗品費）
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0025',
@@ -417,7 +407,6 @@ const data: TransactionSeedData[] = [
     friendlyCategory: '事務機器購入',
   },
 
-  // SYUUSHI07_14: 経常経費の支出（KUBUN3: 事務所費）
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0028',
@@ -432,7 +421,6 @@ const data: TransactionSeedData[] = [
     counterpartName: '不動産管理株式会社',
     friendlyCategory: '事務所賃借料',
   },
-  // 【交付金フラグ】支部への事務所費補助（シート14+シート16に出力）
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0057',
@@ -477,7 +465,6 @@ const data: TransactionSeedData[] = [
     friendlyCategory: 'インターネット接続料',
   },
 
-  // SYUUSHI07_15: 政治活動費の支出（KUBUN1: 組織活動費）
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0031',
@@ -492,7 +479,6 @@ const data: TransactionSeedData[] = [
     counterpartName: '株式会社貸会議室',
     friendlyCategory: '会議費',
   },
-  // 【交付金フラグ】支部への組織活動費補助（シート15+シート16に出力）
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0058',
@@ -549,7 +535,6 @@ const data: TransactionSeedData[] = [
     categoryKey: 'personnel-costs',
     friendlyCategory: '人件費',
   },
-  // SYUUSHI07_15: 政治活動費の支出（KUBUN1: 組織活動費）
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0061',
@@ -565,7 +550,6 @@ const data: TransactionSeedData[] = [
     friendlyCategory: '会議費',
   },
 
-  // SYUUSHI07_15: 政治活動費の支出（KUBUN2: 選挙関係費）
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0035',
@@ -595,7 +579,6 @@ const data: TransactionSeedData[] = [
     friendlyCategory: 'ビラ配布',
   },
 
-  // SYUUSHI07_15: 政治活動費の支出（KUBUN3: 機関紙誌の発行事業費）
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0037',
@@ -625,7 +608,6 @@ const data: TransactionSeedData[] = [
     friendlyCategory: '発送費',
   },
 
-  // SYUUSHI07_15: 政治活動費の支出（KUBUN4: 宣伝事業費）
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0039',
@@ -655,7 +637,6 @@ const data: TransactionSeedData[] = [
     friendlyCategory: 'チラシ印刷',
   },
 
-  // SYUUSHI07_15: 政治活動費の支出（KUBUN6: その他の事業費）
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0041',
@@ -685,7 +666,6 @@ const data: TransactionSeedData[] = [
     friendlyCategory: '講師謝礼',
   },
 
-  // SYUUSHI07_15: 政治活動費の支出（KUBUN7: 調査研究費）
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0043',
@@ -715,7 +695,6 @@ const data: TransactionSeedData[] = [
     friendlyCategory: '書籍購入費',
   },
 
-  // SYUUSHI07_15: 政治活動費の支出（KUBUN8: 寄附・交付金）
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0045',
@@ -730,7 +709,6 @@ const data: TransactionSeedData[] = [
     counterpartName: 'デジタル政策研究会',
     friendlyCategory: '政治団体寄附',
   },
-  // 【交付金フラグ】支部への交付金（シート15+シート16に出力）
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0059',
@@ -746,7 +724,6 @@ const data: TransactionSeedData[] = [
     friendlyCategory: '支部交付金',
     isGrantExpenditure: true,
   },
-  // 【交付金フラグ】本部への交付金（シート15+シート16に出力）
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0060',
@@ -763,7 +740,6 @@ const data: TransactionSeedData[] = [
     isGrantExpenditure: true,
   },
 
-  // SYUUSHI07_15: 政治活動費の支出（KUBUN9: その他の経費、境界値テスト: 5万円）
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0046',
@@ -835,7 +811,6 @@ const data: TransactionSeedData[] = [
     friendlyCategory: '税理士報酬',
   },
 
-  // パーティー対価収入（政治資金パーティー）
   {
     orgSlug: 'sample-party',
     transactionNo: 'T2025-0053',
@@ -901,8 +876,6 @@ const data: TransactionSeedData[] = [
     friendlyCategory: 'パーティー対価（政治団体）',
   },
 
-  // E2Eテスト用トランザクション
-  // 寄附トランザクション（Donor紐付け確認用）
   {
     orgSlug: 'e2e-test-org',
     transactionNo: 'E2E-0001',
@@ -918,7 +891,6 @@ const data: TransactionSeedData[] = [
     donorAddress: '東京都渋谷区テスト二丁目2番2号',
     donorType: 'individual',
   },
-  // 支出トランザクション（Counterpart紐付け確認用）
   {
     orgSlug: 'e2e-test-org',
     transactionNo: 'E2E-0002',
@@ -938,7 +910,6 @@ export const transactionsSeeder: Seeder = {
   name: 'Transactions',
   async seed(prisma: PrismaClient) {
     for (const item of data) {
-      // orgSlugでorganizationを取得
       const organization = await prisma.politicalOrganization.findFirst({
         where: { slug: item.orgSlug },
       });
@@ -948,7 +919,6 @@ export const transactionsSeeder: Seeder = {
         continue;
       }
 
-      // 既存チェック
       const existing = await prisma.transaction.findFirst({
         where: {
           politicalOrganizationId: organization.id,
@@ -961,7 +931,6 @@ export const transactionsSeeder: Seeder = {
         continue;
       }
 
-      // Counterpartの取得（存在する場合）
       let counterpartId: bigint | undefined;
       if (item.counterpartName) {
         const counterpart = await prisma.counterpart.findFirst({
@@ -974,8 +943,6 @@ export const transactionsSeeder: Seeder = {
         }
       }
 
-      // Donorの取得（存在する場合）
-      // name, address, donorTypeの3要素で検索
       let donorId: bigint | undefined;
       if (item.donorName && item.donorAddress && item.donorType) {
         const donor = await prisma.donor.findFirst({
@@ -994,7 +961,6 @@ export const transactionsSeeder: Seeder = {
         }
       }
 
-      // Transactionの作成
       const transaction = await prisma.transaction.create({
         data: {
           politicalOrganizationId: organization.id,
@@ -1013,7 +979,6 @@ export const transactionsSeeder: Seeder = {
         },
       });
 
-      // TransactionCounterpartの作成（counterpartIdが存在する場合）
       if (counterpartId) {
         await prisma.transactionCounterpart.create({
           data: {
@@ -1023,7 +988,6 @@ export const transactionsSeeder: Seeder = {
         });
       }
 
-      // TransactionDonorの作成（donorIdが存在する場合）
       if (donorId) {
         await prisma.transactionDonor.create({
           data: {

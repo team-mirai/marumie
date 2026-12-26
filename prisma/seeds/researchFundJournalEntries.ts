@@ -6,29 +6,18 @@ import { JournalPosting } from "@/server/contexts/research-fund/domain/models/jo
 
 type SourceRow = [string, number, string, number, number?, string?];
 
-// 旧分類 → 20分類の対応表。項目で判別できるものは下の関数で細分化する。
-// 0 交通費 → transportation
-// 1 システム・サーバ利用料 → telecom-it
-// 2 調査研究費 → books-newspapers（入館料は misc）
-// 3 文具・事務用消耗品費 → stationery-supplies
-// 4 交流費 → hospitality（会場・会議室は meetings、のぼりは advertising、電報は postage）
-// 5 日用消耗品費 → stationery-supplies（来客用飲食物は hospitality）
-// 6 IT機器・周辺機器費 → pc-electronics（バッグ・テレビ台は stationery-supplies）
-// 7 住居費 → housing / lodging
-// 8 通信費 → telecom-it、9 光熱水費 → utilities、10 広報費 → advertising
-// 判別できない分類は misc。
-const categoryKeys = [
-  "transportation",
-  "telecom-it",
-  "books-newspapers",
-  "stationery-supplies",
-  "hospitality",
-  "stationery-supplies",
-  "pc-electronics",
-  "housing",
-  "telecom-it",
-  "utilities",
-  "advertising",
+const accountsByPrototypeCategory = [
+  { prototypeCategory: "交通費", accountKey: "transportation" },
+  { prototypeCategory: "システム・サーバ利用料", accountKey: "telecom-it" },
+  { prototypeCategory: "調査研究費", accountKey: "books-newspapers" },
+  { prototypeCategory: "文具・事務用消耗品費", accountKey: "stationery-supplies" },
+  { prototypeCategory: "交流費", accountKey: "hospitality" },
+  { prototypeCategory: "日用消耗品費", accountKey: "stationery-supplies" },
+  { prototypeCategory: "IT機器・周辺機器費", accountKey: "pc-electronics" },
+  { prototypeCategory: "住居費", accountKey: "housing" },
+  { prototypeCategory: "通信費", accountKey: "telecom-it" },
+  { prototypeCategory: "光熱水費", accountKey: "utilities" },
+  { prototypeCategory: "広報費", accountKey: "advertising" },
 ];
 
 function accountKey(category: number, description: string): string {
@@ -44,7 +33,7 @@ function accountKey(category: number, description: string): string {
   if (category === 6 && ["バッグ代", "テレビ台代"].includes(description))
     return "stationery-supplies";
   if (category === 7 && description.startsWith("宿泊")) return "lodging";
-  return categoryKeys[category] ?? "misc";
+  return accountsByPrototypeCategory[category]?.accountKey ?? "misc";
 }
 
 function generateLines(pattern: "expense" | "grant", key: string, amount: number) {
@@ -62,7 +51,6 @@ function generateLines(pattern: "expense" | "grant", key: string, amount: number
 }
 
 export function buildResearchFundJournalEntries(): Prisma.ResearchFundJournalEntryCreateWithoutBookInput[] {
-  // プロトタイプの JS は実行せず、JSON 形式の配列部分だけを読む。
   const source = readFileSync(
     resolve(__dirname, "../../docs/reference/design_handoff_choken/design/choken-data.js"),
     "utf8",
@@ -82,7 +70,6 @@ export function buildResearchFundJournalEntries(): Prisma.ResearchFundJournalEnt
         description,
         source: "manual",
         status,
-        // 同額・同日・同項目の分割行も別仕訳として保持するシード専用の識別子。
         hash: `seed:choken:2026:row:${rowIndex}:part:${part}`,
         splitGroup: count > 1 ? `seed:choken:2026:row:${rowIndex}` : null,
         note: note ?? null,
@@ -105,8 +92,6 @@ export function buildResearchFundJournalEntries(): Prisma.ResearchFundJournalEnt
   return entries;
 }
 
-// 2人目の公開議員（サンプル 美咲）の仕訳。トップの SP で議員カードを複数枚開く E2E のため、
-// 太郎とは金額の違う少数の published の仕訳と支給だけを持つ。
 const secondPoliticianExpenses: [date: string, key: string, description: string, amount: number][] = [
   ["04/03", "transportation", "電車代", 12_400],
   ["04/10", "books-newspapers", "書籍代", 38_500],
@@ -146,8 +131,6 @@ export function buildSecondPoliticianJournalEntries(): Prisma.ResearchFundJourna
   return entries;
 }
 
-// サンプル 美咲の 2025 年分（2025 年から在職）。トップの「所属議員の調研費」で年を切り替える E2E のため、
-// 2026 年分とは金額の違う少数の published の仕訳と支給だけを持つ。
 const secondPolitician2025Expenses: [date: string, key: string, description: string, amount: number][] =
   [
     ["10/06", "transportation", "電車代", 8_200],
@@ -208,7 +191,6 @@ const seedTargets = [
 export const researchFundJournalEntriesSeeder: Seeder = {
   name: "Research Fund Journal Entries",
   async seed(prisma: PrismaClient) {
-    // 調研費を公開する開発用議員だけに投入。E2E 用・無所属・準備中の議員には投入しない。
     for (const target of seedTargets) {
       const politician = await prisma.politician.findUnique({ where: { slug: target.slug } });
       if (!politician) throw new Error(`Seed politician ${target.slug} not found`);

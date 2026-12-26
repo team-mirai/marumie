@@ -1,8 +1,3 @@
-/**
- * 本番デプロイ時の依存パッケージ一覧（scripts/dependency-diff.mjs）のテスト。
- *
- * `pnpm test:dependency-diff` が実行する。
- */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -13,10 +8,6 @@ import {
   renderMarkdown,
 } from "./dependency-diff.mjs";
 
-// ---------------------------------------------------------------------------
-// findLatestReleaseTag
-// ---------------------------------------------------------------------------
-
 test("findLatestReleaseTag は名前順で最後の release タグを返す", () => {
   const tags = ["v.1.0.0", "release-20261001-120000", "release-20261015-090000", "foo"];
   assert.equal(findLatestReleaseTag(tags), "release-20261015-090000");
@@ -26,10 +17,6 @@ test("findLatestReleaseTag は release タグが無ければ null（v.1.0.0 な�
   assert.equal(findLatestReleaseTag([]), null);
   assert.equal(findLatestReleaseTag(["v.1.0.0", "release-foo"]), null);
 });
-
-// ---------------------------------------------------------------------------
-// parseMajor / isMajorUpdate
-// ---------------------------------------------------------------------------
 
 test("parseMajor はよくあるバージョン指定から major を読み取る", () => {
   assert.equal(parseMajor("^6.19.1"), 6);
@@ -52,10 +39,6 @@ test("isMajorUpdate は major が変わったときだけ true", () => {
   assert.equal(isMajorUpdate("^5.0.0", "^5.9.0"), false);
   assert.equal(isMajorUpdate("latest", "^6.0.0"), false);
 });
-
-// ---------------------------------------------------------------------------
-// diffDependencies
-// ---------------------------------------------------------------------------
 
 test("diffDependencies は追加・削除・更新を依存の種類ごとに返す", () => {
   const before = {
@@ -84,10 +67,6 @@ test("diffDependencies は前回 package.json が無かった場合、すべて�
     { field: "dependencies", name: "a", from: null, to: "^1.0.0", kind: "added", major: false },
   ]);
 });
-
-// ---------------------------------------------------------------------------
-// renderMarkdown
-// ---------------------------------------------------------------------------
 
 const base = {
   baseTag: "release-20261001-120000",

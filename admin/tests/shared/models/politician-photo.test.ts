@@ -52,4 +52,10 @@ describe("PoliticianPhoto.buildPath", () => {
       "politicians/12/uuid.png",
     );
   });
+
+  it("差し替えのたびに別のキーになる（古い写真がキャッシュから出続けない）", () => {
+    expect(PoliticianPhoto.buildPath("12", "image/png", "uuid-1")).not.toBe(
+      PoliticianPhoto.buildPath("12", "image/png", "uuid-2"),
+    );
+  });
 });

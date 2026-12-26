@@ -7,13 +7,6 @@ const TARGET_ROOTS = ["admin", "webapp", "shared", "prisma", "scripts"];
 const TARGET_EXTENSION = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const WHY_PREFIX = "why:";
 
-// why: 既存のコメントは後続の Issue で場所ごとに消す（#2269）。消し終えた場所はこの一覧から外す
-export const UNCLEANED_AREAS = [
-  "prisma",
-  "scripts",
-  "shared",
-];
-
 const DIRECTIVE_PREFIXES = [
   "biome-ignore",
   "@ts-expect-error",
@@ -40,27 +33,6 @@ const DIRECTIVE_PREFIXES = [
   "Copyright",
   "SPDX-License-Identifier",
 ];
-
-const CONTEXTS_SPLIT_BY_DOMAIN = new Set(["admin/report", "admin/research-fund"]);
-
-export function areaOf(rel) {
-  const parts = rel.split("/");
-  const [root] = parts;
-  if (root === "shared" || root === "prisma") return root;
-  if (root === "scripts") return parts[1] === "loop" ? "scripts/loop" : "scripts";
-
-  const app = root;
-  const [, base, second, third, context, layer] = parts;
-  const isSourceOrTest = base === "src" || base === "tests";
-  if (isSourceOrTest && second === "server" && third === "contexts" && context && layer) {
-    const contextArea = `${app}/contexts/${context}`;
-    if (!CONTEXTS_SPLIT_BY_DOMAIN.has(`${app}/${context}`)) return contextArea;
-    return layer === "domain" ? `${contextArea}/domain` : `${contextArea}（domain 以外）`;
-  }
-  if (base === "e2e") return `${app}/e2e`;
-  if (isSourceOrTest && parts.length > 3) return `${app}/${second}`;
-  return `${app}/その他`;
-}
 
 const isDirective = (body) => DIRECTIVE_PREFIXES.some((prefix) => body.startsWith(prefix));
 
@@ -131,21 +103,13 @@ function listTargetFiles(repoRoot) {
     .filter((rel) => TARGET_EXTENSION.test(rel));
 }
 
-export function checkRepository(repoRoot, { uncleanedAreas = UNCLEANED_AREAS } = {}) {
-  const exempted = new Set(uncleanedAreas);
-  const areasWithComments = new Set();
-  const violations = [];
+export function checkRepository(repoRoot) {
   const files = listTargetFiles(repoRoot);
-
-  for (const rel of files) {
-    const found = findCommentsWithoutWhy(rel, readFileSync(join(repoRoot, rel), "utf8"));
-    if (found.length === 0) continue;
-    const area = areaOf(rel);
-    areasWithComments.add(area);
-    if (exempted.has(area)) continue;
-    for (const violation of found) violations.push({ file: rel, area, ...violation });
-  }
-
-  const staleAreas = uncleanedAreas.filter((area) => !areasWithComments.has(area));
-  return { fileCount: files.length, violations, staleAreas };
+  const violations = files.flatMap((file) =>
+    findCommentsWithoutWhy(file, readFileSync(join(repoRoot, file), "utf8")).map((violation) => ({
+      file,
+      ...violation,
+    })),
+  );
+  return { fileCount: files.length, violations };
 }

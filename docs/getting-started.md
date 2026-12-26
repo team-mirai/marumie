@@ -74,6 +74,8 @@ pnpm run dev:setup
 **シード（`pnpm run db:seed` / `db:reset`）と admin の E2E（`pnpm run test:e2e:admin`）は、
 起動中の Supabase から接続情報を自動取得する**（[scripts/supabase-env.mjs](../scripts/supabase-env.mjs)）ため、キーを手で設定する必要はありません。
 `.env` に古い値が残っていても、起動中の Supabase の値で上書きされます。
+Supabase が起動していないときは、必要な環境変数がすべて設定済みならその値で続行し、そうでなければエラーで終わります。
+`SUPABASE_ENV_OPTIONAL=1` を付けると、環境変数が揃っていなくても続行します（シードはユーザーの作成だけを飛ばします）。
 
 `pnpm run dev` で admin を動かす場合のみ、以下のコマンドでキー情報を取得して `admin/.env.local` に設定してください：
 
@@ -166,6 +168,40 @@ curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3001/api/cron/docu
 ## サンプルデータ
 
 `data/sampledata.csv` に政治資金の取引データのサンプルが含まれています。管理画面（http://localhost:3001）の「CSVアップロード」機能からこのファイルをアップロードして確認できます。
+
+## シードデータ
+
+`pnpm db:seed` / `pnpm db:reset` は [prisma/seed.ts](../prisma/seed.ts) の順にデータを入れます。後のシードは前のシードの行を参照します。
+調研費の科目マスタはシードではなくマイグレーションで入ります。
+
+`sample-party` の取引は、政治資金収支報告書の各シートに行が出ることと、明細に記載する金額の境界（その他の収入は 10 万円、寄附と経費は 5 万円）を確かめられるように選んであります。
+交付金に係る支出は、経費のシートと交付金のシートの両方に出ます。
+
+調研費の議員は、それぞれ次の確認のために入れています。
+
+| 議員 | 確かめること |
+|------|--------------|
+| サンプル 太郎（`sample-taro`） | 調研費の公開ページ全体。領収書はストレージに原本を置かないので、画像は開けず、ピルの表示とモーダルの開閉だけを確認できる |
+| サンプル 花子（`sample-hanako`） | 所属する政治団体が無くても議員を登録できること |
+| サンプル 次郎（`sample-jiro`） | 政党ページで、公開した仕訳がまだ無い所属議員もグレーで表示すること |
+| サンプル 美咲（`sample-misaki`） | トップの SP で議員カードを複数枚同時に開けることと、「所属議員の調研費」の年の切り替え（2025・2026 年分）。ふりがなの無い議員は名前の順に並ぶので、太郎の後ろに来る名前にしている |
+| サンプル 健太（`sample-kenta`） | トップの PC で「準備中」の議員を選んでも右のカードの高さが変わらないこと。政党ページに出さないよう無所属にしている |
+
+`e2e-test-org` と「E2E」で始まるデータは E2E 用です。
+
+## 大きいファイルで環境間同期の取り込みを確かめる
+
+`/sync-import` に実運用サイズ（取引 70,000 件・約 70MB）のファイルを取り込めることは、生成したファイルを使ってローカルで確かめられます。
+
+```bash
+# sync-imports バケットは supabase/config.toml から作られる。config を変えたら supabase を再起動する
+pnpm supabase:start && pnpm db:reset
+node scripts/generate-sync-import-fixture.mjs sample-party 70000 > /tmp/sync-import-70000.json
+cd admin && pnpm build && DATA_SYNC_IMPORT_ENABLED=true node ../scripts/supabase-env.mjs pnpm start --port 3001
+```
+
+`foo@example.com` でログインし、`/sync-import` で生成したファイルを選びます。
+確認内容に「取引 70,000 件を取り込み」と出て、slug を入力して置き換えると同じ件数が取り込まれます。
 
 ## Supabase のポート番号
 

@@ -1,23 +1,4 @@
 #!/usr/bin/env node
-/**
- * sync-import（/sync-import）の動作確認用に、同期用エクスポートと同じ形式の JSON を生成する。
- * 実運用サイズ（70,000 取引・約 70MB）のファイルが取り込めることをローカルだけで確かめるためのもの。
- *
- *   node scripts/generate-sync-import-fixture.mjs <organizationSlug> <取引件数> > fixture.json
- *
- * 例: node scripts/generate-sync-import-fixture.mjs sample-party 70000 > /tmp/sync-import-70000.json
- *
- * 取引先・寄付者は件数の 1/10 程度の種類を使い回す（新規作成の件数も確認内容に出る）。
- * 書き出し側（/api/export-organization-sync）と同じく 2 スペースでインデントする。
- *
- * ローカルでの確認手順:
- *   1. pnpm supabase:start && pnpm db:reset
- *      （supabase/config.toml の sync-imports バケットが作られる。config を変えたら supabase を再起動する）
- *   2. node scripts/generate-sync-import-fixture.mjs sample-party 70000 > /tmp/sync-import-70000.json
- *   3. cd admin && pnpm build && DATA_SYNC_IMPORT_ENABLED=true node ../scripts/supabase-env.mjs pnpm start --port 3001
- *   4. foo@example.com でログインし /sync-import で 2 のファイルを選ぶ。
- *      確認内容に「取引 70,000 件を取り込み」と出て、slug を入力して置き換えると同じ件数が取り込まれる
- */
 
 const [, , organizationSlug, countArg] = process.argv;
 const transactionCount = Number(countArg);

@@ -1,23 +1,4 @@
 #!/usr/bin/env node
-/**
- * ローカル supabase の接続情報を `supabase status --output json` から取得し、
- * 環境変数として注入した上で後続コマンドを実行するラッパー。
- *
- *   node scripts/supabase-env.mjs <command> [args...]
- *
- * 例: node scripts/supabase-env.mjs tsx prisma/seed.ts
- *
- * 目的:
- * - ANON_KEY / SERVICE_ROLE_KEY を手で .env に転記しなくても seed / E2E が動くようにする
- * - .env に残った古い値や、別プロジェクトの supabase（デフォルトポート 54321）を指す値で
- *   silently 失敗しないよう、起動中の marumie 用 supabase の値で常に上書きする
- *
- * supabase が起動していない場合は、必要な環境変数がすべて既に設定されていればそのまま続行し、
- * そうでなければエラー終了する。
- * ただし `SUPABASE_ENV_OPTIONAL=1` が指定されている場合は、環境変数が揃っていなくても
- * 警告を出して続行する（CI の webapp ジョブなど、supabase 無しで seed を流す用途向け。
- * seed 側は SERVICE_ROLE_KEY が無ければユーザー作成をスキップする）。
- */
 import { spawnSync } from "node:child_process";
 
 const REQUIRED_VARS = [

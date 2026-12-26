@@ -5,13 +5,10 @@ interface ExpenditureGroupSeedData {
   title: string;
   description: string;
   displayOrder: number;
-  /** 紐づける仕訳の項目名（公開済みのものだけが成果カードに集計される） */
   entryDescriptions: string[];
   outcomes: { label: string; url: string | null }[];
 }
 
-// 公開ページ B-3「活用方針と主要な成果」の確認用。
-// 金額・件数・期間は紐づけた仕訳から自動集計するため、ここには書かない。
 const data: ExpenditureGroupSeedData[] = [
   {
     title: "意見受付窓口の開設",
@@ -26,7 +23,6 @@ const data: ExpenditureGroupSeedData[] = [
     description: "有権者と直接意見交換する場として、貸会議室を借りました。",
     displayOrder: 2,
     entryDescriptions: ["会場費", "会議室利用料"],
-    // URL が無い成果物は公開側で「報告は準備中」と表示される。
     outcomes: [{ label: "開催報告", url: null }],
   },
 ];
