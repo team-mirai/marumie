@@ -1,5 +1,5 @@
 import type { DisplayTransaction } from "@/server/contexts/public-finance/domain/models/display-transaction";
-import TransactionTableRow from "./TransactionTableRow";
+import TransactionTableRow from "@/client/components/top-page/features/transactions-table/TransactionTableRow";
 
 interface TransactionTableBodyProps {
   transactions: DisplayTransaction[];

@@ -14,7 +14,7 @@ import {
   TRANSACTION_CSV_HEADERS,
   toTransactionCsvRow,
 } from "@/server/contexts/public-finance/domain/models/transaction-csv-row";
-import { CACHE_REVALIDATE_SECONDS } from "./constants";
+import { CACHE_REVALIDATE_SECONDS } from "@/server/contexts/public-finance/presentation/loaders/constants";
 
 const quoteCsvField = (value: string) => `"${value.replace(/"/g, '""')}"`;
 

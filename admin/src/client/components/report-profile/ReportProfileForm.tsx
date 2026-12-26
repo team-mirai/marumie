@@ -4,12 +4,12 @@ import "client-only";
 import { useState } from "react";
 import { saveOrganizationProfile } from "@/server/contexts/report/presentation/actions/save-organization-profile";
 import type { OrganizationReportProfile } from "@/server/contexts/report/domain/models/organization-report-profile";
-import { BasicInfoSection } from "./BasicInfoSection";
-import { RepresentativeSection } from "./RepresentativeSection";
-import { ContactPersonsSection } from "./ContactPersonsSection";
-import { OrganizationTypeSection } from "./OrganizationTypeSection";
-import { FundManagementSection } from "./FundManagementSection";
-import { DietMemberRelationSection } from "./DietMemberRelationSection";
+import { BasicInfoSection } from "@/client/components/report-profile/BasicInfoSection";
+import { RepresentativeSection } from "@/client/components/report-profile/RepresentativeSection";
+import { ContactPersonsSection } from "@/client/components/report-profile/ContactPersonsSection";
+import { OrganizationTypeSection } from "@/client/components/report-profile/OrganizationTypeSection";
+import { FundManagementSection } from "@/client/components/report-profile/FundManagementSection";
+import { DietMemberRelationSection } from "@/client/components/report-profile/DietMemberRelationSection";
 import type { OrganizationReportProfileFormData } from "@/server/contexts/report/presentation/schemas/organization-report-profile.schema";
 import { Button } from "@/client/components/ui";
 

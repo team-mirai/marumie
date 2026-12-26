@@ -4,7 +4,7 @@ import "client-only";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/client/components/ui";
 import type { Counterpart } from "@/server/contexts/report/domain/models/counterpart";
 import type { TransactionWithCounterpart } from "@/server/contexts/report/domain/models/transaction-with-counterpart";
-import { AssignWithCounterpartContent } from "./AssignWithCounterpartContent";
+import { AssignWithCounterpartContent } from "@/client/components/counterpart-assignment/AssignWithCounterpartContent";
 
 interface AssignCounterpartDialogProps {
   isOpen: boolean;

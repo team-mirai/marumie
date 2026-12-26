@@ -9,9 +9,12 @@ import type { RowSelectionState } from "@tanstack/react-table";
 import type { OrganizationTarget } from "@/server/contexts/shared/domain/models/admin-target";
 import type { TransactionWithDonor } from "@/server/contexts/report/domain/models/transaction-with-donor";
 import type { Donor } from "@/server/contexts/report/domain/models/donor";
-import { TransactionWithDonorTable } from "./TransactionWithDonorTable";
-import { AssignDonorDialog } from "./AssignDonorDialog";
-import { DonorAssignmentFilters, type DonorAssignmentFilterValues } from "./DonorAssignmentFilters";
+import { TransactionWithDonorTable } from "@/client/components/donor-assignment/TransactionWithDonorTable";
+import { AssignDonorDialog } from "@/client/components/donor-assignment/AssignDonorDialog";
+import {
+  DonorAssignmentFilters,
+  type DonorAssignmentFilterValues,
+} from "@/client/components/donor-assignment/DonorAssignmentFilters";
 import { ClientPagination } from "@/client/components/ui/ClientPagination";
 import { Button } from "@/client/components/ui";
 import { PageHeader } from "@/client/components/layout/PageHeader";

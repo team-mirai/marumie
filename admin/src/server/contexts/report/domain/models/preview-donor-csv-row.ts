@@ -1,4 +1,4 @@
-import type { DonorType } from "./donor";
+import type { DonorType } from "@/server/contexts/report/domain/models/donor";
 
 /**
  * プレビュー行のステータス

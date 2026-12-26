@@ -10,12 +10,12 @@ import type { RowSelectionState } from "@tanstack/react-table";
 import type { OrganizationTarget } from "@/server/contexts/shared/domain/models/admin-target";
 import type { TransactionWithCounterpart } from "@/server/contexts/report/domain/models/transaction-with-counterpart";
 import type { Counterpart } from "@/server/contexts/report/domain/models/counterpart";
-import { TransactionWithCounterpartTable } from "./TransactionWithCounterpartTable";
-import { AssignCounterpartDialog } from "./AssignCounterpartDialog";
+import { TransactionWithCounterpartTable } from "@/client/components/counterpart-assignment/TransactionWithCounterpartTable";
+import { AssignCounterpartDialog } from "@/client/components/counterpart-assignment/AssignCounterpartDialog";
 import {
   CounterpartAssignmentFilters,
   type CounterpartAssignmentFilterValues,
-} from "./CounterpartAssignmentFilters";
+} from "@/client/components/counterpart-assignment/CounterpartAssignmentFilters";
 import { ClientPagination } from "@/client/components/ui/ClientPagination";
 import { Button } from "@/client/components/ui";
 import { PageHeader } from "@/client/components/layout/PageHeader";
