@@ -1,7 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { clickUntil } from "../helpers/interactions";
 
-// 支出に「徴難」を付けて「領収書等を徴し難かった事情」を書く流れと、書類が無く徴難でもない仕訳の絞り込み（#1778）。
 const YEAR = new Date().getFullYear() - 1;
 
 test("支出に徴難を付けて徴し難かった事情を書き、徴難を外すと事情も消え、書類も徴難もない仕訳を絞り込める", async ({
@@ -27,7 +26,6 @@ test("支出に徴難を付けて徴し難かった事情を書き、徴難を�
     page.getByRole("button", { name: `${name}／${YEAR}年度` }).click(),
   ]);
 
-  // 手動で作った仕訳は書類を持たない
   await page.getByRole("link", { name: "仕訳の確認・編集" }).click();
   await expect(page.getByRole("heading", { name: "仕訳の確認・編集" })).toBeVisible();
   const dialog = page.getByRole("dialog");
@@ -49,7 +47,6 @@ test("支出に徴難を付けて徴し難かった事情を書き、徴難を�
   await expect(trainRow).toContainText("書類なし・徴難なし");
   await expect(missingFilter).toHaveText("書類なし・徴難なし 2");
 
-  // 徴難を付ける（「事務所内の管理」のチェックだけで保存する）。付けるまで事情の行は出ない
   await clickUntil(trainRow, (options) =>
     expect(page.getByLabel("項目名", { exact: true })).toHaveValue("電車代", options),
   );
@@ -61,7 +58,6 @@ test("支出に徴難を付けて徴し難かった事情を書き、徴難を�
   await expect(trainRow).toContainText("徴難・事情未入力");
   await expect(missingFilter).toHaveText("書類なし・徴難なし 1");
 
-  // 事情を書く（鉛筆で行を編集モードにし、行ごとに保存する）
   const officeGroup = page.getByRole("region", { name: "事務所内の管理" });
   await expect(officeGroup).toContainText("未入力");
   await page.getByRole("button", { name: "書類の事情を編集" }).click();
@@ -71,14 +67,12 @@ test("支出に徴難を付けて徴し難かった事情を書き、徴難を�
   await expect(trainRow).not.toContainText("事情未入力");
   await expect(officeGroup).toContainText("自動券売機で購入したため");
 
-  // 書類が無く徴難でもない仕訳だけに絞り込める
   await missingFilter.click();
   await expect(meetingRow).toBeVisible();
   await expect(trainRow).toHaveCount(0);
   await missingFilter.click();
   await expect(trainRow).toBeVisible();
 
-  // 徴難を外すと（確認のうえ）事情も消える
   await clickUntil(trainRow, (options) =>
     expect(page.getByLabel("項目名", { exact: true })).toHaveValue("電車代", options),
   );

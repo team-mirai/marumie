@@ -4,7 +4,6 @@ import { type NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
   try {
-    // Check for refresh token
     const refreshToken = request.headers.get("x-refresh-token");
     const expectedToken = process.env.DATA_REFRESH_TOKEN;
 
@@ -21,10 +20,8 @@ export async function POST(request: NextRequest) {
     revalidateTag("transactions-for-csv", "max");
     revalidateTag("top-page-data", "max");
     revalidateTag("organizations", "max");
-    // 調研費（admin の公開画面から呼ばれる）。公開ページの loader がこのタグでキャッシュする。
-    // "max" は古いデータを返しつつ裏で作り直す方式で、sitemap も loader のキャッシュも同じタグで無効化されるため、
-    // 公開直後に sitemap が作り直されると loader から公開前の一覧を受け取って固まってしまう。
-    // 即時に失効させ、次のアクセスで最新の公開状態を読み直させる。
+    // why: revalidateTag の "max" は古いデータを返しつつ裏で作り直すので、
+    // 同じタグの sitemap が公開前の一覧で作り直されて固まる
     revalidateTag("research-fund-page-data", { expire: 0 });
 
     return NextResponse.json({

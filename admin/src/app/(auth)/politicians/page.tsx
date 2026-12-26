@@ -16,15 +16,11 @@ import { loadDocumentMaskingRegenerationProgress } from "@/server/contexts/resea
 
 export default async function PoliticiansPage() {
   const user = await requireRolePage("research_fund");
-  // 議員の登録・編集・削除と調研費の公開切り替えは admin だけ（一覧の閲覧は research_fund でもできる。
-  // プロフィールと顔写真は担当の議員室の research_fund ユーザーも編集できる）
   const canManagePoliticians = UserRoleModel.isAdmin(user.roles);
   const [politicians, { currentTarget }, canEditProfile, maskingProgress] = await Promise.all([
     loadPoliticiansWithResearchFundPageUrl(),
     loadAdminTargets(),
-    // 担当の議員室の research_fund ユーザーは、プロフィールと顔写真だけを編集できる（#2031）
     loadResearchFundWritePermission(),
-    // 全議員室の書類の公開用の版の一括作り直しは admin だけ（#2254）
     canManagePoliticians ? loadDocumentMaskingRegenerationProgress() : Promise.resolve(null),
   ]);
   return (

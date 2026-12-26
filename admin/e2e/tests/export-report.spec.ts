@@ -3,11 +3,6 @@ import { test, expect, type Locator, type Page } from "@playwright/test";
 import * as iconv from "iconv-lite";
 import { clickUntil } from "../helpers/interactions";
 
-// auth.setup で選んだグローバル対象「サンプル党／2025年度」には、シードで報告書プロフィールと取引がある。
-// 取引は他の spec（寄付者インポートなど）が並行して書き換えうるため、集計額はシードの値に固定せず、
-// 「集計されていること（0 円でない・総括表の式が成り立つ）」と「プレビューと XML が一致すること」で確かめる。
-
-/** 「項目名 | 値」形式テーブルの値セル（th の隣の td） */
 function keyValueCell(page: Page, label: string): Locator {
 	return page
 		.getByRole("row")
@@ -15,14 +10,12 @@ function keyValueCell(page: Page, label: string): Locator {
 		.getByRole("cell");
 }
 
-/** 「¥1,234,567」形式の表示を数値にする */
 async function readYen(cell: Locator): Promise<number> {
 	const text = (await cell.textContent())?.trim() ?? "";
 	expect(text).toMatch(/^¥-?[\d,]+$/);
 	return Number(text.replace(/[¥,]/g, ""));
 }
 
-/** XML から最初に現れるタグの中身を取り出す */
 function xmlText(xml: string, tag: string): string | undefined {
 	return new RegExp(`<${tag}>([^<]*)</${tag}>`).exec(xml)?.[1];
 }
@@ -48,14 +41,12 @@ test.describe("報告書エクスポート", () => {
 			"true",
 		);
 
-		// 団体基本情報はシードの報告書プロフィール（サンプル党／2025年）から作られる
 		await expect(keyValueCell(page, "報告年")).toHaveText("2025");
 		await expect(keyValueCell(page, "政治団体名称")).toHaveText("サンプル党");
 		await expect(keyValueCell(page, "主たる事務所の所在地")).toHaveText(
 			"東京都千代田区永田町一丁目1番1号 テストビル4階",
 		);
 
-		// 収支総括表は取引から集計される。0 円でなく、総括表の式が成り立つこと
 		const summary = await readSummary(page);
 		expect(summary.honnenSyunyuGk).toBeGreaterThan(0);
 		expect(summary.sisyutuSgk).toBeGreaterThan(0);
@@ -69,7 +60,6 @@ test.describe("報告書エクスポート", () => {
 
 		const summary = await readSummary(page);
 
-		// ダウンロードはクライアントの fetch → Blob 保存なので、ハイドレーション完了まで押し直す
 		const downloadPromise = page.waitForEvent("download");
 		await clickUntil(page.getByRole("button", { name: "XMLをダウンロード" }), (options) =>
 			expect(page.getByText("XMLファイルをダウンロードしました")).toBeVisible(options),
@@ -78,15 +68,12 @@ test.describe("報告書エクスポート", () => {
 
 		expect(download.suggestedFilename()).toMatch(/^report_2025_sample-party_\d{8}_\d{4}\.xml$/);
 
-		// 提出用 XML は Shift_JIS で出力される
 		const xml = iconv.decode(await readFile(await download.path()), "shift_jis");
 
-		// 団体基本情報（SYUUSHI07_01）
 		expect(xmlText(xml, "HOUKOKU_NEN")).toBe("2025");
 		expect(xmlText(xml, "DANTAI_NM")).toBe("サンプル党");
 		expect(xmlText(xml, "JIM_ADR")).toBe("東京都千代田区永田町一丁目1番1号");
 
-		// 収支総括表（SYUUSHI07_02）がプレビューと一致する
 		expect(xmlText(xml, "SYUNYU_SGK")).toBe(String(summary.syunyuSgk));
 		expect(xmlText(xml, "ZENNEN_KKS_GK")).toBe(String(summary.zennenKksGk));
 		expect(xmlText(xml, "HONNEN_SYUNYU_GK")).toBe(String(summary.honnenSyunyuGk));
@@ -96,7 +83,6 @@ test.describe("報告書エクスポート", () => {
 	});
 
 	test("報告書プロフィールが未登録の団体では、登録を促す案内が表示される", async ({ page }) => {
-		// 既存シードや他テストと干渉しないよう、プロフィールの無いテスト専用の政治団体を作成
 		const orgName = `報告書未登録テスト団体 ${Date.now()}`;
 		await page.goto("/political-organizations/new");
 		await page.getByLabel(/表示名/).fill(orgName);
@@ -104,7 +90,6 @@ test.describe("報告書エクスポート", () => {
 		await page.getByRole("button", { name: "作成" }).click();
 		await expect(page).toHaveURL("/political-organizations");
 
-		// 作成した団体の当年度をグローバル対象に選ぶ（Cookie はこのテストのコンテキストだけに効く）
 		const year = new Date().getFullYear();
 		await clickUntil(page.getByRole("button", { name: "現在の対象を切り替え" }), (options) =>
 			expect(page.getByRole("dialog")).toBeVisible(options),

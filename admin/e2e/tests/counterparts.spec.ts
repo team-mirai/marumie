@@ -26,7 +26,6 @@ test.describe("取引先マスタ管理", () => {
 			const postalCode = "123-4567";
 			const address = "東京都テスト区テスト町1-2-3";
 
-			// ダイアログ内のフォームフィールドを特定するため、getByRole('textbox')を使用
 			await page.getByRole("textbox", { name: /^名前/ }).fill(uniqueName);
 			await page.getByRole("textbox", { name: "郵便番号" }).fill(postalCode);
 			await page.getByRole("textbox", { name: "住所" }).fill(address);
@@ -45,7 +44,6 @@ test.describe("取引先マスタ管理", () => {
 			await page.getByLabel("取引先を名前または住所で検索").fill("東京電力");
 			await page.getByRole("button", { name: "検索" }).click();
 
-			// URLエンコードされた日本語を確認
 			await expect(page).toHaveURL(/q=/);
 			await expect(page.getByRole("link", { name: "東京電力株式会社" })).toBeVisible();
 			await expect(page.getByRole("link", { name: "寄附　太郎" })).not.toBeVisible();
@@ -71,7 +69,6 @@ test.describe("取引先マスタ管理", () => {
 			const createButton = page.getByRole("button", { name: "作成" });
 			await expect(createButton).toBeDisabled();
 
-			// ダイアログ内のフォームフィールドを特定するため、getByRole('textbox')を使用
 			await page.getByRole("textbox", { name: /^名前/ }).fill("テスト");
 			await expect(createButton).toBeEnabled();
 		});

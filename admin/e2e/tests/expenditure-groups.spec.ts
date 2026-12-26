@@ -19,14 +19,13 @@ test("活用方針を保存し、仕訳を束ねた支出群を作って編集�
     page.getByRole("button", { name: `${name}／2026年度` }).click(),
   ]);
 
-  // 紐づける費用仕訳を 2 件作る
   await page.getByRole("link", { name: "仕訳の確認・編集" }).click();
   for (const [description, date, amount] of [
     ["視察先への移動", "2026-03-01", "1200"],
     ["資料の印刷", "2026-05-14", "3000"],
   ]) {
     const dialog = page.getByRole("dialog");
-    // ハイドレーション前にクリックするとダイアログが開かないことがあるので開くまで試す
+    // why: SSR された DOM はハイドレーションが終わる前でもクリックでき、そのクリックは握り潰される
     await expect(async () => {
       await page.getByRole("button", { name: "手動で仕訳を作成" }).click();
       await expect(dialog).toBeVisible({ timeout: 3000 });
@@ -43,7 +42,6 @@ test("活用方針を保存し、仕訳を束ねた支出群を作って編集�
   await expect(page.getByRole("heading", { name: "支出群と成果" })).toBeVisible();
   await expect(page.getByText("まだ支出群がありません")).toBeVisible();
 
-  // 帳簿全体の活用方針は保存され、再読み込みしても残る
   const policy = page.getByLabel("活用方針（帳簿全体・議員本人が書く1〜2行）");
   await policy.fill("調査ツールとIT環境の整備に重点を置いて使います。");
   await page.getByRole("button", { name: "保存", exact: true }).click();
@@ -60,7 +58,6 @@ test("活用方針を保存し、仕訳を束ねた支出群を作って編集�
   await page.getByRole("button", { name: "成果物を追加" }).click();
   await page.getByLabel("成果物2のラベル").fill("レポート");
 
-  // 金額・件数・期間は紐づけからライブ集計される
   const summary = page.getByRole("status", { name: "紐づけの集計" });
   const linkList = page.getByRole("listitem").filter({ hasText: "視察先への移動" });
   await linkList.getByRole("checkbox").check();
@@ -78,12 +75,10 @@ test("活用方針を保存し、仕訳を束ねた支出群を作って編集�
   await expect(card.getByRole("link", { name: "議事録" })).toHaveAttribute("href", "https://example.com/minutes");
   await expect(card).toContainText("レポート（報告は準備中）");
 
-  // 別の支出群からは、すでに紐づいた仕訳を、どの支出群かが分かる形で選べない
   await page.getByRole("link", { name: "支出群を作る" }).click();
   const taken = page.getByRole("listitem").filter({ hasText: "視察先への移動" });
   await expect(taken.getByRole("checkbox")).toBeDisabled();
   await expect(taken).toContainText("「議会質問づくりの相棒」に紐づけ済み");
-  // 候補は検索で絞り込め、行を押すと中身を同じ画面で確かめられる
   await page.getByLabel("仕訳を検索").fill("印刷");
   await expect(page.getByRole("listitem").filter({ hasText: "視察先への移動" })).toHaveCount(0);
   await page.getByRole("button", { name: "資料の印刷の詳細を表示" }).click();
@@ -92,7 +87,6 @@ test("活用方針を保存し、仕訳を束ねた支出群を作って編集�
   await expect(detail).toContainText("領収書なし");
   await page.getByRole("link", { name: "支出群の一覧に戻る" }).click();
 
-  // 編集は同じフォームで、自分の紐づけは外せる
   await card.getByRole("link", { name: "編集" }).click();
   await expect(page.getByRole("heading", { name: "支出群を編集" })).toBeVisible();
   await expect(page.getByLabel("タイトル")).toHaveValue("議会質問づくりの相棒");
@@ -106,7 +100,6 @@ test("活用方針を保存し、仕訳を束ねた支出群を作って編集�
   await expect(edited).toContainText("1件");
   await expect(edited).toContainText("2026.03.01");
 
-  // 外した仕訳は別の支出群で選べるようになる。そのまま 2 つ目の支出群にする
   await page.getByRole("link", { name: "支出群を作る" }).click();
   const printed = page.getByRole("listitem").filter({ hasText: "資料の印刷" }).getByRole("checkbox");
   await expect(printed).toBeEnabled();
@@ -116,7 +109,6 @@ test("活用方針を保存し、仕訳を束ねた支出群を作って編集�
   await page.getByRole("button", { name: "作成する" }).click();
   await expect(page).toHaveURL(/expenditure-groups$/);
 
-  // 並べ替えは display_order に保存され、再読み込みしても残る
   const titles = page.locator('[data-slot="card"]:has(h2) h2');
   await expect(titles).toHaveText(["議会質問づくりの相棒（改）", "視察のまとめ"]);
   await page.getByRole("button", { name: "視察のまとめを前に移動" }).click();
@@ -124,7 +116,6 @@ test("活用方針を保存し、仕訳を束ねた支出群を作って編集�
   await page.reload();
   await expect(titles).toHaveText(["視察のまとめ", "議会質問づくりの相棒（改）"]);
 
-  // 編集ページから削除すると、紐づいていた仕訳は他の支出群で選べるようになる
   const doomed = page
     .locator('[data-slot="card"]')
     .filter({ has: page.getByRole("heading", { name: "視察のまとめ" }) });

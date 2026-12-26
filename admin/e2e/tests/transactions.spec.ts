@@ -7,7 +7,6 @@ test.describe("取引一覧", () => {
 
 			await expect(page.getByRole("heading", { name: "取引一覧" })).toBeVisible();
 
-			// ページ内の政治団体セレクタは廃止し、サイドバー上部で選んだ対象に追従する
 			await expect(page.getByRole("main")).toContainText("サンプル党／2025年度");
 			await expect(page.getByRole("main").getByRole("combobox")).toHaveCount(0);
 
@@ -19,8 +18,6 @@ test.describe("取引一覧", () => {
 		});
 
 		test("次のページに遷移できる", async ({ page }) => {
-			// シードの sample-party の 2025 年度の取引は 1 ページ（50 件）を超えるため、
-			// 「次へ」が必ず表示される前提で決定的に検証する
 			await page.goto("/transactions");
 
 			await expect(page.getByText(/^全 \d+ 件中 1 - 50 件を表示$/)).toBeVisible();

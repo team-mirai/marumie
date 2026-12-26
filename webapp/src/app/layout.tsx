@@ -7,12 +7,10 @@ import Footer from "@/client/components/layout/footer/Footer";
 import Header from "@/client/components/layout/header/Header";
 import { SITE_DESCRIPTION, SITE_TITLE, shareMetadata } from "@/app/site-metadata";
 
-// ページ全体の日本語の書体（globals.css の body で指定）。太さは v9 で読み込んでいるものだけにする。
-// 600 は読み込まない（v9 でも 600 の指定は 700 で描かれる）ので、実装では font-semibold を使わず font-bold にする
+// why: ブラウザは読み込んでいない太さを近い太さで描く（600 は 700、800 は 900 になる）
 const notoSansJP = Noto_Sans_JP({
   variable: "--font-noto-sans-jp",
   subsets: ["latin"],
-  // 800：サンキー図のラベルなど。読み込まないと 900 で描かれ、デザインより太くなる
   weight: ["400", "500", "700", "800", "900"],
   display: "swap",
   style: ["normal"],
@@ -26,7 +24,6 @@ const notoSans = Noto_Sans({
   preload: true,
 });
 
-// 見出しカードの金額の数字（v9 の --num）。太さは 700 だけ使う
 const poppins = Poppins({
   variable: "--font-poppins",
   subsets: ["latin"],
@@ -35,7 +32,6 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-  // 下層ページは「チームみらいの収支｜まる見え政治資金｜チームみらい」のように、ページ名を前に付ける
   title: { default: SITE_TITLE, template: `%s｜${SITE_TITLE}` },
   description: SITE_DESCRIPTION,
   ...shareMetadata(),

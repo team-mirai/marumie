@@ -32,23 +32,16 @@ import { loadResearchFundComingSoonPageByPath } from "@/server/contexts/research
 import { loadResearchFundPoliticianCards } from "@/server/contexts/research-fund/presentation/loaders/load-research-fund-politician-cards";
 import { loadResearchFundPageByPath } from "@/server/contexts/research-fund/presentation/loaders/load-research-fund-page-by-path";
 
-export const revalidate = 300; // 5 minutes
+export const revalidate = 300;
 
 interface PoliticianPageProps {
   params: Promise<{ slug: string; year: string }>;
 }
 
-/** 年度が数字でない URL では DB を引かずに 404 にする。 */
 function parseYear(year: string): number | null {
   return /^\d{4}$/.test(year) ? Number(year) : null;
 }
 
-/**
- * 前後の切り替え・「他の議員の調研費を見る」に並べる議員（公開中の議員の後ろに「準備中」の議員）。
- * 表示中の年度に公開していない議員も、公開している一番新しい年度のページへ切り替えられるように並べる
- * （2025年は公開している議員が 1 人だけなので、年度で絞ると切り替える先が無くなる）。
- * 非公開の議員はプレビュー中でも出さない。取れなくても本文は出せるので、失敗したら出さないだけにする。
- */
 async function loadNavMembers(financialYear: number) {
   const years = [...new Set<number>([financialYear, ...PublishedFiscalYears.all])];
   const listsByYear = await Promise.all(
@@ -74,25 +67,20 @@ export async function generateMetadata({ params }: PoliticianPageProps): Promise
     ? await loadResearchFundPageByPath({ pathSlug: slug, financialYear })
     : null;
   if (!page) {
-    // 「準備中」の議員のページは、中身が無いので検索エンジンに載せない
     const comingSoon = financialYear ? await loadResearchFundComingSoonPageByPath(slug) : null;
     if (comingSoon) {
       return { title: `${comingSoon.politician.name}の調研費`, robots: { index: false } };
     }
-    // 見つからなければサイト名だけのタイトルとトップの画像（ルートの既定）にする
     return {};
   }
   const title = `${page.data.politician.name}の調研費`;
 
   return {
     title,
-    // シェアしたときの画像は、その議員・その年の調研費の図（データが無ければ画像の側でトップの画像を返す）。
-    // プレビュー URL のページは、画像もプレビュー URL で作る（公開していない議員の画像は公開 URL から取れない）
     ...shareMetadata({
       url: `/p/${encodeURIComponent(slug)}/${year}/og-image`,
       alt: `${title}（${year}年）`,
     }),
-    // プレビュー URL（調研費を「公開しない」議員のページはこれでしか開けない）は検索エンジンに載せない。
     ...(page.isPreview && { robots: { index: false } }),
   };
 }
@@ -111,7 +99,6 @@ export default async function PoliticianPage({ params }: PoliticianPageProps) {
   const { data, pathSlug } = page;
   const photoUrl = data.politician.hasPhoto ? politicianPhotoUrl(pathSlug) : null;
 
-  // 「2026.8.20 更新」。未設定なら公開範囲の最終日で代用する。
   const updatedAt = formatUpdatedAt(data.asOfDate ?? null);
   const hasHighlights = data.policyComment !== null || data.groups.length > 0;
   const eyebrow = `${data.politician.name}の調研費・${data.financialYear}年`;
@@ -135,7 +122,6 @@ export default async function PoliticianPage({ params }: PoliticianPageProps) {
         />
       </div>
       <ResearchFundFlowSection data={data} eyebrow={eyebrow} updatedAt={updatedAt} />
-      {/* 用途カードと「すべての出入金」が相互にジャンプするので、その間をまとめて包む */}
       <ResearchFundCrossLinkProvider>
         {hasHighlights && (
           <ResearchFundHighlightsSection
@@ -165,10 +151,6 @@ export default async function PoliticianPage({ params }: PoliticianPageProps) {
   );
 }
 
-/**
- * 調研費が「準備中」の議員のページ（デザイン v9）。見出しのカードに「準備中」のタグを出し、
- * 収支の流れ以下の代わりに点線の枠を出す。アンケート・ほかの議員・下部のブロックは公開中の議員のページと同じ
- */
 async function ComingSoonPoliticianPage({
   page,
   financialYear,

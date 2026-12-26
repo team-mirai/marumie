@@ -11,12 +11,10 @@ export async function GET(request: Request) {
       const result = await exchangeCodeForSession(code);
 
       if (result.ok) {
-        // 招待経由の新規ユーザーはパスワード設定へ（Google 経由のユーザーは不要）
         if (result.requiresPasswordSetup) {
           return NextResponse.redirect(`${origin}/auth/setup`);
         }
 
-        // Redirect to the admin panel after successful authentication
         return NextResponse.redirect(`${origin}/`);
       }
 
@@ -27,6 +25,5 @@ export async function GET(request: Request) {
     }
   }
 
-  // If there was an error or no code, redirect to login
   return NextResponse.redirect(`${origin}/login?error=auth_callback_error`);
 }

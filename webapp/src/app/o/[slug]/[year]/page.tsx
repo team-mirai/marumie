@@ -21,7 +21,7 @@ import { getBalanceSheetAsOf } from "@/client/lib/balance-sheet-heading";
 import { buildProfileLinks } from "@/client/lib/profile-links";
 import { shareMetadata } from "@/app/site-metadata";
 
-export const revalidate = 300; // 5 minutes
+export const revalidate = 300;
 
 interface OrgPageProps {
   params: Promise<{
@@ -36,10 +36,8 @@ export async function generateMetadata({ params }: OrgPageProps): Promise<Metada
   const { organizations } = await loadOrganizations();
   const currentOrganization = organizations.find((org) => org.slug === slug);
 
-  // 見つからなければサイト名だけのタイトルとトップの画像（ルートの既定）にする
   if (!currentOrganization?.displayName) return {};
   const title = `${currentOrganization.displayName}の収支`;
-  // シェアしたときの画像は、その団体・その年の収支の図（データが無ければ画像の側でトップの画像を返す）
   return PublishedFiscalYears.includes(Number(year))
     ? {
         title,
@@ -54,13 +52,11 @@ export async function generateMetadata({ params }: OrgPageProps): Promise<Metada
 export default async function OrgPage({ params }: OrgPageProps) {
   const { slug, year: yearParam } = await params;
 
-  // 年度の妥当性をチェック（4桁の数字でない・公開していない年度は 404）
   const financialYear = Number(yearParam);
   if (!/^\d{4}$/.test(yearParam) || !PublishedFiscalYears.includes(financialYear)) {
     notFound();
   }
 
-  // slugの妥当性をチェック
   const { organizations } = await loadOrganizations();
   const currentOrganization = organizations.find((org) => org.slug === slug);
   if (!currentOrganization) {
@@ -70,11 +66,10 @@ export default async function OrgPage({ params }: OrgPageProps) {
   const slugs = [slug];
   const organizationName = currentOrganization.displayName || "未登録の政治団体";
 
-  // 統合アクションで全データを取得
   const data = await loadTopPageData({
     slugs,
     page: 1,
-    perPage: 6, // 表示用に6件のみ取得
+    perPage: 6,
     financialYear,
   }).catch((error) => {
     console.error("loadTopPageData error:", error);
@@ -84,8 +79,6 @@ export default async function OrgPage({ params }: OrgPageProps) {
   const updatedAt = formatUpdatedAt(data?.transactionData?.lastUpdatedAt ?? null);
   const eyebrow = `${organizationName}・${financialYear}年`;
   const years = PublishedFiscalYears.all.map((y) => ({ year: y, href: `/o/${slug}/${y}` }));
-  // 政党ページにするかは、トップページ・メニューと同じく政治団体区分から決めた種別で決める。
-  // ほかは政治団体ページ（代表者の写真・SNS の見出し）にする
   const isParty = currentOrganization?.kind === "party";
   const pageTitle = `${organizationName}の収支`;
   const breadcrumbLabel = `${pageTitle}・${financialYear}年`;

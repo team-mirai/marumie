@@ -34,7 +34,6 @@ export default async function ReportProfilePage({ params, searchParams }: Report
     );
   }
 
-  // プロフィールが存在しない場合は新規作成なので null で初期化
   let profile;
   try {
     profile = await loadOrganizationProfileData(orgId, financialYear);

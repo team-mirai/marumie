@@ -19,7 +19,6 @@ test.describe("サイドバー", () => {
 		const sidebar = page.getByRole("complementary");
 
 		await expect(sidebar.getByText("foo@example.com")).toBeVisible();
-		// 「ユーザー情報」ページは廃止したので、メールとロールはここだけで確認する
 		await expect(sidebar.getByRole("link", { name: "ユーザー情報" })).toHaveCount(0);
 		await expect(sidebar.getByText("admin", { exact: true })).toBeVisible();
 		await expect(sidebar.getByRole("button", { name: "ログアウト" })).toBeVisible();
@@ -29,11 +28,9 @@ test.describe("サイドバー", () => {
 		const sidebar = page.getByRole("complementary");
 		const transactionsLink = sidebar.getByRole("link", { name: "取引一覧" });
 
-		// 展開状態: ラベルが見えている
 		await expect(sidebar.getByText("ADMIN CONSOLE")).toBeVisible();
 		await expect(transactionsLink).toBeVisible();
 
-		// 折りたたむ: ラベル・セクション見出しは消えるが、リンク自体（アイコン + sr-only ラベル）は残る
 		await sidebar.getByRole("button", { name: "サイドバーを折りたたむ" }).click();
 		await expect(sidebar).toHaveAttribute("data-collapsed", "true");
 		await expect(sidebar.getByText("ADMIN CONSOLE")).toBeHidden();
@@ -41,7 +38,6 @@ test.describe("サイドバー", () => {
 		await expect(transactionsLink).toBeVisible();
 		await expect(transactionsLink).toHaveAttribute("href", "/transactions");
 
-		// 再度展開する
 		await sidebar.getByRole("button", { name: "サイドバーを開く" }).click();
 		await expect(sidebar).toHaveAttribute("data-collapsed", "false");
 		await expect(sidebar.getByText("ADMIN CONSOLE")).toBeVisible();
@@ -121,8 +117,6 @@ test.describe("サイドバー（対象が未選択）", () => {
 		await expect(sidebar.getByRole("link", { name: "取引先マスタ" })).toHaveCount(0);
 		await expect(sidebar.getByRole("link", { name: "報告書エクスポート" })).toHaveCount(0);
 
-		// 「まず対象を選ぶ／作る」ための入口は政治団体・議員の順で残る。
-		// 調研費の同期用エクスポートは議員室を画面で選ぶので、対象が未選択でも出す
 		const navLinks = sidebar.getByRole("navigation").getByRole("link");
 		await expect(navLinks).toHaveText(["政治団体", "議員", "ユーザー管理", "調研費の同期用エクスポート"]);
 	});

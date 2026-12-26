@@ -145,7 +145,6 @@ describe("research fund journal seed", () => {
         findUnique: jest.fn(async ({ where }) => ({ id: politicianIds[where.slug] })),
       },
       researchFundBook: {
-        // 2026 年度は議員の id + 10、2025 年度は + 110
         findUnique: jest.fn(async ({ where }) => ({
           id:
             where.politicianId_financialYear.politicianId +

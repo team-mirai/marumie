@@ -1,8 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { clickUntil, clickBulkAction } from "../helpers/interactions";
 
-// 支払先（支出を受けた者）の管理と、仕訳の確認画面での紐づけの流れ。
-// 支払先は議員ごとに持ち、確認画面では帳簿の議員の支払先だけを選べる。
 const YEAR = new Date().getFullYear() - 1;
 
 test("支払先の作成・編集と、確認画面での紐づけ・その場での作成・未設定の絞り込み", async ({ page }) => {
@@ -26,7 +24,6 @@ test("支払先の作成・編集と、確認画面での紐づけ・その場�
     page.getByRole("button", { name: `${name}／${YEAR}年度` }).click(),
   ]);
 
-  // 支払先を作成ページで作成する。郵便番号とインボイス登録番号の表記ゆれは保存時に揃える
   await page.getByRole("link", { name: "支払先", exact: true }).click();
   await expect(page.getByRole("heading", { name: "支払先" })).toBeVisible();
   await page.getByRole("link", { name: "支払先を追加" }).click();
@@ -37,25 +34,21 @@ test("支払先の作成・編集と、確認画面での紐づけ・その場�
   await page.getByLabel("インボイス登録番号", { exact: true }).fill("t1234567890123");
   await page.getByRole("button", { name: "作成", exact: true }).click();
 
-  // 作成すると、作成した支払先の詳細ページに移動する
   await expect(page).toHaveURL(/\/payees\/\d+$/);
   await expect(page.getByRole("heading", { name: "東京タクシー" })).toBeVisible();
   await expect(page.getByLabel("郵便番号", { exact: true })).toHaveValue("100-0001");
   await expect(page.getByLabel("インボイス登録番号", { exact: true })).toHaveValue("T1234567890123");
 
-  // 詳細ページ上で編集する
   await page.getByLabel(/^名称/).fill("東京タクシー株式会社");
   await page.getByRole("button", { name: "保存", exact: true }).click();
   await expect(page.getByRole("heading", { name: "東京タクシー株式会社" })).toBeVisible();
 
-  // 一覧に反映され、一覧からは編集用のモーダルを開かない
   await page.getByRole("link", { name: "支払先", exact: true }).click();
   const taxi = page.getByRole("row").filter({ hasText: "東京タクシー株式会社" });
   await expect(taxi).toContainText("100-0001");
   await expect(taxi).toContainText("T1234567890123");
   await expect(taxi.getByRole("button", { name: "編集" })).toHaveCount(0);
 
-  // 確認画面で支出の下書きを 2 件作る
   const dialog = page.getByRole("dialog");
   await page.getByRole("link", { name: "仕訳の確認・編集" }).click();
   await expect(page.getByRole("heading", { name: "仕訳の確認・編集" })).toBeVisible();
@@ -76,14 +69,12 @@ test("支払先の作成・編集と、確認画面での紐づけ・その場�
   await expect(taxiRow).toContainText("未設定");
   await expect(meetingRow).toContainText("未設定");
 
-  // 既存の支払先を選んで紐づける（手動で紐づけたと記録される）
   await clickUntil(taxiRow, (options) =>
     expect(page.getByLabel("項目名", { exact: true })).toHaveValue("タクシー代", options),
   );
   await clickUntil(page.getByRole("button", { name: "支払先を選ぶ" }), (options) =>
     expect(dialog.getByRole("combobox", { name: "支払先を検索" })).toBeVisible(options),
   );
-  // 候補をクリックしても選ぶだけで、「紐づける」を押すまで紐づかない
   await dialog.getByRole("combobox", { name: "支払先を検索" }).fill("千代田");
   await dialog.getByRole("option", { name: /東京タクシー株式会社/ }).click();
   await expect(dialog.getByText("紐づけ先：東京タクシー株式会社")).toBeVisible();
@@ -92,19 +83,16 @@ test("支払先の作成・編集と、確認画面での紐づけ・その場�
   await expect(taxiRow).toContainText("東京タクシー株式会社");
   await expect(page.getByText("手動で紐づけ")).toBeVisible();
 
-  // 支払先が未設定の仕訳だけに絞り込める
   await page.getByRole("button", { name: /^支払先 未設定/ }).click();
   await expect(meetingRow).toBeVisible();
   await expect(taxiRow).toHaveCount(0);
   await page.getByRole("button", { name: /^支払先 未設定/ }).click();
   await expect(taxiRow).toBeVisible();
 
-  // 選んだ仕訳に、その場で支払先を作成して紐づける
   await meetingRow.getByRole("checkbox").click();
   await expect(page.getByText("1件選択")).toBeVisible();
   await clickBulkAction(page, "支払先をまとめて設定");
   await dialog.getByRole("button", { name: "新しい支払先を作成して紐づける" }).click();
-  // 手入力の仕訳には書類の発行元が無いので、AI 検索の会社名は空で始まる（項目名は入らない）
   await expect(dialog.getByLabel("会社名", { exact: true })).toHaveValue("");
   await dialog.getByLabel(/^名称/).fill("貸会議室センター");
   await dialog.getByRole("button", { name: "作成して紐づける" }).click();
@@ -113,7 +101,6 @@ test("支払先の作成・編集と、確認画面での紐づけ・その場�
   await expect(page.getByRole("button", { name: /^支払先 未設定/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^支払先 未設定/ })).toHaveText("支払先 未設定 0");
 
-  // 確認画面の支払先から、その支払先の詳細ページへ移動できる
   await clickUntil(taxiRow, (options) =>
     expect(page.getByLabel("項目名", { exact: true })).toHaveValue("タクシー代", options),
   );
@@ -121,11 +108,9 @@ test("支払先の作成・編集と、確認画面での紐づけ・その場�
   await expect(page.getByRole("heading", { name: "東京タクシー株式会社" })).toBeVisible();
   await expect(page.getByLabel("住所", { exact: true })).toHaveValue("東京都千代田区千代田1-1");
 
-  // 作成した支払先は支払先の一覧にも並び、紐づいた仕訳の件数が分かる
   await page.getByRole("link", { name: "支払先", exact: true }).click();
   await expect(page.getByRole("row").filter({ hasText: "貸会議室センター" })).toContainText("1");
 
-  // 一覧から詳細ページへ移動でき、紐づいた仕訳が一覧と同じ件数だけ並ぶ。リロードしても同じ支払先が出る
   await page.getByRole("link", { name: "貸会議室センター", exact: true }).click();
   await expect(page.getByRole("heading", { name: "貸会議室センター" })).toBeVisible();
   const detailUrl = page.url();
@@ -138,14 +123,12 @@ test("支払先の作成・編集と、確認画面での紐づけ・その場�
   await expect(linkedRow).toContainText("¥3,000");
   await expect(linkedRow).toContainText("下書き");
 
-  // 詳細ページ上で編集でき、リロードしても保存した内容が出る
   await page.getByLabel("住所", { exact: true }).fill("東京都港区芝公園4-2-8");
   await page.getByRole("button", { name: "保存", exact: true }).click();
   await expect(page.getByText("支払先「貸会議室センター」を保存しました")).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("住所", { exact: true })).toHaveValue("東京都港区芝公園4-2-8");
 
-  // 存在しない支払先は 404 になる
   const missing = await page.goto(detailUrl.replace(/\d+$/, "999999999"));
   expect(missing?.status()).toBe(404);
 });

@@ -1,10 +1,8 @@
 const path = require("node:path");
 const vm = require("node:vm");
 
-// test スクリプトは onnxruntime-web の動的 import のために --experimental-vm-modules を付けている（#2234）。
-// Node 24.9 以降ではこのとき jest が package.json の "type": "module" に従って .js を ESM として読むため、
-// "type": "module" なのに require 用の入口が CommonJS の index.cjs.js である @phosphor-icons/react が
-// 「exports is not defined」で読めない。ESM を同期で読める Node では、ESM の入口を直接読ませる。
+// why: Node 24.9 以降で --experimental-vm-modules を付けると、jest は "type": "module" のパッケージの .js を ESM として読む。
+// @phosphor-icons/react は require 用の入口が CommonJS なので読めず、ESM の入口を直接読ませる（#2234）
 const supportsSyncEsm = typeof vm.SourceTextModule?.prototype.hasAsyncGraph === "function";
 const phosphorDist = path.dirname(require.resolve("@phosphor-icons/react"));
 const phosphorEsmMapper = supportsSyncEsm
@@ -17,15 +15,11 @@ const phosphorEsmMapper = supportsSyncEsm
 module.exports = {
   preset: "ts-jest",
   testEnvironment: "node",
-  // 画像処理で頻繁に使う Math の VM 内グローバル参照コストを減らす。
+  // why: jest は VM の中からグローバルを参照するのが遅く、画像処理は Math を頻繁に使う
   sandboxInjectedGlobals: ["Math"],
-  // テストは tests/ に src/ と同じ階層で置く方針（src/ 配下の *.test.ts は意図的に収集しない）。
-  // src/ 配下に置かれたテストは dependency-cruiser の no-tests-in-src ルールで検出される。
   roots: ["<rootDir>/tests"],
-  // 単発実行（CI / pnpm verify）では watchman の恩恵が無く、watchman が壊れた環境では
-  // jest がテストを 1 件も収集せず exit 0 で素通りするため、常に node crawler で収集する。
+  // why: watchman が壊れた環境では、jest がテストを 1 件も収集せず exit 0 で終わる
   watchman: false,
-  // コンポーネントのテスト（*.test.tsx）は、ファイル先頭の @jest-environment jsdom で DOM 環境に切り替える
   testMatch: ["**/*.test.ts", "**/*.test.tsx"],
   moduleFileExtensions: ["ts", "tsx", "js", "jsx"],
   transform: {

@@ -1,8 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { clickUntil, clickBulkAction } from "../helpers/interactions";
 
-// 支払先の削除。公開中の仕訳に紐づく支払先は削除できず、
-// それ以外の支払先は削除すると紐づいていた仕訳（下書き・確認済）の支払先が未設定に戻る。
 test("公開中の仕訳に紐づく支払先は削除できず、下書きだけに紐づく支払先は紐づけを外して削除できる", async ({ page }) => {
   const year = new Date().getFullYear();
   const name = `e2e-payee-delete-${Date.now()}`;
@@ -25,7 +23,6 @@ test("公開中の仕訳に紐づく支払先は削除できず、下書きだ�
     page.getByRole("button", { name: `${name}／${year}年度` }).click(),
   ]);
 
-  // 支出の下書きを 2 件作り、それぞれ別の支払先をその場で作って紐づける
   await page.getByRole("link", { name: "仕訳の確認・編集" }).click();
   await expect(page.getByRole("heading", { name: "仕訳の確認・編集" })).toBeVisible();
   const dialog = page.getByRole("dialog");
@@ -57,7 +54,6 @@ test("公開中の仕訳に紐づく支払先は削除できず、下書きだ�
     await expect(row).toContainText(payee);
   }
 
-  // 東京タクシーに紐づく仕訳を確認済にして公開する
   await travelRow.click();
   await page.getByRole("button", { name: "確認済にする", exact: true }).click();
   await expect(travelRow).toContainText("確認済");
@@ -67,7 +63,6 @@ test("公開中の仕訳に紐づく支払先は削除できず、下書きだ�
   await page.getByRole("button", { name: "1件（¥1,500）を公開する" }).click();
   await expect(page.getByText("確認済・未公開 0件")).toBeVisible();
 
-  // 公開中の仕訳に紐づく支払先は削除できず、公開中の仕訳の件数が理由として出る
   await page.getByRole("link", { name: "支払先", exact: true }).click();
   await page.getByRole("link", { name: "東京タクシー", exact: true }).click();
   await expect(page.getByRole("heading", { name: "東京タクシー" })).toBeVisible();
@@ -79,7 +74,6 @@ test("公開中の仕訳に紐づく支払先は削除できず、下書きだ�
   await dialog.getByRole("button", { name: "閉じる" }).click();
   await expect(dialog).toBeHidden();
 
-  // 下書きだけに紐づく支払先は、未設定に戻る仕訳の件数を確認してから削除できる
   await page.getByRole("link", { name: "支払先の一覧に戻る" }).click();
   await page.getByRole("link", { name: "貸会議室センター", exact: true }).click();
   await expect(page.getByRole("heading", { name: "貸会議室センター" })).toBeVisible();
@@ -102,13 +96,11 @@ test("公開中の仕訳に紐づく支払先は削除できず、下書きだ�
   await expect(page.getByRole("row").filter({ hasText: "東京タクシー" })).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: "貸会議室センター" })).toHaveCount(0);
 
-  // 紐づいていた下書きは支払先が未設定に戻り、公開中の仕訳の支払先はそのまま残る
   await page.getByRole("link", { name: "仕訳の確認・編集" }).click();
   await expect(meetingRow).toContainText("未設定");
   await expect(meetingRow).toContainText("下書き");
   await expect(travelRow).toContainText("東京タクシー");
 
-  // 削除した支払先の詳細ページは 404 になる
   const missing = await page.goto(detailUrl);
   expect(missing?.status()).toBe(404);
 });

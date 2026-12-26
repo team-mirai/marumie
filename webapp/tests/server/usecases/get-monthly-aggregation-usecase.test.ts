@@ -23,7 +23,7 @@ describe("GetMonthlyAggregationUsecase", () => {
     );
   });
 
-  it("should return monthly aggregation data for valid organization", async () => {
+  it("全12ヶ月分を返し、データがない月は収支を0にする", async () => {
     const mockOrganizations = [{ id: "1", slug: "test-org" }];
     const mockCreditTotals: MonthlyAccountTotal[] = [
       { year: 2025, month: 1, account: "個人からの寄附", amount: 1000000 },
@@ -51,7 +51,6 @@ describe("GetMonthlyAggregationUsecase", () => {
       financialYear: 2025,
     });
 
-    // 全12ヶ月分が返される
     expect(result.monthlyData).toHaveLength(12);
     expect(result.monthlyData[0]).toEqual({
       yearMonth: "2025-01",
@@ -68,7 +67,6 @@ describe("GetMonthlyAggregationUsecase", () => {
       income: 1200000,
       expense: 400000,
     });
-    // データがない月は収支0
     expect(result.monthlyData[3]).toEqual({
       yearMonth: "2025-04",
       income: 0,
@@ -123,7 +121,6 @@ describe("GetMonthlyAggregationUsecase", () => {
       financialYear: 2025,
     });
 
-    // 全12ヶ月分が返される
     expect(result.monthlyData).toHaveLength(12);
     expect(result.monthlyData[0]).toEqual({
       yearMonth: "2025-01",
@@ -158,7 +155,6 @@ describe("GetMonthlyAggregationUsecase", () => {
       financialYear: 2025,
     });
 
-    // 全12ヶ月分が収支0で返される
     expect(result.monthlyData).toHaveLength(12);
     for (const item of result.monthlyData) {
       expect(item.income).toBe(0);
@@ -192,14 +188,12 @@ describe("GetMonthlyAggregationUsecase", () => {
       financialYear: 2024,
     });
 
-    // 全12ヶ月分が返される
     expect(result.monthlyData).toHaveLength(12);
     expect(result.monthlyData[3]).toEqual({
       yearMonth: "2024-04",
       income: 500000,
       expense: 300000,
     });
-    // データがない月は収支0
     expect(result.monthlyData[0]).toEqual({
       yearMonth: "2024-01",
       income: 0,

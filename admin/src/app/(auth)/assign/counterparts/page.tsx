@@ -12,9 +12,6 @@ import {
 import { PL_CATEGORIES } from "@/shared/accounting/account-category";
 import { requireRolePage } from "@/server/contexts/auth/presentation/loaders/require-role-page";
 
-/**
- * Counterpart紐付け対象カテゴリのオプションを生成
- */
 function buildCategoryOptions(): { value: string; label: string }[] {
   const counterpartCategories = new Set([
     ...COUNTERPART_REQUIRED_INCOME_CATEGORIES,

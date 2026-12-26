@@ -7,11 +7,6 @@ import {
   topOgImageResponse,
 } from "@/app/_og-image/render-finance-og-image";
 
-/**
- * 政党・政治団体ページ（/o/{slug}/{year}）のシェア用画像（1200×630 の PNG）。
- * その団体・その年の収支の図を描く。団体が無い・データが取れない・描けないときは、エラーではなくトップの画像を返す。
- * データはページと同じキャッシュから取るので、admin の公開でキャッシュが作り直されると画像も新しい数字になる。
- */
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ slug: string; year: string }> },

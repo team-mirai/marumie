@@ -16,20 +16,15 @@ import { loadHomePageData } from "@/server/contexts/public-finance/presentation/
 import type { ResearchFundPoliticianEntry } from "@/server/contexts/research-fund/domain/models/research-fund-politician-list";
 import { loadResearchFundPoliticians } from "@/server/contexts/research-fund/presentation/loaders/load-research-fund-politicians";
 
-export const revalidate = 300; // 5 minutes
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "まる見え政治資金とは",
 };
 
-/**
- * 「まる見え政治資金とは」ページ（v9）。
- * 公開している収支の数 → 4つの特徴とこれまでの収支報告書との違い → 目指していること → 調研費の公開 → 下部ブロック（オープンソースの案内から）の順に並べる。
- * 公開している収支の数は、ヘッダー・フッターと同じく公開中のデータから数える。
- */
 export default async function AboutPage() {
   const [homeData, politicianLists] = await Promise.all([
-    // DB に届かない環境（CI のビルド時など）でもページは描けるようにする
+    // why: next build はこのページを静的に生成し、CI のビルドは DB に届かない
     loadHomePageData(PublishedFiscalYears.all).catch((error) => {
       console.error("loadHomePageData error:", error);
       return null;
@@ -66,8 +61,6 @@ export default async function AboutPage() {
           <AboutFeaturesSection />
           <AboutAimSection partyHref={partyHref} />
           <AboutResearchFundSection />
-          {/* v9 のこのページは一言コメントの帯を出さず、オープンソースの案内・カード・データについてだけを置く。
-              カードはこのページ自身への「まる見え政治資金とは？」を除いた 2 枚にする */}
           <SiteBottomBlock band={null} currentHref={ABOUT_HREF} />
         </div>
       </div>

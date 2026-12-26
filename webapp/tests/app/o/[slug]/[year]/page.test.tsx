@@ -14,7 +14,6 @@ jest.mock("@/server/contexts/public-finance/presentation/loaders/load-top-page-d
 jest.mock("@/server/contexts/public-finance/presentation/loaders/load-organization-profile", () => ({
   loadOrganizationProfile: jest.fn(),
 }));
-// 描画はしないので、重い UI ライブラリを読み込む子コンポーネントは差し替える。
 function mockComponent(name: string) {
   const component = () => null;
   Object.defineProperty(component, "name", { value: name });
@@ -55,7 +54,6 @@ const loadOrganizationsMock = loadOrganizations as jest.Mock;
 const loadTopPageDataMock = loadTopPageData as jest.Mock;
 const loadOrganizationProfileMock = loadOrganizationProfile as jest.Mock;
 
-/** ページの要素を上から順に平らにして、差し替えたコンポーネントの名前と props を返す */
 function flatten(node: ReactNode): { name: string; props: Record<string, unknown> }[] {
   return Children.toArray(node).flatMap((child) => {
     if (!isValidElement<{ children?: ReactNode }>(child)) return [];
@@ -309,7 +307,7 @@ describe("generateMetadata（シェアしたときのカード）", () => {
     expect(metadata.twitter?.images).toEqual([
       expect.objectContaining({ url: "/o/team-mirai/2025/og-image" }),
     ]);
-    // ページで openGraph を書くとルートの文言が消えるので、文言もいっしょに入れる
+    // why: Next.js はページの openGraph でルートの openGraph をまるごと置き換える
     expect(metadata.openGraph?.title).toBe("まる見え政治資金｜チームみらい");
   });
 

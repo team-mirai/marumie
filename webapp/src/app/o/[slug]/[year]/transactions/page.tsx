@@ -15,7 +15,6 @@ import { formatUpdatedAt } from "@/client/lib/format-date";
 import { parseTransactionSort, type TransactionSort } from "@/client/lib/transaction-sort";
 import type { TransactionListSortBy } from "@/server/contexts/public-finance/domain/repositories/transaction-list-repository.interface";
 
-/** 並び順をサーバーでの並べ方にする。支出・収入が多い順は、収入をプラス・支出をマイナスとした金額で並べる */
 const SERVER_SORT: Record<
   TransactionSort,
   { sortBy: TransactionListSortBy; order: "asc" | "desc" }
@@ -55,13 +54,11 @@ export async function generateMetadata({
 export default async function TransactionsPage({ params, searchParams }: TransactionsPageProps) {
   const { slug, year: yearParam } = await params;
 
-  // 年度の妥当性をチェック（4桁の数字でない・公開していない年度は 404）
   const financialYear = Number(yearParam);
   if (!/^\d{4}$/.test(yearParam) || !PublishedFiscalYears.includes(financialYear)) {
     notFound();
   }
 
-  // slugの妥当性をチェック
   const { organizations } = await loadOrganizations();
   if (!organizations.some((org) => org.slug === slug)) {
     notFound();
@@ -77,7 +74,7 @@ export default async function TransactionsPage({ params, searchParams }: Transac
       : searchParamsResolved.page || "1",
     10,
   );
-  const perPage = 50; // Fixed value
+  const perPage = 50;
 
   const filterType = Array.isArray(searchParamsResolved.filterType)
     ? searchParamsResolved.filterType[0]
@@ -85,7 +82,6 @@ export default async function TransactionsPage({ params, searchParams }: Transac
 
   const transactionType = filterType as "income" | "expense" | undefined;
 
-  // sort / order: 並び順（date / amount / expense / income と asc / desc）
   const sort = parseTransactionSort(
     Array.isArray(searchParamsResolved.sort)
       ? searchParamsResolved.sort[0]
@@ -95,7 +91,6 @@ export default async function TransactionsPage({ params, searchParams }: Transac
       : searchParamsResolved.order,
   );
 
-  // categories: multiple category keys for filtering (comma-separated)
   const categories = searchParamsResolved.categories
     ? decodeURIComponent(String(searchParamsResolved.categories)).split(",").filter(Boolean)
     : undefined;

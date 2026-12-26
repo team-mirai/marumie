@@ -12,7 +12,6 @@ interface TransactionsPageProps {
 export default async function TransactionsPage({ params }: TransactionsPageProps) {
   const { slug } = await params;
 
-  // slugの妥当性をチェック
   const { organizations } = await loadOrganizations();
   const isValidSlug = organizations.some((org) => org.slug === slug);
 
@@ -21,6 +20,5 @@ export default async function TransactionsPage({ params }: TransactionsPageProps
     return;
   }
 
-  // デフォルト年度にリダイレクト
   redirect(`/o/${slug}/${PublishedFiscalYears.defaultYear}/transactions`);
 }

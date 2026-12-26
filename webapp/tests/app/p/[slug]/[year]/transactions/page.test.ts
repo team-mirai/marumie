@@ -48,7 +48,6 @@ describe("議員の全件ページの metadata", () => {
 
     const metadata = await metadataOf("sample-taro");
 
-    // タイトルはルートの既定（サイト名だけ）になる
     expect(metadata.title).toBeUndefined();
   });
 });
