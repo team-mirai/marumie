@@ -1,132 +1,86 @@
-/**
- * Expense Summary Types
- *
- * Domain models for SYUUSHI07_13 (支出項目別金額の内訳・総括表).
- * This aggregates data from SYUUSHI07_14 (経常経費) and SYUUSHI07_15 (政治活動費).
- */
-
+import { isGrantExpenditureRow } from "@/server/contexts/report/domain/models/expense-transaction";
 import type { ExpenseData } from "@/server/contexts/report/domain/models/report-data";
 
-/**
- * 支出項目の金額・交付金・備考を保持する型
- */
 export interface ExpenseSummaryItem {
-  amount: number | null; // 金額
-  grantAmount: number | null; // 交付金
-  bikou: string | null; // 備考
+  amount: number | null;
+  grantAmount: number | null;
+  bikou: string | null;
 }
 
-/**
- * 経常経費の集計データ
- */
 export interface RegularExpenseSummary {
-  personnelExpense: ExpenseSummaryItem; // 人件費
-  utilityExpense: ExpenseSummaryItem; // 光熱水費
-  suppliesExpense: ExpenseSummaryItem; // 備品・消耗品費
-  officeExpense: ExpenseSummaryItem; // 事務所費
-  subtotal: ExpenseSummaryItem; // 経常経費小計
+  personnelExpense: ExpenseSummaryItem;
+  utilityExpense: ExpenseSummaryItem;
+  suppliesExpense: ExpenseSummaryItem;
+  officeExpense: ExpenseSummaryItem;
+  subtotal: ExpenseSummaryItem;
 }
 
-/**
- * 政治活動費の集計データ
- */
 export interface PoliticalActivityExpenseSummary {
-  organizationExpense: ExpenseSummaryItem; // 組織活動費
-  electionExpense: ExpenseSummaryItem; // 選挙関係費
-  businessExpense: ExpenseSummaryItem; // 機関紙誌の発行その他の事業費（4項目の合計）
-  publicationExpense: ExpenseSummaryItem; // 機関紙誌の発行事業費（内訳）
-  advertisingExpense: ExpenseSummaryItem; // 宣伝事業費（内訳）
-  partyExpense: ExpenseSummaryItem; // パーティー開催事業費（内訳）
-  otherBusinessExpense: ExpenseSummaryItem; // その他の事業費（内訳）
-  researchExpense: ExpenseSummaryItem; // 調査研究費
-  donationGrantExpense: ExpenseSummaryItem; // 寄附・交付金
-  otherPoliticalExpense: ExpenseSummaryItem; // その他の経費
-  subtotal: ExpenseSummaryItem; // 政治活動費小計
+  organizationExpense: ExpenseSummaryItem;
+  electionExpense: ExpenseSummaryItem;
+  businessExpense: ExpenseSummaryItem;
+  publicationExpense: ExpenseSummaryItem;
+  advertisingExpense: ExpenseSummaryItem;
+  partyExpense: ExpenseSummaryItem;
+  otherBusinessExpense: ExpenseSummaryItem;
+  researchExpense: ExpenseSummaryItem;
+  donationGrantExpense: ExpenseSummaryItem;
+  otherPoliticalExpense: ExpenseSummaryItem;
+  subtotal: ExpenseSummaryItem;
 }
 
-/**
- * SYUUSHI07_13: 支出項目別金額の内訳（総括表）
- */
 export interface ExpenseSummaryData {
   regularExpenses: RegularExpenseSummary;
   politicalActivityExpenses: PoliticalActivityExpenseSummary;
-  totalAmount: number; // 支出総額
+  totalAmount: number;
 }
 
-/**
- * ExpenseSummaryItem のヘルパー関数
- */
 const createSummaryItem = (
   amount: number | null,
   grantAmount: number | null = null,
 ): ExpenseSummaryItem => ({
   amount,
   grantAmount,
-  bikou: null, // 備考は現状のスコープ外
+  bikou: null,
 });
 
-/**
- * 経常経費セクションから交付金金額を計算するヘルパー関数
- */
 const calculateRegularExpenseGrantAmount = (section: {
   rows: Array<{ kingaku: number; koufukin?: number }>;
 }): number => {
-  return section.rows
-    .filter((row) => row.koufukin === 1)
-    .reduce((sum, row) => sum + row.kingaku, 0);
+  return section.rows.filter(isGrantExpenditureRow).reduce((sum, row) => sum + row.kingaku, 0);
 };
 
-/**
- * 政治活動費セクション配列から交付金金額を計算するヘルパー関数
- */
 const calculatePoliticalExpenseGrantAmount = (
   sections: Array<{ rows: Array<{ kingaku: number; koufukin?: number }> }>,
 ): number => {
   return sections.reduce((total, section) => {
     const sectionGrant = section.rows
-      .filter((row) => row.koufukin === 1)
+      .filter(isGrantExpenditureRow)
       .reduce((sum, row) => sum + row.kingaku, 0);
     return total + sectionGrant;
   }, 0);
 };
 
-/**
- * 交付金金額を null または正の数値に変換するヘルパー関数
- */
 const toGrantAmountOrNull = (amount: number): number | null => {
   return amount > 0 ? amount : null;
 };
 
-/**
- * ExpenseSummaryData に関連するドメインロジック
- */
 export const ExpenseSummaryData = {
-  /**
-   * ExpenseData から ExpenseSummaryData を生成する
-   *
-   * @param expenseData シート14/15のデータ + 人件費
-   * @returns SYUUSHI07_13用の集計データ
-   */
   fromExpenseData(expenseData: ExpenseData): ExpenseSummaryData {
-    // 経常経費の各項目
     const personnelAmount = expenseData.personnelExpenses.totalAmount;
     const utilityAmount = expenseData.utilityExpenses.totalAmount;
     const suppliesAmount = expenseData.suppliesExpenses.totalAmount;
     const officeAmount = expenseData.officeExpenses.totalAmount;
 
-    // 経常経費の交付金金額を計算
-    // 人件費は明細行を持たないため交付金金額は0
     const personnelGrantAmount = 0;
     const utilityGrantAmount = calculateRegularExpenseGrantAmount(expenseData.utilityExpenses);
     const suppliesGrantAmount = calculateRegularExpenseGrantAmount(expenseData.suppliesExpenses);
     const officeGrantAmount = calculateRegularExpenseGrantAmount(expenseData.officeExpenses);
 
-    // 経常経費小計
     const regularSubtotal = personnelAmount + utilityAmount + suppliesAmount + officeAmount;
     const regularGrantSubtotal =
       personnelGrantAmount + utilityGrantAmount + suppliesGrantAmount + officeGrantAmount;
 
-    // 政治活動費の各項目（配列の合計を計算）
     const organizationAmount = expenseData.organizationExpenses.reduce(
       (sum, s) => sum + s.totalAmount,
       0,
@@ -158,7 +112,6 @@ export const ExpenseSummaryData = {
       0,
     );
 
-    // 政治活動費の交付金金額を計算
     const organizationGrantAmount = calculatePoliticalExpenseGrantAmount(
       expenseData.organizationExpenses,
     );
@@ -183,13 +136,11 @@ export const ExpenseSummaryData = {
       expenseData.otherPoliticalExpenses,
     );
 
-    // 機関紙誌の発行その他の事業費（4項目の合計）
     const businessAmount =
       publicationAmount + advertisingAmount + partyAmount + otherBusinessAmount;
     const businessGrantAmount =
       publicationGrantAmount + advertisingGrantAmount + partyGrantAmount + otherBusinessGrantAmount;
 
-    // 政治活動費小計
     const politicalSubtotal =
       organizationAmount +
       electionAmount +
@@ -205,7 +156,6 @@ export const ExpenseSummaryData = {
       donationGrantGrantAmount +
       otherPoliticalGrantAmount;
 
-    // 支出総額
     const totalAmount = regularSubtotal + politicalSubtotal;
 
     return {
@@ -272,10 +222,6 @@ export const ExpenseSummaryData = {
     };
   },
 
-  /**
-   * SYUUSHI07_13 シートを出力すべきかどうかを判定
-   * 支出総額が0でない場合（人件費のみの場合も含む）に出力
-   */
   shouldOutputSheet(data: ExpenseSummaryData): boolean {
     return data.totalAmount > 0;
   },

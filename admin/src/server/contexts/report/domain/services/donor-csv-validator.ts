@@ -94,7 +94,6 @@ export class DonorCsvValidator implements IDonorCsvValidator {
     };
   }
 
-  /** 行の寄付者の値は変換時に normalizeDonorInput で正規化済み。画面からの登録と同じ検証を通す */
   private validateInputValues(row: PreviewDonorCsvRow): string[] {
     const errors: string[] = [];
 

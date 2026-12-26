@@ -1,10 +1,3 @@
-/**
- * Expense Serializer
- *
- * Serializes expense-related domain objects into XML format.
- * This layer is responsible only for XML generation, not data transformation.
- */
-
 import { fragment } from "xmlbuilder2";
 import type { XMLBuilder } from "xmlbuilder2/lib/interfaces";
 import type {
@@ -26,14 +19,6 @@ import {
   formatWarekiDate,
 } from "@/server/contexts/report/domain/services/serializer-utils";
 
-// ============================================================
-// Serializer Functions
-// ============================================================
-
-/**
- * Serializes expense sections into XML format for SYUUSHI07_14.
- * This function handles all three KUBUN sections (utility, supplies, office).
- */
 export function serializeExpenseSection(
   utilitySection: UtilityExpenseSection,
   suppliesSection: SuppliesExpenseSection,
@@ -46,9 +31,9 @@ export function serializeExpenseSection(
     tag: string;
     section: UtilityExpenseSection | SuppliesExpenseSection | OfficeExpenseSection;
   }> = [
-    { tag: "KUBUN1", section: utilitySection }, // 光熱水費
-    { tag: "KUBUN2", section: suppliesSection }, // 備品・消耗品費
-    { tag: "KUBUN3", section: officeSection }, // 事務所費
+    { tag: "KUBUN1", section: utilitySection },
+    { tag: "KUBUN2", section: suppliesSection },
+    { tag: "KUBUN3", section: officeSection },
   ];
 
   for (const { tag, section } of kubunMappings) {
@@ -59,9 +44,6 @@ export function serializeExpenseSection(
   return frag;
 }
 
-/**
- * Helper function to serialize a single KUBUN section
- */
 function serializeExpenseKubun(
   kubunElement: XMLBuilder,
   section: UtilityExpenseSection | SuppliesExpenseSection | OfficeExpenseSection,
@@ -95,34 +77,24 @@ function serializeExpenseKubun(
       rowEle.ele("RYOUSYU").txt(row.ryousyu.toString());
     }
 
-    // 交付金フラグ: 0=通常, 1=交付金に係る支出
     if (row.koufukin !== undefined) {
       rowEle.ele("KOUFUKIN").txt(row.koufukin.toString());
     }
   }
 }
 
-/**
- * 政治活動費セクション（SYUUSHI07_15）のシリアライズ用入力型
- * 各KUBUNは費目ごとに複数のSHEETを持つことができる
- */
 export interface PoliticalActivityExpenseSections {
-  organizationExpenses: OrganizationExpenseSection[]; // KUBUN1: 組織活動費
-  electionExpenses: ElectionExpenseSection[]; // KUBUN2: 選挙関係費
-  publicationExpenses: PublicationExpenseSection[]; // KUBUN3: 機関紙誌の発行事業費
-  advertisingExpenses: AdvertisingExpenseSection[]; // KUBUN4: 宣伝事業費
-  fundraisingPartyExpenses: FundraisingPartyExpenseSection[]; // KUBUN5: 政治資金パーティー開催事業費
-  otherBusinessExpenses: OtherBusinessExpenseSection[]; // KUBUN6: その他の事業費
-  researchExpenses: ResearchExpenseSection[]; // KUBUN7: 調査研究費
-  donationGrantExpenses: DonationGrantExpenseSection[]; // KUBUN8: 寄附・交付金
-  otherPoliticalExpenses: OtherPoliticalExpenseSection[]; // KUBUN9: その他の経費
+  organizationExpenses: OrganizationExpenseSection[];
+  electionExpenses: ElectionExpenseSection[];
+  publicationExpenses: PublicationExpenseSection[];
+  advertisingExpenses: AdvertisingExpenseSection[];
+  fundraisingPartyExpenses: FundraisingPartyExpenseSection[];
+  otherBusinessExpenses: OtherBusinessExpenseSection[];
+  researchExpenses: ResearchExpenseSection[];
+  donationGrantExpenses: DonationGrantExpenseSection[];
+  otherPoliticalExpenses: OtherPoliticalExpenseSection[];
 }
 
-/**
- * Serializes political activity expense sections into XML format for SYUUSHI07_15.
- * Handles all 9 KUBUN sections (組織活動費〜その他の経費).
- * 各KUBUNは費目ごとに複数のSHEETを持つことができる。
- */
 export function serializePoliticalActivityExpenseSection(
   sections: PoliticalActivityExpenseSections,
 ): XMLBuilder {
@@ -133,15 +105,15 @@ export function serializePoliticalActivityExpenseSection(
     tag: string;
     sectionList: PoliticalActivitySection[];
   }> = [
-    { tag: "KUBUN1", sectionList: sections.organizationExpenses }, // 組織活動費
-    { tag: "KUBUN2", sectionList: sections.electionExpenses }, // 選挙関係費
-    { tag: "KUBUN3", sectionList: sections.publicationExpenses }, // 機関紙誌の発行事業費
-    { tag: "KUBUN4", sectionList: sections.advertisingExpenses }, // 宣伝事業費
-    { tag: "KUBUN5", sectionList: sections.fundraisingPartyExpenses }, // 政治資金パーティー開催事業費
-    { tag: "KUBUN6", sectionList: sections.otherBusinessExpenses }, // その他の事業費
-    { tag: "KUBUN7", sectionList: sections.researchExpenses }, // 調査研究費
-    { tag: "KUBUN8", sectionList: sections.donationGrantExpenses }, // 寄附・交付金
-    { tag: "KUBUN9", sectionList: sections.otherPoliticalExpenses }, // その他の経費
+    { tag: "KUBUN1", sectionList: sections.organizationExpenses },
+    { tag: "KUBUN2", sectionList: sections.electionExpenses },
+    { tag: "KUBUN3", sectionList: sections.publicationExpenses },
+    { tag: "KUBUN4", sectionList: sections.advertisingExpenses },
+    { tag: "KUBUN5", sectionList: sections.fundraisingPartyExpenses },
+    { tag: "KUBUN6", sectionList: sections.otherBusinessExpenses },
+    { tag: "KUBUN7", sectionList: sections.researchExpenses },
+    { tag: "KUBUN8", sectionList: sections.donationGrantExpenses },
+    { tag: "KUBUN9", sectionList: sections.otherPoliticalExpenses },
   ];
 
   for (const { tag, sectionList } of kubunMappings) {
@@ -152,9 +124,6 @@ export function serializePoliticalActivityExpenseSection(
   return frag;
 }
 
-/**
- * 政治活動費の各区分セクションの共通型
- */
 type PoliticalActivitySection =
   | OrganizationExpenseSection
   | ElectionExpenseSection
@@ -166,15 +135,10 @@ type PoliticalActivitySection =
   | DonationGrantExpenseSection
   | OtherPoliticalExpenseSection;
 
-/**
- * Helper function to serialize multiple SHEET elements for a single KUBUN in SYUUSHI07_15
- * 費目ごとに複数のSHEETを出力する
- */
 function serializePoliticalActivityKubunSections(
   kubunElement: XMLBuilder,
   sectionList: PoliticalActivitySection[],
 ): void {
-  // セクションが空の場合は空のSHEETを1つ出力
   if (sectionList.length === 0) {
     serializePoliticalActivitySheet(kubunElement, {
       himoku: "",
@@ -185,22 +149,17 @@ function serializePoliticalActivityKubunSections(
     return;
   }
 
-  // 各セクションに対してSHEETを出力
   for (const section of sectionList) {
     serializePoliticalActivitySheet(kubunElement, section);
   }
 }
 
-/**
- * Helper function to serialize a single SHEET element for SYUUSHI07_15
- */
 function serializePoliticalActivitySheet(
   kubunElement: XMLBuilder,
   section: PoliticalActivitySection,
 ): void {
   const sheet = kubunElement.ele("SHEET");
 
-  // 費目（シート単位）
   if (section.himoku) {
     sheet.ele("HIMOKU").txt(section.himoku);
   } else {
@@ -234,7 +193,6 @@ function serializePoliticalActivitySheet(
       rowEle.ele("RYOUSYU").txt(row.ryousyu.toString());
     }
 
-    // 交付金フラグ: 0=通常, 1=交付金に係る支出
     if (row.koufukin !== undefined) {
       rowEle.ele("KOUFUKIN").txt(row.koufukin.toString());
     }

@@ -1,14 +1,3 @@
-/**
- * Expense Transaction Types
- *
- * Transaction types for expense-related reports.
- * These types represent raw data retrieved from the database for expense transactions.
- *
- * 経常経費（SYUUSHI07_14）と政治活動費（SYUUSHI07_15）は、費目ごとに型・集約ロジック・
- * バリデーションがほぼ同型になる。ここでは共通部分をファクトリに切り出し、
- * 費目ごとの定義（型エイリアスと XML パス・費目名）を1箇所にまとめている。
- */
-
 import { sanitizeText, buildBikou } from "@/server/contexts/report/domain/models/transaction-utils";
 import {
   isExpenseDetailRequired,
@@ -19,9 +8,6 @@ import {
   ValidationErrorCode,
 } from "@/server/contexts/report/domain/types/validation";
 
-/**
- * 経常経費・政治活動費のトランザクション基本型
- */
 interface BaseExpenseTransaction {
   transactionNo: string;
   friendlyCategory: string | null;
@@ -31,85 +17,58 @@ interface BaseExpenseTransaction {
   debitAmount: number;
   creditAmount: number;
   transactionDate: Date;
-  counterpartName: string; // 支払先の氏名
-  counterpartAddress: string; // 支払先の住所
-  isGrantExpenditure: boolean; // 交付金に係る支出かどうか
+  counterpartName: string;
+  counterpartAddress: string;
+  isGrantExpenditure: boolean;
 }
 
-// ============================================================
-// Output Types (Domain Objects for XML)
-// ============================================================
+// why: コード値は様式の KOUFUKIN で決まっている
+const KOUFUKIN = { NORMAL: 0, GRANT: 1 } as const;
 
-/**
- * SYUUSHI07_14 KUBUN1/KUBUN2/KUBUN3: 経常経費の明細行
- */
 export interface ExpenseRow {
   ichirenNo: string;
-  mokuteki: string; // 目的
+  mokuteki: string;
   kingaku: number;
-  dt: Date; // 年月日
-  nm: string; // 氏名
-  adr: string; // 住所
+  dt: Date;
+  nm: string;
+  adr: string;
   bikou?: string;
-  ryousyu?: number; // 領収書区分
-  koufukin?: number; // 交付金フラグ: 0=通常, 1=交付金に係る支出
+  ryousyu?: number;
+  koufukin?: number;
 }
 
-/**
- * SYUUSHI07_15: 政治活動費の明細行
- * 仕様書によるとHIMOKUはSHEETレベルの項目であり、ROWレベルには含まれない
- */
 export type PoliticalActivityExpenseRow = ExpenseRow;
 
-/**
- * SYUUSHI07_14: 経常経費のセクション（費目ごとに1つ）
- */
 interface RegularExpenseSection {
   totalAmount: number;
-  underThresholdAmount: number; // その他の支出（明細記載の基準未満）
+  underThresholdAmount: number;
   rows: ExpenseRow[];
 }
 
-/**
- * SYUUSHI07_15: 政治活動費のセクション（費目ごとに、さらに HIMOKU ごとに1つ）
- */
 interface PoliticalActivityExpenseSection {
-  himoku: string; // 費目（シート単位）
+  himoku: string;
   totalAmount: number;
-  underThresholdAmount: number; // その他の支出（明細記載の基準未満）
+  underThresholdAmount: number;
   rows: PoliticalActivityExpenseRow[];
 }
 
-/**
- * SYUUSHI07_13: 人件費セクション
- * 人件費はシート14に明細を出力しないため、合計額のみを保持
- */
+// why: 様式その14 に人件費の欄は無く、人件費はその13 の総括表に合計額だけを記載する
 export interface PersonnelExpenseSection {
   totalAmount: number;
 }
 
-// ============================================================
-// Domain Logic (共通)
-// ============================================================
-
-/**
- * 取引金額を解決する（丸め済み）
- */
 function resolveAmount(tx: BaseExpenseTransaction): number {
   return resolveExpenseDetailAmount(tx.debitAmount, tx.creditAmount);
 }
 
-/**
- * 明細記載の金額基準以上かどうかを判定
- * 基準以上の取引は明細行として個別に列挙し、未満の取引は合算する
- */
 function isDetailRequired(tx: BaseExpenseTransaction): boolean {
   return isExpenseDetailRequired(tx.debitAmount, tx.creditAmount);
 }
 
-/**
- * 明細行に変換する
- */
+export function isGrantExpenditureRow(row: Pick<ExpenseRow, "koufukin">): boolean {
+  return row.koufukin === KOUFUKIN.GRANT;
+}
+
 function toExpenseRow(tx: BaseExpenseTransaction, index: number): ExpenseRow {
   return {
     ichirenNo: (index + 1).toString(),
@@ -119,17 +78,10 @@ function toExpenseRow(tx: BaseExpenseTransaction, index: number): ExpenseRow {
     nm: sanitizeText(tx.counterpartName, 120),
     adr: sanitizeText(tx.counterpartAddress, 120),
     bikou: buildBikou(tx.transactionNo, tx.memo, 160, 100),
-    koufukin: tx.isGrantExpenditure ? 1 : 0,
+    koufukin: tx.isGrantExpenditure ? KOUFUKIN.GRANT : KOUFUKIN.NORMAL,
   };
 }
 
-/**
- * セクションの集約ロジック（共通）
- *
- * Business rules:
- * - Transactions at or above EXPENSE_DETAIL_THRESHOLD are listed individually
- * - Transactions below it are aggregated into underThresholdAmount
- */
 function aggregateExpenseSection(transactions: BaseExpenseTransaction[]): RegularExpenseSection {
   const totalAmount = transactions.reduce((sum, tx) => sum + resolveAmount(tx), 0);
 
@@ -146,14 +98,10 @@ function aggregateExpenseSection(transactions: BaseExpenseTransaction[]): Regula
   return { totalAmount, underThresholdAmount, rows };
 }
 
-/**
- * 政治活動費セクションの集約ロジック（共通）
- * friendlyCategory（費目）でグループ化し、費目ごとに複数のセクションを返す
- */
+// why: 様式その15 は費目（HIMOKU）を明細行ではなく SHEET ごとに持つので、費目ごとに SHEET を分ける
 function aggregatePoliticalActivitySections(
   transactions: BaseExpenseTransaction[],
 ): PoliticalActivityExpenseSection[] {
-  // friendlyCategoryでグループ化
   const groupedByHimoku = new Map<string, BaseExpenseTransaction[]>();
   for (const tx of transactions) {
     const himoku = tx.friendlyCategory ?? "";
@@ -162,13 +110,11 @@ function aggregatePoliticalActivitySections(
     groupedByHimoku.set(himoku, group);
   }
 
-  // 各グループに対してセクションを作成
   const sections = Array.from(groupedByHimoku, ([himoku, groupTransactions]) => ({
     himoku,
     ...aggregateExpenseSection(groupTransactions),
   }));
 
-  // 費目でソート（空文字は最後に）
   sections.sort((a, b) => {
     if (a.himoku === "" && b.himoku !== "") return 1;
     if (a.himoku !== "" && b.himoku === "") return -1;
@@ -178,9 +124,6 @@ function aggregatePoliticalActivitySections(
   return sections;
 }
 
-/**
- * 経常経費・政治活動費セクションの共通バリデーションロジック
- */
 function validateExpenseRows(
   rows: ExpenseRow[],
   basePath: string,
@@ -269,22 +212,12 @@ function validateExpenseRows(
   return errors;
 }
 
-// ============================================================
-// Section Factories
-// ============================================================
-
 interface RegularExpenseSectionModel {
   fromTransactions: (transactions: BaseExpenseTransaction[]) => RegularExpenseSection;
   shouldOutputSheet: (section: RegularExpenseSection) => boolean;
   validate: (section: RegularExpenseSection) => ValidationError[];
 }
 
-/**
- * 経常経費（SYUUSHI07_14）の費目セクションのドメインロジックを定義する
- *
- * @param basePath バリデーションエラーのパス（例: "expenses.utilityExpenses"）
- * @param sectionName バリデーションメッセージに使う費目名（例: "光熱水費"）
- */
 function defineRegularExpenseSection(
   basePath: string,
   sectionName: string,
@@ -302,13 +235,6 @@ interface PoliticalActivityExpenseSectionModel {
   validate: (section: PoliticalActivityExpenseSection) => ValidationError[];
 }
 
-/**
- * 政治活動費（SYUUSHI07_15）の費目セクションのドメインロジックを定義する
- * 経常経費と異なり、friendlyCategory（費目）ごとに複数のセクションへ展開される
- *
- * @param basePath バリデーションエラーのパス（例: "expenses.organizationExpenses"）
- * @param sectionName バリデーションメッセージに使う費目名（例: "組織活動費"）
- */
 function definePoliticalActivityExpenseSection(
   basePath: string,
   sectionName: string,
@@ -320,13 +246,6 @@ function definePoliticalActivityExpenseSection(
   };
 }
 
-// ============================================================
-// 費目の定義
-//
-// 費目を1つ追加するときは、以下のいずれかの形式でブロックを1つ足すだけでよい。
-// ============================================================
-
-/** SYUUSHI07_14 KUBUN1: 光熱水費 */
 export type UtilityExpenseTransaction = BaseExpenseTransaction;
 export type UtilityExpenseSection = RegularExpenseSection;
 export const UtilityExpenseSection = defineRegularExpenseSection(
@@ -334,7 +253,6 @@ export const UtilityExpenseSection = defineRegularExpenseSection(
   "光熱水費",
 );
 
-/** SYUUSHI07_14 KUBUN2: 備品・消耗品費 */
 export type SuppliesExpenseTransaction = BaseExpenseTransaction;
 export type SuppliesExpenseSection = RegularExpenseSection;
 export const SuppliesExpenseSection = defineRegularExpenseSection(
@@ -342,7 +260,6 @@ export const SuppliesExpenseSection = defineRegularExpenseSection(
   "備品・消耗品費",
 );
 
-/** SYUUSHI07_14 KUBUN3: 事務所費 */
 export type OfficeExpenseTransaction = BaseExpenseTransaction;
 export type OfficeExpenseSection = RegularExpenseSection;
 export const OfficeExpenseSection = defineRegularExpenseSection(
@@ -350,7 +267,6 @@ export const OfficeExpenseSection = defineRegularExpenseSection(
   "事務所費",
 );
 
-/** SYUUSHI07_15 KUBUN1: 組織活動費 */
 export type OrganizationExpenseTransaction = BaseExpenseTransaction;
 export type OrganizationExpenseSection = PoliticalActivityExpenseSection;
 export const OrganizationExpenseSection = definePoliticalActivityExpenseSection(
@@ -358,7 +274,6 @@ export const OrganizationExpenseSection = definePoliticalActivityExpenseSection(
   "組織活動費",
 );
 
-/** SYUUSHI07_15 KUBUN2: 選挙関係費 */
 export type ElectionExpenseTransaction = BaseExpenseTransaction;
 export type ElectionExpenseSection = PoliticalActivityExpenseSection;
 export const ElectionExpenseSection = definePoliticalActivityExpenseSection(
@@ -366,7 +281,6 @@ export const ElectionExpenseSection = definePoliticalActivityExpenseSection(
   "選挙関係費",
 );
 
-/** SYUUSHI07_15 KUBUN3: 機関紙誌の発行事業費 */
 export type PublicationExpenseTransaction = BaseExpenseTransaction;
 export type PublicationExpenseSection = PoliticalActivityExpenseSection;
 export const PublicationExpenseSection = definePoliticalActivityExpenseSection(
@@ -374,7 +288,6 @@ export const PublicationExpenseSection = definePoliticalActivityExpenseSection(
   "機関紙誌の発行事業費",
 );
 
-/** SYUUSHI07_15 KUBUN4: 宣伝事業費 */
 export type AdvertisingExpenseTransaction = BaseExpenseTransaction;
 export type AdvertisingExpenseSection = PoliticalActivityExpenseSection;
 export const AdvertisingExpenseSection = definePoliticalActivityExpenseSection(
@@ -382,7 +295,6 @@ export const AdvertisingExpenseSection = definePoliticalActivityExpenseSection(
   "宣伝事業費",
 );
 
-/** SYUUSHI07_15 KUBUN5: 政治資金パーティー開催事業費 */
 export type FundraisingPartyExpenseTransaction = BaseExpenseTransaction;
 export type FundraisingPartyExpenseSection = PoliticalActivityExpenseSection;
 export const FundraisingPartyExpenseSection = definePoliticalActivityExpenseSection(
@@ -390,7 +302,6 @@ export const FundraisingPartyExpenseSection = definePoliticalActivityExpenseSect
   "政治資金パーティー開催事業費",
 );
 
-/** SYUUSHI07_15 KUBUN6: その他の事業費 */
 export type OtherBusinessExpenseTransaction = BaseExpenseTransaction;
 export type OtherBusinessExpenseSection = PoliticalActivityExpenseSection;
 export const OtherBusinessExpenseSection = definePoliticalActivityExpenseSection(
@@ -398,7 +309,6 @@ export const OtherBusinessExpenseSection = definePoliticalActivityExpenseSection
   "その他の事業費",
 );
 
-/** SYUUSHI07_15 KUBUN7: 調査研究費 */
 export type ResearchExpenseTransaction = BaseExpenseTransaction;
 export type ResearchExpenseSection = PoliticalActivityExpenseSection;
 export const ResearchExpenseSection = definePoliticalActivityExpenseSection(
@@ -406,7 +316,6 @@ export const ResearchExpenseSection = definePoliticalActivityExpenseSection(
   "調査研究費",
 );
 
-/** SYUUSHI07_15 KUBUN8: 寄附・交付金 */
 export type DonationGrantExpenseTransaction = BaseExpenseTransaction;
 export type DonationGrantExpenseSection = PoliticalActivityExpenseSection;
 export const DonationGrantExpenseSection = definePoliticalActivityExpenseSection(
@@ -414,7 +323,6 @@ export const DonationGrantExpenseSection = definePoliticalActivityExpenseSection
   "寄附・交付金",
 );
 
-/** SYUUSHI07_15 KUBUN9: その他の経費 */
 export type OtherPoliticalExpenseTransaction = BaseExpenseTransaction;
 export type OtherPoliticalExpenseSection = PoliticalActivityExpenseSection;
 export const OtherPoliticalExpenseSection = definePoliticalActivityExpenseSection(
@@ -422,25 +330,12 @@ export const OtherPoliticalExpenseSection = definePoliticalActivityExpenseSectio
   "その他の経費",
 );
 
-/**
- * SYUUSHI07_13: 人件費
- * 人件費はシート14に明細を出力しないが、シート13の総括表には合計額が必要なため、
- * 他の費目とは異なり合計額のみを保持する
- */
 export type PersonnelExpenseTransaction = BaseExpenseTransaction;
 export const PersonnelExpenseSection = {
-  /**
-   * トランザクションリストからセクションを構築する
-   * 人件費は明細行を持たず、合計額のみを保持
-   */
   fromTransactions: (transactions: PersonnelExpenseTransaction[]): PersonnelExpenseSection => {
     return { totalAmount: transactions.reduce((sum, tx) => sum + resolveAmount(tx), 0) };
   },
 
-  /**
-   * シート14には出力しない（常にfalse）
-   * シート13の総括表には合計額が出力される
-   */
   shouldOutputSheet: (_section: PersonnelExpenseSection): boolean => {
     return false;
   },

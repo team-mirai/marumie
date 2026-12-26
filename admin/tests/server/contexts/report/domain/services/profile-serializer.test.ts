@@ -72,15 +72,12 @@ describe("serializeProfileSection", () => {
 
       const xml = serializeProfileSection(profile).end();
 
-      // 1人目
       expect(xml).toContain("<TANTOU1_NM1>田中</TANTOU1_NM1>");
       expect(xml).toContain("<TANTOU1_NM2>一郎</TANTOU1_NM2>");
       expect(xml).toContain("<TANTOU1_TEL>03-1234-5678</TANTOU1_TEL>");
-      // 2人目
       expect(xml).toContain("<TANTOU2_NM1>佐藤</TANTOU2_NM1>");
       expect(xml).toContain("<TANTOU2_NM2>二郎</TANTOU2_NM2>");
       expect(xml).toContain("<TANTOU2_TEL>03-2345-6789</TANTOU2_TEL>");
-      // 3人目
       expect(xml).toContain("<TANTOU3_NM1>高橋</TANTOU3_NM1>");
       expect(xml).toContain("<TANTOU3_NM2>三郎</TANTOU3_NM2>");
       expect(xml).toContain("<TANTOU3_TEL>03-3456-7890</TANTOU3_TEL>");
@@ -163,10 +160,8 @@ describe("serializeProfileSection", () => {
 
       const xml = serializeProfileSection(profile).end();
 
-      // 1件目
       expect(xml).toContain("<SIKIN_KIKAN1>R5/4/1</SIKIN_KIKAN1>");
       expect(xml).toContain("<SIKIN_KIKAN2>R6/3/31</SIKIN_KIKAN2>");
-      // 2件目以降はカンマ区切り
       expect(xml).toContain(
         "<SIKIN_KIKAN_FUKUSU>R6/4/1～R7/3/31,R7/4/1～R8/3/31</SIKIN_KIKAN_FUKUSU>",
       );
@@ -213,12 +208,10 @@ describe("serializeProfileSection", () => {
       const xml = serializeProfileSection(profile).end();
 
       expect(xml).toContain("<GIIN_DANTAI_KBN>1</GIIN_DANTAI_KBN>");
-      // 1人目
       expect(xml).toContain("<GIIN1_KOSYOKU_NM_1>国会</GIIN1_KOSYOKU_NM_1>");
       expect(xml).toContain("<GIIN1_KOSYOKU_NM_2>太郎</GIIN1_KOSYOKU_NM_2>");
       expect(xml).toContain("<GIIN1_KOSYOKU_NM>1</GIIN1_KOSYOKU_NM>");
       expect(xml).toContain("<GIIN1_KOSYOKU_KBN>1</GIIN1_KOSYOKU_KBN>");
-      // 2人目
       expect(xml).toContain("<GIIN2_KOSYOKU_NM_1>参議</GIIN2_KOSYOKU_NM_1>");
       expect(xml).toContain("<GIIN2_KOSYOKU_NM_2>次郎</GIIN2_KOSYOKU_NM_2>");
       expect(xml).toContain("<GIIN2_KOSYOKU_NM>2</GIIN2_KOSYOKU_NM>");
@@ -248,10 +241,8 @@ describe("serializeProfileSection", () => {
 
       const xml = serializeProfileSection(profile).end();
 
-      // 1件目
       expect(xml).toContain("<GIIN_KIKAN1>R5/4/1</GIIN_KIKAN1>");
       expect(xml).toContain("<GIIN_KIKAN2>R6/3/31</GIIN_KIKAN2>");
-      // 2件目以降はカンマ区切り
       expect(xml).toContain(
         "<GIIN_KIKAN_FUKUSU>R6/4/1～R7/3/31</GIIN_KIKAN_FUKUSU>",
       );

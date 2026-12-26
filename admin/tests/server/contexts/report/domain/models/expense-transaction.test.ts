@@ -78,11 +78,8 @@ describe("UtilityExpenseSection.fromTransactions", () => {
 
     const result = UtilityExpenseSection.fromTransactions(transactions);
 
-    // Total includes all transactions
     expect(result.totalAmount).toBe(349999);
-    // Only < 50,000 in underThreshold
     expect(result.underThresholdAmount).toBe(49999);
-    // Only >= 50,000 in rows
     expect(result.rows).toHaveLength(3);
     expect(result.rows[0].kingaku).toBe(150000);
     expect(result.rows[1].kingaku).toBe(50000);
@@ -93,26 +90,24 @@ describe("UtilityExpenseSection.fromTransactions", () => {
     const transactions: UtilityExpenseTransaction[] = [
       createUtilityTransaction({
         transactionNo: "1",
-        debitAmount: 50000.5, // Rounds to 50001
+        debitAmount: 50000.5,
       }),
       createUtilityTransaction({
         transactionNo: "2",
-        debitAmount: 50000.4, // Rounds to 50000
+        debitAmount: 50000.4,
       }),
       createUtilityTransaction({
         transactionNo: "3",
-        debitAmount: 50000.3, // Rounds to 50000
+        debitAmount: 50000.3,
       }),
     ];
 
     const result = UtilityExpenseSection.fromTransactions(transactions);
 
-    // All amounts should be rounded
-    expect(result.totalAmount).toBe(150001); // 50001 + 50000 + 50000
+    expect(result.totalAmount).toBe(150001);
     expect(result.underThresholdAmount).toBe(0);
     expect(result.rows).toHaveLength(3);
 
-    // Sum of kingaku should equal totalAmount
     const kingakuSum = result.rows.reduce((sum, row) => sum + row.kingaku, 0);
     expect(kingakuSum).toBe(result.totalAmount);
     expect(kingakuSum).toBe(150001);
@@ -126,25 +121,24 @@ describe("UtilityExpenseSection.fromTransactions", () => {
     const transactions: UtilityExpenseTransaction[] = [
       createUtilityTransaction({
         transactionNo: "1",
-        debitAmount: 50000.5, // Rounds to 50001 (above threshold)
+        debitAmount: 50000.5,
       }),
       createUtilityTransaction({
         transactionNo: "2",
-        debitAmount: 49999.6, // Rounds to 50000 (above threshold)
+        debitAmount: 49999.6,
       }),
       createUtilityTransaction({
         transactionNo: "3",
-        debitAmount: 30000.4, // Rounds to 30000 (under threshold)
+        debitAmount: 30000.4,
       }),
     ];
 
     const result = UtilityExpenseSection.fromTransactions(transactions);
 
-    expect(result.totalAmount).toBe(130001); // 50001 + 50000 + 30000
+    expect(result.totalAmount).toBe(130001);
     expect(result.underThresholdAmount).toBe(30000);
     expect(result.rows).toHaveLength(2);
 
-    // Sum of kingaku + underThresholdAmount should equal totalAmount
     const kingakuSum = result.rows.reduce((sum, row) => sum + row.kingaku, 0);
     expect(kingakuSum + result.underThresholdAmount).toBe(result.totalAmount);
   });
@@ -179,7 +173,7 @@ describe("SuppliesExpenseSection.fromTransactions", () => {
 
     const result = SuppliesExpenseSection.fromTransactions(transactions);
 
-    expect(result.totalAmount).toBe(180001); // 150001 + 30000
+    expect(result.totalAmount).toBe(180001);
     expect(result.underThresholdAmount).toBe(30000);
     expect(result.rows).toHaveLength(1);
     expect(result.rows[0].kingaku).toBe(150001);
@@ -208,17 +202,17 @@ describe("OfficeExpenseSection.fromTransactions", () => {
     const transactions: OfficeExpenseTransaction[] = [
       createOfficeTransaction({
         transactionNo: "1",
-        debitAmount: 120000.49, // Rounds to 120000
+        debitAmount: 120000.49,
       }),
       createOfficeTransaction({
         transactionNo: "2",
-        debitAmount: 30000.51, // Rounds to 30001
+        debitAmount: 30000.51,
       }),
     ];
 
     const result = OfficeExpenseSection.fromTransactions(transactions);
 
-    expect(result.totalAmount).toBe(150001); // 120000 + 30001
+    expect(result.totalAmount).toBe(150001);
     expect(result.underThresholdAmount).toBe(30001);
     expect(result.rows).toHaveLength(1);
     expect(result.rows[0].kingaku).toBe(120000);
@@ -292,7 +286,6 @@ describe("expense field building", () => {
   });
 });
 
-// Factory functions for test data
 function createUtilityTransaction(
   overrides: Partial<UtilityExpenseTransaction> = {},
 ): UtilityExpenseTransaction {
@@ -681,10 +674,6 @@ describe("OtherPoliticalExpenseSection.validate", () => {
     expect(errors[0].code).toBe(ValidationErrorCode.NEGATIVE_VALUE);
   });
 });
-
-// ============================================================
-// 統合テスト: 複数friendlyCategoryによるグループ化
-// ============================================================
 
 function createOrganizationExpenseTransaction(
   overrides: Partial<OrganizationExpenseTransaction> = {},

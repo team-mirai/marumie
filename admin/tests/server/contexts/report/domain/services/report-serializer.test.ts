@@ -28,13 +28,10 @@ describe("serializeReportData", () => {
       otherIncome: { totalAmount: 0, underThresholdAmount: 0, rows: [] },
     },
     expenses: {
-      // SYUUSHI07_13: 人件費
       personnelExpenses: { totalAmount: 0 },
-      // SYUUSHI07_14: 経常経費
       utilityExpenses: { totalAmount: 0, underThresholdAmount: 0, rows: [] },
       suppliesExpenses: { totalAmount: 0, underThresholdAmount: 0, rows: [] },
       officeExpenses: { totalAmount: 0, underThresholdAmount: 0, rows: [] },
-      // SYUUSHI07_15: 政治活動費（全9区分）- 配列で返される
       organizationExpenses: [],
       electionExpenses: [],
       publicationExpenses: [],
@@ -44,7 +41,6 @@ describe("serializeReportData", () => {
       researchExpenses: [],
       donationGrantExpenses: [],
       otherPoliticalExpenses: [],
-      // SYUUSHI07_16: 交付金支出
       grantExpenditures: { totalAmount: 0, rows: [] },
     },
   });
@@ -61,15 +57,13 @@ describe("serializeReportData", () => {
     expect(xml).toContain("<APP>収支報告書作成ソフト (収支報告書作成ソフト)</APP>");
   });
 
-  it("generates SYUUSHI_UMU_FLG section with profile flag set", () => {
+  it("generates SYUUSHI_UMU_FLG as a direct child of BOOK without a SYUUSHI_FLG wrapper", () => {
     const reportData = createEmptyReportData();
 
     const xml = serializeReportData(reportData);
 
-    // SYUUSHI_UMU_FLG should be direct child of BOOK (not wrapped in SYUUSHI_FLG)
     expect(xml).toContain("<SYUUSHI_UMU_FLG>");
     expect(xml).not.toContain("<SYUUSHI_FLG>");
-    // First flag is set for profile (SYUUSHI07_01)
     expect(xml).toContain("<SYUUSHI07_01>");
     expect(xml).toContain("<HOUKOKU_NEN>2024</HOUKOKU_NEN>");
   });
@@ -79,7 +73,6 @@ describe("serializeReportData", () => {
 
     const xml = serializeReportData(reportData);
 
-    // SYUUSHI07_01 should contain SHEET which contains HOUKOKU_NEN
     expect(xml).toMatch(/<SYUUSHI07_01>\s*<SHEET>/);
     expect(xml).toMatch(/<\/SHEET>\s*<\/SYUUSHI07_01>/);
   });
@@ -106,7 +99,6 @@ describe("serializeReportData", () => {
     const xml = serializeReportData(reportData);
 
     expect(xml).toContain("<SYUUSHI07_07>");
-    // SYUUSHI07_07 is at index 6 in KNOWN_FORM_IDS
     const syuushi07_07Index = KNOWN_FORM_IDS.indexOf("SYUUSHI07_07");
     expect(syuushi07_07Index).toBeGreaterThanOrEqual(0);
   });
@@ -167,9 +159,7 @@ describe("serializeReportData", () => {
 
   it("includes SYUUSHI07_13 when personnel expenses have data", () => {
     const reportData = createEmptyReportData();
-    // 人件費を設定
     reportData.expenses.personnelExpenses = { totalAmount: 500000 };
-    // 経常経費の他の項目も設定（シート13の総括表に反映される）
     reportData.expenses.utilityExpenses = {
       totalAmount: 100000,
       underThresholdAmount: 0,
@@ -178,17 +168,12 @@ describe("serializeReportData", () => {
 
     const xml = serializeReportData(reportData);
 
-    // SYUUSHI07_13（支出項目別金額の内訳・総括表）が出力されることを確認
     expect(xml).toContain("<SYUUSHI07_13>");
     expect(xml).toContain("<SHEET>");
-    // 人件費の金額が出力されることを確認
     expect(xml).toContain("<JINKENHI_GK>500000</JINKENHI_GK>");
-    // 光熱水費の金額が出力されることを確認
     expect(xml).toContain("<KOUNETU_GK>100000</KOUNETU_GK>");
-    // 経常経費小計が出力されることを確認
     expect(xml).toContain("<KEIHI_SKEI_GK>600000</KEIHI_SKEI_GK>");
   });
-
 });
 
 describe("KNOWN_FORM_IDS", () => {

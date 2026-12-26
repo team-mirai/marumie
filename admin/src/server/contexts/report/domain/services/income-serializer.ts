@@ -1,10 +1,3 @@
-/**
- * Income Serializer
- *
- * Serializes income-related domain objects into XML format.
- * This layer is responsible only for XML generation, not data transformation.
- */
-
 import { fragment } from "xmlbuilder2";
 import type { XMLBuilder } from "xmlbuilder2/lib/interfaces";
 import type {
@@ -18,13 +11,6 @@ import {
   formatWarekiDate,
 } from "@/server/contexts/report/domain/services/serializer-utils";
 
-// ============================================================
-// Serializer Functions
-// ============================================================
-
-/**
- * Serializes a BusinessIncomeSection into XML format for SYUUSHI07_03.
- */
 export function serializeBusinessIncomeSection(section: BusinessIncomeSection): XMLBuilder {
   const frag = fragment();
   const root = frag.ele("SYUUSHI07_03");
@@ -48,9 +34,6 @@ export function serializeBusinessIncomeSection(section: BusinessIncomeSection): 
   return frag;
 }
 
-/**
- * Serializes a LoanIncomeSection into XML format for SYUUSHI07_04.
- */
 export function serializeLoanIncomeSection(section: LoanIncomeSection): XMLBuilder {
   const frag = fragment();
   const root = frag.ele("SYUUSHI07_04");
@@ -74,9 +57,6 @@ export function serializeLoanIncomeSection(section: LoanIncomeSection): XMLBuild
   return frag;
 }
 
-/**
- * Serializes a GrantIncomeSection into XML format for SYUUSHI07_05.
- */
 export function serializeGrantIncomeSection(section: GrantIncomeSection): XMLBuilder {
   const frag = fragment();
   const root = frag.ele("SYUUSHI07_05");
@@ -102,9 +82,6 @@ export function serializeGrantIncomeSection(section: GrantIncomeSection): XMLBui
   return frag;
 }
 
-/**
- * Serializes an OtherIncomeSection into XML format for SYUUSHI07_06.
- */
 export function serializeOtherIncomeSection(section: OtherIncomeSection): XMLBuilder {
   const frag = fragment();
   const root = frag.ele("SYUUSHI07_06");

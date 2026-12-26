@@ -1,8 +1,3 @@
-/**
- * Grant Expenditure Serializer
- *
- * Serializes GrantExpenditureSection to XML for SYUUSHI07_16 (本部又は支部に対する交付金の支出).
- */
 import "server-only";
 
 import { fragment } from "xmlbuilder2";
@@ -12,9 +7,6 @@ import {
   formatWarekiDate,
 } from "@/server/contexts/report/domain/services/serializer-utils";
 
-/**
- * SYUUSHI07_16のXMLフラグメントを生成する
- */
 export function serializeGrantExpenditure(
   section: GrantExpenditureSection,
 ): ReturnType<typeof fragment> {
@@ -22,10 +14,8 @@ export function serializeGrantExpenditure(
   const root = frag.ele("SYUUSHI07_16");
   const sheet = root.ele("SHEET");
 
-  // 総額
   sheet.ele("KINGAKU_GK").txt(formatAmount(section.totalAmount));
 
-  // 明細行
   for (const row of section.rows) {
     const rowEle = sheet.ele("ROW");
     rowEle.ele("ICHIREN_NO").txt(row.ichirenNo);

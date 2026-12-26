@@ -22,9 +22,7 @@ export interface TransactionWithDonor {
     address: string | null;
     occupation: string | null;
   } | null;
-  /** Donor紐付けが必要かどうか（対象カテゴリかどうか） */
   requiresDonor: boolean;
-  /** このカテゴリで許可されるdonor_type */
   allowedDonorTypes: DonorType[];
 }
 

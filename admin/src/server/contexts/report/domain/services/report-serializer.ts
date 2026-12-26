@@ -1,10 +1,3 @@
-/**
- * Report Serializer
- *
- * Serializes the complete ReportData into XML format.
- * This is the main entry point for XML generation from domain objects.
- */
-
 import "server-only";
 
 import { create } from "xmlbuilder2";
@@ -35,10 +28,6 @@ import {
 import { serializeProfileSection } from "@/server/contexts/report/domain/services/profile-serializer";
 import { serializeSummarySection } from "@/server/contexts/report/domain/services/summary-serializer";
 
-// ============================================================
-// Constants
-// ============================================================
-
 const XML_HEAD = {
   VERSION: "20081001",
   APP: "収支報告書作成ソフト (収支報告書作成ソフト)",
@@ -47,32 +36,34 @@ const XML_HEAD = {
   CHOUBO_APP_VER: "20081001",
 } as const;
 
-// XMLセクションのタグ名（XmlSectionType の型定義に使用）
+// why: 第14号様式（その N）のタグ名は SYUUSHI07_NN と決まっている（一覧は docs/reference/report-format.md）
 const KNOWN_FORM_IDS = [
-  "SYUUSHI07_01", // 第14号様式（その1）団体の基本情報
-  "SYUUSHI07_02", // 第14号様式（その2）収支の総括表
-  "SYUUSHI07_03", // 第14号様式（その3）事業による収入
-  "SYUUSHI07_04", // 第14号様式（その4）借入金
-  "SYUUSHI07_05", // 第14号様式（その5）本部または支部からの交付金
-  "SYUUSHI07_06", // 第14号様式（その6）その他の収入
-  "SYUUSHI07_07", // 第14号様式（その7）寄附の明細
-  "SYUUSHI07_08", // 第14号様式（その8）寄附のあっせん
-  "SYUUSHI07_09", // 第14号様式（その9）政党匿名寄附
-  "SYUUSHI07_10", // 第14号様式（その10）政治資金パーティーの対価に係る収入
-  "SYUUSHI07_11", // 第14号様式（その11）政治資金パーティー対価の支払をした者
-  "SYUUSHI07_12", // 第14号様式（その12）政治資金パーティー対価の支払のあっせんをした者
-  "SYUUSHI07_13", // 第14号様式（その13）※仕様書には存在しない
-  "SYUUSHI07_14", // 第14号様式（その14）経常経費の支出（光熱水費・備品消耗品費・事務所費）
-  "SYUUSHI07_15", // 第14号様式（その15）政治活動費の支出
-  "SYUUSHI07_16", // 第14号様式（その16）本部または支部に対する交付金の支出
-  "SYUUSHI07_17", // 第14号様式（その17）資産等の項目別内訳の有無
-  "SYUUSHI07_18", // 第14号様式（その18）資産等の項目別内訳の明細
-  "SYUUSHI07_19", // 第14号様式（その19）不動産に関する使用の状況
-  "SYUUSHI07_20", // 第14号様式（その20）宣誓書
-  "SYUUSHI08", // 第15号様式（訂正等届出書）
-  "SYUUSHI08_02", // 第16号様式（解散届出書）
-  "SYUUSHI_KIFUKOUJYO", // 寄附を受けた団体の情報（寄附金控除関連）
+  "SYUUSHI07_01",
+  "SYUUSHI07_02",
+  "SYUUSHI07_03",
+  "SYUUSHI07_04",
+  "SYUUSHI07_05",
+  "SYUUSHI07_06",
+  "SYUUSHI07_07",
+  "SYUUSHI07_08",
+  "SYUUSHI07_09",
+  "SYUUSHI07_10",
+  "SYUUSHI07_11",
+  "SYUUSHI07_12",
+  "SYUUSHI07_13",
+  "SYUUSHI07_14",
+  "SYUUSHI07_15",
+  "SYUUSHI07_16",
+  "SYUUSHI07_17",
+  "SYUUSHI07_18",
+  "SYUUSHI07_19",
+  "SYUUSHI07_20",
+  "SYUUSHI08",
+  "SYUUSHI08_02",
+  "SYUUSHI_KIFUKOUJYO",
 ] as const;
+
+const UNSUPPORTED_PREVIOUS_YEAR_CARRYOVER = 0;
 
 type XmlSectionType = (typeof KNOWN_FORM_IDS)[number];
 
@@ -81,31 +72,20 @@ type XmlSection = {
   xml: XMLBuilder;
 };
 
-// ============================================================
-// Main Serializer Function
-// ============================================================
-
-/**
- * Serializes ReportData into a complete XML document string.
- */
 export function serializeReportData(reportData: ReportData): string {
   const sections: XmlSection[] = [];
 
-  // SYUUSHI07_01: 第14号様式（その1）団体の基本情報
   sections.push({
     formId: "SYUUSHI07_01",
     xml: serializeProfileSection(reportData.profile),
   });
 
-  // SYUUSHI07_02: 第14号様式（その2）収支の総括表
-  // 前年繰越額は現時点では0（将来的にはOrganizationReportProfileから取得）
-  const summaryData = ReportData.getSummary(reportData, 0);
+  const summaryData = ReportData.getSummary(reportData, UNSUPPORTED_PREVIOUS_YEAR_CARRYOVER);
   sections.push({
     formId: "SYUUSHI07_02",
     xml: serializeSummarySection(summaryData),
   });
 
-  // SYUUSHI07_07: 第14号様式（その7）寄附の明細
   if (PersonalDonationSection.shouldOutputSheet(reportData.donations.personalDonations)) {
     sections.push({
       formId: "SYUUSHI07_07",
@@ -113,7 +93,6 @@ export function serializeReportData(reportData: ReportData): string {
     });
   }
 
-  // SYUUSHI07_03: 第14号様式（その3）事業による収入
   if (BusinessIncomeSection.shouldOutputSheet(reportData.income.businessIncome)) {
     sections.push({
       formId: "SYUUSHI07_03",
@@ -121,7 +100,6 @@ export function serializeReportData(reportData: ReportData): string {
     });
   }
 
-  // SYUUSHI07_04: 第14号様式（その4）借入金
   if (LoanIncomeSection.shouldOutputSheet(reportData.income.loanIncome)) {
     sections.push({
       formId: "SYUUSHI07_04",
@@ -129,7 +107,6 @@ export function serializeReportData(reportData: ReportData): string {
     });
   }
 
-  // SYUUSHI07_05: 第14号様式（その5）本部または支部からの交付金
   if (GrantIncomeSection.shouldOutputSheet(reportData.income.grantIncome)) {
     sections.push({
       formId: "SYUUSHI07_05",
@@ -137,7 +114,6 @@ export function serializeReportData(reportData: ReportData): string {
     });
   }
 
-  // SYUUSHI07_06: 第14号様式（その6）その他の収入
   if (OtherIncomeSection.shouldOutputSheet(reportData.income.otherIncome)) {
     sections.push({
       formId: "SYUUSHI07_06",
@@ -145,7 +121,6 @@ export function serializeReportData(reportData: ReportData): string {
     });
   }
 
-  // SYUUSHI07_14: 第14号様式（その14）経常経費の支出（光熱水費・備品消耗品費・事務所費）
   if (ExpenseData.shouldOutputRegularExpenseSheet(reportData.expenses)) {
     sections.push({
       formId: "SYUUSHI07_14",
@@ -157,7 +132,6 @@ export function serializeReportData(reportData: ReportData): string {
     });
   }
 
-  // SYUUSHI07_13: 第14号様式（その13）支出項目別金額の内訳（総括表）
   const expenseSummary = ExpenseSummaryData.fromExpenseData(reportData.expenses);
   if (ExpenseSummaryData.shouldOutputSheet(expenseSummary)) {
     sections.push({
@@ -166,7 +140,6 @@ export function serializeReportData(reportData: ReportData): string {
     });
   }
 
-  // SYUUSHI07_15: 第14号様式（その15）政治活動費の支出
   if (ExpenseData.shouldOutputPoliticalActivitySheet(reportData.expenses)) {
     sections.push({
       formId: "SYUUSHI07_15",
@@ -184,8 +157,6 @@ export function serializeReportData(reportData: ReportData): string {
     });
   }
 
-  // SYUUSHI07_16: 第14号様式（その16）本部又は支部に対する交付金の支出
-  // 交付金フラグ（isGrantExpenditure）が設定された明細を集約して出力
   if (GrantExpenditureSection.shouldOutputSheet(reportData.expenses.grantExpenditures)) {
     sections.push({
       formId: "SYUUSHI07_16",
@@ -195,10 +166,6 @@ export function serializeReportData(reportData: ReportData): string {
 
   return buildXmlDocument(reportData, sections);
 }
-
-// ============================================================
-// XML Document Builder
-// ============================================================
 
 function buildHeadSection(): XMLBuilder {
   const head = create().ele("HEAD");
@@ -212,15 +179,12 @@ function buildHeadSection(): XMLBuilder {
 function buildXmlDocument(reportData: ReportData, sections: XmlSection[]): string {
   const doc = create({ version: "1.0", encoding: "Shift_JIS" }).ele("BOOK");
 
-  // Build HEAD section
   const headSection = buildHeadSection();
   doc.import(headSection);
 
-  // Build SYUUSHI_UMU_FLG section
   const syuushiFlgSection = buildSyuushiFlgSection(reportData);
   doc.import(syuushiFlgSection);
 
-  // Import data sections
   for (const section of sections) {
     doc.import(section.xml);
   }
@@ -237,5 +201,4 @@ function buildSyuushiFlgSection(reportData: ReportData): XMLBuilder {
   return frag;
 }
 
-// Export constants for testing
 export { KNOWN_FORM_IDS };
