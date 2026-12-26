@@ -14,6 +14,7 @@ import {
   PublicationExpenseSection,
   ResearchExpenseSection,
   SuppliesExpenseSection,
+  GrantExpenditureSource,
   UtilityExpenseSection,
 } from "@/server/contexts/report/domain/models/expense-transaction";
 import { GrantExpenditureSection } from "@/server/contexts/report/domain/models/grant-expenditure";
@@ -83,19 +84,21 @@ export class ExpenseAssembler {
       otherPoliticalTransactions,
     );
 
+    const regular = GrantExpenditureSource.fromRegularExpenseTransactions;
+    const political = GrantExpenditureSource.fromPoliticalActivityTransactions;
     const grantExpenditures = GrantExpenditureSection.fromExpenseSections({
-      utilityExpenses,
-      suppliesExpenses,
-      officeExpenses,
-      organizationExpenses,
-      electionExpenses,
-      publicationExpenses,
-      advertisingExpenses,
-      fundraisingPartyExpenses,
-      otherBusinessExpenses,
-      researchExpenses,
-      donationGrantExpenses,
-      otherPoliticalExpenses,
+      utilityExpenses: regular(utilityTransactions),
+      suppliesExpenses: regular(suppliesTransactions),
+      officeExpenses: regular(officeTransactions),
+      organizationExpenses: political(organizationTransactions),
+      electionExpenses: political(electionTransactions),
+      publicationExpenses: political(publicationTransactions),
+      advertisingExpenses: political(advertisingTransactions),
+      fundraisingPartyExpenses: political(fundraisingPartyTransactions),
+      otherBusinessExpenses: political(otherBusinessTransactions),
+      researchExpenses: political(researchTransactions),
+      donationGrantExpenses: political(donationGrantTransactions),
+      otherPoliticalExpenses: political(otherPoliticalTransactions),
     });
 
     return {

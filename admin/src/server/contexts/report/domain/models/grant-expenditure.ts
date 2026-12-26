@@ -2,6 +2,10 @@ import {
   type ExpenseRow,
   isGrantExpenditureRow,
 } from "@/server/contexts/report/domain/models/expense-transaction";
+import {
+  type ValidationError,
+  ValidationErrorCode,
+} from "@/server/contexts/report/domain/types/validation";
 
 export interface GrantExpenditureRow {
   ichirenNo: string;
@@ -18,7 +22,7 @@ export interface GrantExpenditureSection {
   rows: GrantExpenditureRow[];
 }
 
-const CATEGORY_TO_SHISYUTU_KMK: Record<string, string> = {
+const CATEGORY_TO_SHISYUTU_KMK = {
   "utility-expenses": "光熱水費",
   "supplies-expenses": "備品・消耗品費",
   "office-expenses": "事務所費",
@@ -31,7 +35,9 @@ const CATEGORY_TO_SHISYUTU_KMK: Record<string, string> = {
   "research-expenses": "調査研究費",
   "donation-grant-expenses": "寄附・交付金",
   "other-political-expenses": "その他の経費",
-};
+} as const satisfies Record<string, string>;
+
+export type GrantCategoryKey = keyof typeof CATEGORY_TO_SHISYUTU_KMK;
 
 function convertToGrantExpenditureRow(
   row: ExpenseRow,
@@ -40,7 +46,7 @@ function convertToGrantExpenditureRow(
 ): GrantExpenditureRow {
   return {
     ichirenNo: (index + 1).toString(),
-    shisyutuKmk: CATEGORY_TO_SHISYUTU_KMK[categoryKey] ?? categoryKey,
+    shisyutuKmk: (CATEGORY_TO_SHISYUTU_KMK as Record<string, string>)[categoryKey] ?? categoryKey,
     kingaku: row.kingaku,
     dt: row.dt,
     honsibuNm: row.nm,
@@ -109,6 +115,48 @@ export const GrantExpenditureSection = {
       totalAmount,
       rows: grantRows,
     };
+  },
+
+  totalForCategory(section: GrantExpenditureSection, categoryKey: GrantCategoryKey): number {
+    const shisyutuKmk = CATEGORY_TO_SHISYUTU_KMK[categoryKey];
+    return section.rows
+      .filter((row) => row.shisyutuKmk === shisyutuKmk)
+      .reduce((sum, row) => sum + row.kingaku, 0);
+  },
+
+  validate(section: GrantExpenditureSection): ValidationError[] {
+    const errors: ValidationError[] = [];
+    const sheetName = "本部又は支部に対する交付金の支出";
+    section.rows.forEach((row, index) => {
+      const rowNum = index + 1;
+      const rowPath = `expenses.grantExpenditures.rows[${index}]`;
+      const label = `${sheetName}の${rowNum}行目（${row.shisyutuKmk}）`;
+      if (!row.honsibuNm) {
+        errors.push({
+          path: `${rowPath}.honsibuNm`,
+          code: ValidationErrorCode.REQUIRED,
+          message: `${label}: 本支部の名称が入力されていません（取引先を紐付けてください）`,
+          severity: "error",
+        });
+      }
+      if (!row.jimuAdr) {
+        errors.push({
+          path: `${rowPath}.jimuAdr`,
+          code: ValidationErrorCode.REQUIRED,
+          message: `${label}: 主たる事務所の所在地が入力されていません（取引先を紐付けてください）`,
+          severity: "error",
+        });
+      }
+      if (!(row.kingaku > 0)) {
+        errors.push({
+          path: `${rowPath}.kingaku`,
+          code: ValidationErrorCode.NEGATIVE_VALUE,
+          message: `${label}: 金額は正の整数で入力してください`,
+          severity: "error",
+        });
+      }
+    });
+    return errors;
   },
 
   shouldOutputSheet(section: GrantExpenditureSection): boolean {

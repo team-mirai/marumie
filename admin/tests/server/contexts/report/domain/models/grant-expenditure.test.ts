@@ -1,6 +1,7 @@
 import {
   GrantExpenditureSection,
   type FromExpenseSectionsInput,
+  type GrantExpenditureRow,
 } from "@/server/contexts/report/domain/models/grant-expenditure";
 import type { ExpenseRow } from "@/server/contexts/report/domain/models/expense-transaction";
 
@@ -311,6 +312,50 @@ describe("GrantExpenditureSection", () => {
       };
 
       expect(GrantExpenditureSection.shouldOutputSheet(section)).toBe(false);
+    });
+  });
+
+  describe("validate", () => {
+    const createGrantRow = (overrides: Partial<GrantExpenditureRow> = {}): GrantExpenditureRow => ({
+      ichirenNo: "1",
+      shisyutuKmk: "光熱水費",
+      kingaku: 30000,
+      dt: new Date("2025-05-10"),
+      honsibuNm: "サンプル党東京都連",
+      jimuAdr: "東京都千代田区",
+      ...overrides,
+    });
+
+    it("必須項目がそろっていればエラーを返さない", () => {
+      const errors = GrantExpenditureSection.validate({
+        totalAmount: 30000,
+        rows: [createGrantRow()],
+      });
+
+      expect(errors).toEqual([]);
+    });
+
+    it("本支部の名称・所在地が空ならエラーを返す（取引先が未紐付けの基準未満の交付金支出）", () => {
+      const errors = GrantExpenditureSection.validate({
+        totalAmount: 30000,
+        rows: [createGrantRow({ honsibuNm: "", jimuAdr: "" })],
+      });
+
+      expect(errors.map((e) => [e.path, e.code])).toEqual([
+        ["expenses.grantExpenditures.rows[0].honsibuNm", "REQUIRED"],
+        ["expenses.grantExpenditures.rows[0].jimuAdr", "REQUIRED"],
+      ]);
+    });
+
+    it("金額が0以下ならエラーを返す", () => {
+      const errors = GrantExpenditureSection.validate({
+        totalAmount: -5000,
+        rows: [createGrantRow({ kingaku: -5000 })],
+      });
+
+      expect(errors.map((e) => [e.path, e.code])).toEqual([
+        ["expenses.grantExpenditures.rows[0].kingaku", "NEGATIVE_VALUE"],
+      ]);
     });
   });
 });

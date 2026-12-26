@@ -102,6 +102,15 @@ function aggregateExpenseSection(transactions: BaseExpenseTransaction[]): Regula
 function aggregatePoliticalActivitySections(
   transactions: BaseExpenseTransaction[],
 ): PoliticalActivityExpenseSection[] {
+  return groupByHimoku(transactions).map(([himoku, groupTransactions]) => ({
+    himoku,
+    ...aggregateExpenseSection(groupTransactions),
+  }));
+}
+
+function groupByHimoku(
+  transactions: BaseExpenseTransaction[],
+): Array<[string, BaseExpenseTransaction[]]> {
   const groupedByHimoku = new Map<string, BaseExpenseTransaction[]>();
   for (const tx of transactions) {
     const himoku = tx.friendlyCategory ?? "";
@@ -110,18 +119,29 @@ function aggregatePoliticalActivitySections(
     groupedByHimoku.set(himoku, group);
   }
 
-  const sections = Array.from(groupedByHimoku, ([himoku, groupTransactions]) => ({
-    himoku,
-    ...aggregateExpenseSection(groupTransactions),
-  }));
-
-  sections.sort((a, b) => {
-    if (a.himoku === "" && b.himoku !== "") return 1;
-    if (a.himoku !== "" && b.himoku === "") return -1;
-    return a.himoku.localeCompare(b.himoku, "ja");
+  return Array.from(groupedByHimoku).sort(([a], [b]) => {
+    if (a === "" && b !== "") return 1;
+    if (a !== "" && b === "") return -1;
+    return a.localeCompare(b, "ja");
   });
+}
 
-  return sections;
+export const GrantExpenditureSource = {
+  fromRegularExpenseTransactions(transactions: BaseExpenseTransaction[]): { rows: ExpenseRow[] } {
+    return { rows: toGrantRows(transactions) };
+  },
+
+  fromPoliticalActivityTransactions(
+    transactions: BaseExpenseTransaction[],
+  ): Array<{ rows: ExpenseRow[] }> {
+    return groupByHimoku(transactions).map(([, group]) => ({ rows: toGrantRows(group) }));
+  },
+} as const;
+
+function toGrantRows(transactions: BaseExpenseTransaction[]): ExpenseRow[] {
+  return transactions
+    .filter((tx) => tx.isGrantExpenditure)
+    .map((tx, index) => toExpenseRow(tx, index));
 }
 
 function validateExpenseRows(

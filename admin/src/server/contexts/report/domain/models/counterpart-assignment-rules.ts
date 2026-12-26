@@ -71,12 +71,13 @@ export function requiresCounterpartDetail(
   categoryKey: string,
   debitAmount: number,
   creditAmount: number,
+  isGrantExpenditure: boolean,
 ): boolean {
   if (!isCounterpartRequired(transactionType, categoryKey)) {
     return false;
   }
   if (transactionType === "expense") {
-    return isExpenseDetailRequired(debitAmount, creditAmount);
+    return isGrantExpenditure || isExpenseDetailRequired(debitAmount, creditAmount);
   }
   return true;
 }
@@ -85,6 +86,7 @@ interface CounterpartDetailCriterion {
   transactionType: "income" | "expense";
   categoryKeys: readonly string[];
   amountConditions: RawExpenseAmountCondition[] | null;
+  grantExpenditureOnly: boolean;
 }
 
 export function getCounterpartDetailCriteria(): CounterpartDetailCriterion[] {
@@ -93,11 +95,19 @@ export function getCounterpartDetailCriteria(): CounterpartDetailCriterion[] {
       transactionType: "expense",
       categoryKeys: COUNTERPART_REQUIRED_EXPENSE_CATEGORIES,
       amountConditions: getExpenseDetailRawAmountConditions(),
+      grantExpenditureOnly: false,
+    },
+    {
+      transactionType: "expense",
+      categoryKeys: COUNTERPART_REQUIRED_EXPENSE_CATEGORIES,
+      amountConditions: null,
+      grantExpenditureOnly: true,
     },
     {
       transactionType: "income",
       categoryKeys: COUNTERPART_REQUIRED_INCOME_CATEGORIES,
       amountConditions: null,
+      grantExpenditureOnly: false,
     },
   ];
 }

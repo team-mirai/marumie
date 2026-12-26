@@ -1,4 +1,7 @@
-import { isGrantExpenditureRow } from "@/server/contexts/report/domain/models/expense-transaction";
+import {
+  type GrantCategoryKey,
+  GrantExpenditureSection,
+} from "@/server/contexts/report/domain/models/grant-expenditure";
 import type { ExpenseData } from "@/server/contexts/report/domain/models/report-data";
 
 export interface ExpenseSummaryItem {
@@ -44,22 +47,8 @@ const createSummaryItem = (
   bikou: null,
 });
 
-const calculateRegularExpenseGrantAmount = (section: {
-  rows: Array<{ kingaku: number; koufukin?: number }>;
-}): number => {
-  return section.rows.filter(isGrantExpenditureRow).reduce((sum, row) => sum + row.kingaku, 0);
-};
-
-const calculatePoliticalExpenseGrantAmount = (
-  sections: Array<{ rows: Array<{ kingaku: number; koufukin?: number }> }>,
-): number => {
-  return sections.reduce((total, section) => {
-    const sectionGrant = section.rows
-      .filter(isGrantExpenditureRow)
-      .reduce((sum, row) => sum + row.kingaku, 0);
-    return total + sectionGrant;
-  }, 0);
-};
+const grantAmountOf = (expenseData: ExpenseData, categoryKey: GrantCategoryKey): number =>
+  GrantExpenditureSection.totalForCategory(expenseData.grantExpenditures, categoryKey);
 
 const toGrantAmountOrNull = (amount: number): number | null => {
   return amount > 0 ? amount : null;
@@ -73,9 +62,9 @@ export const ExpenseSummaryData = {
     const officeAmount = expenseData.officeExpenses.totalAmount;
 
     const personnelGrantAmount = 0;
-    const utilityGrantAmount = calculateRegularExpenseGrantAmount(expenseData.utilityExpenses);
-    const suppliesGrantAmount = calculateRegularExpenseGrantAmount(expenseData.suppliesExpenses);
-    const officeGrantAmount = calculateRegularExpenseGrantAmount(expenseData.officeExpenses);
+    const utilityGrantAmount = grantAmountOf(expenseData, "utility-expenses");
+    const suppliesGrantAmount = grantAmountOf(expenseData, "supplies-expenses");
+    const officeGrantAmount = grantAmountOf(expenseData, "office-expenses");
 
     const regularSubtotal = personnelAmount + utilityAmount + suppliesAmount + officeAmount;
     const regularGrantSubtotal =
@@ -112,29 +101,15 @@ export const ExpenseSummaryData = {
       0,
     );
 
-    const organizationGrantAmount = calculatePoliticalExpenseGrantAmount(
-      expenseData.organizationExpenses,
-    );
-    const electionGrantAmount = calculatePoliticalExpenseGrantAmount(expenseData.electionExpenses);
-    const publicationGrantAmount = calculatePoliticalExpenseGrantAmount(
-      expenseData.publicationExpenses,
-    );
-    const advertisingGrantAmount = calculatePoliticalExpenseGrantAmount(
-      expenseData.advertisingExpenses,
-    );
-    const partyGrantAmount = calculatePoliticalExpenseGrantAmount(
-      expenseData.fundraisingPartyExpenses,
-    );
-    const otherBusinessGrantAmount = calculatePoliticalExpenseGrantAmount(
-      expenseData.otherBusinessExpenses,
-    );
-    const researchGrantAmount = calculatePoliticalExpenseGrantAmount(expenseData.researchExpenses);
-    const donationGrantGrantAmount = calculatePoliticalExpenseGrantAmount(
-      expenseData.donationGrantExpenses,
-    );
-    const otherPoliticalGrantAmount = calculatePoliticalExpenseGrantAmount(
-      expenseData.otherPoliticalExpenses,
-    );
+    const organizationGrantAmount = grantAmountOf(expenseData, "organization-expenses");
+    const electionGrantAmount = grantAmountOf(expenseData, "election-expenses");
+    const publicationGrantAmount = grantAmountOf(expenseData, "publication-expenses");
+    const advertisingGrantAmount = grantAmountOf(expenseData, "advertising-expenses");
+    const partyGrantAmount = grantAmountOf(expenseData, "fundraising-party-expenses");
+    const otherBusinessGrantAmount = grantAmountOf(expenseData, "other-business-expenses");
+    const researchGrantAmount = grantAmountOf(expenseData, "research-expenses");
+    const donationGrantGrantAmount = grantAmountOf(expenseData, "donation-grant-expenses");
+    const otherPoliticalGrantAmount = grantAmountOf(expenseData, "other-political-expenses");
 
     const businessAmount =
       publicationAmount + advertisingAmount + partyAmount + otherBusinessAmount;
