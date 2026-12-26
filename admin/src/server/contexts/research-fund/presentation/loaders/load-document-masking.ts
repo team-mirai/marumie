@@ -1,11 +1,15 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
+import { GetDocumentMaskingRegenerationProgressUsecase } from "@/server/contexts/research-fund/application/usecases/get-document-masking-regeneration-progress-usecase";
 import { GetMaskedDocumentUsecase } from "@/server/contexts/research-fund/application/usecases/get-masked-document-usecase";
 import { ProcessDocumentMaskingUsecase } from "@/server/contexts/research-fund/application/usecases/process-document-masking-usecase";
 import { RecoverDocumentMaskingUsecase } from "@/server/contexts/research-fund/application/usecases/recover-document-masking-usecase";
+import { RequestAllDocumentMaskingsUsecase } from "@/server/contexts/research-fund/application/usecases/request-all-document-maskings-usecase";
 import { RequestDocumentMaskingUsecase } from "@/server/contexts/research-fund/application/usecases/request-document-masking-usecase";
 import { ReceiptMaskingService } from "@/server/contexts/research-fund/application/services/receipt-masking-service";
 import { VercelAIPersonalInfoRegionDetector } from "@/server/contexts/research-fund/infrastructure/llm/vercel-ai-personal-info-region-detector";
+import { VercelAIPersonalInfoTextSelector } from "@/server/contexts/research-fund/infrastructure/llm/vercel-ai-personal-info-text-selector";
+import { PaddleOcrPageTextReader } from "@/server/contexts/research-fund/infrastructure/ocr/paddle-ocr-page-text-reader";
 import { PdfiumDocumentRasterCodec } from "@/server/contexts/research-fund/infrastructure/raster/pdfium-document-raster-codec";
 import { buildDocumentMaskingQueue } from "@/server/contexts/research-fund/infrastructure/queue/vercel-document-masking-queue";
 import { PrismaDocumentMaskingRepository } from "@/server/contexts/research-fund/infrastructure/repositories/prisma-document-masking.repository";
@@ -19,6 +23,8 @@ function buildProcessDocumentMaskingUsecase(): ProcessDocumentMaskingUsecase {
     buildDocumentStorage(),
     new ReceiptMaskingService(
       new PdfiumDocumentRasterCodec(),
+      new PaddleOcrPageTextReader(),
+      new VercelAIPersonalInfoTextSelector(),
       new VercelAIPersonalInfoRegionDetector(),
     ),
     buildDocumentMaskingQueue(),
@@ -43,6 +49,23 @@ export async function notifyDocumentMasking(): Promise<void> {
 
 export function buildRequestDocumentMaskingUsecase(): RequestDocumentMaskingUsecase {
   return new RequestDocumentMaskingUsecase(new PrismaDocumentMaskingRepository(prisma));
+}
+
+export function buildRequestAllDocumentMaskingsUsecase(): RequestAllDocumentMaskingsUsecase {
+  return new RequestAllDocumentMaskingsUsecase(
+    new PrismaDocumentMaskingRepository(prisma),
+    buildDocumentMaskingQueue(),
+  );
+}
+
+/**
+ * 全議員室・全帳簿の書類の、公開用の版の一括の作り直しの件数（#2254）。
+ * 呼び出し側（admin だけが開ける画面）で権限を確かめてから呼ぶ
+ */
+export async function loadDocumentMaskingRegenerationProgress() {
+  return await new GetDocumentMaskingRegenerationProgressUsecase(
+    new PrismaDocumentMaskingRepository(prisma),
+  ).execute();
 }
 
 /** 選択中の帳簿の書類の、公開用の版の署名 URL。版がまだ無ければ null */

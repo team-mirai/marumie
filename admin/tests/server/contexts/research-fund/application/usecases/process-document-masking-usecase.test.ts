@@ -22,6 +22,8 @@ describe("ProcessDocumentMaskingUsecase", () => {
     findMaskedKey: jest.fn(),
     listByBook: jest.fn(),
     countUnfinished: jest.fn(),
+    countByStatus: jest.fn(),
+    requestAll: jest.fn(),
     findStalled: jest.fn(),
     release: jest.fn(),
     claimNext: jest.fn(),

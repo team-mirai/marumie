@@ -24,13 +24,14 @@
       "entry": [
         "src/app/**/page.tsx",
         "src/app/**/layout.tsx",
-        "src/app/**/route.ts"
+        "src/app/**/route.ts",
+        "scripts/generate-masking-label-glyphs.ts"
       ],
       "project": ["src/**/*.{ts,tsx}"],
       "ignore": [
         "src/client/components/ui/**/*"
       ],
-      "ignoreDependencies": ["jest-environment-jsdom", "jsdom"]
+      "ignoreDependencies": ["jest-environment-jsdom", "jsdom", "pdfmarkdown-ppocrv5-models"]
     }
   }
 }

@@ -19,8 +19,7 @@ interface SaveOrganizationProfileInput {
 }
 
 type SaveOrganizationProfileResult =
-  | { success: true; profile: OrganizationReportProfile }
-  | { success: false; errors: string[] };
+  { success: true; profile: OrganizationReportProfile } | { success: false; errors: string[] };
 
 export class SaveOrganizationProfileUsecase {
   constructor(private repository: IOrganizationReportProfileRepository) {}

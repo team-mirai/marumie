@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "license": "AGPL-3.0",
   "private": true,
-  "packageManager": "pnpm@10.34.9",
+  "packageManager": "pnpm@10.34.10",
   "workspaces": [
     "packages/*",
     "admin",
@@ -76,7 +76,7 @@
     "dotenv": "^17.0.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.12",
     "concurrently": "^10.0.0",
     "dependency-cruiser": "^18.0.0",
     "dotenv-cli": "^11.0.0",

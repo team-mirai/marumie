@@ -10,6 +10,8 @@ import { PDFiumLibrary } from "@hyzyla/pdfium";
 import { generateText } from "ai";
 import { ReceiptMaskingService } from "@/server/contexts/research-fund/application/services/receipt-masking-service";
 import { VercelAIPersonalInfoRegionDetector } from "@/server/contexts/research-fund/infrastructure/llm/vercel-ai-personal-info-region-detector";
+import { VercelAIPersonalInfoTextSelector } from "@/server/contexts/research-fund/infrastructure/llm/vercel-ai-personal-info-text-selector";
+import { PaddleOcrPageTextReader } from "@/server/contexts/research-fund/infrastructure/ocr/paddle-ocr-page-text-reader";
 import { PdfiumDocumentRasterCodec } from "@/server/contexts/research-fund/infrastructure/raster/pdfium-document-raster-codec";
 
 /**
@@ -89,6 +91,8 @@ describeIntegration("ReceiptMaskingService（実際の LLM API）", () => {
     input = new Uint8Array(await readFile(FIXTURE));
     const service = new ReceiptMaskingService(
       new PdfiumDocumentRasterCodec(),
+      new PaddleOcrPageTextReader(),
+      new VercelAIPersonalInfoTextSelector(),
       new VercelAIPersonalInfoRegionDetector(),
     );
     output = (await service.mask({ bytes: input, mime: "application/pdf" })).bytes;

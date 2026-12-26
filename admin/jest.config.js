@@ -1,3 +1,19 @@
+const path = require("node:path");
+const vm = require("node:vm");
+
+// test スクリプトは onnxruntime-web の動的 import のために --experimental-vm-modules を付けている（#2234）。
+// Node 24.9 以降ではこのとき jest が package.json の "type": "module" に従って .js を ESM として読むため、
+// "type": "module" なのに require 用の入口が CommonJS の index.cjs.js である @phosphor-icons/react が
+// 「exports is not defined」で読めない。ESM を同期で読める Node では、ESM の入口を直接読ませる。
+const supportsSyncEsm = typeof vm.SourceTextModule?.prototype.hasAsyncGraph === "function";
+const phosphorDist = path.dirname(require.resolve("@phosphor-icons/react"));
+const phosphorEsmMapper = supportsSyncEsm
+  ? {
+      "^@phosphor-icons/react/dist/ssr$": path.join(phosphorDist, "ssr/index.es.js"),
+      "^@phosphor-icons/react$": path.join(phosphorDist, "index.es.js"),
+    }
+  : {};
+
 module.exports = {
   preset: "ts-jest",
   testEnvironment: "node",
@@ -20,6 +36,7 @@ module.exports = {
     "^@/shared/(.*)$": "<rootDir>/../shared/$1",
     "^@/(.*)$": "<rootDir>/src/$1",
     "^server-only$": "<rootDir>/tests/mocks/server-only.ts",
+    ...phosphorEsmMapper,
   },
   globalSetup: "<rootDir>/tests/global-setup.js",
   setupFilesAfterEnv: ["<rootDir>/tests/setup.ts"],

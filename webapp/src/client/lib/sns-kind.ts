@@ -1,14 +1,6 @@
 /** 議員カードにアイコンで出す SNS の種類 */
 export type SnsKind =
-  | "X"
-  | "Instagram"
-  | "TikTok"
-  | "YouTube"
-  | "Threads"
-  | "note"
-  | "Spotify"
-  | "LINE"
-  | "Facebook";
+  "X" | "Instagram" | "TikTok" | "YouTube" | "Threads" | "note" | "Spotify" | "LINE" | "Facebook";
 
 const HOST_KINDS: [RegExp, SnsKind][] = [
   [/(^|\.)(x|twitter)\.com$/, "X"],

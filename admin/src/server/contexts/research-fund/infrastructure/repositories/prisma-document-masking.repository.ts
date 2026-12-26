@@ -4,6 +4,7 @@ import {
   DocumentMaskingPolicy,
   type DocumentMasking,
   type DocumentMaskingStatus,
+  type DocumentMaskingStatusCounts,
   type StalledMaskingDestination,
 } from "@/server/contexts/research-fund/domain/models/document-masking";
 import type {
@@ -58,6 +59,31 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
     const count = (status: "pending" | "running") =>
       rows.find((row) => row.maskingStatus === status)?._count._all ?? 0;
     return { pending: count("pending"), running: count("running") };
+  }
+
+  async countByStatus(): Promise<DocumentMaskingStatusCounts> {
+    const rows = await this.prisma.researchFundDocument.groupBy({
+      by: ["maskingStatus"],
+      _count: { _all: true },
+    });
+    const counts: DocumentMaskingStatusCounts = { pending: 0, running: 0, succeeded: 0, failed: 0 };
+    for (const row of rows) counts[row.maskingStatus] = row._count._all;
+    return counts;
+  }
+
+  async requestAll(statuses: readonly DocumentMaskingStatus[]): Promise<number> {
+    // 状態の条件を更新と同じ文で確かめ、同時に着手された書類を pending に戻さない。
+    // masking_instruction は書き換えず、書類ごとの追加の指示を作り直しにも使う（#1867）
+    const result = await this.prisma.researchFundDocument.updateMany({
+      where: { maskingStatus: { in: [...statuses] } },
+      data: {
+        maskingStatus: "pending",
+        maskingStartedAt: null,
+        maskingError: null,
+        maskedRegionCount: null,
+      },
+    });
+    return result.count;
   }
 
   async findStalled(staleBefore: Date): Promise<StalledMaskingDocument[]> {

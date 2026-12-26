@@ -2,8 +2,7 @@
  * パスワードバリデーション結果
  */
 export type PasswordValidationResult =
-  | { valid: true; error?: undefined }
-  | { valid: false; error: string };
+  { valid: true; error?: undefined } | { valid: false; error: string };
 
 /**
  * パスワードのドメインモデル（型定義）

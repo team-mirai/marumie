@@ -25,8 +25,7 @@ export interface ImportDonorCsvRequest {
 }
 
 export type ImportDonorCsvResult =
-  | { ok: true; importedCount: number; createdDonorCount: number }
-  | { ok: false; error: string };
+  { ok: true; importedCount: number; createdDonorCount: number } | { ok: false; error: string };
 
 export async function importDonorCsv(data: ImportDonorCsvRequest): Promise<ImportDonorCsvResult> {
   await requireRole("political_fund");

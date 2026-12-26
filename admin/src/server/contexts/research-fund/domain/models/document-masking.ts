@@ -58,6 +58,12 @@ const MAX_ERROR_LENGTH = 500;
 /** 作る・作り直す依頼を受けられる状態。作成中の書類は二重に作らないため受けない */
 const REQUESTABLE_STATUSES: readonly DocumentMaskingStatus[] = ["pending", "succeeded", "failed"];
 
+/**
+ * 一括の作り直しの対象になる状態（#2254）。作成済みと失敗だけ。
+ * 未作成（pending）は作られる順番を既に待っているので含めず、作成中は二重に作らないため含めない
+ */
+const BULK_REGENERATION_STATUSES: readonly DocumentMaskingStatus[] = ["succeeded", "failed"];
+
 /** 公開に使える版の状態。作り直しの依頼中・失敗した書類は、前の版が残っていても使わない */
 const PUBLISHABLE_STATUS: DocumentMaskingStatus = "succeeded";
 
@@ -65,6 +71,19 @@ const PUBLISHABLE_STATUS: DocumentMaskingStatus = "succeeded";
 const STALLED_RETRY_NOTE = "前回の作成が途中で止まったため、作り直しています";
 /** 作り直しても止まった書類の失敗理由 */
 const STALLED_FAILURE = "作成が途中で止まりました。ページ数を減らすなどしてから作り直してください";
+
+/** 全帳簿の書類の、公開用の版の状態ごとの件数 */
+export type DocumentMaskingStatusCounts = Record<DocumentMaskingStatus, number>;
+
+/** 一括の作り直しの画面に出す件数（#2254） */
+export interface DocumentMaskingRegenerationProgress {
+  /** いま一括で作り直すと対象になる書類の数（作成済み・失敗） */
+  targetCount: number;
+  /** 作り直し・作成が終わっていない書類の数（未作成・作成中） */
+  remainingCount: number;
+  /** 失敗した書類の数 */
+  failedCount: number;
+}
 
 /** 途中で止まった書類の行き先と、書類に残す理由（作り直し待ちなら印） */
 export interface StalledMaskingDestination {
@@ -114,6 +133,18 @@ export const DocumentMaskingPolicy = {
   /** 画面に出す失敗理由。pending / running の理由は作り直しの印なので、失敗のときだけ出す */
   visibleError(status: DocumentMaskingStatus, error: string | null): string | null {
     return status === "failed" ? error : null;
+  },
+
+  /** 一括の作り直しの対象になる状態の一覧（対象を pending に戻すときの条件に使う） */
+  bulkRegenerationStatuses: BULK_REGENERATION_STATUSES,
+
+  /** 状態ごとの件数から、一括の作り直しの対象・残り・失敗の件数を求める */
+  regenerationProgress(counts: DocumentMaskingStatusCounts): DocumentMaskingRegenerationProgress {
+    return {
+      targetCount: BULK_REGENERATION_STATUSES.reduce((sum, status) => sum + counts[status], 0),
+      remainingCount: counts.pending + counts.running,
+      failedCount: counts.failed,
+    };
   },
 
   /** 公開に使える版の状態（公開を記録するときの条件に使う） */

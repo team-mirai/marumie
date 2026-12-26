@@ -209,4 +209,30 @@ describe("PrismaDocumentMaskingRepository", () => {
     expect(await repository.findMaskedKey("12", "42")).toBeUndefined();
     expect(delegate.findFirst.mock.calls[0][0].where).toEqual({ id: BigInt(42), bookId: BigInt(12) });
   });
+
+  it("すべての帳簿の書類を状態ごとに数え、書類の無い状態は 0 にする", async () => {
+    delegate.groupBy.mockResolvedValue([
+      { maskingStatus: "succeeded", _count: { _all: 5 } },
+      { maskingStatus: "failed", _count: { _all: 2 } },
+    ]);
+
+    expect(await repository.countByStatus()).toEqual({ pending: 0, running: 0, succeeded: 5, failed: 2 });
+    expect(delegate.groupBy.mock.calls[0][0].where).toBeUndefined();
+  });
+
+  it("指定した状態の書類だけを、すべての帳簿から作り直しの対象に戻し、追加の指示は消さない", async () => {
+    delegate.updateMany.mockResolvedValue({ count: 12 });
+
+    expect(await repository.requestAll(["succeeded", "failed"])).toBe(12);
+    const args = delegate.updateMany.mock.calls[0][0];
+    // 帳簿で絞らず、作成中の書類は条件から外れるので戻さない
+    expect(args.where).toEqual({ maskingStatus: { in: ["succeeded", "failed"] } });
+    expect(args.data).toEqual({
+      maskingStatus: "pending",
+      maskingStartedAt: null,
+      maskingError: null,
+      maskedRegionCount: null,
+    });
+    expect(args.data).not.toHaveProperty("maskingInstruction");
+  });
 });

@@ -1,3 +1,4 @@
+import { ImportedTransaction } from "@/server/contexts/data-import/domain/models/imported-transaction";
 import { readFileSync } from "fs";
 import { join } from "path";
 import {
@@ -12,7 +13,6 @@ import { MfCsvJournalSource } from "@/server/contexts/data-import/infrastructure
 import type { ITransactionRepository } from "@/server/contexts/shared/domain/repositories/transaction-repository.interface";
 import type { ICacheInvalidator } from "@/server/contexts/shared/domain/services/cache-invalidator.interface";
 import type { CreateTransactionInput } from "@/server/contexts/shared/domain/transaction";
-import { PreviewTransaction } from "@/server/contexts/data-import/domain/models/preview-transaction";
 
 describe("SavePreviewTransactionsUsecase", () => {
   let usecase: SavePreviewTransactionsUsecase;
@@ -521,7 +521,7 @@ TXN-001,2025/6/1,人件費,,,,,,1000,普通預金,,,,,,1000,給与支払,,人件
       const firstPreview = await previewUsecase.execute({ csvContent, politicalOrganizationId: "1" });
       const saved = firstPreview.transactions[0];
       mockRepository.findByTransactionNos.mockResolvedValue([{
-        ...PreviewTransaction.toCreateInput(saved, "1"),
+        ...ImportedTransaction.toCreateInput(saved, "1"),
         id: "existing-id",
         label: saved.label ?? "",
         created_at: new Date(),
@@ -546,7 +546,7 @@ TXN-001,2025/6/1,人件費,,,,,,1000,普通預金,,,,,,1000,給与支払,,人件
 1,2025/6/1,人件費,,,,,,1000,普通預金,,,,,,1000,給与支払（修正後）,,人件費`;
       const previewResult = await previewUsecase.execute({ csvContent, politicalOrganizationId: "1" });
       mockRepository.findByTransactionNos.mockResolvedValue([{
-        ...PreviewTransaction.toCreateInput(previewResult.transactions[0], "1"),
+        ...ImportedTransaction.toCreateInput(previewResult.transactions[0], "1"),
         description: "給与支払（修正前）",
         hash: "old-hash",
         id: "existing-id",
@@ -600,7 +600,7 @@ TXN-001,2025/6/1,人件費,,,,,,1000,普通預金,,,,,,1000,給与支払,,人件
       const preview = await previewUsecase.execute({ csvContent, politicalOrganizationId: "1" });
       const saved = preview.transactions[0];
       mockRepository.findByTransactionNos.mockResolvedValue([{
-        ...PreviewTransaction.toCreateInput(saved, "1"),
+        ...ImportedTransaction.toCreateInput(saved, "1"),
         id: "existing-id",
         label: saved.label ?? "",
         created_at: new Date(),
@@ -634,7 +634,7 @@ TXN-001,2025/6/1,人件費,,,,,,1000,普通預金,,,,,,1000,給与支払,,人件
 2,2025/6/2,人件費,,,,,,1000,普通預金,,,,,,1000,給与支払,,`;
       const saved = (await previewUsecase.execute({ csvContent: taggedTwoRows, politicalOrganizationId: "1" })).transactions;
       mockRepository.findByTransactionNos.mockResolvedValue(saved.map((t, index) => ({
-        ...PreviewTransaction.toCreateInput(t, "1"),
+        ...ImportedTransaction.toCreateInput(t, "1"),
         id: `existing-id-${index}`,
         label: t.label ?? "",
         created_at: new Date(),
