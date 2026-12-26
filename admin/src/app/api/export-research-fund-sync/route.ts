@@ -9,19 +9,13 @@ import { PrismaResearchFundSyncExportRepository } from "@/server/contexts/resear
 import { prisma } from "@/server/contexts/shared/infrastructure/prisma";
 import { PrismaDatabaseMigrationRepository } from "@/server/contexts/shared/infrastructure/repositories/prisma-database-migration.repository";
 
-/** PostgreSQL の BIGINT の上限。これを超える ID は存在しえない。 */
-const MAX_BIGINT = BigInt("9223372036854775807");
+const POSTGRES_BIGINT_MAX = BigInt("9223372036854775807");
 
-/** BIGSERIAL の取りうる値（先頭 0 無しの正の 10 進数、BIGINT 上限まで）か。 */
 function isValidId(value: string): boolean {
-  // BigInt() は "0x10" や "0b1" も受け付けてしまい、意図しない議員を引けるので形式を先に絞る。
-  return /^[1-9][0-9]*$/.test(value) && BigInt(value) <= MAX_BIGINT;
+  // why: BigInt() は "0x10" や "0b1" も受け付ける
+  return /^[1-9][0-9]*$/.test(value) && BigInt(value) <= POSTGRES_BIGINT_MAX;
 }
 
-/**
- * 選んだ議員室の調研費データを、環境間同期用の JSON としてまとめて書き出す。
- * 読み取り専用なので環境による制限は設けず、admin ロールだけに開放する。
- */
 export async function GET(request: Request) {
   const forbidden = await requireRoleResponse("admin");
   if (forbidden) return forbidden;

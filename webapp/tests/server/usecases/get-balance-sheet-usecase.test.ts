@@ -141,7 +141,7 @@ describe("GetBalanceSheetUsecase", () => {
     expect(mockBalanceSheetRepository.getReceivables).toHaveBeenCalledWith(["1", "2"], 2025);
   });
 
-  it("全項目を指定年度末時点の累積残高として取得する", async () => {
+  it("全項目を指定年度末時点の累積残高として取得し、年度内の増減だけの集計は使わない", async () => {
     (mockPoliticalOrganizationRepository.findBySlugs as jest.Mock).mockResolvedValue([
       { id: "1", slug: "test-org" },
     ]);
@@ -160,7 +160,6 @@ describe("GetBalanceSheetUsecase", () => {
       ["1"],
       2025,
     );
-    // 年度内の増減だけを返すサンキー用の集計は使わない
     expect(mockBalanceSheetRepository.getCurrentLiabilities).not.toHaveBeenCalled();
   });
 

@@ -12,21 +12,18 @@ test.describe("政治団体管理", () => {
 		test("既存の政治団体が一覧に表示される", async ({ page }) => {
 			await page.goto("/political-organizations");
 
-			// サイドバー上部のグローバル対象にも団体名が出るため、本文領域にスコープする
 			await expect(page.getByRole("main").getByText("サンプル党")).toBeVisible();
 		});
 
 		test("政治団体の編集ページが正常に表示される", async ({ page }) => {
 			await page.goto("/political-organizations");
 
-			// 特定の団体（サンプル党）の編集リンクを選択
 			const samplePartyCard = page
 				.locator("h3")
 				.filter({ hasText: "サンプル党" })
 				.locator("xpath=ancestor::div[contains(@class, 'border')]");
 			await samplePartyCard.getByRole("link", { name: "編集" }).click();
 
-			// CardTitleはdiv要素としてレンダリングされるため、getByTextを使用
 			await expect(page.getByText(/を編集/).first()).toBeVisible();
 			await expect(page.getByLabel(/表示名/)).toBeVisible();
 			await expect(page.getByLabel(/スラッグ/)).toBeVisible();
@@ -35,7 +32,6 @@ test.describe("政治団体管理", () => {
 		test("編集ページで既存の政治団体データが読み込まれる", async ({ page }) => {
 			await page.goto("/political-organizations");
 
-			// 特定の団体（サンプル党）の編集リンクを選択
 			const samplePartyCard = page
 				.locator("h3")
 				.filter({ hasText: "サンプル党" })
@@ -54,7 +50,6 @@ test.describe("政治団体管理", () => {
 		test("新しい政治団体を作成できる", async ({ page }) => {
 			await page.goto("/political-organizations/new");
 
-			// CardTitleはdiv要素としてレンダリングされるため、getByTextを使用
 			await expect(page.getByText("新しい政治団体を作成")).toBeVisible();
 
 			const uniqueSlug = `test-org-${Date.now()}`;
@@ -83,13 +78,10 @@ test.describe("政治団体管理", () => {
 			await expect(page).toHaveURL("/political-organizations");
 			await expect(page.getByText(originalName)).toBeVisible();
 
-			// 作成した政治団体のカードを特定して編集リンクをクリック
-			// h3要素（政治団体名）を含む親カードを特定し、その中の編集リンクをクリック
 			const orgHeading = page.locator("h3").filter({ hasText: originalName });
 			const orgCard = orgHeading.locator("xpath=ancestor::div[contains(@class, 'border')]");
 			await orgCard.getByRole("link", { name: "編集" }).click();
 
-			// CardTitleはdiv要素としてレンダリングされるため、getByTextを使用
 			await expect(page.getByText(/を編集/).first()).toBeVisible();
 
 			const updatedName = `${originalName} (更新済み)`;
@@ -118,7 +110,6 @@ test.describe("政治団体管理", () => {
 			await expect(page.getByText(/を編集/).first()).toBeVisible();
 			const editUrl = page.url();
 
-			// 入力欄の型（url）は通るが http(s) ではない値は、保存時にサーバーで弾かれる
 			await page.getByLabel("公式サイトの URL").fill("ftp://example.jp");
 			await page.getByRole("button", { name: "更新" }).click();
 			await expect(page.getByText("公式サイトの URL を正しく入力してください")).toBeVisible();

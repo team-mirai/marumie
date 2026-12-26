@@ -15,7 +15,6 @@ jest.mock("@/app/_og-image/render-finance-og-image", () => ({
   ...jest.requireActual("@/app/_og-image/render-finance-og-image"),
   renderFinanceOgImage: jest.fn(),
 }));
-// 描画はしないので、重い UI ライブラリを読み込む子コンポーネントは差し替える。
 function mockComponent(name: string) {
   const component = () => null;
   Object.defineProperty(component, "name", { value: name });
@@ -83,12 +82,10 @@ const createOrganization = (overrides: Partial<PoliticalOrganization>): Politica
   ...overrides,
 });
 
-/** コードのどこにも名前が出てこない団体。政治団体区分だけで政党かどうかが決まる */
 const organizations = [
   createOrganization({ id: "1", slug: "new-party-branch", displayName: "新しい支部" }),
   createOrganization({ id: "2", slug: "new-group", displayName: "新しい会" }),
 ];
-// 1 は政党の支部（02）、2 は政党以外の区分（04）
 const typeCodesById = new Map([
   ["1", ["02"]],
   ["2", ["04"]],

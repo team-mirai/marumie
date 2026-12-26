@@ -1,9 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { clickUntil } from "../helpers/interactions";
 
-// 支払先の統合。詳細ページで見ている支払先に、同じ議員の別の支払先をまとめる。
-// 統合元の仕訳は統合先に紐づき、統合元の名称は統合先の表記になり、統合元は一覧から消える。
-// インボイス登録番号が食い違う支払先は統合できない。
 test("移る仕訳と表記を確認してから支払先を統合でき、インボイス登録番号が食い違う支払先は統合できない", async ({ page }) => {
   const year = new Date().getFullYear();
   const name = `e2e-payee-merge-${Date.now()}`;
@@ -26,7 +23,6 @@ test("移る仕訳と表記を確認してから支払先を統合でき、イ�
     page.getByRole("button", { name: `${name}／${year}年度` }).click(),
   ]);
 
-  // 同じ相手の支払先が 2 件（東京タクシー株式会社・東京ﾀｸｼｰ）と、番号の違う別の相手を作る
   await page.getByRole("link", { name: "支払先", exact: true }).click();
   await expect(page.getByRole("heading", { name: "支払先" })).toBeVisible();
   for (const [payee, invoice] of [
@@ -44,7 +40,6 @@ test("移る仕訳と表記を確認してから支払先を統合でき、イ�
   }
 
   const dialog = page.getByRole("dialog");
-  // 支出の下書きを東京ﾀｸｼｰに紐づける
   await page.getByRole("link", { name: "仕訳の確認・編集" }).click();
   await expect(page.getByRole("heading", { name: "仕訳の確認・編集" })).toBeVisible();
   await clickUntil(page.getByRole("button", { name: "手動で仕訳を作成" }), (options) =>
@@ -67,7 +62,6 @@ test("移る仕訳と表記を確認してから支払先を統合でき、イ�
   await dialog.getByRole("button", { name: "紐づける", exact: true }).click();
   await expect(travelRow).toContainText("東京ﾀｸｼｰ");
 
-  // 統合先の詳細ページを開く
   await page.getByRole("link", { name: "支払先", exact: true }).click();
   await page.getByRole("link", { name: "東京タクシー株式会社", exact: true }).click();
   await expect(page.getByRole("heading", { name: "東京タクシー株式会社" })).toBeVisible();
@@ -77,13 +71,11 @@ test("移る仕訳と表記を確認してから支払先を統合でき、イ�
     );
   const source = dialog.getByLabel("統合する支払先", { exact: true });
 
-  // インボイス登録番号が食い違う支払先は、理由が出て統合できない
   await openMerge();
   await source.selectOption({ label: "東京交通" });
   await expect(dialog.getByRole("alert")).toContainText("インボイス登録番号が食い違うため統合できません");
   await expect(dialog.getByRole("button", { name: "統合する" })).toBeDisabled();
 
-  // 移る仕訳の件数と表記を確認でき、キャンセルすれば何も変わらない
   await source.selectOption({ label: "東京ﾀｸｼｰ" });
   await expect(dialog).toContainText("1件の仕訳が、この支払先に紐づきます");
   await expect(dialog.getByRole("listitem")).toHaveText(["東京ﾀｸｼｰ"]);
@@ -91,7 +83,6 @@ test("移る仕訳と表記を確認してから支払先を統合でき、イ�
   await expect(dialog).toBeHidden();
   await expect(page.getByText("この帳簿には、この支払先に紐づいている仕訳はありません。")).toBeVisible();
 
-  // 統合すると、仕訳と表記が統合先に移る
   await openMerge();
   await source.selectOption({ label: "東京ﾀｸｼｰ" });
   await dialog.getByRole("button", { name: "統合する" }).click();
@@ -102,7 +93,6 @@ test("移る仕訳と表記を確認してから支払先を統合でき、イ�
   await expect(page.getByRole("row").filter({ hasText: "視察先への移動" })).toContainText("下書き");
   await expect(page.getByRole("row").filter({ hasText: "東京ﾀｸｼｰ" })).toContainText("手動");
 
-  // 統合元は一覧から消え、確認画面の仕訳は統合先に紐づいている
   await page.getByRole("link", { name: "支払先の一覧に戻る" }).click();
   await expect(page.getByRole("row").filter({ hasText: "東京タクシー株式会社" })).toBeVisible();
   await expect(page.getByRole("link", { name: "東京ﾀｸｼｰ", exact: true })).toHaveCount(0);

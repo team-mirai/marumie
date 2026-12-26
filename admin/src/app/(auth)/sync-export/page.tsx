@@ -11,7 +11,6 @@ const LABEL = "Sync Export";
 const TITLE = "同期用エクスポート";
 
 export default async function SyncExportPage() {
-  // サイドバーからは admin にしか見えないが、URL 直打ちでも実行させない。
   await requireRolePage("admin");
 
   const target = await loadCurrentOrganizationTarget();

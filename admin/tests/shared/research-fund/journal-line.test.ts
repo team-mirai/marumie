@@ -23,7 +23,6 @@ const cash = (side: Side, amount: number) => line(side, CASH_ACCOUNT_KEY, "asset
 const grantIncome = (side: Side, amount: number) =>
   line(side, GRANT_INCOME_ACCOUNT_KEY, "income", amount);
 
-/** 現在の仕訳の作り方（JournalPosting.generate）で作られる形 */
 const expenseEntry = [taxi("debit", 1500), bank("credit", 1500)];
 const grantEntry = [bank("debit", 1_000_000), grantIncome("credit", 1_000_000)];
 

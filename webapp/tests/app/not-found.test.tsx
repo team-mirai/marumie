@@ -10,11 +10,13 @@ describe("NotFound (/not-found)", () => {
   it("見つからない旨のメッセージとトップページへのリンクが含まれるUIを返す", () => {
     const html = renderToStaticMarkup(<NotFound />);
 
-    // 「404」は技術用語なので画面には出さない
-    expect(html).not.toContain("404");
     expect(html).toContain("ページが見つかりません");
     expect(html).toContain("お探しのページは存在しないか、移動または削除された可能性があります。");
     expect(html).toContain("トップページへ戻る");
     expect(html).toContain('href="/"');
+  });
+
+  it("技術用語の「404」は画面に出さない", () => {
+    expect(renderToStaticMarkup(<NotFound />)).not.toContain("404");
   });
 });

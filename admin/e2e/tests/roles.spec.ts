@@ -1,6 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// ロールごとの見え方を確かめるため、共通の認証済み（admin）storageState は使わずにログインし直す
 test.use({ storageState: { cookies: [], origins: [] } });
 
 async function loginAs(page: Page, email: string) {
@@ -11,7 +10,6 @@ async function loginAs(page: Page, email: string) {
 	await expect(page).toHaveURL("/");
 }
 
-/** 開けない画面はダッシュボードへ戻される */
 async function expectRedirectedToDashboard(page: Page, path: string) {
 	await page.goto(path);
 	await expect(page).toHaveURL("/");
@@ -116,21 +114,17 @@ test.describe("research_fund だけのユーザー", () => {
 	});
 
 	test("担当外の議員のプロフィール編集画面は開けない（#2031）", async ({ page }) => {
-		// シードの baz@example.com は担当の議員を持たないので、どの議員のプロフィールも編集できない
 		const response = await page.goto("/politicians/1/edit");
 		expect(response?.status()).toBe(404);
 	});
 
 	test("担当外の議員室は閲覧できるが、書き込み用のボタン・フォームは無効になる（#1773）", async ({ page }) => {
-		// シードの baz@example.com は担当の議員を持たないので、どの議員室も担当外になる
 		await page.goto("/politicians/1/books");
 		await expect(page.getByRole("heading", { name: "年度帳簿" })).toBeVisible();
 		await expect(page.getByText("担当外のため閲覧のみ")).toBeVisible();
 		await expect(page.getByRole("button", { name: "帳簿を作成" })).toBeDisabled();
 
 		await page.goto("/politicians");
-		// 調研費の公開切り替えは、担当の議員室かどうかに関わらず admin だけができる（#1894）。
-		// admin 以外にはスイッチを出さず、公開状態のバッジだけを出す（#1899）
 		await expect(page.getByRole("heading", { name: "調研費の公開" }).first()).toBeVisible();
 		await expect(page.getByRole("switch")).toHaveCount(0);
 	});

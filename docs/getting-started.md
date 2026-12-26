@@ -283,6 +283,70 @@ WSL2 で初めて実行する場合、ブラウザのシステム依存関係が
 pnpm --filter admin exec playwright install-deps chromium
 ```
 
+### 見た目の比較の基準画像を更新する（webapp）
+
+`webapp/e2e/tests/visual.spec.ts` は、主要画面の見た目を `visual.spec.ts-snapshots/` の基準画像と比べ、崩れたら CI を落とします
+（tailwindcss などの更新を自動マージするときの安全網です）。
+文字の描画は OS で違うので、基準画像は Linux のブラウザで撮ったものでなければなりません。Mac で普通に E2E を回したときは、このテストは飛ばされます。
+
+見た目を意図的に変えたときは、次のどちらかで更新します。
+
+**A. CI の結果から取る（確実）**
+
+1. PR の CI で webapp ジョブがこのテストで落ちたら、Artifacts の `webapp-e2e-report` をダウンロードする
+2. `test-results/visual-*/` の差分（`*-diff.png`）が意図どおりか確認する
+3. `*-actual.png` を、`webapp/e2e/tests/visual.spec.ts-snapshots/` の同名ファイル（`-actual` を除いた名前）に上書きしてコミットする
+
+**B. 手元で Linux のブラウザを使って撮る（Docker が必要）**
+
+サーバーは手元で動かし、ブラウザだけを Playwright 公式の Linux イメージで動かします。
+CI と同じく、シードだけを入れた空の DB と UTC のサーバーで撮ってください（admin の E2E が同じ DB に作った政治団体や取引があると、数字が変わります）。
+
+```bash
+# 1. CI と同じ素の Postgres にマイグレーションとシードを入れる
+docker run -d --rm --name visual-db -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:18
+export DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55432/postgres
+export DIRECT_URL="$DATABASE_URL"
+pnpm db:migrate:deploy && SUPABASE_ENV_OPTIONAL=1 pnpm db:seed
+
+# 2. Linux のブラウザを起動する。バージョンが webapp の @playwright/test と違うと
+#    `Playwright version mismatch`（428）で全テストが落ちるので、入っているバージョンを読んで合わせる
+PW_VERSION=$(pnpm --filter webapp exec node -p "require('@playwright/test/package.json').version")
+docker run -d --rm --name visual-browser --platform linux/amd64 --init -p 127.0.0.1:53333:3000 \
+  "mcr.microsoft.com/playwright:v${PW_VERSION}-noble" \
+  npx -y "playwright@${PW_VERSION}" run-server --port 3000 --host 0.0.0.0
+
+# 3. UTC のサーバーに対して、Linux のブラウザで撮り直す（webapp/.env.local の Supabase 設定は空で上書きする）
+#    Apple Silicon の Mac では amd64 のエミュレーションでブラウザが落ちる（Target crashed）ことがある。
+#    そのときは --workers=1 を付けて 1 つずつ撮る
+TZ=UTC SUPABASE_URL= SUPABASE_SERVICE_ROLE_KEY= \
+  PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:53333/ PW_TEST_CONNECT_EXPOSE_NETWORK='<loopback>' \
+  pnpm --filter webapp exec playwright test visual.spec.ts --update-snapshots
+docker stop visual-db visual-browser
+```
+
+撮る画面を足すときは、表示がシードの値だけで決まるページ・年度を選びます。シードの取引はすべて 2025 年度なので、政治団体のページは 2025 年度を撮ります
+（現在の年度は「現時点での貸借対照表」の見出しが年をまたいで変わります）。
+
+### 実際の LLM API を使う E2E（admin）
+
+`admin/e2e/tests/scan-payee.integration.spec.ts` は、書類スキャンで支払先が登録され、2 枚目がそれに紐づくことを、
+実際の LLM API と黒塗り済みの領収書の画像で確かめます。普段の E2E と CI では飛ばされます。
+`admin/.env.local` に有効な `ANTHROPIC_API_KEY` を設定して、次を実行します。
+
+```bash
+pnpm supabase:start && pnpm db:reset
+pnpm test:integration:e2e
+```
+
+### 黒塗りの種類の名前を変えたとき（admin）
+
+黒塗りした箇所に描く種類の名前（`MASKING_LABELS`）を足したり変えたりしたら、字形を作り直します。フォントをダウンロードするのでネットワークが必要です。
+
+```bash
+pnpm --filter admin generate:masking-label-glyphs
+```
+
 ### Supabase
 
 ```bash

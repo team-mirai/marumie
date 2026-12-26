@@ -1,7 +1,6 @@
 import { estimateTextWidth, type SankeyLayout } from "@/client/lib/sankey-layout";
 import { OG_HEIGHT, OG_WIDTH } from "@/app/_og-image/og-frame";
 
-/** 図を置く枠（画像の座標） */
 export interface OgBox {
   x: number;
   y: number;
@@ -10,45 +9,32 @@ export interface OgBox {
 }
 
 interface OgSankeyFitOptions {
-  /** 合計の柱の中心を置く横の位置（既定は画像の左右中央） */
   centerX?: number;
-  /** 右端の列のラベルの下端の上限。右下のロゴにかからないよう、これより下のラベルは上へ送る */
   labelBottomLimit: number;
-  /** 右端の列のラベルを棒から離す幅。離したぶんは細い線で棒とつなぐ */
   labelOffset: number;
-  /** 右端の列の棒の右端の上限。右下のロゴより左に棒を置く */
   columnRightLimit?: number;
-  /** 図の上端をぼかす範囲（見出しの下に入りこむぶんを消す）。[消えきる位置, 35%の位置, 消え始める位置] */
-  fadeTop?: [number, number, number];
+  fadeTop?: [goneY: number, faintY: number, solidY: number];
 }
 
-/** 画像の座標に置き直したラベルの1行 */
 export interface OgSankeyText {
   text: string;
   x: number;
-  /** 文字の縦の中心 */
   y: number;
   anchor: "start" | "end";
   fontSize: number;
   fontWeight: number;
   fill: string;
-  /** 縁を白くする太さ。無ければ縁取りしない */
   halo?: number;
 }
 
 export interface OgSankey {
-  /** 帯・棒・引き出し線を描いた SVG（画像全体の大きさ） */
   svg: string;
   texts: OgSankeyText[];
 }
 
-/** 文字の縦の高さの目安（行の上下の余白を含めない） */
 const TEXT_HALF = 0.6;
-/** 右端の列のラベルどうしの最小のすき間 */
 const LABEL_GAP = 4;
-/** 帯の間隔は、文字や棒の縮尺の8割より縮めない（足りなければ図全体を小さくする） */
 const MIN_GAP_RATIO = 0.8;
-/** 項目が少ない図で帯だけが間延びしないよう、帯の間隔は縮尺の3倍までにする */
 const MAX_GAP_RATIO = 3;
 const LEADER_COLOR = "#B9C5C0";
 
@@ -57,12 +43,6 @@ interface Interval {
   to: number;
 }
 
-/**
- * サイトと同じ形のサンキー図（layoutSankey の結果）を、シェア用の画像の枠に収める。
- * - 文字・棒・縦方向は同じ縮尺で縮め、横方向は棒と棒の間（帯）だけを伸び縮みさせて枠の幅に合わせる
- * - 合計の柱（真ん中の濃いグレーの棒）が centerX に来るよう、左右の帯の伸び方を別々に決める
- * - 右端の列のラベルは棒から離して細い線で引き出し、labelBottomLimit より下に出ないよう上へ送る
- */
 export function fitSankeyToBox(
   layout: SankeyLayout,
   box: OgBox,
@@ -71,7 +51,6 @@ export function fitSankeyToBox(
   const centerX = options.centerX ?? OG_WIDTH / 2;
   const allTexts = layout.labels.flatMap((label) => label.texts);
 
-  // 図の中身の上下左右の端（列の見出し・合計の金額は画像には出さないので含めない）
   const rects = [...layout.nodes, layout.hub];
   const top = Math.min(
     ...rects.map((r) => r.y),
@@ -88,7 +67,6 @@ export function fitSankeyToBox(
   const minX = Math.min(...rects.map((r) => r.x), ...allTexts.map(textLeft));
   const maxX = Math.max(...rects.map((r) => r.x + r.width), ...allTexts.map(textRight));
 
-  // 棒の列（横の区間）。帯はこの区間のあいだを結ぶ
   const columns = mergeIntervals(rects.map((r) => ({ from: r.x, to: r.x + r.width })));
   const hubCenter = layout.hub.x + layout.hub.width / 2;
   const gaps: (Interval & { left: boolean })[] = [];
@@ -99,11 +77,9 @@ export function fitSankeyToBox(
     gaps.filter((g) => g.left === left).reduce((sum, g) => sum + (g.to - g.from), 0);
   const gapL = gapLength(true);
   const gapR = gapLength(false);
-  // 帯以外（ラベル・棒）の横の長さ。合計の柱の中心で左右に分ける
   const fixedL = hubCenter - minX - gapL;
   const fixedR = maxX - hubCenter - gapR;
 
-  // 右端の列のラベル。下端の上限から上へ積み上げても枠の上端を越えないよう、縮尺の上限に含める
   const rightmost = Math.max(
     ...layout.nodes.filter((n) => n.right).map((n) => n.x),
     Number.NEGATIVE_INFINITY,
@@ -134,7 +110,6 @@ export function fitSankeyToBox(
   );
   const slopeL =
     gapL > 0 ? Math.min((roomL - scale * fixedL) / gapL, MAX_GAP_RATIO * scale) : scale;
-  // 右側は、ラベルまで枠に収まることに加えて、右端の棒の右端を上限より左に置く
   const lastColumn = columns[columns.length - 1].to;
   const barRoom = (options.columnRightLimit ?? Number.POSITIVE_INFINITY) - centerX;
   const slopeR =
@@ -149,7 +124,6 @@ export function fitSankeyToBox(
         )
       : scale;
 
-  // 横の位置の対応。帯の区間だけ傾きを変えた折れ線にする（帯の両端は棒の端に、中ほどの制御点は帯の中にあるので形が崩れない）
   const slopeAt = (x: number) => {
     const gap = gaps.find((g) => x > g.from && x <= g.to);
     if (!gap) return scale;
@@ -172,7 +146,7 @@ export function fitSankeyToBox(
   const r = (n: number) => Math.round(n * 10) / 10;
 
   const bandPaths = layout.bands.map((band) => {
-    const d = transformPath(band.d, mapX, mapY);
+    const d = transformMclzPath(band.d, mapX, mapY);
     return `<path d="${d}" fill="${band.color}" fill-opacity="${band.opacity}"/>`;
   });
   const nodeRects = rects.map((n) => {
@@ -180,7 +154,6 @@ export function fitSankeyToBox(
     return `<rect x="${r(x)}" y="${r(mapY(n.y))}" width="${r(n.width * scale)}" height="${r(n.height * scale)}" rx="${r(n.rx * scale)}" fill="${n.color}"/>`;
   });
 
-  // ラベル：棒からの距離は文字と同じ縮尺で保つ（帯の伸び縮みに引きずられない）
   const nodeByKey = new Map(layout.nodes.map((n) => [n.key, n]));
   const texts: OgSankeyText[] = [];
   const outer: { node: (typeof layout.nodes)[number]; texts: OgSankeyText[] }[] = [];
@@ -208,7 +181,6 @@ export function fitSankeyToBox(
     if (isOuter) outer.push({ node, texts: placed });
   }
 
-  // 右端の列：下端の上限を超えるラベルを、下から順に上へ送る
   const blockTop = (b: OgSankeyText[]) => Math.min(...b.map((t) => t.y - t.fontSize * TEXT_HALF));
   const blockBottom = (b: OgSankeyText[]) =>
     Math.max(...b.map((t) => t.y + t.fontSize * TEXT_HALF));
@@ -250,8 +222,7 @@ function mergeIntervals(items: Interval[]): Interval[] {
   return out;
 }
 
-/** パスの座標（x y の組）を置き直す。コマンドは M・C・L・Z だけを想定する */
-function transformPath(
+function transformMclzPath(
   d: string,
   mapX: (x: number) => number,
   mapY: (y: number) => number,

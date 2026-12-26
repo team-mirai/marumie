@@ -1,15 +1,4 @@
-/**
- * 黒塗りした箇所に描く種類の名前（MASKING_LABELS）の字形を作り、
- * src/server/contexts/research-fund/application/services/masking-label-glyphs.ts に書き出す（#2236）。
- *
- * 公開用の版を作るサーバーレス関数には日本語のフォントが無く、フォントを読み込んで描くライブラリも入れていない。
- * そこで、使う文字の分だけ字形を前もって画像にしておき、実行時はそれを並べて描く。
- *
- * MASKING_LABELS を足したり変えたりしたら、admin で次を実行する（フォントをダウンロードするのでネットワークが要る）:
- *   pnpm generate:masking-label-glyphs
- *
- * 字形は Noto Sans JP Bold（SIL Open Font License 1.1）から作る。
- */
+// why: Vercel の関数には日本語のフォントが無いので、字形を前もって画像にしておく（#2236）
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { deflateSync } from "node:zlib";
@@ -20,9 +9,8 @@ import { MASKING_LABELS } from "@/server/contexts/research-fund/domain/models/ma
 
 const FONT_URL =
   "https://github.com/notofonts/noto-cjk/raw/165c01b46ea533872e002e0785ff17e44f6d97d8/Sans/SubsetOTF/JP/NotoSansJP-Bold.otf";
-/** 字形の高さ（画素）。300dpi で描いたページの、ふつうの大きさの文字の行の高さ程度にする */
 const GLYPH_HEIGHT = 48;
-/** 字形の高さのうち、ベースラインより下の割合（Noto Sans CJK の字面枠の下端は -0.12em） */
+// why: Noto Sans CJK の字面枠の下端は -0.12em
 const DESCENT_RATIO = 0.12;
 const OUTPUT = join(
   process.cwd(),
@@ -52,7 +40,6 @@ async function main(): Promise<void> {
     });
   });
 
-  // 白地に黒で描いて、暗さを不透明度にする
   const library = await PDFiumLibrary.init();
   const document = await library.loadDocument(await pdf.save());
   const alphas: Uint8Array[] = [];

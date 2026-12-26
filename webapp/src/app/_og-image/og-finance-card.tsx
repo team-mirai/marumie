@@ -8,12 +8,7 @@ const INK = "#0A0F0D";
 const SUB = "#48564F";
 const LINE = "#D3E0DB";
 
-/** 見出しの丸（左上）に入れるもの */
-export type OgFace =
-  | { kind: "logo" }
-  | { kind: "photo"; src: string }
-  /** 写真が無いときの人型（サイトの見出しと同じ） */
-  | { kind: "person" };
+export type OgFace = { kind: "logo" } | { kind: "photo"; src: string } | { kind: "person" };
 
 interface OgTotal {
   label: string;
@@ -21,31 +16,21 @@ interface OgTotal {
   yen: number;
 }
 
-/**
- * 見出しの大きさの組み合わせ。政党は横長のロゴと3つの金額の桁が多いので、文字を詰めて金額を小さめにする。
- * 議員（member）は調研費のページで、名前が長い（5文字以上）ときは long の値で「の調研費」を小さくして名前に幅を回す。
- */
 export type OgHeadingVariant = "party" | "group" | "member";
 
 interface HeadingSize {
   top: number;
   gap: number;
-  /** 金額の区切り線の左右の余白 */
   totalPad: number;
   amountSize: number;
   labelSize: number;
-  /** 「の収支」などの後ろの部分の大きさ（名前に対する倍率） */
   suffixScale: number;
-  /** 見出しの文字に使える横幅（金額の欄を除く） */
   titleWidth: number;
-  /** 文字の大きさの最終的な倍率 */
   titleBoost: number;
-  /** 総額の桁が多いときに、総額にかからない幅まで見出しを小さくする（議員は支給・支出が1,000万円を超えうる） */
   fitTotals?: boolean;
 }
 
-/** 名前がこの文字数以上なら、long の値を使う */
-const LONG_NAME = 5;
+const LONG_NAME_MIN_LENGTH = 5;
 
 const HEADING: Record<OgHeadingVariant, HeadingSize & { long?: Partial<HeadingSize> }> = {
   party: {
@@ -84,21 +69,14 @@ const HEADING: Record<OgHeadingVariant, HeadingSize & { long?: Partial<HeadingSi
 
 function headingSize(variant: OgHeadingVariant, name: string): HeadingSize {
   const { long, ...base } = HEADING[variant];
-  return long && name.length >= LONG_NAME ? { ...base, ...long } : base;
+  return long && name.length >= LONG_NAME_MIN_LENGTH ? { ...base, ...long } : base;
 }
 
 const TITLE_MAX = 76;
-/** 見出しの行の横幅（左右の余白 64px を除く） */
 const HEADING_WIDTH = OG_WIDTH - 64 * 2;
-/** 丸（顔写真・人型）の大きさ */
 const FACE_SIZE = 122;
-/** 見出しの文字と総額のあいだに最低限あける幅 */
 const TITLE_TOTALS_GAP = 16;
 
-/**
- * 見出しの名前の文字の大きさ。名前が長いほど小さくし、決まった横幅に収める。
- * fitTotals なら、総額の桁が多いときに総額にかからない幅までさらに小さくする
- */
 function ogTitleSize(name: string, suffix: string, h: HeadingSize, totals: OgTotal[]): number {
   const em = (name.length + suffix.length * h.suffixScale) * 1.04;
   const size = Math.round(Math.min(TITLE_MAX, Math.floor(h.titleWidth / em)) * h.titleBoost);
@@ -107,12 +85,11 @@ function ogTitleSize(name: string, suffix: string, h: HeadingSize, totals: OgTot
   return Math.min(size, Math.floor(room / em));
 }
 
-/** 総額の欄の横幅の見積もり（区切り線の左右の余白と、金額の数字・単位の幅） */
 function totalsWidth(totals: OgTotal[], h: HeadingSize): number {
   return totals.reduce((sum, total) => {
     const amount = formatOgAmount(total.yen).reduce((w, part) => {
       if (part.kind === "num") {
-        // Poppins の太字の数字はおよそ 0.64em、カンマは 0.28em
+        // why: Poppins の太字の数字はおよそ 0.64em、カンマは 0.28em
         const commas = part.text.split(",").length - 1;
         return w + ((part.text.length - commas) * 0.64 + commas * 0.28) * h.amountSize;
       }
@@ -125,17 +102,13 @@ function totalsWidth(totals: OgTotal[], h: HeadingSize): number {
 }
 
 interface OgFinanceCardProps {
-  /** 外周の模様の番号（ogPatternIndex） */
   pattern: number;
   variant: OgHeadingVariant;
   face: OgFace;
-  /** 見出しの大きく描く部分（例：「チームみらい」） */
   name: string;
-  /** 見出しの後ろの部分（例：「の収支」） */
   suffix: string;
   totals: OgTotal[];
   sankey: OgSankey;
-  /** チームみらいのロゴ（data URI） */
   logoSrc: string;
 }
 
@@ -145,10 +118,6 @@ const abs = (style: CSSProperties): CSSProperties => ({
   ...style,
 });
 
-/**
- * 収支のシェア用画像（R6）。外周のグラデーションの枠、見出し（丸・名前・金額）、サンキー図、右下のロゴと「まる見え政治資金」。
- * next/og（satori）で描く前提で、要素はすべて flex と絶対配置で組む。
- */
 export function OgFinanceCard({
   pattern,
   variant,
@@ -294,7 +263,7 @@ export function OgFinanceCard({
   );
 }
 
-/** 帯の上でも読めるよう、文字の縁を白くする（satori は paint-order を使えないので影を8方向に重ねる） */
+// why: satori は paint-order を使えないので、影を 8 方向に重ねて縁取りにする
 function halo(w: number): string {
   const d = Math.max(1, Math.round(w * 10) / 10);
   const dirs = [

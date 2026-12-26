@@ -13,7 +13,6 @@ async function hashCredentials(credentials: string): Promise<string> {
 async function performBasicAuth(request: NextRequest): Promise<NextResponse | null> {
   const basicAuthSecret = process.env.BASIC_AUTH_SECRET;
 
-  // ベーシック認証の環境変数がない場合は認証をスキップ
   if (!basicAuthSecret) {
     return null;
   }
@@ -32,7 +31,6 @@ async function performBasicAuth(request: NextRequest): Promise<NextResponse | nu
   const base64Credentials = authorizationHeader.split(" ")[1];
   const credentials = atob(base64Credentials);
 
-  // id:passwordの形式でハッシュ化
   const hashedCredentials = await hashCredentials(credentials);
 
   if (hashedCredentials !== basicAuthSecret) {
@@ -47,15 +45,9 @@ async function performBasicAuth(request: NextRequest): Promise<NextResponse | nu
   return null;
 }
 
-/**
- * Vercel Queues・Vercel Cron から呼ばれる入口。利用者のログインではなく、それぞれの Route Handler で
- * 呼び出し元を確かめる（キューは配送の受領確認、定期実行は CRON_SECRET。#1812）
- */
-const machinePaths = ["/api/queues/", "/api/cron/"];
+const pathsAuthenticatedByRouteHandler = ["/api/queues/", "/api/cron/"];
 
-// publicパス以外は全て認証を必須とする（セキュアデフォルト）
 export async function proxy(request: NextRequest): Promise<NextResponse> {
-  // メンテナンスモードチェック
   const isMaintenanceMode = process.env.MAINTENANCE_MODE === "true";
   if (isMaintenanceMode) {
     const maintenanceMessage = process.env.MAINTENANCE_MESSAGE;
@@ -70,7 +62,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     });
   }
 
-  // PKCEフローでのパスワードリセット: codeパラメータがルートURLに来た場合は/loginにリダイレクト
+  // why: Supabase の PKCE フローは、パスワード再設定のリンクからルート URL に code を付けて戻すことがある
   const code = request.nextUrl.searchParams.get("code");
   if (code && request.nextUrl.pathname === "/") {
     const loginUrl = new URL("/login", request.url);
@@ -84,7 +76,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     },
   });
 
-  if (machinePaths.some((path) => request.nextUrl.pathname.startsWith(path))) {
+  if (pathsAuthenticatedByRouteHandler.some((path) => request.nextUrl.pathname.startsWith(path))) {
     return response;
   }
 
@@ -128,7 +120,6 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   ];
   const isPublicPath = publicPaths.some((path) => request.nextUrl.pathname.startsWith(path));
 
-  // publicパスの場合はbasic認証を実行
   if (isPublicPath) {
     const basicAuthResponse = await performBasicAuth(request);
     if (basicAuthResponse) {
@@ -141,17 +132,14 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       data: { user },
     } = await supabase.auth.getUser();
 
-    // 認証が必要なパス（publicパス以外）で未認証の場合はログインへリダイレクト
     if (!isPublicPath && !user) {
       return NextResponse.redirect(new URL("/login", request.url));
     }
 
-    // ログイン済みでログイン用ページに来たらTopへリダイレクト
     if (user && request.nextUrl.pathname.startsWith("/login")) {
       return NextResponse.redirect(new URL("/", request.url));
     }
   } catch {
-    // 認証エラー時はpublicパス以外はログインへリダイレクト
     if (!isPublicPath) {
       return NextResponse.redirect(new URL("/login", request.url));
     }
@@ -160,10 +148,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   return response;
 }
 
-// 除外は静的アセットのプレフィックスのみに限定する。
-// パス中の拡張子一致で除外すると `/political-organizations/1.png` のような
-// 動的ルートが認証ゲートを素通りし、そこにバンドルされたサーバーアクションを
-// 未認証で実行できてしまう。
+// why: 以前は拡張子の一致でも除外していて、`/political-organizations/1.png` のような動的ルートが認証を通らず、
+// サーバーアクションを未認証で実行できた。除外は静的アセットのプレフィックスだけにする
 export const config = {
   matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

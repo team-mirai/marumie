@@ -12,7 +12,6 @@ export async function GET(
   const { documentId } = await params;
   const bookId = request.nextUrl.searchParams.get("bookId") ?? "";
   const politicianId = request.nextUrl.searchParams.get("politicianId") ?? "";
-  // version=masked なら公開用の版（個人情報を黒塗りした版）を開く
   const masked = request.nextUrl.searchParams.get("version") === "masked";
   try {
     const document = masked

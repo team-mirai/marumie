@@ -34,7 +34,6 @@ test.describe("トップページ", () => {
 		);
 		await expect(detail).toHaveAttribute("href", "/o/sample-party/2026");
 
-		// シードの sample-party の取引はすべて 2025 年度にある
 		await years.getByRole("button", { name: "2025" }).click();
 
 		await expect(years.getByRole("button", { name: "2025" })).toHaveAttribute(
@@ -61,7 +60,6 @@ test.describe("トップページ", () => {
 			.getByRole("region", { name: "政党の収支" })
 			.getByRole("region", { name: "サンプル党の収支" });
 
-		// シードの sample-party は顔写真が未登録なので人型のアイコンになる
 		await expect(card.locator("svg[aria-hidden='true'] circle[r='5']").first()).toBeAttached();
 		await expect(card.locator('img[src*="team-mirai-logo"]')).toHaveCount(0);
 	});
@@ -74,7 +72,6 @@ test.describe("トップページ", () => {
 
 		await expect(card.getByRole("heading", { name: "E2Eテスト団体" })).toBeVisible();
 		await expect(card.getByText("収入総額")).toBeVisible();
-		// シードの E2Eテスト団体には 2025 年の取引しか無いので、既定の 2026 年は図の代わりに準備中と出る
 		await expect(card.getByText("2026年の収支の流れの図は準備中です")).toBeVisible();
 
 		await card.getByRole("group", { name: "表示する年" }).getByRole("button", { name: "2025" }).click();
@@ -117,8 +114,6 @@ test.describe("トップページ", () => {
 			section.getByRole("link", { name: /チームみらいの調研費の使用方針/ }),
 		).toHaveAttribute("target", "_blank");
 
-		// シードで調研費を公開中の議員のうち、published の仕訳があるのはサンプル 太郎と美咲（次郎は準備中）。
-		// 五十音順の先頭の太郎が最初に選ばれている
 		const card = section.getByRole("button", { name: "サンプル 太郎の調研費を下に表示" });
 		await expect(card).toHaveAttribute("aria-pressed", "true");
 		await expect(
@@ -141,23 +136,20 @@ test.describe("トップページ", () => {
 		const detail = section.locator('section[aria-live="polite"]');
 		const taro = section.getByRole("button", { name: "サンプル 太郎の調研費を下に表示" });
 		const misaki = section.getByRole("button", { name: "サンプル 美咲の調研費を下に表示" });
-		// シードの準備中の議員（prisma/seeds/politicians.ts）
 		const kenta = section.getByRole("button", { name: "サンプル 健太の調研費（準備中）を下に表示" });
 		const measure = () =>
 			section.evaluate((sectionEl) => {
 				const detailEl = sectionEl.querySelector('section[aria-live="polite"]');
 				if (!detailEl) throw new Error("右のカード（aria-live の section）が見つからない");
 				const footer = document.querySelector("footer");
-				// 小数点以下の描画の誤差（0.0001px 程度）で落ちないよう px 単位に丸める
+				// why: getBoundingClientRect は小数点以下の描画の誤差（0.0001px 程度）を含む
 				return {
 					section: Math.round(sectionEl.getBoundingClientRect().height),
 					detail: Math.round(detailEl.getBoundingClientRect().height),
-					// セクションより下の内容の位置
 					footerTop: footer ? Math.round(footer.getBoundingClientRect().top + window.scrollY) : null,
 				};
 			});
 
-		// 列の組み方が変わる幅（641px・1101px の境目）を含む代表的な幅で確かめる
 		for (const width of [641, 800, 1024, 1100, 1101, 1280, 1440]) {
 			await page.setViewportSize({ width, height: 900 });
 			await page.goto("/");
@@ -172,7 +164,6 @@ test.describe("トップページ", () => {
 				await expect(detail.getByText("調研費のデータは公開準備中です")).toBeVisible();
 				await expect(detail.getByText("サンプル 健太議員室は12月中旬を目処に公開予定です。")).toBeVisible();
 				await expect(detail.getByRole("link", { name: "詳しく（準備中）" })).toBeVisible();
-				// 準備中の間は、高さを保つために残した公開中の議員の中身を読み上げ・操作の対象にしない
 				await expect(detail.getByText("支給総額")).toBeHidden();
 				expect(await measure(), `幅 ${width}px`).toEqual(before);
 
@@ -195,8 +186,6 @@ test.describe("トップページ", () => {
 			.locator('[role="group"][aria-label="政治資金の収支フロー図"]')
 			.first();
 
-		// 議員の調研費は SP の低めの3列の図（幅 400 の座標）で、見出しは「支給」と右の列の位置の「支出」。
-		// 政党のカードは PC と同じ図の背の高い版（幅 1200 の座標から左右の余白を詰めて切り出す）
 		await expect(memberChart).toHaveAttribute("viewBox", /^0 0 400 /);
 		await expect(memberChart.getByText("支給", { exact: true })).toBeVisible();
 		await expect(memberChart.getByText("支出", { exact: true })).toBeVisible();
@@ -217,7 +206,6 @@ test.describe("トップページ", () => {
 			section.getByText("※年内に使わなかった未使用分は国庫に返還します。").locator("visible=true"),
 		).toBeVisible();
 
-		// 年が1つだけの議員の「2026年」は押せないラベルで、押してもカードは閉じない
 		await section.getByText("2026年", { exact: true }).locator("visible=true").click();
 		await expect(card).toHaveAttribute("aria-expanded", "true");
 
@@ -261,16 +249,13 @@ test.describe("トップページ", () => {
 		};
 		const [taro, misaki] = members;
 
-		// 最初は先頭の太郎だけが開いている
 		await expectOpenWithOwnNumbers(taro);
 		await expect(misaki.card).toHaveAttribute("aria-expanded", "false");
 
-		// 美咲を開いても太郎は閉じず、2枚とも開いてそれぞれの数字と図が出る
 		await misaki.card.click();
 		await expectOpenWithOwnNumbers(misaki);
 		await expectOpenWithOwnNumbers(taro);
 
-		// 太郎を閉じても美咲は開いたまま
 		await taro.card.click();
 		await expect(taro.card).toHaveAttribute("aria-expanded", "false");
 		await expect(
@@ -278,7 +263,6 @@ test.describe("トップページ", () => {
 		).toHaveCount(0);
 		await expectOpenWithOwnNumbers(misaki);
 
-		// 美咲を閉じて太郎を開き直しても同じ
 		await misaki.card.click();
 		await taro.card.click();
 		await expect(misaki.card).toHaveAttribute("aria-expanded", "false");
@@ -291,16 +275,13 @@ test.describe("トップページ", () => {
 		await page.goto("/");
 		const section = page.getByRole("region", { name: "所属議員の調研費" });
 
-		// シードで 2026 年分だけを公開している太郎には切り替えが出ない
 		const taro = section.getByRole("region", { name: "サンプル 太郎の調研費" });
 		await expect(taro.getByRole("heading", { name: "サンプル 太郎の調研費" })).toBeVisible();
 		await expect(taro.getByRole("group", { name: "表示する年" })).toHaveCount(0);
 
-		// 2025 年分も公開している美咲を選ぶと、見出しの行に切り替えが出て、最初は 2026 年分
 		await section.getByRole("button", { name: "サンプル 美咲の調研費を下に表示" }).click();
 		const detail = section.getByRole("region", { name: "サンプル 美咲の調研費" });
 		const years = detail.getByRole("group", { name: "表示する年" });
-		// 見出しは、タイトル・›・年が 1 つのリンク
 		const heading = detail
 			.getByRole("link")
 			.filter({ has: page.getByRole("heading", { name: "サンプル 美咲の調研費", exact: true }) });
@@ -311,7 +292,6 @@ test.describe("トップページ", () => {
 		await expect(detail).toContainText(/支給総額\s*500万円/);
 		await expect(heading).toHaveAttribute("href", "/p/sample-misaki/2026");
 
-		// キーボードで 2025 年に切り替えると、ページを移らずにその年の中身とリンク先になる
 		await years.getByRole("button", { name: "2025" }).focus();
 		await page.keyboard.press("Enter");
 		await expect(page).toHaveURL("/");
@@ -324,7 +304,6 @@ test.describe("トップページ", () => {
 		await expect(heading).toHaveAttribute("href", "/p/sample-misaki/2025");
 		await expect(heading).toContainText("2025年10-12月分");
 
-		// 中身はその年の議員ページと一致する
 		await button.click();
 		await expect(page).toHaveURL("/p/sample-misaki/2025");
 		await expect(page.getByText("2025年10-12月分").first()).toBeVisible();
@@ -338,7 +317,6 @@ test.describe("トップページ", () => {
 		await page.goto("/");
 		const section = page.getByRole("region", { name: "所属議員の調研費" });
 
-		// 2026 年分だけの太郎は押せない年のラベルだけ
 		const taroCard = section.getByRole("button", { name: "サンプル 太郎の調研費", exact: true });
 		const taroPanel = page.locator(`[id="${await taroCard.getAttribute("aria-controls")}"]`);
 		await expect(taroCard).toHaveAttribute("aria-expanded", "true");
@@ -365,7 +343,6 @@ test.describe("トップページ", () => {
 		await expect(
 			section.getByRole("link", { name: "サンプル 美咲の調研費を詳しく見る" }),
 		).toHaveAttribute("href", "/p/sample-misaki/2025");
-		// 太郎の中身は 2026 年分のまま
 		await expect(taroPanel).toContainText(/支給総額\s*700万円/);
 	});
 

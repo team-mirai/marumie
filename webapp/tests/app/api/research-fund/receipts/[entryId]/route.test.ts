@@ -12,7 +12,6 @@ describe("GET /api/research-fund/receipts/[entryId]", () => {
     loadResearchFundReceiptUrlMock.mockReset();
   });
 
-  // 領収書の公開を止めている間は usecase が null を返す（tests/.../get-research-fund-receipt-usecase.test.ts）。
   it("領収書を返せないときは、リダイレクトせず 404 を返す", async () => {
     loadResearchFundReceiptUrlMock.mockResolvedValue(null);
 

@@ -6,7 +6,6 @@ import { PageHeader } from "@/client/components/layout/PageHeader";
 import { ResearchFundSyncExportForm } from "@/client/components/sync-export/ResearchFundSyncExportForm";
 
 export default async function ResearchFundSyncExportPage() {
-  // サイドバーからは admin にしか見えないが、URL 直打ちでも実行させない。
   await requireRolePage("admin");
 
   const politicians = await loadPoliticians();

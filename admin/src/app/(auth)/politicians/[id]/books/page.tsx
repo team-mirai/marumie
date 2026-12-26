@@ -19,7 +19,6 @@ import { currentYearInJst } from "@/shared/date/jst";
 
 export default async function BooksPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireRolePage("research_fund");
-  // 法定区分の上書きの許可は管理者（admin）だけが切り替える（#1880）。それ以外のユーザーには操作を出さない
   const canManageLegalCategoryOverride = UserRoleModel.isAdmin(user.roles);
   const { id } = await params;
   const politician = await loadPolitician(id);

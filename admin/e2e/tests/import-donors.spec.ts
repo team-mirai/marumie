@@ -3,10 +3,6 @@ import path from "node:path";
 
 const SAMPLE_CSV_PATH = path.resolve(process.cwd(), "../data/sample_donor_import.csv");
 
-/**
- * 寄付者一括インポートページを開き、サンプル CSV をアップロードしてプレビューが
- * 表示される（「全件」タブが出る）まで待つ。
- */
 async function uploadSampleCsv(page: Page) {
 	await page.goto("/import-donors");
 
@@ -27,7 +23,6 @@ test.describe("寄付者一括インポート", () => {
 			).toBeVisible();
 			await expect(page.getByLabel("CSVファイル", { exact: true })).toBeVisible();
 
-			// ページ内の政治団体セレクタは廃止し、サイドバー上部で選んだ対象に追従する
 			await expect(page.getByRole("main")).toContainText("サンプル党／2025年度");
 			await expect(page.getByRole("main").getByRole("combobox")).toHaveCount(0);
 		});
@@ -103,10 +98,7 @@ test.describe("寄付者一括インポート", () => {
 		});
 
 		test.describe("CSVインポート確定", () => {
-			// この describe 配下のテストは同じ寄付者 CSV を実際に DB へ書き込む。
-			// fullyParallel のまま並列に走ると同じ寄付者を同時に createMany して
-			// 一意制約違反で失敗するため、describe 単位で fullyParallel を解除し
-			// 同一ワーカーで順番に実行する（serial と違い、1 件失敗しても以降は skip されない）。
+			// why: Playwright の fullyParallel は同じ describe のテストも並列に動かす。"default" で解除しないと、同じ寄付者の createMany が一意制約に当たる
 			test.describe.configure({ mode: "default" });
 
 			test("有効な行がある場合、インポートボタンが表示される", async ({

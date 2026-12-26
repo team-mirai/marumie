@@ -4,17 +4,10 @@ import { clickUntil } from "./interactions";
 const MF_CSV_HEADER =
 	"取引No,取引日,借方勘定科目,借方補助科目,借方部門,借方取引先,借方税区分,借方インボイス,借方金額(円),貸方勘定科目,貸方補助科目,貸方部門,貸方取引先,貸方税区分,貸方インボイス,貸方金額(円),摘要,タグ,メモ";
 
-/** MFクラウド会計の仕訳帳形式の CSV を組み立てる */
 export function mfCsv(rows: string[]): string {
 	return `${[MF_CSV_HEADER, ...rows].join("\n")}\n`;
 }
 
-/**
- * グローバル対象の年度を `year` に切り替える（政治団体は auth.setup で選んだ「サンプル党」のまま）。
- * 対象は cookie（URL エンコードした org:<政治団体ID>:<年度>）で持つので、auth.setup で選んだ値の年度だけを差し替える。
- *
- * シード取引（2025 年度）や他の spec の取引と混ざらないよう、spec ごとに専用の年度を使うためのもの。
- */
 export async function switchTargetYear(context: BrowserContext, year: number) {
 	const cookies = await context.cookies();
 	const target = cookies.find((cookie) => cookie.name.startsWith("admin-target-"));
@@ -29,7 +22,6 @@ export async function switchTargetYear(context: BrowserContext, year: number) {
 	]);
 }
 
-/** 前回の実行で取り込んだ取引を取引一括削除で消し、対象年度を空に戻す */
 export async function deleteTransactions(page: Page, year: number, transactionNos: string[]) {
 	await page.goto("/bulk-delete-transactions");
 	await expect(page.getByRole("main")).toContainText(`サンプル党／${year}年度`);
@@ -52,13 +44,11 @@ export async function deleteTransactions(page: Page, year: number, transactionNo
 	}
 }
 
-/** CSV をアップロードしてプレビューを表示する */
 export async function previewCsv(page: Page, year: number, name: string, content: string) {
 	await page.goto("/upload-csv");
 	await expect(page.getByRole("main")).toContainText(`サンプル党／${year}年度`);
 
-	// ハイドレーション前に載せたファイルは握り潰され「プレビューを表示」が押せないままになるため、
-	// ファイルの選択からやり直す
+	// why: ハイドレーションが終わる前に選んだファイルは握り潰されるので、ファイルの選択からやり直す
 	await expect(async () => {
 		await page.getByLabel("CSVファイル", { exact: true }).setInputFiles({
 			name,
@@ -72,11 +62,8 @@ export async function previewCsv(page: Page, year: number, name: string, content
 	}).toPass({ timeout: 30_000 });
 }
 
-/** プレビュー中のデータを保存する */
 export async function saveCsv(page: Page, savedCount: number) {
 	await page.getByRole("button", { name: "このデータを保存する" }).click();
-	// 重複をスキップしたときは「新規保存」と表示される。CI には webapp が無くキャッシュの無効化に失敗するが、
-	// 保存自体は成功として扱われる（#1838）ので、エラー詳細が出ていないことも確かめる
 	await expect(page.getByRole("status").filter({ hasText: "件を処理し" })).toContainText(
 		new RegExp(`、${savedCount}件を(新規)?保存`),
 		{ timeout: 30_000 },

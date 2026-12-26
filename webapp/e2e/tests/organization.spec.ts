@@ -5,7 +5,6 @@ test.describe("政治団体ページ", () => {
 		test("政治団体ページが正常に表示される", async ({ page }) => {
 			const errors: string[] = [];
 
-			// ページ内で発生する未キャッチ例外を収集
 			page.on("pageerror", (error) => {
 				errors.push(
 					`${error.name}: ${error.message}${error.stack ? `\n${error.stack}` : ""}`,
@@ -17,18 +16,15 @@ test.describe("政治団体ページ", () => {
 			expect(response?.status()).toBe(200);
 			await expect(page).toHaveTitle(/^サンプル党の収支｜まる見え政治資金｜チームみらい$/);
 
-			// 見出しカードが描画されるまで待機（networkidle依存を避ける）
 			await expect(
 				page
 					.getByRole("region", { name: "政党情報" })
 					.getByRole("heading", { level: 1, name: "サンプル党の収支" }),
 			).toBeVisible();
-			// サンキーチャート（SVG）が描画されるまで待機
 			await expect(
 				page.locator("#cash-flow").locator('[role="group"][aria-label="政治資金の収支フロー図"]'),
 			).toBeVisible();
 
-			// 実行時エラーが発生していないことを確認
 			expect(
 				errors,
 				`以下のエラーが発生しました:\n${errors.join("\n")}`,
@@ -40,7 +36,6 @@ test.describe("政治団体ページ", () => {
 		}) => {
 			await page.goto("/o/sample-party");
 
-			// デフォルト年度（2026）にリダイレクトされる
 			await expect(page).toHaveURL(/\/o\/sample-party\/2026$/);
 		});
 
@@ -57,8 +52,6 @@ test.describe("政治団体ページ", () => {
 	});
 
 	test.describe("各セクションの表示", () => {
-		// シードの sample-party の取引はすべて 2025 年度にあるため、表示がシードの値だけで決まる 2025 年度を見る。
-		// 現在の年度を見ると「現時点での貸借対照表」など年をまたいで変わる表示に依存してしまう
 		test.beforeEach(async ({ page }) => {
 			await page.goto("/o/sample-party/2025");
 		});
@@ -103,7 +96,6 @@ test.describe("政治団体ページ", () => {
 			await expect(heading).toContainText(/収入総額\s*1,581万円/);
 			await expect(heading).toContainText(/支出総額\s*1,281万円/);
 			await expect(heading).toContainText(/現金残高\s*300万円/);
-			// 区分タブつきの収支の流れ（サンキー図）も同じカードにある
 			await expect(heading.getByRole("tab", { name: "詳細の区分" })).toHaveAttribute(
 				"aria-selected",
 				"true",
@@ -123,7 +115,6 @@ test.describe("政治団体ページ", () => {
 		}) => {
 			const heading = page.getByRole("region", { name: "政党情報" });
 
-			// シードの sample-party は顔写真が未登録なので人型のアイコンになる
 			await expect(heading.locator("svg[aria-hidden='true'] circle[r='5']").first()).toBeAttached();
 			await expect(heading.locator('img[src*="team-mirai-logo"]')).toHaveCount(0);
 		});
@@ -137,12 +128,10 @@ test.describe("政治団体ページ", () => {
 			await expect(chart.getByText("支出・残高", { exact: true })).toBeVisible();
 			await expect(chart.getByText("合計", { exact: true })).toBeVisible();
 			await expect(chart.getByText("1,581万円", { exact: true })).toBeVisible();
-			// 各項目は「項目名 金額（割合）」で読み上げる
 			const balance = chart.getByRole("img", { name: /^現金残高 300万円（\d+%）$/ });
 			await expect(balance).toBeVisible();
 			await expect(chart.getByText("300万円", { exact: true }).first()).toBeVisible();
 
-			// 以前のホバーの吹き出しは出さず、ホバーした項目以外を薄くする
 			await balance.hover();
 			await expect(chart).toHaveClass(/has-hover/);
 			await expect(balance).toHaveClass(/is-hot/);
@@ -180,7 +169,6 @@ test.describe("政治団体ページ", () => {
 			const chart = monthlyTrends.getByRole("img", { name: "月ごとの収入・支出" });
 			await expect(chart).toBeVisible();
 			await expect(monthlyTrends.getByText("データがありません")).toHaveCount(0);
-			// 1月〜12月の軸と、収入・支出・収支の凡例が出ている
 			await expect(chart.locator("text").filter({ hasText: /^\d+月$/ })).toHaveText(
 				Array.from({ length: 12 }, (_, i) => `${i + 1}月`),
 			);
@@ -295,7 +283,6 @@ test.describe("政治団体ページ", () => {
 		});
 
 		test("調研費のサマリー・他団体へのリンク・寄附と党員の応援カードは出ない", async ({ page }) => {
-			// ヘッダー・フッターのリンクは対象外（別 Issue）なので、本文の中だけを見る
 			const main = page.locator("main");
 			await expect(main.getByText("調研費のサマリー")).toHaveCount(0);
 			await expect(main.getByText("寄附で応援する")).toHaveCount(0);
@@ -307,7 +294,6 @@ test.describe("政治団体ページ", () => {
 	});
 
 	test.describe("政治団体（政党以外）のページ", () => {
-		// シードの e2e-test-org は政党以外の政治団体。取引はすべて 2025 年度にあり、公式サイトと SNS が登録されている
 		test.beforeEach(async ({ page }) => {
 			await page.goto("/o/e2e-test-org/2025");
 		});
@@ -367,7 +353,6 @@ test.describe("政治団体ページ", () => {
 			await expect(
 				cashFlow.getByRole("heading", { level: 2, name: "収支の流れ", exact: true }),
 			).toBeVisible();
-			// 金額は政党ページと同じ集計（サンキー図の「(仕訳中)」も支出に含める）
 			await expect(cashFlow).toContainText(/収入総額\s*5万円/);
 			await expect(cashFlow).toContainText(/支出総額\s*5万円/);
 			await expect(cashFlow).toContainText(/現金残高\s*0円/);
@@ -414,14 +399,12 @@ test.describe("政治団体ページ", () => {
 			await expect(profile).toBeVisible();
 			await expect(profile).toContainText("E2Eテスト団体");
 			await expect(profile).toContainText("E2Eテスト団体・2025年");
-			// SNS は PC の見出しカードだけに出す
 			await expect(profile.getByRole("link", { name: /公式サイト/ })).toHaveCount(0);
 			const years = profile.getByRole("navigation", { name: "表示する年" });
 			await expect(years.getByRole("link", { name: "2025" })).toHaveAttribute(
 				"aria-current",
 				"page",
 			);
-			// パンくずの直後（ページの一番上）に出る
 			const crumbBottom = await page
 				.getByRole("navigation", { name: "パンくずリスト", exact: true })
 				.evaluate((el) => el.getBoundingClientRect().bottom);
@@ -442,7 +425,6 @@ test.describe("政治団体ページ", () => {
 			await page.setViewportSize({ width: 390, height: 844 });
 			const chart = page.locator('#cash-flow [role="group"][aria-label="政治資金の収支フロー図"]');
 
-			// 低めの3列の図（幅 400 の座標）ではなく、PC と同じ図の背の高い版で「合計」も出す
 			await expect(chart).not.toHaveAttribute("viewBox", /^0 0 400 /);
 			await expect(chart.getByText("収入", { exact: true })).toBeVisible();
 			await expect(chart.getByText("支出・残高", { exact: true })).toBeVisible();
@@ -459,13 +441,11 @@ test.describe("政治団体ページ", () => {
 		test("取引一覧ページに遷移できる", async ({ page }) => {
 			await page.goto("/o/sample-party/2026");
 
-			// 「すべての取引を見る」リンクをクリック
 			const viewAllLink = page.getByRole("link", {
 				name: /すべての.*見る|もっと見る/,
 			});
 			await viewAllLink.first().click();
 
-			// 取引一覧ページに遷移することを確認
 			await expect(page).toHaveURL("/o/sample-party/2026/transactions");
 			await expect(
 				page.getByRole("heading", { name: /すべての出入金/ }),
@@ -481,7 +461,6 @@ test.describe("政治団体ページ", () => {
 	});
 
 	test.describe("シェアしたときの画像", () => {
-		/** PNG の幅と高さ（IHDR） */
 		const pngSize = (body: Buffer) => ({
 			signature: body.subarray(1, 4).toString(),
 			width: body.readUInt32BE(16),

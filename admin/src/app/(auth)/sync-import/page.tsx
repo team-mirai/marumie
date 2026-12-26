@@ -8,8 +8,7 @@ import { isSyncImportAvailable } from "@/server/contexts/shared/presentation/loa
 import { PageHeader } from "@/client/components/layout/PageHeader";
 import { SyncImportClient } from "@/client/components/sync-import/SyncImportClient";
 
-// 数万件の置き換えは既定の実行時間では終わらないので、関数の上限（300 秒）まで使う。
-// 置き換えのトランザクション自体も同じ 300 秒で打ち切られ、取り消される。
+// why: Vercel の関数は既定の実行時間を超えると打ち切られる
 export const maxDuration = 300;
 
 const LABEL = "Sync Import";
@@ -27,11 +26,8 @@ function Notice({ children }: { children: React.ReactNode }) {
 }
 
 export default async function SyncImportPage() {
-  // サイドバーからは admin にしか見えないが、URL 直打ちでも実行させない。
   await requireRolePage("admin");
 
-  // 本番に取り込むと取り返しがつかないので、環境ごと画面を出さない
-  // （サーバー処理側でも同じ判定で拒否している）。
   if (!isSyncImportAvailable()) {
     return <Notice>この環境では同期用データの取り込みは利用できません。</Notice>;
   }

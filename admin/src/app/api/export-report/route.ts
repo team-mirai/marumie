@@ -27,7 +27,6 @@ export async function GET(request: Request) {
 
   const financialYear = Number.parseInt(financialYearRaw, 10);
 
-  // Validate that politicalOrganizationId can be converted to BigInt
   try {
     BigInt(politicalOrganizationId);
   } catch {

@@ -1,8 +1,5 @@
 import { test, expect } from "@playwright/test";
 
-// 政治団体系ページはページ内の政治団体セレクタを持たず、サイドバー上部で選んだ
-// グローバル対象（政治団体 × 年度）に追従する。auth.setup で「サンプル党／2025年度」を
-// 選んでいるので、各ページの本文にその対象が出ることをスモークとして確認する。
 const PAGES = [
 	{ path: "/transactions", heading: "取引一覧" },
 	{ path: "/bulk-delete-transactions", heading: "取引一括削除" },
