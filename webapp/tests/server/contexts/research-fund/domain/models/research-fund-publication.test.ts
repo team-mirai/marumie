@@ -18,7 +18,9 @@ describe("ResearchFundPublication.isPublishedYear", () => {
 describe("ResearchFundPublication.isComingSoon", () => {
   it("添え書きがあれば準備中", () => {
     expect(ResearchFundPublication.isComingSoon("12月中旬を目処に公開予定です。")).toBe(true);
-    // 空白だけの添え書きも準備中（ページに出す添え書きが無いだけ）
+  });
+
+  it("空白だけの添え書きでも準備中", () => {
     expect(ResearchFundPublication.isComingSoon(" ")).toBe(true);
   });
 
@@ -28,7 +30,7 @@ describe("ResearchFundPublication.isComingSoon", () => {
 });
 
 describe("ResearchFundPublication.excludePublished", () => {
-  it("公開中の一覧にもいる議員を準備中から外し、残りは渡した順のまま返す", () => {
+  it("公開・非公開の切り替え直後で両方の一覧にいる議員は公開中を優先して準備中から外し、残りは渡した順のまま返す", () => {
     const comingSoon = [{ slug: "c" }, { slug: "a" }, { slug: "b" }];
 
     expect(ResearchFundPublication.excludePublished(comingSoon, [{ slug: "a" }])).toEqual([

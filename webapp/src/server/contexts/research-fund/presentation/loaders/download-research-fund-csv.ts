@@ -15,13 +15,6 @@ interface DownloadResearchFundCsvResult {
   error?: string;
 }
 
-/**
- * 議員ページの出入金（支給と支出）を CSV にして返す。
- *
- * 画面が読むのと同じ loader を使うので、published の支給と支出だけが対象になり、
- * 備考（memo）や未公開の仕訳は含まれない。
- * 調研費を「公開しない」議員は、ページと同じくプレビュー用の文字列を含む slug の区間（pathSlug）でなければ返さない。
- */
 export async function downloadResearchFundCsv(
   pathSlug: string,
   financialYear: number,

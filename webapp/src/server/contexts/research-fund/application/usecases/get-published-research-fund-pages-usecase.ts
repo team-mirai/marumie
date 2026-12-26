@@ -5,7 +5,6 @@ import type { ResearchFundRepository } from "@/server/contexts/research-fund/dom
 export class GetPublishedResearchFundPagesUsecase {
   constructor(private repository: ResearchFundRepository) {}
 
-  /** sitemap に載せる議員ページ（/p/[slug]/[year]）の一覧。 */
   async execute(): Promise<PublishedResearchFundPageRef[]> {
     return await this.repository.findPublishedPageRefs();
   }

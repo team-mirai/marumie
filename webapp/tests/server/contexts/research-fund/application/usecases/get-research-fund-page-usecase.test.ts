@@ -171,7 +171,6 @@ describe("GetResearchFundPageUsecase", () => {
 
     const data = await usecase.execute({ slug: "sample-taro", financialYear: 2026 });
 
-    // 支給額（200万円）の1%未満のタクシー代と電車・バス代は「その他」にまとまる
     expect(data?.sankey.detailed.nodes.map((node) => node.label)).toEqual([
       "公費から支給",
       "合計",
@@ -179,7 +178,6 @@ describe("GetResearchFundPageUsecase", () => {
       "その他",
       "未使用・未処理",
     ]);
-    // 法律上の区分では ⑨ 滞在費 にタクシー代と電車・バス代が統合される（1%未満が1つだけなのでまとめない）
     expect(data?.sankey.legal.nodes.map((node) => node.label)).toEqual([
       "公費から支給",
       "合計",
@@ -276,7 +274,6 @@ describe("GetResearchFundPageUsecase", () => {
 describe("GetResearchFundPageUsecase と法定区分の上書き（#1880）", () => {
   const research = { key: "research", label: "⑦ 調査研究費" };
 
-  /** 印刷・広報費の仕訳（id 3）だけを ⑦ 調査研究費 に上書きした帳簿 */
   function overridden(): PublishedResearchFund {
     const base = published();
     return {

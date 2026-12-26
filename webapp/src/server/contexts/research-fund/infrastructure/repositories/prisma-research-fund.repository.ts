@@ -29,12 +29,6 @@ import {
 } from "@/shared/research-fund/legal-category";
 import { expenseLinesOf, researchFundRowsOf } from "@/shared/research-fund/journal-line";
 
-/**
- * 公開ページに出す仕訳の取り出し方。
- *
- * 備考（memo）と立替情報（advancedBy / settledAt）は公開されない事務所内の情報なので、select に含めない
- * （サーバー側にすら読み出さないことで、取り違えて出力する余地を無くす）。
- */
 const entrySelect = {
   id: true,
   entryDate: true,
@@ -42,9 +36,7 @@ const entrySelect = {
   note: true,
   splitGroup: true,
   documentId: true,
-  // 仕訳ごとの法定区分の上書き（#1880）。理由は事務所内の情報なので読み出さない
   legalCategoryOverride: { select: { legalCategoryKey: true } },
-  // 原本は配信しないので、公開用の版が作成済みかだけを見る（キーは公開ページに渡さない。#1803）。
   document: { select: { maskingStatus: true, maskedKey: true } },
   lines: {
     select: {
@@ -60,10 +52,6 @@ const entrySelect = {
   },
 } satisfies Prisma.ResearchFundJournalEntrySelect;
 
-/**
- * トップページの「所属議員の調研費」は金額とサンキーしか描かないので、明細（項目名・特記事項・領収書）は取らない。
- * 議員が増えるほど行数が効くため、必要な列だけに絞る。
- */
 const summaryEntrySelect = {
   entryDate: true,
   legalCategoryOverride: { select: { legalCategoryKey: true } },
@@ -85,7 +73,6 @@ type SummaryLine = Prisma.ResearchFundJournalEntryGetPayload<{
 
 type OverridableEntry = { legalCategoryOverride?: { legalCategoryKey: string } | null };
 
-/** 仕訳の法定区分の上書き。上書きの無い仕訳は null（科目の既定に従う） */
 function overrideOf(
   entry: OverridableEntry,
   catalog: LegalCategoryCatalog,
@@ -93,10 +80,6 @@ function overrideOf(
   return legalCategoryOverrideOf(entry.legalCategoryOverride?.legalCategoryKey, catalog);
 }
 
-/**
- * 議員カードに出すプロフィール。顔写真は登録の有無だけを読み、キーは公開ページに渡さない
- * （配信は議員の公開設定を確かめる API が行う）。
- */
 const politicianProfileSelect = {
   name: true,
   slug: true,
@@ -146,7 +129,6 @@ export class PrismaResearchFundRepository implements ResearchFundRepository {
           select: {
             ...politicianProfileSelect,
             isResearchFundPublic: true,
-            // 年の切り替えに出す年度。published の仕訳が 1 件も無い帳簿は開いても中身が無いので数えない
             books: {
               where: { journalEntries: { some: PUBLISHED_JOURNAL_ENTRY_CONDITION } },
               select: { financialYear: true },
@@ -170,7 +152,6 @@ export class PrismaResearchFundRepository implements ResearchFundRepository {
               select: { label: true, url: true },
             },
             items: {
-              // 未公開の仕訳を成果カードの集計に混ぜない。
               where: { entry: PUBLISHED_JOURNAL_ENTRY_CONDITION },
               select: { entry: { select: entrySelect } },
             },
@@ -188,7 +169,6 @@ export class PrismaResearchFundRepository implements ResearchFundRepository {
     for (const entry of book.journalEntries) {
       const date = dateOf(entry.entryDate);
       const override = overrideOf(entry, catalog);
-      // 集計に使う行の読み取りは admin の公開プレビューと同じ規則で行う（shared/research-fund/journal-line.ts）
       for (const { line, row } of researchFundRowsOf({
         date,
         lines: entry.lines,
@@ -227,8 +207,6 @@ export class PrismaResearchFundRepository implements ResearchFundRepository {
       }
     }
 
-    // 公開済みの仕訳が 1 件も紐づかない支出群は、先の月の下書きとして公開ページに出さない（#1903）。
-    // items は published の仕訳だけに絞ってあるので、空なら紐づけ無し・未公開の仕訳だけのどちらか。
     const groups: PublishedExpenditureGroup[] = book.expenditureGroups
       .filter((group) => group.items.length > 0)
       .map((group) => ({
@@ -268,8 +246,6 @@ export class PrismaResearchFundRepository implements ResearchFundRepository {
 
   async findPublishedForHome(financialYear: number): Promise<PublishedPoliticianResearchFund[]> {
     const politicians = await this.prisma.politician.findMany({
-      // 政治団体への所属（membership）や、団体の政党／政治団体の区分には左右させない。
-      // 調研費を「公開しない」議員と、その年度に published の仕訳が無い（準備中の）議員は出さない。
       where: {
         ...PUBLIC_RESEARCH_FUND_POLITICIAN_CONDITION,
         books: {
@@ -337,10 +313,6 @@ export class PrismaResearchFundRepository implements ResearchFundRepository {
     });
   }
 
-  /**
-   * 法定区分の上書きを引き当てる区分の一覧。上書きのある仕訳が無ければ科目マスタを読まない
-   * （上書きを使わない帳簿の読み出しを、上書きの導入前と同じにする）。
-   */
   private async legalCategoryCatalog(
     entries: readonly OverridableEntry[],
   ): Promise<LegalCategoryCatalog> {
@@ -355,8 +327,6 @@ export class PrismaResearchFundRepository implements ResearchFundRepository {
 
   async findPoliticians(financialYear: number): Promise<ResearchFundPoliticianSource[]> {
     const politicians = await this.prisma.politician.findMany({
-      // 帳簿の無い議員はセレクタに出さない（開いても中身が無いため）。
-      // 調研費を「公開しない」議員も出さない（プレビュー URL を知っていれば開ける）。
       where: { ...PUBLIC_RESEARCH_FUND_POLITICIAN_CONDITION, books: { some: { financialYear } } },
       orderBy: [{ displayOrder: "asc" }, { id: "asc" }],
       select: {
@@ -398,7 +368,6 @@ export class PrismaResearchFundRepository implements ResearchFundRepository {
   }
 
   async findComingSoonPoliticians(): Promise<ResearchFundComingSoonPolitician[]> {
-    // 添え書きがある議員が「準備中」（COMING_SOON_POLITICIAN_CONDITION）
     const politicians = await this.prisma.politician.findMany({
       where: COMING_SOON_POLITICIAN_CONDITION,
       orderBy: [{ displayOrder: "asc" }, { id: "asc" }],
@@ -434,8 +403,6 @@ export class PrismaResearchFundRepository implements ResearchFundRepository {
   }
 
   async findPublishedPageRefs(): Promise<PublishedResearchFundPageRef[]> {
-    // 公開する仕訳が 1 件も無い帳簿はページとして中身が無いので sitemap に載せない。
-    // 調研費を「公開しない」議員のページも載せない。
     const books = await this.prisma.researchFundBook.findMany({
       where: {
         politician: PUBLIC_RESEARCH_FUND_POLITICIAN_CONDITION,
@@ -461,17 +428,12 @@ export class PrismaResearchFundRepository implements ResearchFundRepository {
   }
 }
 
-/**
- * 配信してよい公開用の版のキー。作成済みのものだけを配信する。
- * 作り直しの依頼中・失敗した版は、問題があって作り直す版かもしれないので配信しない（#1803）。
- */
 function maskedKeyOf(
   document: { maskingStatus: ResearchFundMaskingStatus; maskedKey: string | null } | null,
 ): string | null {
   return document?.maskingStatus === "succeeded" ? document.maskedKey : null;
 }
 
-/** 明細に載せる領収書の状態。書類があっても公開用の版が無い間は準備中（receiptReady: false） */
 function receiptOf(
   document: { maskingStatus: ResearchFundMaskingStatus; maskedKey: string | null } | null,
 ): Pick<PublishedExpense, "hasReceipt" | "receiptReady" | "receiptMime"> {
@@ -483,10 +445,6 @@ function receiptOf(
   };
 }
 
-/**
- * 法定区分が未設定の科目（下書き用の「要確認」など）でも法律上の区分に切り替えられるよう、
- * 法定ラベルが空なら科目名で代用する。公開前に20分類へ直す運用なので通常は発生しない。
- */
 function accountOf(line: SummaryLine): PublishedAccount {
   return {
     label: line.account.label,

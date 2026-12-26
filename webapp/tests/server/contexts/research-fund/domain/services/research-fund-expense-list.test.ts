@@ -206,7 +206,6 @@ describe("buildExpenseViews", () => {
     const grant = views[1];
     expect(grant.detailed.label).toBe("支給（入金）");
     expect(grant.legal.label).toBe("支給（入金）");
-    // 用途カードは支出だけを束ねる
     expect(grant.groupId).toBeNull();
   });
 });

@@ -1,7 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { PrismaResearchFundRepository } from "@/server/contexts/research-fund/infrastructure/repositories/prisma-research-fund.repository";
 
-/** 議員カードのプロフィールが未登録の議員（findPublished が読む列） */
 const BLANK_PROFILE = {
   nameKana: null,
   house: null,
@@ -185,7 +184,6 @@ describe("PrismaResearchFundRepository の領収書（公開用の版だけを�
       journalEntries: [
         expenseEntry(1, { maskingStatus: "succeeded", maskedKey: "masked-1" }),
         expenseEntry(2, { maskingStatus: "pending", maskedKey: null }),
-        // 作り直しの依頼中・失敗は前の版が残っていても配信しない
         expenseEntry(3, { maskingStatus: "pending", maskedKey: "masked-3" }),
         expenseEntry(4, { maskingStatus: "failed", maskedKey: "masked-4" }),
         expenseEntry(5, null),
@@ -209,7 +207,6 @@ describe("PrismaResearchFundRepository の領収書（公開用の版だけを�
       { entryId: "4", hasReceipt: true, receiptReady: false, receiptMime: null },
       { entryId: "5", hasReceipt: false, receiptReady: false, receiptMime: null },
     ]);
-    // 公開ページの射影に原本のキーを読み出さない
     const select = prisma.researchFundBook.findFirst.mock.calls[0][0].select;
     expect(select.journalEntries.select.document).toEqual({
       select: { maskingStatus: true, maskedKey: true },
@@ -310,7 +307,6 @@ describe("PrismaResearchFundRepository の法定区分の上書き（#1880）", 
       research,
       undefined,
     ]);
-    // 科目の既定の区分（科目マスタの対応）は変えない
     expect(result?.accounts.lodging).toEqual({
       label: "宿泊費",
       legalLabel: "⑨ 滞在費",
@@ -327,6 +323,30 @@ describe("PrismaResearchFundRepository の法定区分の上書き（#1880）", 
     expect(prisma.researchFundAccount.findMany).not.toHaveBeenCalled();
     expect(result?.rows[0]).not.toHaveProperty("legalCategoryOverride");
     expect(result?.expenses[0]).not.toHaveProperty("legalCategoryOverride");
+  });
+
+  it("法定区分が未設定の科目は、法律上の区分のラベルを科目名で代用する", async () => {
+    const { prisma, repository } = setup();
+    const unclassified = entry(1, null);
+    prisma.researchFundBook.findFirst.mockResolvedValue(
+      book([
+        {
+          ...unclassified,
+          lines: unclassified.lines.map((line) => ({
+            ...line,
+            account: { ...line.account, legalLabel: null, legalCategoryKey: null },
+          })),
+        },
+      ]),
+    );
+
+    const result = await repository.findPublished("sample-taro", 2025);
+
+    expect(result?.accounts.lodging).toEqual({
+      label: "宿泊費",
+      legalLabel: "宿泊費",
+      legalCategoryKey: "",
+    });
   });
 
   it("トップページの集計行にも、上書き先の区分を添える", async () => {
@@ -351,6 +371,39 @@ describe("PrismaResearchFundRepository の法定区分の上書き（#1880）", 
     const result = await repository.findPublishedForHome(2025);
 
     expect(result[0].rows.map((row) => row.legalCategoryOverride)).toEqual([research, undefined]);
+  });
+});
+
+describe("PrismaResearchFundRepository が公開ページのために読み出す範囲", () => {
+  it("備考・立替情報・法定区分を上書きした理由は、事務所内の情報なので読み出さない", async () => {
+    const { prisma, repository } = setup();
+    prisma.researchFundBook.findFirst.mockResolvedValue(null);
+
+    await repository.findPublished("sample-taro", 2026);
+
+    const { select } = prisma.researchFundBook.findFirst.mock.calls[0][0];
+    const entrySelects = [
+      select.journalEntries.select,
+      select.expenditureGroups.select.items.select.entry.select,
+    ];
+    for (const entrySelect of entrySelects) {
+      expect(entrySelect).not.toHaveProperty("memo");
+      expect(entrySelect).not.toHaveProperty("advancedBy");
+      expect(entrySelect).not.toHaveProperty("settledAt");
+      expect(entrySelect.legalCategoryOverride).toEqual({ select: { legalCategoryKey: true } });
+    }
+  });
+
+  it("年の切り替えに出す年度は、published の仕訳がある帳簿だけから読む", async () => {
+    const { prisma, repository } = setup();
+    prisma.researchFundBook.findFirst.mockResolvedValue(null);
+
+    await repository.findPublished("sample-taro", 2026);
+
+    const { select } = prisma.researchFundBook.findFirst.mock.calls[0][0];
+    expect(select.politician.select.books.where).toEqual({
+      journalEntries: { some: { status: "published" } },
+    });
   });
 });
 
@@ -388,7 +441,6 @@ describe("PrismaResearchFundRepository の支出群（#1903）", () => {
       details: null,
       politician: { name: "サンプル太郎", slug: "sample-taro", isResearchFundPublic: true, ...BLANK_PROFILE },
       journalEntries: [],
-      // items は published の仕訳だけに絞った結果が返る
       expenditureGroups: [group(1, [linkedEntry(10)]), group(2, []), group(3, [linkedEntry(11), linkedEntry(12)])],
     });
 
@@ -398,7 +450,6 @@ describe("PrismaResearchFundRepository の支出群（#1903）", () => {
       { id: "1", count: 1 },
       { id: "3", count: 2 },
     ]);
-    // 集計に含めるのは published の仕訳だけ
     const select = prisma.researchFundBook.findFirst.mock.calls[0][0].select;
     expect(select.expenditureGroups.select.items.where).toEqual({ entry: { status: "published" } });
   });
@@ -449,12 +500,7 @@ describe("PrismaResearchFundRepository の「準備中」の議員", () => {
   });
 });
 
-/**
- * 公開ページと admin の公開プレビュー（PrismaPublicationRepository.snapshot）が、同じ仕訳から同じ金額を読み取ること。
- * admin/tests/server/contexts/research-fund/infrastructure/repositories/prisma-publication.repository.test.ts に
- * 同じ仕訳・同じ期待値のテストがある。片方を変えるときはもう片方もそろえる。
- */
-describe("PrismaResearchFundRepository の金額の読み取り（公開プレビューと同じ）", () => {
+describe("PrismaResearchFundRepository の金額の読み取り（admin の prisma-publication.repository.test.ts と同じ仕訳・同じ期待値）", () => {
   const SAME_AS_PUBLICATION_PREVIEW_ROWS = [
     { date: "2026-08-01", accountKey: "grant-income", amount: 1_000_000, type: "grant" },
     { date: "2026-08-13", accountKey: "taxi", amount: 1500, type: "expense" },

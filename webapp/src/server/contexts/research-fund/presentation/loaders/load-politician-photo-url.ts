@@ -6,10 +6,7 @@ import { SupabasePoliticianPhotoStorage } from "@/server/contexts/research-fund/
 import { prisma } from "@/server/contexts/shared/infrastructure/prisma";
 import { readResearchFundPreviewSecret } from "@/shared/research-fund/preview-token";
 
-/**
- * 議員の顔写真の署名URL。署名URLは短時間で失効するのでキャッシュしない。
- * ストレージが未設定の環境（ローカルなど）では null を返し、画面は人型のアイコンになる。
- */
+// why: Supabase の署名URLは期限が切れると開けなくなるので、ほかの loader と違ってキャッシュしない
 export async function loadPoliticianPhotoUrl(pathSlug: string): Promise<string | null> {
   const storage = SupabasePoliticianPhotoStorage.fromEnv();
   if (!storage) return null;

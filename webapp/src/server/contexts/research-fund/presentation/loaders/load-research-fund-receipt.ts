@@ -5,10 +5,7 @@ import { PrismaResearchFundRepository } from "@/server/contexts/research-fund/in
 import { SupabaseReceiptStorage } from "@/server/contexts/research-fund/infrastructure/storage/supabase-receipt-storage";
 import { prisma } from "@/server/contexts/shared/infrastructure/prisma";
 
-/**
- * 領収書の署名URL。署名URLは短時間で失効するのでキャッシュしない。
- * ストレージが未設定の環境（領収書を使わないローカルなど）では null を返す。
- */
+// why: Supabase の署名URLは期限が切れると開けなくなるので、ほかの loader と違ってキャッシュしない
 export async function loadResearchFundReceiptUrl(entryId: string): Promise<string | null> {
   const storage = SupabaseReceiptStorage.fromEnv();
   if (!storage) return null;
