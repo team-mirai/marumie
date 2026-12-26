@@ -13,13 +13,15 @@
 | ツール | 確認コマンド | 期待される結果 |
 |--------|-------------|---------------|
 | Node.js 20 以上 | `node -v` | `v20.x.x` 以上 |
-| pnpm 10.14.0 | `pnpm -v` | `10.14.0` |
+| pnpm 10.34.9 | `pnpm -v` | `10.34.9` |
 | Docker | `docker info` | エラーなく情報が表示される |
+
+pnpm のバージョンはリポジトリの `package.json` にある `packageManager` に合わせてください。
 
 ### インストール方法（概要）
 
 - **Node.js**: nvm や nodenv などのバージョン管理ツール経由でインストール
-- **pnpm**: `corepack enable && corepack prepare pnpm@10.14.0 --activate` または `npm install -g pnpm@10.14.0`
+- **pnpm**: `corepack enable && corepack prepare pnpm@10.34.9 --activate` または `npm install -g pnpm@10.34.9`
 - **Docker**: [Docker Desktop](https://www.docker.com/products/docker-desktop/) をインストールして起動
 
 ### WSL2 を使う場合の注意
