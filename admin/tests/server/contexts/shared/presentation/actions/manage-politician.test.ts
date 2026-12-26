@@ -54,7 +54,6 @@ beforeEach(() => {
     .spyOn(PrismaPoliticianRepository.prototype, "setResearchFundPublic")
     .mockResolvedValue();
   jest.spyOn(WebappCacheInvalidator.prototype, "invalidateWebappCache").mockResolvedValue();
-  // 担当の議員室かどうかに関わらず admin だけが切り替えられることを確かめるため、議員 1 を担当にしておく
   jest.spyOn(PrismaUserRepository.prototype, "findAssignedPoliticianIds").mockResolvedValue(["1"]);
 });
 afterEach(() => jest.restoreAllMocks());
@@ -177,7 +176,6 @@ describe("savePoliticianProfile（担当の議員室もプロフィールを編�
     await expect(
       savePoliticianProfile("1", {
         ...profile,
-        // 画面を経由せずに直接呼ばれても、プロフィール以外の項目は無視する
         name: "別の名前",
         slug: "other",
         termStart: "2020-01-01",

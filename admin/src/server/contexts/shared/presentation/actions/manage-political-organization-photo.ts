@@ -8,7 +8,6 @@ import { prisma } from "@/server/contexts/shared/infrastructure/prisma";
 import { WebappCacheInvalidator } from "@/server/contexts/shared/infrastructure/services/webapp-cache-invalidator";
 import { SupabasePoliticianPhotoStorage } from "@/server/contexts/shared/infrastructure/storage/supabase-politician-photo-storage";
 
-/** 代表者の顔写真の登録・差し替え。FormData の "photo" に画像ファイルを入れて呼ぶ */
 export async function uploadPoliticalOrganizationPhoto(id: string, formData: FormData) {
   await requireRole("political_fund");
   try {

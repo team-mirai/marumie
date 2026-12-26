@@ -96,7 +96,6 @@ describe("Balance Snapshot Usecases", () => {
     });
 
     it("今日の日付は登録できる", async () => {
-      // 残高日付は暦日（UTC の 0 時）で渡ってくる。日本時間の今日の暦日を使う
       const today = new Date(`${todayInJst()}T00:00:00.000Z`);
       const input: CreateBalanceSnapshotInput = {
         political_organization_id: "org-1",

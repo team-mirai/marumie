@@ -5,10 +5,6 @@ import type { IPoliticianRepository } from "@/server/contexts/shared/domain/repo
 import type { ICacheInvalidator } from "@/server/contexts/shared/domain/services/cache-invalidator.interface";
 import { invalidateWebappCache } from "@/server/contexts/shared/application/services/invalidate-webapp-cache";
 
-/**
- * 議員の顔写真を外す。先に議員の参照を外してから Storage の写真を消すので、
- * 写真の削除に失敗しても公開側に消えた写真を指す参照は残らない。参照を外したら webapp のキャッシュを消す。
- */
 export class DeletePoliticianPhotoUsecase {
   constructor(
     private repository: IPoliticianRepository,

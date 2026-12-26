@@ -137,7 +137,6 @@ export class PrismaPoliticianRepository implements IPoliticianRepository {
   async setResearchFundPublic(id: string, change: PoliticianResearchFundPublicationChange) {
     await this.prisma.politician.update({
       where: { id: BigInt(id) },
-      // 非公開にするときは公開フラグだけ（添え書きを data に入れないので、同時に保存された添え書きを上書きしない）
       data: change,
     });
   }
@@ -152,7 +151,6 @@ export class PrismaPoliticianRepository implements IPoliticianRepository {
   }
   async delete(id: string) {
     await this.prisma.$transaction(async (tx) => {
-      // 帳簿を先に削除し、ジョブからプロンプトへの参照を解消する。
       await tx.researchFundBook.deleteMany({ where: { politicianId: BigInt(id) } });
       await tx.politician.delete({ where: { id: BigInt(id) } });
     });

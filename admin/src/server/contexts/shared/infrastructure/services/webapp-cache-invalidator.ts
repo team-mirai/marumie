@@ -1,11 +1,10 @@
 import type { ICacheInvalidator } from "@/server/contexts/shared/domain/services/cache-invalidator.interface";
 
-/** 開発用に http を許可する loopback ホスト（IPv6 は URL.hostname が角括弧付きで返す） */
+// why: URL.hostname は IPv6 のアドレスを角括弧付きで返す
 const LOOPBACK_HOSTNAMES = ["localhost", "127.0.0.1", "[::1]"];
 
-/**
- * リフレッシュトークンを平文で送らないよう、宛先 URL が https（または開発用 loopback の http）であることを検証する
- */
+const REQUEST_TIMEOUT_MS = 5000;
+
 function assertSecureWebappUrl(webappUrl: string): void {
   let url: URL;
   try {
@@ -29,9 +28,6 @@ function assertSecureWebappUrl(webappUrl: string): void {
   );
 }
 
-/**
- * webapp のキャッシュを HTTP API 経由で無効化する実装
- */
 export class WebappCacheInvalidator implements ICacheInvalidator {
   constructor(
     private webappUrl: string = process.env.WEBAPP_URL || "http://localhost:3000",
@@ -48,7 +44,7 @@ export class WebappCacheInvalidator implements ICacheInvalidator {
     assertSecureWebappUrl(this.webappUrl);
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 5000); // 5秒タイムアウト
+    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
     let response: Response;
     try {
@@ -61,7 +57,9 @@ export class WebappCacheInvalidator implements ICacheInvalidator {
       });
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") {
-        throw new Error(`ウェブアプリ (${this.webappUrl}) への接続がタイムアウトしました（5秒）`);
+        throw new Error(
+          `ウェブアプリ (${this.webappUrl}) への接続がタイムアウトしました（${REQUEST_TIMEOUT_MS / 1000}秒）`,
+        );
       }
       throw new Error(
         `ウェブアプリ (${this.webappUrl}) への接続に失敗しました: ${

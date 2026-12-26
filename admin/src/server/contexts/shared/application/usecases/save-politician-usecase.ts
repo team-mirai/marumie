@@ -4,7 +4,6 @@ import type { IPoliticianRepository } from "@/server/contexts/shared/domain/repo
 import type { ICacheInvalidator } from "@/server/contexts/shared/domain/services/cache-invalidator.interface";
 import { invalidateWebappCache } from "@/server/contexts/shared/application/services/invalidate-webapp-cache";
 
-/** 議員を作成・更新する。公開サイトの議員カード・議員ページに出るので、保存したら webapp のキャッシュを消す */
 export class SavePoliticianUsecase {
   constructor(
     private repository: IPoliticianRepository,

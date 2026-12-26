@@ -9,7 +9,6 @@ function sourceTransaction(
 ): OrganizationSyncExportSource["transactions"][number] {
   return {
     transactionNo: "T-001",
-    // @db.Date のカラムは Prisma から UTC 0 時の Date として返る
     transactionDate: new Date("2026-01-31T00:00:00.000Z"),
     financialYear: 2026,
     transactionType: "income",
@@ -221,7 +220,6 @@ describe("buildOrganizationSyncExport", () => {
       buildSource({
         transactions: [
           sourceTransaction({ transactionNo: "T-001", counterpart, donor }),
-          // 同じ自然キーなので 1 件として数える（postalCode は自然キーに含めない）
           sourceTransaction({
             transactionNo: "T-002",
             counterpart: { ...counterpart, postalCode: "100-9999" },
