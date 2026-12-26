@@ -5,55 +5,23 @@ import type {
 } from "@/server/contexts/research-fund/domain/models/masking-region";
 import type { PageText, TextChar } from "@/server/contexts/research-fund/domain/models/page-text";
 
-/**
- * LLM が答えた、塗る文字列（#2234）。座標は持たず、読み取った文字のどこを塗るかだけを表す。
- * lineIndex は読み取った行の番号（0 始まり）。読み取った行に無い文字列を塗るよう答えたときは null
- */
 export interface MaskingTarget {
   lineIndex: number | null;
   text: string;
-  /** 塗った箇所に表示する種類の名前（#2236） */
   label: MaskingLabel;
-  /**
-   * lineIndex の行を normalizeForMatching でそろえた文字列の中で、text が始まる位置。
-   * 規則（#2235）が選んだ箇所だけを塗るために持つ（同じ行の同じ文字列、たとえば残高の数字を巻き込まない）。
-   * 無ければ（LLM の答えなど）、行の中で一致する全ての箇所を塗る
-   */
   start?: number;
 }
 
-/** 塗る文字列を、ページ画像上の矩形に直した結果 */
 interface LocatedMaskingTargets {
-  /** 塗る矩形と、そこに表示する種類の名前（矩形はページ内に収めてある） */
   regions: LabeledMaskingRegion[];
-  /**
-   * 読み取った文字のどこにも見つからず、位置を決められなかった文字列。
-   * 塗らずに済ませると漏れるので、呼び出し側が別の方法で塗る
-   */
   unresolved: MaskingTarget[];
 }
 
-/**
- * 文字の矩形の四辺に足す余白（行の高さに対する割合）。
- * OCR の文字の区切りは推定なので、値の端の文字が塗り残らないよう少し広げる
- */
+// why: OCR が返す文字の区切りは推定なので、値の端の文字が塗り残らないよう少し広げる
 const PADDING_RATIO = 0.2;
 
-/** 一致を探すときにそろえる、ダッシュの類の文字 */
 export const DASHES = /[‐‑‒–—―−]/g;
 
-/**
- * 塗る文字列を、読み取った文字の位置から矩形に直す（#2234）。
- * 塗るのは一致した文字の範囲だけで、同じ行の見出しや金額は塗らない。
- *
- * 1. LLM が示した行で文字列を探す（全角・半角、空白の有無、大文字・小文字の違いは無視する）
- * 2. 見つからなければ全ての行で探す（LLM が行を取り違えても、文字列が合っていればその位置を塗る）
- * 3. それでも見つからなければ、漏らさない側に倒して LLM が示した行を丸ごと塗る
- * 4. 示した行も無ければ unresolved として返す
- *
- * LLM と規則（#2235）が同じ文字列を選ぶと同じ矩形になるので、同じ矩形は 1 つにまとめる（塗った箇所の数を水増ししない）。
- * まとめた矩形に表示する種類の名前は、先に選ばれた方のもの。
- */
 export function locateMaskingTargets(
   text: PageText,
   targets: MaskingTarget[],
@@ -99,10 +67,6 @@ function sameRegion(a: MaskingRegion, b: MaskingRegion): boolean {
   return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 }
 
-/**
- * 一致を探すために正規化した行。
- * normalized の各文字（UTF-16 の単位）が、元の何文字目から何文字目までから来たかを firsts / lasts に持つ
- */
 interface NormalizedLine {
   chars: TextChar[];
   normalized: string;
@@ -110,10 +74,7 @@ interface NormalizedLine {
   lasts: number[];
 }
 
-/**
- * 文字ごとに正規化して行を作る。半角カナの濁点・半濁点のように前の文字と合わせて 1 文字になる記号は、
- * 行全体を正規化したとき（LLM や規則が見る行）と同じになるよう、前の文字と合わせる
- */
+// why: NFKC は半角カナと濁点・半濁点を 1 文字に合成するので、文字ごとに正規化しても行全体の正規化と同じ結果になるよう前の文字と合わせる
 function normalizeLine(chars: TextChar[]): NormalizedLine {
   const pieces: { text: string; first: number; last: number }[] = [];
   chars.forEach((char, index) => {
@@ -143,15 +104,10 @@ function normalizeLine(chars: TextChar[]): NormalizedLine {
   return { chars, normalized, firsts, lasts };
 }
 
-/** 一致を探すときのそろえ方（全角・半角、ダッシュの種類、空白の有無、大文字・小文字の違いを無視する） */
 export function normalizeForMatching(value: string): string {
   return value.normalize("NFKC").replace(DASHES, "-").replace(/\s/g, "").toUpperCase();
 }
 
-/**
- * 示した行で needle を探す。位置（start）を持ち、そこに needle があればその箇所だけを返す。
- * 位置が無いか合わなければ、行の中で一致する全ての箇所を返す（漏らさない側に倒す）
- */
 function findHintedSpans(
   line: NormalizedLine,
   needle: string,
@@ -166,7 +122,6 @@ function spanAt(line: NormalizedLine, from: number, length: number): TextChar[] 
   return line.chars.slice(line.firsts[from], line.lasts[from + length - 1] + 1);
 }
 
-/** 行の中で needle に一致する範囲の文字を、一致するたびに返す */
 function findSpans(line: NormalizedLine, needle: string): TextChar[][] {
   const spans: TextChar[][] = [];
   let from = line.normalized.indexOf(needle);
@@ -177,9 +132,6 @@ function findSpans(line: NormalizedLine, needle: string): TextChar[][] {
   return spans;
 }
 
-/**
- * 文字の範囲を囲む矩形。空白と大きさの無い文字（PDF で補われた空白など）は位置を持たないので除く
- */
 function boundingBox(span: TextChar[]): MaskingRegion | null {
   const chars = span.filter(
     (char) => char.text.trim() !== "" && (char.box.width > 0 || char.box.height > 0),
@@ -202,7 +154,6 @@ function pad(region: MaskingRegion): MaskingRegion {
   };
 }
 
-/** 整数の画素に広げ、ページ内に収める。幅か高さが無くなるものは null */
 function clip(
   region: MaskingRegion,
   page: { width: number; height: number },

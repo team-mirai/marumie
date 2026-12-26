@@ -6,7 +6,6 @@ import {
   type ResearchFundResult,
 } from "@/server/contexts/research-fund/domain/types/validation";
 
-/** 書類の発行元。1 枚の書類の発行元は 1 者なので、明細ではなく書類単位で持つ */
 export const receiptIssuerSchema = z.object({
   name: z.string().nullable().describe("発行元の名称（店名・会社名など）。読み取れなければ null"),
   address: z.string().nullable().describe("発行元の住所。読み取れなければ null"),
@@ -76,7 +75,6 @@ function normalizeCategory(value: unknown): unknown {
 function normalizeAmount(value: unknown): unknown {
   if (typeof value !== "string") return value;
   const text = value.normalize("NFKC").trim();
-  // 数字の取りこぼしを避け、通貨記号・正しい3桁区切りだけを許容する。
   if (!/^(?:[¥￥]\s*)?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\s*円)?$/.test(text)) return value;
   return Number(text.replace(/[¥￥,円\s]/g, ""));
 }
@@ -85,7 +83,6 @@ function trimText(value: unknown): unknown {
   return typeof value === "string" ? value.trim() : value;
 }
 
-// 欠落・空白のみの文字列だけを「書かなかった」とみなし、それ以外の値はスキーマの検証に任せる
 function blankToNull(value: unknown): unknown {
   const text = trimText(value);
   return text === undefined || text === "" ? null : text;
@@ -99,11 +96,6 @@ function textOrNull(value: unknown): string | null {
   return typeof value === "string" ? value.trim() || null : null;
 }
 
-/**
- * 発行元を正規化する。発行元は支払先の照合に使う補助の情報なので、欠落・不正な形でも
- * 読み取り全体を失敗させず null（読み取れなかった）として扱う。
- * 発行元を出さない古い形式の読み取り結果もこれで受け付ける。
- */
 function normalizeIssuer(value: unknown): ReceiptIssuer | null {
   if (!isRecord(value)) return null;
   const issuer = {
@@ -116,7 +108,6 @@ function normalizeIssuer(value: unknown): ReceiptIssuer | null {
 }
 
 export const ExtractedReceipt = {
-  /** 保存済みの読み取りの原文から発行元を取り出す。発行元が無い・古い形式なら null */
   issuerOf(rawJson: unknown): ReceiptIssuer | null {
     return isRecord(rawJson) ? normalizeIssuer(rawJson.issuer) : null;
   },
@@ -132,12 +123,10 @@ export const ExtractedReceipt = {
                   ? {
                       ...item,
                       item: trimText(item.item),
-                      // 明細の日付を出さない古い形式の読み取り結果も受け付ける。空文字は書かなかったものとみなす
                       date: blankToNull(item.date),
                       amount: normalizeAmount(item.amount),
                       category_key: normalizeCategory(item.category_key),
                       note: trimText(item.note) ?? null,
-                      // memo を出さない古い形式の読み取り結果も受け付ける。空文字は書かなかったものとみなす
                       memo: trimText(item.memo) || null,
                       split_group: trimText(item.split_group) ?? null,
                     }

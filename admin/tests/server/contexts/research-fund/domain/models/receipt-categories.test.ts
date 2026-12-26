@@ -10,7 +10,6 @@ const migrationSql = readFileSync(
   "utf-8",
 );
 
-// 20分類を入れた後に表示名だけを変えたマイグレーション（UPDATE ... SET "label" = ... WHERE "key" = ...）
 const labelRenameSqls = ["20260930100000_rename_research_fund_housing_label"].map((name) =>
   readFileSync(resolve(__dirname, `../../../../../../../prisma/migrations/${name}/migration.sql`), "utf-8"),
 );

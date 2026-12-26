@@ -131,7 +131,6 @@ describe("buildPersonalInfoMaskingPrompt", () => {
     expect(extra).toContain("「塗る対象」「塗らない対象」");
     expect(extra).toContain("より優先する");
     expect(extra).toContain("出力の形式");
-    // 共通の決まりは変えずに残す
     expect(section(prompt, "出力")).toContain("発行元の情報と議員会館の住所・電話番号は塗らない");
     expect(prompt.indexOf("■ 出力")).toBeLessThan(prompt.indexOf("■ この書類への追加の指示"));
   });

@@ -3,7 +3,6 @@ import { locateMaskingTargets, type MaskingTarget } from "@/server/contexts/rese
 
 const PAGE = { width: 2000, height: 3000 };
 
-/** 1 文字 20 画素幅・高さ 30 画素で、x = 100 から左詰めで並べた行（y は行の上端） */
 function line(text: string, y: number, x = 100): TextLine {
   return {
     chars: Array.from(text).map((char, index) => ({
@@ -14,13 +13,11 @@ function line(text: string, y: number, x = 100): TextLine {
 }
 
 describe("locateMaskingTargets", () => {
-  // 余白は行の高さ 30 の 0.2 倍 = 6 画素
   it("示した行で文字列を探し、一致した文字の範囲だけを余白を付けて塗る（同じ行の見出し・金額は塗らない）", () => {
     const text: PageText = { lines: [line("請求番号INV-001 金額¥12,345", 100)] };
 
     const result = locateMaskingTargets(text, [{ lineIndex: 0, text: "INV-001", label: "個人情報" }], PAGE);
 
-    // 「請求番号」の 4 文字の後ろから 7 文字分
     expect(result).toEqual({
       regions: [{ x: 100 + 4 * 20 - 6, y: 94, width: 7 * 20 + 12, height: 42, label: "個人情報" }],
       unresolved: [],
@@ -65,7 +62,6 @@ describe("locateMaskingTargets", () => {
 
     const result = locateMaskingTargets(text, [{ lineIndex: 0, text: "ヤマダ", label: "カード名義" }], PAGE);
 
-    // 「名義 」の 3 文字の後ろから、濁点（ﾞ）まで
     expect(result.regions).toEqual([{ x: 100 + 3 * 20 - 6, y: 94, width: 4 * 20 + 12, height: 42, label: "カード名義" }]);
   });
 
@@ -74,7 +70,6 @@ describe("locateMaskingTargets", () => {
 
     const result = locateMaskingTargets(text, [{ lineIndex: 0, text: "090-12345678", label: "電話番号" }], PAGE);
 
-    // 「ＴＥＬ 」の 4 文字の後ろから、最後の文字まで
     expect(result.regions).toEqual([{ x: 100 + 4 * 20 - 6, y: 94, width: 13 * 20 + 12, height: 42, label: "電話番号" }]);
   });
 

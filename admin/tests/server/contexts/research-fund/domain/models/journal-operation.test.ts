@@ -7,12 +7,6 @@ function judge(operation: Operation, entry: OperableEntry) {
   return operation === "edit" ? JournalOperation.edit(entry, entry.amount) : JournalOperation[operation](entry);
 }
 
-// 仕訳の状態ごとに、受け付ける操作の一覧（可否表）。表に無い操作は受け付けない。
-// 支払先は公開内容に影響しないので、支給以外は公開中・精算済でも設定できる。
-// 徴難も同じく、支給以外は書類の有無・公開中・精算済を問わず付け外しできる。
-// 徴し難かった事情も公開中・精算済でも書けるが、徴難の支出だけが持てる（書類の有無は問わない）。
-// 領収書の紐づけは公開中だと即座に公開されてしまうので、書類の無い下書き・確認済の支出だけが受け付ける。
-// 書類の差し替えも同じ理由で、書類のある下書き・確認済の支出だけが受け付ける。
 const table: [string, Partial<OperableEntry>, Operation[]][] = [
   ["下書きの支出", {}, ["edit", "approve", "discard", "setAdvancedBy", "setPayee", "setReceiptAbsent", "attachDocument"]],
   ["確認済の支出", { status: "approved" }, ["edit", "revertToDraft", "discard", "setAdvancedBy", "setPayee", "setReceiptAbsent", "attachDocument"]],
@@ -177,7 +171,6 @@ describe("OPERABLE_STATES（リポジトリが同時更新の照合に使う状�
         [null, "2026-09-01"].flatMap(settledAt =>
           [null, "3"].flatMap(documentId =>
             [false, true].map((receiptAbsent): OperableEntry => ({ ...base, status, source, advancedBy, settledAt, documentId, receiptAbsent })))))));
-  // 判定で受け付けた仕訳が照合の条件で弾かれると、画面では操作できるのに必ず「更新されました」で失敗する
   it.each(operations)("%s: 判定で受け付けた仕訳は、照合の条件も満たす", operation => {
     const accepted = entries.filter(entry => judge(operation, entry) === null);
     expect(accepted.length).toBeGreaterThan(0);
@@ -186,6 +179,17 @@ describe("OPERABLE_STATES（リポジトリが同時更新の照合に使う状�
   it("公開中の仕訳の内容は変えられない", () => {
     for (const operation of ["edit", "approve", "revertToDraft", "discard", "attachDocument", "replaceDocument", "setLegalCategoryOverride"] as const)
       expect(OPERABLE_STATES[operation].statuses).not.toContain("published");
+  });
+  it("公開ページは公開中の仕訳の書類をそのまま出すので、公開中は領収書の紐づけも差し替えも受け付けない", () => {
+    for (const receiptAbsent of [false, true]) {
+      const published = { ...base, status: "published" as const, receiptAbsent };
+      expect(JournalOperation.attachDocument(published)).not.toBeNull();
+      expect(JournalOperation.replaceDocument({ ...published, documentId: "3" })).not.toBeNull();
+    }
+  });
+  it("公開内容に影響しない事務所内・提出用の情報（立替者・支払先・徴難と事情）は、公開中の仕訳でも変えられる", () => {
+    for (const operation of ["setAdvancedBy", "setPayee", "setReceiptAbsent", "setReceiptAbsenceReason"] as const)
+      expect(OPERABLE_STATES[operation].statuses).toContain("published");
   });
 });
 

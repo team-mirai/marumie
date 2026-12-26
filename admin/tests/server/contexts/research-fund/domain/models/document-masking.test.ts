@@ -93,7 +93,6 @@ describe("DocumentMaskingPolicy", () => {
     ["succeeded", true],
     ["failed", true],
   ] as const)("%s の書類は一括の作り直しの対象か: %p", (status, expected) => {
-    // 作成中は二重に作らないため、未作成は既に作られる順番を待っているため対象にしない
     expect(DocumentMaskingPolicy.bulkRegenerationStatuses.includes(status)).toBe(expected);
   });
 

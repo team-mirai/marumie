@@ -2,7 +2,6 @@ import type { PageText, TextLine } from "@/server/contexts/research-fund/domain/
 import { locateMaskingTargets } from "@/server/contexts/research-fund/domain/services/masking-target-locator";
 import { findRuleMaskingTargets } from "@/server/contexts/research-fund/domain/services/personal-info-masking-rules";
 
-/** 1 文字 20 画素幅・高さ 30 画素で、x = 100 から左詰めで並べた行 */
 function line(text: string, y = 100): TextLine {
   return {
     chars: Array.from(text).map((char, index) => ({
@@ -16,12 +15,10 @@ function page(...texts: string[]): PageText {
   return { lines: texts.map((text, index) => line(text, 100 + index * 50)) };
 }
 
-/** 規則が選んだ文字列（行番号付き） */
 function selected(...texts: string[]): { lineIndex: number | null; text: string }[] {
   return findRuleMaskingTargets(page(...texts)).map(({ lineIndex, text }) => ({ lineIndex, text }));
 }
 
-/** 規則が選んだ文字列だけ */
 function values(...texts: string[]): string[] {
   return findRuleMaskingTargets(page(...texts)).map((target) => target.text);
 }
@@ -189,7 +186,6 @@ describe("findRuleMaskingTargets", () => {
 
     const located = locateMaskingTargets(text, findRuleMaskingTargets(text), { width: 2000, height: 3000 });
 
-    // 「お客様番号 」の 6 文字の後ろから最後の文字まで（余白は 6 画素）
     expect(located).toEqual({
       regions: [{ x: 100 + 6 * 20 - 6, y: 94, width: 12 * 20 + 12, height: 42, label: "お客様番号" }],
       unresolved: [],
@@ -201,7 +197,6 @@ describe("findRuleMaskingTargets", () => {
 
     const located = locateMaskingTargets(text, findRuleMaskingTargets(text), { width: 2000, height: 3000 });
 
-    // 「会員番号 」の 5 文字の後ろの 4 文字だけ
     expect(located).toEqual({
       regions: [{ x: 100 + 5 * 20 - 6, y: 94, width: 4 * 20 + 12, height: 42, label: "会員番号" }],
       unresolved: [],
@@ -213,7 +208,6 @@ describe("findRuleMaskingTargets", () => {
 
     const located = locateMaskingTargets(text, findRuleMaskingTargets(text), { width: 2000, height: 3000 });
 
-    // 1 行目の「カード名義 」の 6 文字の後ろから、最後の文字（ｳ）まで
     expect(located).toEqual({
       regions: [{ x: 100 + 6 * 20 - 6, y: 94, width: 8 * 20 + 12, height: 42, label: "カード名義" }],
       unresolved: [],

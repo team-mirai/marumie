@@ -13,7 +13,6 @@ export const UNCLEANED_AREAS = [
   "admin/client",
   "admin/contexts/report/domain",
   "admin/contexts/report（domain 以外）",
-  "admin/contexts/research-fund/domain",
   "admin/contexts/research-fund（domain 以外）",
   "admin/e2e",
   "admin/prisma",

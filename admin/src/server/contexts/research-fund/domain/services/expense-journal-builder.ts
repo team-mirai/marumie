@@ -17,29 +17,17 @@ import {
 } from "@/server/contexts/research-fund/domain/types/validation";
 import { BANK_ACCOUNT_KEY } from "@/shared/research-fund/journal-line";
 
-/** 支出の決済科目。調研費の支出は調研費口座からの払い出しなので普通預金に固定する */
 const ASSET_ACCOUNT_KEY = BANK_ACCOUNT_KEY;
 
 interface ExpenseJournalWriteInput {
-  /** 画面から送られた入力（未検証） */
   raw: JournalEdit;
   source: "manual" | "scan";
-  /** 読み取り元の書類。手入力なら null */
   documentId: string | null;
-  /** 保存する状態。新しく作る仕訳では省略し、作られ方ごとの初期状態（JournalEntry.initialStatus）にする */
   status?: JournalWrite["status"];
-  /** 帳簿の年度。帳簿が無ければ null */
   year: number | null;
   accounts: readonly ResearchFundAccount[];
 }
 
-/**
- * 支出の仕訳を保存できる形（複式の行・重複検知の hash）に組み立てる。
- *
- * 手入力と編集の保存で同じ不変条件（仕訳日は帳簿の年度内・費用科目と普通預金の 2 行・
- * hash は書類を含めて作る）を守るため、組み立てはここ 1 か所に置く。
- * 科目が要確認のまま確認済にできないルールは JournalOperation（approve / edit）が持つので、ここでは扱わない。
- */
 export function buildExpenseJournalWrite(
   input: ExpenseJournalWriteInput,
 ): ResearchFundResult<JournalWrite> {

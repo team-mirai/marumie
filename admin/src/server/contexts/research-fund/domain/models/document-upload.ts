@@ -5,36 +5,25 @@ import {
   type ResearchFundResult,
 } from "@/server/contexts/research-fund/domain/types/validation";
 
-/**
- * 書類（領収書・請求書の原本）1 ファイルあたりのサイズの上限（#1824）。
- *
- * 読み取りは PDF・画像をそのまま LLM（Anthropic API）に渡し、base64 にすると約 1.33 倍になる。
- * API のリクエスト上限 32MB に、プロンプトの分を残して収まる大きさにする（20MB → 約 26.7MB）。
- * ストレージのバケットの上限（ローカルは supabase/config.toml の private-receipts で 50MiB）より小さい。
- */
+// why: Anthropic API のリクエストの上限は 32MB で、base64 にすると約 1.33 倍になるので、プロンプトの分を残して収まる大きさにする（#1824）
 export const DOCUMENT_UPLOAD_MAX_BYTES = 20 * 1024 * 1024;
 
-/** 画面の案内文・エラーに出す上限の表記 */
 export const DOCUMENT_UPLOAD_MAX_SIZE_LABEL = "20MB";
 
-/** ブラウザがストレージへ直接置く書類のキーの接頭辞。登録時に正式なキーへ移す */
 const UPLOAD_KEY_ROOT = "uploads";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-/** アップロードしたユーザーと、書き込み先の議員。キーはこの組に結びつけて発行する */
 export interface DocumentUploadOwner {
   politicianId: string;
   userId: string;
 }
 
-/** ブラウザがストレージへ直接置いた書類。登録時はキーと元ファイル名だけを受け取る */
 export interface DocumentUpload {
   uploadKey: string;
   originalFilename: string;
 }
 
-/** 選んだファイルのサイズが上限を超えていれば理由を返す。通れば null（ブラウザとサーバーで共有する） */
 export function documentUploadSizeError(size: number, filename?: string): string | null {
   if (!Number.isFinite(size) || size <= 0)
     return `空のファイルはアップロードできません${filename ? `（${filename}）` : ""}`;
@@ -44,22 +33,16 @@ export function documentUploadSizeError(size: number, filename?: string): string
 }
 
 export const DocumentUploadKey = {
-  /**
-   * キーの接頭辞。ユーザーと議員ごとに分けるので、登録時に「このユーザーがこの議員のために
-   * 発行を受けたキーか」を接頭辞で確かめられる。ストレージへの書き込みは、サーバーが
-   * 発行した署名付き URL でしかできない（バケットは非公開）。
-   */
   prefix(owner: DocumentUploadOwner): string {
     return `${UPLOAD_KEY_ROOT}/${owner.politicianId}/${owner.userId}/`;
   },
-  /** キーが owner に発行された形か。他の議員室の原本（正式なキー）や別のユーザーのキーは通さない */
   belongsTo(uploadKey: string, owner: DocumentUploadOwner): boolean {
     const prefix = DocumentUploadKey.prefix(owner);
     return uploadKey.startsWith(prefix) && UUID_PATTERN.test(uploadKey.slice(prefix.length));
   },
 };
 
-/** ストレージに置かれた書類の中身を確かめ、実際の形式を返す（ブラウザが申告した MIME は信用しない） */
+// why: ブラウザが申告する MIME は実際の中身と違うことがあるので、先頭のバイト列で判定する
 export function validateUploadedDocument(bytes: Uint8Array): ResearchFundResult<string> {
   const sizeError = documentUploadSizeError(bytes.length);
   if (sizeError)

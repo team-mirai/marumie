@@ -16,27 +16,14 @@ import {
 } from "@/server/contexts/research-fund/domain/types/validation";
 
 interface JournalEditWriteInput {
-  /** 編集する保存済みの仕訳 */
   entry: ReviewEntry;
-  /** 画面から送られた入力（未検証） */
   raw: JournalEdit;
-  /** 確認つきで保存するか（保存と同時に確認済にする） */
   approve: boolean;
-  /** 帳簿の年度。帳簿が無ければ null（支出の仕訳日の検証に使う） */
   year: number | null;
-  /** 帳簿の当選日。帳簿が無ければ null（支給日の検証に使う） */
   termStart: string | null;
   accounts: readonly ResearchFundAccount[];
 }
 
-/**
- * 確認画面で編集した仕訳を、保存できる形に組み立てる。
- *
- * - 支出の仕訳は内容を直せる。確認つきで保存すれば確認済になり、そうでなければ今の状態のまま
- * - 支給の仕訳は支給日だけを直せる。どの月の支給かは登録時の仕訳日の年月で決まり、状態は変わらない
- *
- * 公開中・精算済・確認済への遷移の可否は JournalOperation（edit / approve）が判定するので、ここでは扱わない。
- */
 export function buildJournalEditWrite(
   input: JournalEditWriteInput,
 ): ResearchFundResult<JournalWrite> {
@@ -76,7 +63,6 @@ function buildGrantEditWrite({
       "帳簿が見つかりません",
     );
   const write = buildGrantJournalWrite({
-    // どの月の支給かは登録時の仕訳日が持つ。項目名は hash を変えないため保存済みのものを渡す。
     month: entry.entryDate.slice(0, 7),
     termStart,
     entryDate: edit.entryDate,

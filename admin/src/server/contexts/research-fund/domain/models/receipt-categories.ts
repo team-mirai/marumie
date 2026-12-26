@@ -1,4 +1,3 @@
-// 分類の正本: docs/reference/design_handoff_choken/01_データモデル.md の20分類表。
 export const RECEIPT_CATEGORIES = {
   "pc-electronics": {
     label: "PC・電子機器",

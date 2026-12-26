@@ -109,7 +109,6 @@ function buildFile(slugs: string[] = ["taro"]) {
   });
 }
 
-/** JSON にしてから書き換える（ファイルの壊れ方を再現する）。 */
 function mutate(edit: (file: ReturnType<typeof JSON.parse>) => void, slugs?: string[]): string {
   const file = JSON.parse(JSON.stringify(buildFile(slugs)));
   edit(file);

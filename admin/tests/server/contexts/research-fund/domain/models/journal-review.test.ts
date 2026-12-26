@@ -3,7 +3,6 @@ import {
   type ReviewAccount,
 } from "@/server/contexts/research-fund/domain/models/journal-review";
 
-// 科目マスタ（prisma/migrations/20260916170000_seed_research_fund_accounts）の対応から抜粋
 const accounts: ReviewAccount[] = [
   { key: "needs-review", label: "要確認", type: "expense", legalLabel: null, legalCategoryKey: null },
   { key: "taxi", label: "タクシー代", type: "expense", legalLabel: "⑨ 滞在費", legalCategoryKey: "stay" },

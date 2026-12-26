@@ -1,10 +1,5 @@
 import { MASKING_LABELS } from "@/server/contexts/research-fund/domain/models/masking-label";
 
-/**
- * 公開前に黒塗りする個人情報の線引き（塗る対象・塗らない対象）。
- * 塗る対象の定義はここに決め打ちで持つ（事務所ごとの調整や画面からの編集はまだしない）。
- * 読み取った文字列から選ばせるプロンプトと、画像の座標で答えさせるプロンプトの両方で使う
- */
 const MASKING_CRITERIA = `■ 線引きの原則
 お金の使い道（誰に・いつ・何に・いくら払ったか）は見せる。第三者が悪用して、なりすまし・不正アクセス・個人の特定ができる情報は隠す。
 
@@ -36,23 +31,13 @@ const MASKING_CRITERIA = `■ 線引きの原則
   議員会館は公の場所で、所在地も部屋番号も公開されている。全角・半角の混在や「号室」の有無といった表記の揺れがあっても、議員会館の住所であれば塗らない。
   これは迷うものではないので、「迷うものは塗る側に倒す」の対象にしない。`;
 
-/**
- * label の書き方。塗った箇所には、label の種類の名前を表示する（#2236）。
- * 一覧に無い答えは MaskingLabelPolicy.fromAnswer で近い名前か「個人情報」に直す
- */
 const LABEL_RULE = `- label には、塗った箇所に表示する情報の種類を、次の名前から 1 つ選んでそのまま書く：${MASKING_LABELS.map((label) => `「${label}」`).join("")}。
   郵便番号は「住所」、携帯電話・自宅・事務所の番号は「電話番号」、取引先の社員のフルネームは「氏名」、顧客番号は「お客様番号」とする。どれにも当たらなければ「個人情報」とする。`;
 
-/**
- * 領収書の画像と、そのページから読み取った行の文字列から、黒塗りする個人情報の文字列を選ばせるプロンプト（#2234）。
- * 塗る位置は読み取った文字の位置から決めるので、座標は答えさせない。読み取った行は formatReadLines で別に渡す。
- * 作り直しで書類ごとの追加の指示（instruction）が付いていれば末尾に添える（#1867）。
- */
 export function buildPersonalInfoTextSelectionPrompt(instruction: string | null = null): string {
   return withInstruction(TEXT_SELECTION_PROMPT, instruction, "targets の行番号と文字列の決め方");
 }
 
-/** 読み取った行の文字列を、プロンプトの「出力」で line に書かせる番号（1 始まり）を付けて並べる */
 export function formatReadLines(lines: string[]): string {
   const numbered =
     lines.length === 0
@@ -61,11 +46,6 @@ export function formatReadLines(lines: string[]): string {
   return `<lines>\n${numbered}\n</lines>`;
 }
 
-/**
- * 領収書の画像から、公開前に黒塗りする個人情報の位置を画像の座標で探させるプロンプト。
- * 読み取った文字列に塗る対象が見つからなかったページで、漏らさない側に倒して使う（#2234）。
- * 作り直しで書類ごとの追加の指示（instruction）が付いていれば末尾に添える（#1867）。
- */
 export function buildPersonalInfoMaskingPrompt(
   width: number,
   height: number,
