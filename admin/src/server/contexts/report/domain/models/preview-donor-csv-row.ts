@@ -4,10 +4,7 @@ import type { DonorType } from "./donor";
  * プレビュー行のステータス
  */
 export type PreviewDonorCsvRowStatus =
-  | "valid"
-  | "invalid"
-  | "transaction_not_found"
-  | "type_mismatch";
+  "valid" | "invalid" | "transaction_not_found" | "type_mismatch";
 
 /**
  * Transaction の共通フィールド（TransactionForDonorCsv と PreviewDonorCsvRow.transaction で共有）

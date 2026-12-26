@@ -1,5 +1,6 @@
 import type { DocumentMime } from "@/server/contexts/research-fund/domain/models/document-format";
 import type { RasterImage } from "@/server/contexts/research-fund/domain/models/masking-region";
+import type { PageText } from "@/server/contexts/research-fund/domain/models/page-text";
 
 /** 開いた書類。ページを 1 枚ずつ画像にする（全ページの画像を同時に持たないため） */
 export interface RasterDocument {
@@ -7,6 +8,11 @@ export interface RasterDocument {
   readonly pageCount: number;
   /** index（0 始まり）のページを画像にする */
   renderPage(index: number): Promise<RasterImage>;
+  /**
+   * index（0 始まり）のページに埋め込まれた文字とその位置（#2234）。文字の矩形は renderPage が返す画像の画素座標。
+   * 埋め込まれた文字を持たない書類（JPEG・PNG）は空の PageText を返す
+   */
+  readEmbeddedText(index: number): Promise<PageText>;
   /** 書類を閉じてリソースを解放する */
   close(): void;
 }

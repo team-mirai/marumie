@@ -28,5 +28,4 @@ export type AddressSearchError =
 
 /** 住所検索の結果（成功 or 失敗） */
 export type AddressSearchResult =
-  | { success: true; data: AddressSearchData }
-  | { success: false; error: AddressSearchError };
+  { success: true; data: AddressSearchData } | { success: false; error: AddressSearchError };

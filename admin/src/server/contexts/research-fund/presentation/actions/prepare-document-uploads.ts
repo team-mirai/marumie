@@ -7,8 +7,7 @@ import { buildDocumentStorage } from "@/server/contexts/research-fund/infrastruc
 import { requireJournalTarget } from "@/server/contexts/research-fund/presentation/loaders/load-journal-review";
 
 type PrepareDocumentUploadsResponse =
-  | { success: true; targets: DocumentUploadTarget[] }
-  | { success: false; error: string };
+  { success: true; targets: DocumentUploadTarget[] } | { success: false; error: string };
 
 /**
  * 書類をブラウザから原本のバケットへ直接置くための署名付き URL を、ファイルごとに発行する（#1824）。
