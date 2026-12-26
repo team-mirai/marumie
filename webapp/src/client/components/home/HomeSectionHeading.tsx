@@ -1,17 +1,11 @@
 import RevealHeadingText from "@/client/components/common/RevealHeadingText";
 
 interface Props {
-  /** 見出しの id。セクションの aria-labelledby から参照する */
   id: string;
   title: string;
   description: string;
 }
 
-/**
- * トップページのセクション見出し（「所属議員の調研費」「議員の政治団体」）と、その下の説明文（v9）。
- * 見出しは画面に入るときに下からせり上がり、説明文はフェードインする。
- * 書体はページ全体の指定（Noto Sans JP）を引き継ぎ、900 で描く（v9 と同じ）。
- */
 export default function HomeSectionHeading({ id, title, description }: Props) {
   return (
     <div className="flex flex-col gap-2">

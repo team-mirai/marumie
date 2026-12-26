@@ -25,7 +25,6 @@ export const UNCLEANED_AREAS = [
   "shared",
   "webapp/__mocks__",
   "webapp/app",
-  "webapp/client",
   "webapp/e2e",
   "webapp/server",
   "webapp/shared",

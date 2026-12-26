@@ -1,11 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-/**
- * Safari（WebKit）は text-wrap: pretty を段落全体の行の長さをそろえる形で解釈し、
- * 日本語の本文がすべての行で枠の右端より手前で折り返してしまう（#2103）。
- * Chromium だけの E2E では気づけないので、webapp/src に付け直していないかをここで検出する。
- */
+// why: Safari は text-wrap: pretty を段落全体の行の長さをそろえる形で解釈し、日本語の本文が枠の右端より手前で折り返す（#2103）。
+// Chromium だけの E2E では気づけない
 const SRC_DIR = join(__dirname, "../../../src");
 const PRETTY_PATTERN = /text-wrap:\s*pretty|\btext-pretty\b|textWrap:\s*["']pretty["']/;
 

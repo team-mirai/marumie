@@ -1,4 +1,3 @@
-/** 見出しカードに並べる SNS の種類。URL から判定する */
 export type SnsKind =
   "X" | "Instagram" | "TikTok" | "YouTube" | "Threads" | "note" | "Spotify" | "LINE" | "Facebook";
 
@@ -6,7 +5,6 @@ export type ProfileLink =
   | { type: "site"; url: string; label: string }
   | { type: "sns"; url: string; label: string; kind: SnsKind };
 
-/** サービスのドメイン。URL のホスト名がこれと一致するか、そのサブドメインなら該当する SNS とみなす */
 const SNS_DOMAINS: [string[], SnsKind][] = [
   [["x.com"], "X"],
   [["instagram.com"], "Instagram"],
@@ -33,10 +31,6 @@ export function detectSnsKind(url: string): SnsKind | null {
   );
 }
 
-/**
- * 公式サイトと SNS の URL を、見出しカードに並べる順（公式サイト → SNS を登録順）のリンクにする。
- * 種類が分からない SNS の URL は、v8 のデザインどおり公式サイトのリンクとして扱う。
- */
 export function buildProfileLinks(websiteUrl: string | null, snsUrls: string[]): ProfileLink[] {
   const links: ProfileLink[] = [...(websiteUrl ? [websiteUrl] : []), ...snsUrls].map((url) => {
     const kind = detectSnsKind(url);

@@ -8,7 +8,8 @@ interface BalanceSheetChartProps {
   data: BalanceSheetData;
 }
 
-// 色定数
+const MIN_PERCENT_FOR_TWO_LINES = { pc: 16, sp: 32 };
+
 const COLORS = {
   CURRENT_ASSETS: "#5EEAD4",
   FIXED_ASSETS: "#2DD4BF",
@@ -28,7 +29,6 @@ interface BalanceSheetItem {
 }
 
 export default function BalanceSheetChart({ data }: BalanceSheetChartProps) {
-  // 金額を数値と単位に分割して表示
   const renderFormattedAmount = (amount: number, isDebtExcess = false) => {
     const formatted = formatYen(amount);
     const parts = formatted.split(/(\d[\d,]*)/);
@@ -59,7 +59,6 @@ export default function BalanceSheetChart({ data }: BalanceSheetChartProps) {
     );
   };
 
-  // 左側（資産）の計算
   const leftTotal = data.left.currentAssets + data.left.fixedAssets + data.left.debtExcess;
 
   const leftItems: BalanceSheetItem[] = [
@@ -84,7 +83,6 @@ export default function BalanceSheetChart({ data }: BalanceSheetChartProps) {
     },
   ].filter((item) => item.value > 0);
 
-  // 右側（負債・資本）の計算
   const rightTotal =
     data.right.currentLiabilities + data.right.fixedLiabilities + data.right.netAssets;
 
@@ -109,7 +107,6 @@ export default function BalanceSheetChart({ data }: BalanceSheetChartProps) {
     },
   ].filter((item) => item.value > 0);
 
-  // 一行表示（項目名と金額を横に並べる）
   const renderSingleLine = (item: BalanceSheetItem, className = "") => (
     <div
       className={`text-center ${item.isDebtExcess ? "text-red-600" : "text-black"} ${className}`}
@@ -119,7 +116,6 @@ export default function BalanceSheetChart({ data }: BalanceSheetChartProps) {
     </div>
   );
 
-  // 二行表示（項目名の下に金額）
   const renderTwoLines = (item: BalanceSheetItem, className = "") => (
     <div className={`flex flex-col items-center ${className}`}>
       <div
@@ -133,11 +129,9 @@ export default function BalanceSheetChart({ data }: BalanceSheetChartProps) {
     </div>
   );
 
-  // アイテムのレンダリング
-  // 二行表示には約 60px 要るので、図の高さ（PC 380px / SP 190px）に応じて一行表示に切り替える割合を変える
   const renderItem = (item: BalanceSheetItem) => {
-    const isSmall = item.percentage < 16; // PC で高さ 60px 未満
-    const isSmallOnSp = item.percentage < 32; // SP で高さ 60px 未満
+    const isSmall = item.percentage < MIN_PERCENT_FOR_TWO_LINES.pc;
+    const isSmallOnSp = item.percentage < MIN_PERCENT_FOR_TWO_LINES.sp;
 
     return (
       <div
@@ -168,16 +162,13 @@ export default function BalanceSheetChart({ data }: BalanceSheetChartProps) {
 
   return (
     <div className="flex justify-center mt-10">
-      {/* SP は縦に場所を取りすぎないよう、PC の半分の高さにする（v9） */}
       <figure className="w-full max-w-[500px] flex gap-[1px] h-[190px] min-[641px]:h-[380px]">
         <figcaption className="sr-only">貸借対照表</figcaption>
 
-        {/* 左側（資産） */}
         <section className="flex-1 flex flex-col" aria-label="資産">
           {leftItems.map((item) => renderItem(item))}
         </section>
 
-        {/* 右側（負債・資本） */}
         <section className="flex-1 flex flex-col" aria-label="負債・純資産">
           {rightItems.map((item) => renderItem(item))}
         </section>

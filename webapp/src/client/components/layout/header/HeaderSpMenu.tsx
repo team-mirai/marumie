@@ -17,7 +17,6 @@ interface HeaderSpMenuProps {
   id: string;
   organizations: HeaderOrganizationMenuItem[];
   politicians: HeaderPoliticianMenuItem[];
-  /** 「準備中」の議員。公開中の議員の後ろに「準備中」のタグを添えて並べる */
   comingSoonPoliticians?: ComingSoonPoliticianMenuItem[];
   onNavigate: () => void;
 }
@@ -29,11 +28,6 @@ const LABEL_CLASS =
   "flex items-baseline justify-between text-xs font-bold tracking-[0.04em] text-[#0F8472]";
 const LINK_ROW_CLASS = `flex min-h-12 items-center justify-between text-[15px] font-bold ${FOCUS_CLASS}`;
 
-/**
- * SP のメニューボタンで開くメニュー（デザイン v9 の案 C-1 フラットリスト型）。
- * 政党・政治団体 → 議員の調研費（顔写真で選ぶ）→ このサイトについて → 調研費についてのご意見 を1枚に並べる。
- * 開閉の動き（幕が下りる・項目が順にすべり込む）は globals.css の `.sp-menu` に置く。
- */
 export default function HeaderSpMenu({
   id,
   organizations,
@@ -160,7 +154,6 @@ export default function HeaderSpMenu({
   );
 }
 
-/** 別タブで開く行。矢印（↗）は文字のすぐ右に置く */
 function ExternalRow({
   href,
   label,
@@ -202,7 +195,6 @@ function ChevronRightIcon() {
   );
 }
 
-/** 別タブで開くリンクの矢印（↗） */
 export function ExternalIcon({ className = "size-4 shrink-0 opacity-75" }: { className?: string }) {
   return (
     <svg

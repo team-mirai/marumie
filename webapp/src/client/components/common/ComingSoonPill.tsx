@@ -2,10 +2,6 @@ interface Props {
   className?: string;
 }
 
-/**
- * 調研費を「準備中」の議員の名前の横に添える、グレーの小さなタグ（デザイン v9 の .mt-soon-tag）。
- * 大きさ・色を場所ごとに変えるときは className で上書きする。
- */
 export default function ComingSoonPill({ className = "" }: Props) {
   return (
     <span

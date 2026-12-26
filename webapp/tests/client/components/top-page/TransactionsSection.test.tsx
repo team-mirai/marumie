@@ -1,7 +1,6 @@
 const push = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
-// 並び替えタブに渡された props を取り出して、タブを押したときの動きを確かめる
 const tabsProps: { current?: string; onChange?: (sort: string) => void } = {};
 jest.mock("@/client/components/transactions/TransactionSortTabs", () => ({
   __esModule: true,

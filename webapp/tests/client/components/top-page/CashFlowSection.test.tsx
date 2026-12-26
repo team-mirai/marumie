@@ -16,7 +16,7 @@ const DATA: SankeyData = {
 };
 
 function render(element: React.ReactElement) {
-  // styled-jsx の <style jsx> は jest では変換されず、属性の警告が出るので黙らせる
+  // why: styled-jsx の <style jsx> は jest では変換されず、属性の警告が出る
   const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
   const html = renderToStaticMarkup(element);
   consoleError.mockRestore();

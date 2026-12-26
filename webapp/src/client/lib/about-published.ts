@@ -1,7 +1,6 @@
 import { sortFooterPoliticiansByKana } from "@/client/lib/footer-navigation";
 import { buildPoliticianMenuItems } from "@/client/lib/header-navigation";
 
-/** 「現時点で公開している収支」の内訳の1区分（政党・議員の調研費・議員の政治団体） */
 export interface AboutPublishedCategory<T> {
   label: string;
   items: T[];
@@ -15,13 +14,11 @@ export interface AboutPublishedParty {
 export interface AboutPublishedPolitician {
   slug: string;
   name: string;
-  /** 顔写真の URL。未登録なら null */
   photoUrl: string | null;
 }
 
 export interface AboutPublishedGroup {
   slug: string;
-  /** 代表者の名前と政治団体の正式名（例: 「安野貴博（デジタル民主主義を考える会）」） */
   label: string;
   hasPhoto: boolean;
 }
@@ -47,10 +44,6 @@ interface PoliticianSource {
   hasPhoto: boolean;
 }
 
-/**
- * 「まる見え政治資金とは」の「現時点で公開している収支」を、公開中のデータから数える。
- * 議員の調研費は年度をまたいで 1 人 1 件に数え、フッターと同じくふりがなの五十音順に並べる。
- */
 export function buildAboutPublishedSummary(
   parties: readonly OrganizationSource[],
   groups: readonly OrganizationSource[],
@@ -79,7 +72,6 @@ export function buildAboutPublishedSummary(
   };
 }
 
-/** 読み上げ用の内訳（例: 「14（政党1、議員の調研費12、議員の政治団体1）」）。0 件の区分は省く */
 export function describeAboutPublishedSummary(summary: AboutPublishedSummary): string {
   const breakdown = [summary.parties, summary.politicians, summary.groups]
     .filter((category) => category.items.length > 0)

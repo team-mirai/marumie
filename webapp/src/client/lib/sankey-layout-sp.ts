@@ -20,33 +20,20 @@ import {
 } from "@/client/lib/sankey-layout";
 import { formatSankeyPercentage } from "@/client/lib/sankey-percentage";
 
-/** SP の3列の図の座標系の横幅。SP の画面幅に近い幅にして、文字をほぼ等倍で読めるようにする。 */
 const SANKEY_SP_WIDTH = 400;
 
-/** 項目名の1行の文字数 */
 const LABEL_MAX_CHARS = 8;
 
-/** 隣り合うラベルの最小の間隔。ノードの間隔をこれ以上にして、小さな項目が続いてもラベルがノードの真横からずれないようにする */
 const LABEL_GAP = 6;
 
-/** 帯の太さの下限（PC の図と同じ）。金額がごく小さい帯も見えるようにする */
 const MIN_BAND = 3;
 
 export interface SankeySpLayoutOptions {
-  /** 左右の列の見出し（例：「収入」「支出・残高」） */
   inTitle: string;
   outTitle: string;
-  /**
-   * 合計の柱の長さの倍率。1 未満の低めの図（トップの調研費）は、ラベルの行送りと文字も詰め、
-   * 右の列のラベルを「項目名 → 金額 → 割合」の1行にする（右の列を左へ寄せて幅をとる）
-   */
   heightScale?: number;
 }
 
-/**
- * SP の図の項目名を最大2行に分ける。「+」があればその後で、無ければ max 文字で区切る。
- * 2行目も max 文字を超えるときは末尾を「…」で詰め、画面幅からはみ出さないようにする（全文は読み上げに含める）。
- */
 export function wrapSankeySpLabel(label: string, max: number): string[] {
   if (label.length <= max) return [label];
   const plus = label.indexOf("+");
@@ -71,9 +58,6 @@ function curve(x1: number, a1: number, b1: number, x2: number, a2: number, b2: n
   return `M${x1} ${a1}C${m} ${a1} ${m} ${a2} ${x2} ${a2}L${x2} ${b2}C${m} ${b2} ${m} ${b1} ${x1} ${b1}Z`;
 }
 
-/**
- * 1行のラベルの項目名を、残りの幅に収まるよう末尾を「…」で詰める（全文は読み上げに含める）。
- */
 function fitSankeySpLabel(label: string, fontSize: number, maxWidth: number): string {
   if (estimateTextWidth(label, fontSize) <= maxWidth) return label;
   const chars = [...label];
@@ -84,13 +68,6 @@ function fitSankeySpLabel(label: string, fontSize: number, maxWidth: number): st
   return "…";
 }
 
-/**
- * SP 用の3列のサンキー図を組む（収入（左）→ 合計 → 支出・残高（右））。内訳は親の項目にまとめる。
- * 各ノードに「帯の太さ」と「ラベルの高さ」の大きいほうの枠を取ってノードを枠の中央に置き、ラベルがノードの真横に来るようにする。
- *
- * alternatives には、切り替えて同じ場所に出すほかの図（もう一方の区分、ほかの議員）を渡す。
- * すべてを測って一番低い位置の合計の柱と一番高い図に合わせ、切り替えても合計の柱の位置と図の高さが変わらないようにする。
- */
 export function layoutSankeySp(
   flow: SankeyFlow,
   options: SankeySpLayoutOptions,
@@ -115,10 +92,8 @@ function buildSankeySp(
   const HUB = 320 * heightScale;
   const NW = 12;
   const HW = 8;
-  // 低めの図はラベルの行送りと文字も少し詰め、右の列のラベルは1行で並べる
   const compact = heightScale < 1;
   const X = compact ? { L: 0, H: 112, R: 196 } : { L: 0, H: 136, R: 246 };
-  // 支出・残高が収入より多いデータもあるので、帯が合計の柱に収まるよう大きい側で縮尺を決める
   const outTotal =
     flow.expenses.reduce((sum, item) => sum + item.value, 0) + (flow.balance?.value ?? 0);
   const scale = Math.max(flow.total, outTotal);
@@ -128,7 +103,6 @@ function buildSankeySp(
   const FN = compact ? 13 : 14;
   const FA = compact ? 10.5 : 11;
 
-  // 割合は収入の合計に対して。収入が0円のときは支出・残高の合計に対して出す
   const pctBase = flow.total > 0 ? flow.total : outTotal;
   const pct = (v: number) => formatSankeyPercentage(v, pctBase) || "0%";
 
@@ -158,13 +132,10 @@ function buildSankeySp(
   const gapR = rights.length > 4 ? LABEL_GAP : 12;
   const sumL = columnHeight(lefts, gapL, false);
   const sumR = columnHeight(rights, gapR, compact);
-  // ラベルの枠の合計が合計の柱より長ければ、柱を下げて上下の余白をそろえる
-  // 切り替える図があれば、その中で一番下の柱の位置に合わせる
   const HT = Math.max(TOP + Math.max(0, (Math.max(sumL, sumR) - HUB) / 2), minTop);
 
   const bands: SankeyBandLayout[] = [];
   const nodes: SankeyNodeLayout[] = [];
-  // 帯：太さに下限を設け、太らせた分は中心をそろえて上下に振り分ける。細い帯も色の濃さは変えない（PC の図と同じ）
   const pushBand = (
     key: string,
     n: SpColumnNode,
@@ -198,7 +169,6 @@ function buildSankeySp(
       ariaLabel: `${n.label} ${formatSankeyAmount(n.value)}（${pct(n.value)}）`,
     });
   };
-  // 左：収入 → 合計
   let y = HT + HUB / 2 - sumL / 2;
   let hy = HT;
   for (const n of lefts) {
@@ -209,7 +179,6 @@ function buildSankeySp(
     y += slot(n, false) + gapL;
     hy += n.value * PX;
   }
-  // 右：合計 → 支出の項目・残高
   y = HT + HUB / 2 - sumR / 2;
   hy = HT;
   for (const n of rights) {
@@ -221,7 +190,6 @@ function buildSankeySp(
     hy += n.value * PX;
   }
 
-  // ラベル（項目名は最大2行＋「金額　割合」）。ノードの真横に置き、前のラベルと重なるときだけ下げる
   const HALO = 4;
   const labels: SankeyLabelLayout[] = [];
   const text = (
@@ -244,16 +212,13 @@ function buildSankeySp(
     halo: HALO,
   });
   const column = (arr: SpColumnNode[], x: number, oneLine: boolean) => {
-    // 見出し（収入／支出・残高）の下から並べ、見出しと重ねない
     let last = 20;
     for (const n of arr) {
       if (oneLine) {
-        // 1行：項目名 → 金額 → 割合（グレーのピル。1%未満はさらにうすく）
         const cy = Math.max(n.y + n.height / 2, last + LHN / 2 + 3);
         last = cy + LHN / 2;
         const amount = formatSankeyAmount(n.value);
         const percent = pct(n.value);
-        // 金額と割合のピルの幅を先に取り、項目名は残りの幅に収める（図の右端からはみ出さないように）
         const tail =
           6 + estimateTextWidth(amount, FA) + 5 + estimateTextWidth(percent, FA * 0.92) + 10;
         const name = fitSankeySpLabel(n.label, FN, W - x - tail);
@@ -307,8 +272,6 @@ function buildSankeySp(
   const endR = column(rights, X.R + NW + 8, compact);
   const endL = column(lefts, X.L + NW + 6, false);
 
-  // 見出し：収入（支給）は緑、支出側は「支出」の部分だけ赤。
-  // 低めの図は少し大きくし、「支出」だけを右の列の位置に置く
   const header = (
     x: number,
     anchor: "start" | "end",

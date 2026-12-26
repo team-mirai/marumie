@@ -35,7 +35,6 @@ function nodeByLabel(layout: ReturnType<typeof layoutSankey>, prefix: string) {
   return node;
 }
 
-/** ラベルの文字（項目名・金額）と、割合のピルの文字 */
 function labelText(layout: ReturnType<typeof layoutSankey>, key: string) {
   const label = layout.labels.find((l) => l.key === key);
   return label && [...label.texts.map((text) => text.text), ...label.pills.map((pill) => pill.text)];
@@ -115,10 +114,8 @@ describe("layoutSankey", () => {
     expect(pillOf("o0")?.fill).toBe("#F3F4F6");
     expect(pillOf("o0")?.textFill).toBe("#374151");
     expect(pillOf("l:政治団体からの寄附")?.textFill).toBe("#9CA3AF");
-    // 1%未満でも名前・金額はほかと同じ色
     const tiny = layout.labels.find((l) => l.key === "l:政治団体からの寄附");
     expect(tiny?.texts.map((text) => text.fill)).toEqual(["#0B0F0E", "#5B6470"]);
-    // ピルは金額の右に並ぶ
     const amount = tiny?.texts[1];
     expect(pillOf("l:政治団体からの寄附")?.x ?? 0).toBeGreaterThan(amount?.x ?? 0);
   });
@@ -234,11 +231,9 @@ describe("layoutSankey", () => {
     const rightX = nodeByLabel(twoSides, "交通費").x + 14.4;
     expect(twoSides.hub.x + twoSides.hub.width / 2).toBe(600);
     expect(600 - leftX).toBe(rightX - 600);
-    // 項目名と金額を1行に並べる
     const inline = twoSides.labels.find((label) => label.key === "o0")?.texts ?? [];
     expect(inline.map((text) => text.text)).toEqual(["交通費", "40万円"]);
     expect(inline[0].y).toBe(inline[1].y);
-    // 項目が1つだけの列は名前と金額・割合を2行に分ける
     const single = twoSides.labels.find((label) => label.key === "i0")?.texts ?? [];
     expect(single.map((text) => text.text)).toEqual(["公費から支給", "100万円"]);
     expect(single[1].y).toBeGreaterThan(single[0].y);
@@ -273,7 +268,6 @@ describe("layoutSankey", () => {
     expect(b.hub).toMatchObject({ x: a.hub.x, y: a.hub.y, height: a.hub.height });
     expect(b.height).toBe(a.height);
     expect([b.x, b.width]).toEqual([a.x, a.width]);
-    // 内訳の列が無い図も、内訳のある図と同じ列の位置に置く
     expect(nodeByLabel(b, "寄附").x).toBe(nodeByLabel(a, "寄附").x);
   });
 

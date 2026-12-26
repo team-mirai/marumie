@@ -1,4 +1,3 @@
-/** 議員カードにアイコンで出す SNS の種類 */
 export type SnsKind =
   "X" | "Instagram" | "TikTok" | "YouTube" | "Threads" | "note" | "Spotify" | "LINE" | "Facebook";
 
@@ -14,7 +13,6 @@ const HOST_KINDS: [RegExp, SnsKind][] = [
   [/(^|\.)facebook\.com$/, "Facebook"],
 ];
 
-/** URL のホスト名から SNS の種類を判定する。どれにも当たらなければ null（汎用のリンクのアイコンで出す） */
 export function snsKindOf(url: string): SnsKind | null {
   let host: string;
   try {

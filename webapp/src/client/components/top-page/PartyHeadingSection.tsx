@@ -10,18 +10,15 @@ import type { SankeyData } from "@/types/sankey";
 interface PartyHeadingSectionProps {
   organizationName: string;
   slug: string;
-  /** 代表者の顔写真を配信できるか。false なら人型のアイコンにする */
   hasPhoto: boolean;
   year: number;
   years: readonly number[];
   updatedAt: string;
   political: SankeyData | null;
   friendly: SankeyData | null;
-  /** 収入総額・支出総額・現金残高。取得に失敗したときは null（0 円と区別できるよう金額を出さない） */
   summary: FinancialSummary | null;
 }
 
-/** 政党ページ冒頭の見出しカード。収入・支出・収支の金額と、区分タブつきの収支の流れを1枚にまとめる。 */
 export default function PartyHeadingSection({
   organizationName,
   slug,

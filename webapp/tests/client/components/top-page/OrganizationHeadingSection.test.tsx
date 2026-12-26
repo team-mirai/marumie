@@ -34,7 +34,6 @@ describe("OrganizationHeadingSection", () => {
     expect(sp).toContain('デジタル民主主義を考える会・<span class="whitespace-nowrap">2026年</span>');
     expect(sp).toContain('href="/o/digimin/2025"');
     expect(sp).toContain('href="/o/digimin/2026"');
-    // 公式サイトと SNS は PC だけ
     expect(sp).not.toContain("https://example.com/");
   });
 });

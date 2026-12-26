@@ -56,7 +56,7 @@ describe("AccessibleFormattedAmount", () => {
 
     expect(markup).toContain('<span class="sr-only">5億3,210万円</span>');
     expect(markup).toContain('<span aria-hidden="true" class="flex items-baseline');
-    expect(markup.match(/aria-hidden=/g)).toHaveLength(2); // 金額と、ラベルの色の印
+    expect(markup.match(/aria-hidden=/g)).toHaveLength(2);
   });
 
   it("見出しカードの金額欄で、取得できなかった金額を 0 円と区別して出す", () => {

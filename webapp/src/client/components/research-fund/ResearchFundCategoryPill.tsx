@@ -7,14 +7,6 @@ const PILL_CLASS =
 
 const LINK_CLASS = "cursor-pointer hover:underline";
 
-/**
- * 費目のピル。既存の支出カテゴリと同じ「白背景・カテゴリ色の枠と文字」の形式。
- * 「住居費（議員宿舎・宿泊費）」のように括弧書きのある費目は、括弧部分を一回り小さくする。
- * 説明を持つ科目（交通費）は、表示名の右に情報アイコンを付けて説明の吹き出しを出す。
- *
- * href を渡すと表示名をリンクにする（全件ページでそのカテゴリーに絞り込む）。
- * リンクの中にボタンは入れられないので、説明を持つ科目ではリンクを表示名だけにし、情報アイコンのボタンはその隣に置く。
- */
 export default function ResearchFundCategoryPill({
   category,
   href,

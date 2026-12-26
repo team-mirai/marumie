@@ -8,7 +8,6 @@ import { jstDateParts } from "@/shared/date/jst";
 
 interface TransactionTableRowProps {
   transaction: DisplayTransaction;
-  /** 渡すとカテゴリーのラベルを、そのカテゴリーで絞り込むリンクにする */
   categoryHref?: (categoryKey: string) => string;
 }
 
@@ -29,7 +28,6 @@ export default function TransactionTableRow({
   };
 
   const getCategoryLabel = (transaction: DisplayTransaction) => {
-    // Use shortLabel from Figma design
     return transaction.shortLabel;
   };
 
@@ -38,36 +36,26 @@ export default function TransactionTableRow({
     return transaction.label ? `${baseTitle} - ${transaction.label}` : baseTitle;
   };
 
-  // 返金・取り消しの行は、通常の収入・支出と金額の向きが逆になる。
-  // 支出のカテゴリーなのにプラス（収入のカテゴリーなのにマイナス）である理由が分かるように明示する。
-  // 返金か、キャンセルや記帳の訂正かは仕訳から区別できないので、文言は「返金」と断定しない
   const reversalBadge = transaction.isReversal ? (
-    // デザイン「返金・取消ラベル」の F 案（うすい面）。角丸 4px のうすい面に、太字の小さな文字を載せる。
-    // 行内での位置は、親の flex（items-center）でタイトルの行の上下中央に合わせる
-    // （inline の vertical-align だと和文の中心より下に寄る）
     <span className="inline-block shrink-0 whitespace-nowrap rounded-[4px] bg-[#F4F8F6] px-[6px] py-px text-xs font-bold leading-[1.4] text-[#5B6470]">
       返金・取消
     </span>
   ) : null;
 
   const getCategoryColors = (transaction: DisplayTransaction) => {
-    // 塗り分けは金額の符号ではなく種別で決める（支出の返金は金額がプラスでも支出のカテゴリー）
     const isIncome = transaction.transactionType === "income";
 
-    // Find mapping based on account (original account name)
     const mapping = PL_CATEGORIES[transaction.account];
     const color = mapping?.color;
 
     if (color) {
       if (isIncome) {
-        // 収入: 色で塗りつぶして文字色は固定
         return {
           fontColor: "#47474C",
           borderColor: color,
           bgColor: color,
         };
       } else {
-        // 支出: 白抜きで文字と線が色
         return {
           fontColor: color,
           borderColor: color,
@@ -76,7 +64,6 @@ export default function TransactionTableRow({
       }
     }
 
-    // フォールバック: マッピングが見つからない場合
     return {
       fontColor: "#47474C",
       borderColor: "#99F6E4",
@@ -84,15 +71,10 @@ export default function TransactionTableRow({
     };
   };
 
-  // 金額の符号と色はお金の向きで決める。支出の返金はプラス、収入の返金はマイナスになる
-  // （0 円は種別に合わせる）
   const isInflow =
     transaction.amount > 0 ||
     (transaction.amount === 0 && transaction.transactionType === "income");
   const categoryColors = getCategoryColors(transaction);
-  // 絞り込みはサーバーが保存済みの category_key で照合するので、行の勘定科目から決まるキーと
-  // 一致するときだけリンクにする。マッピングの無い科目（ラベルが「不明」になる行）や、
-  // 保存済みのキーが科目と食い違う行は、絞り込んでもその行自身が出てこないためリンクにしない。
   const accountCategoryKey = PL_CATEGORIES[transaction.account]?.key;
   const categoryKey =
     accountCategoryKey === transaction.categoryKey ? accountCategoryKey : undefined;
@@ -100,17 +82,14 @@ export default function TransactionTableRow({
 
   return (
     <tr className="w-full border-b border-[#D5DBE1]">
-      {/* SP Layout - Mobile Card Layout */}
       <td colSpan={4} className="min-[641px]:hidden p-0">
         <div className="flex flex-col bg-white gap-1 px-0 py-2">
-          {/* Date section */}
           <div className="flex">
             <span className="text-xs text-[#4B5563] font-normal">
               {formatDate(transaction.date)}
             </span>
           </div>
 
-          {/* Title and Amount section */}
           <div className="flex items-center justify-between gap-4">
             <div className="flex min-w-0 flex-1 items-center gap-[10px]">
               <span className="text-sm font-bold text-gray-800 leading-[1.43em]">
@@ -129,7 +108,6 @@ export default function TransactionTableRow({
             </span>
           </div>
 
-          {/* Category label section */}
           <div className="flex items-center">
             <TransactionCategoryPill
               label={getCategoryLabel(transaction)}
@@ -142,15 +120,12 @@ export default function TransactionTableRow({
         </div>
       </td>
 
-      {/* Desktop Layout - Table row layout */}
-      {/* Date column - 140px width */}
       <td className="hidden min-[641px]:table-cell px-4 h-16 w-[140px]">
         <span className="leading-4 font-bold text-base text-gray-800">
           {formatDate(transaction.date)}
         </span>
       </td>
 
-      {/* Category column - 160px width */}
       <td className="hidden min-[641px]:table-cell pl-4 h-16 w-[160px]">
         <div className="flex justify-start items-center h-11">
           <TransactionCategoryPill
@@ -163,7 +138,6 @@ export default function TransactionTableRow({
         </div>
       </td>
 
-      {/* Title column - flexible width */}
       <td className="hidden min-[641px]:table-cell h-16">
         <div className="flex items-center gap-[10px]">
           <span className="leading-7 font-bold text-base text-gray-800">
@@ -173,7 +147,6 @@ export default function TransactionTableRow({
         </div>
       </td>
 
-      {/* Amount column - 180px width */}
       <td className="hidden min-[641px]:table-cell text-right pr-6 h-16 w-[180px]">
         <span
           className={`leading-[1em] font-bold text-xl tracking-[0.01em] ${

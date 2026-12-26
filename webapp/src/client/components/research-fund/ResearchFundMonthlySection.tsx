@@ -6,7 +6,6 @@ import type { ResearchFundPageData } from "@/server/contexts/research-fund/domai
 
 interface Props {
   data: ResearchFundPageData;
-  /** 見出しの上の小さな行（例: 「峰島侑也の調研費・2026年」） */
   eyebrow: string;
   updatedAt: string;
 }
@@ -16,7 +15,6 @@ const LEGEND = [
   { label: "支出", color: "#DC2626" },
 ];
 
-/** 月ごとの収支推移。 */
 export default function ResearchFundMonthlySection({ data, eyebrow, updatedAt }: Props) {
   return (
     <SectionCard

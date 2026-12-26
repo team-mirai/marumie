@@ -5,30 +5,17 @@ import { COUNT_UP_DURATION_MS, countUpText, parseCountUpTarget } from "@/client/
 import { useInView } from "@/client/lib/use-in-view";
 
 interface CountUpNumberProps {
-  /** 最終的に出す数字（"1,537" など）。サーバーレンダリングの HTML にはこの値をそのまま入れる */
   value: string;
-  /**
-   * value を含む金額全体を表す値（円単位の金額など）。億と万を別々に数えるとき、片方の数字が同じでも
-   * 金額が変わったことが分かるように渡す。省略時は value
-   */
   amountKey?: string;
   className?: string;
 }
 
-/**
- * 見出しカードの金額の数字。画面に入ったときに 0 から最終値までカウントアップする（v9）。
- * - 数えるのは最初に画面に入ったときの 1 回だけ。年や議員を切り替えて値が変わったときは数えずに新しい値を出す
- * - 「動きを減らす」設定のときは数えない
- * - value が空のときは何も描かない。億の下の万が 0 の金額に切り替えて戻したときも、新しく数え直さないよう部品は残しておく
- */
 export default function CountUpNumber({ value, amountKey, className }: CountUpNumberProps) {
   const key = amountKey ?? value;
   const { ref, inView } = useInView<HTMLElement>();
-  // 数えている途中の表示。value が変わったら使わない（新しい値をそのまま出す）
   const [frame, setFrame] = useState<{ value: string; text: string } | null>(null);
-  // 数えはじめた金額。開発時の StrictMode で effect が 2 回走っても、同じ値なら数え直せるようにする
+  // why: React の StrictMode は開発時に effect を 2 回走らせるので、真偽値ではなく数えはじめた値で判定する
   const startedForRef = useRef<string | null>(null);
-  // 数えはじめたあとに金額が変わったら、以後は数えない
   const lockedRef = useRef(false);
 
   useEffect(() => {

@@ -41,16 +41,13 @@ interface TooltipState {
   index: number;
   x: number;
   y: number;
-  /** ホバー時点の描画サイズ。端の月でツールチップを内側へ反転させるのに使う */
   width: number;
   height: number;
-  /** カーソルが見えている範囲の右半分にあるか。true ならツールチップを左側に出す */
   flipX: boolean;
 }
 
 const TOOLTIP_OFFSET = 12;
 
-/** カーソルが右半分・下半分にあるときは、表示領域からはみ出さないよう左側・上側に出す。 */
 function tooltipPosition({ x, y, width, height, flipX }: TooltipState) {
   return {
     ...(flipX ? { right: width - x + TOOLTIP_OFFSET } : { left: x + TOOLTIP_OFFSET }),
@@ -63,14 +60,9 @@ function monthLabel(yearMonth: string): string {
   return `${parseInt(month, 10)}月`;
 }
 
-/**
- * 政党・政治団体の月ごとの収支推移。中央の0の線から上が収入、下が支出の棒で、収支を折れ線で重ねる。
- * 棒は細めにし、外側の端だけ角を丸め、0の線側は少しあける（v9）。
- */
 export default function MonthlyChart({ data }: MonthlyChartProps) {
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
 
-  // データが空の場合
   if (!data || data.length === 0) {
     return (
       <div className="bg-gray-50 rounded-lg flex items-center justify-center h-[462px]">
@@ -82,7 +74,6 @@ export default function MonthlyChart({ data }: MonthlyChartProps) {
     );
   }
 
-  // 刻み幅は桁数（log10）から決めるため、金額が小さくてもレンジが 0 に潰れない
   const maxAbsValue = Math.max(
     ...data.map((item) => Math.max(item.income, item.expense, Math.abs(calculateBalance(item)))),
   );
@@ -106,8 +97,6 @@ export default function MonthlyChart({ data }: MonthlyChartProps) {
         aria-label={CHART_LABEL}
         onMouseMove={(event) => {
           const rect = event.currentTarget.getBoundingClientRect();
-          // SP の横スクロール（MonthlyChartScroll）の中ではグラフの一部しか見えないので、
-          // グラフ全体ではなく見えている範囲の中央を境に左右を決める
           const visible =
             event.currentTarget.closest(".monthly-hscroll")?.getBoundingClientRect() ?? rect;
           const visibleCenter =
@@ -217,9 +206,7 @@ export default function MonthlyChart({ data }: MonthlyChartProps) {
         ))}
       </svg>
 
-      {/* SVG は role="img" で1枚の画像として読まれるため、月別の金額は表で読み上げられるようにする。
-          表要素には height / overflow が効かず、sr-only を直接付けると行数分の高さが残って
-          横スクロール用のラッパーに縦スクロールが出るので、div で包んで隠す。 */}
+      {/* why: CSS の height / overflow は表要素に効かず、sr-only を直接付けると行数分の高さが残って横スクロールのラッパーに縦スクロールが出る */}
       <div className="sr-only">
         <table>
           <caption>{CHART_LABEL}</caption>

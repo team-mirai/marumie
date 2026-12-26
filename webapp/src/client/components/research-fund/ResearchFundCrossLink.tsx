@@ -11,27 +11,19 @@ import {
   useSyncExternalStore,
 } from "react";
 
-/** 用途カードを枠で目立たせておく時間 */
 const CARD_FLASH_MS = 1800;
-/** 固定ヘッダーに隠れないよう、用途カードへ飛ぶときに上を空ける量 */
 const CARD_SCROLL_OFFSET = 120;
 
-/** 用途カードの「明細N件を見る」で選んだ用途。同じカードを続けて押しても一覧へ移動し直せるよう nonce を持つ。 */
 interface RowsFilter {
   groupId: string;
   nonce: number;
 }
 
 interface CrossLinkValue {
-  /** 枠で目立たせている用途カード（支出群のID） */
   flashedCardId: string | null;
-  /** すべての出入金を絞り込んでいる用途。絞り込んでいなければ null */
   rowsFilter: RowsFilter | null;
-  /** 明細の「用途NN」から、該当の用途カードへスクロールして一時的に目立たせる */
   showCard: (groupId: string) => void;
-  /** 用途カードの「明細N件を見る」から、すべての出入金をその用途の明細だけに絞り込む */
   showRows: (groupId: string) => void;
-  /** 用途での絞り込みを解除する */
   clearRowsFilter: () => void;
 }
 
@@ -43,10 +35,6 @@ export function useResearchFundCrossLink(): CrossLinkValue {
   return value;
 }
 
-/**
- * 調研費ページの「活用方針と主な用途」と「すべての出入金」を相互にジャンプさせる。
- * 2つのセクションは離れて置かれるので、状態をここに持たせて両方から参照する。
- */
 export function ResearchFundCrossLinkProvider({ children }: { children: React.ReactNode }) {
   const [flashedCardId, setFlashedCardId] = useState<string | null>(null);
   const [rowsFilter, setRowsFilter] = useState<RowsFilter | null>(null);
@@ -85,7 +73,6 @@ export function ResearchFundCrossLinkProvider({ children }: { children: React.Re
   return <CrossLinkContext.Provider value={value}>{children}</CrossLinkContext.Provider>;
 }
 
-/** 用途の行。明細の「用途NN」から飛んできたときだけ背景を塗って目立たせる。 */
 export function ResearchFundHighlightRow({
   groupId,
   className,
@@ -112,7 +99,6 @@ export function ResearchFundHighlightRow({
 
 const noopSubscribe = () => () => {};
 
-/** 用途カードの「明細N件を見る」。押すとすべての出入金をその用途の明細だけに絞り込み、一覧へ飛ぶ。 */
 export function ResearchFundGroupRowsLink({
   groupId,
   className,
@@ -123,7 +109,7 @@ export function ResearchFundGroupRowsLink({
   children: React.ReactNode;
 }) {
   const { showRows } = useResearchFundCrossLink();
-  // SSR のボタンは、ハイドレーションでクリックを処理できるようになるまで無効にする。
+  // why: SSR した HTML のボタンは、React のハイドレーションが終わるまで押しても onClick が呼ばれない
   const hydrated = useSyncExternalStore(
     noopSubscribe,
     () => true,

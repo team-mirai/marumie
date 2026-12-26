@@ -14,7 +14,6 @@ import {
 interface Row {
   id: string;
   date: string;
-  /** 収入はプラス、支出はマイナス */
   amount: number;
 }
 
@@ -22,7 +21,6 @@ const keys = { date: (row: Row) => row.date, signedAmount: (row: Row) => row.amo
 const ids = (rows: Row[]) => rows.map((row) => row.id);
 
 describe("sortTransactionRows", () => {
-  // 新しい順。収入（+）と支出（-）が混ざる
   const rows: Row[] = [
     { id: "exp-small", date: "2026-05-10", amount: -1_000 },
     { id: "inc-large", date: "2026-05-01", amount: 500_000 },
@@ -117,7 +115,6 @@ describe("organizationTransactionsHref", () => {
     );
   });
 
-  // 全件ページは URL の sort・order を parseTransactionSort で読むので、直接開いても同じ並び順になる
   it("作った URL を全件ページが読むと、元の並び順に戻る", () => {
     for (const tab of TRANSACTION_SORT_TABS) {
       const query = new URL(

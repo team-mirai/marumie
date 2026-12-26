@@ -16,11 +16,9 @@ const VARIANTS = {
 } as const;
 
 interface TransparencySectionProps {
-  /** 政党ページは "party"、すべての出入金ページは "transactions"。見出しとリンクの文言が変わる */
   variant: keyof typeof VARIANTS;
 }
 
-/** 政治資金をまるごと公開する理由を note へ案内する一言コメントの帯。 */
 export default function TransparencySection({ variant }: TransparencySectionProps) {
   const { title, emoji, linkText } = VARIANTS[variant];
   return (
