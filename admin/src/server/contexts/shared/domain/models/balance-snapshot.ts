@@ -1,4 +1,4 @@
-import { todayInJst } from "@/server/contexts/shared/domain/models/jst-date";
+import { todayInJst } from "@/shared/date/jst";
 
 export interface BalanceSnapshot {
   id: string;

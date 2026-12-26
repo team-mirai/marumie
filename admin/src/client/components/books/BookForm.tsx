@@ -8,6 +8,7 @@ import {
   createBook,
   updateBook,
 } from "@/server/contexts/research-fund/presentation/actions/manage-book";
+import { currentYearInJst } from "@/shared/date/jst";
 
 export function BookForm({
   politicianId,
@@ -19,7 +20,7 @@ export function BookForm({
   defaultYear?: number;
 }) {
   const router = useRouter();
-  const [year, setYear] = useState(String(defaultYear ?? new Date().getFullYear()));
+  const [year, setYear] = useState(String(defaultYear ?? currentYearInJst()));
   const [data, setData] = useState<BookMetadata>(
     book ?? { asOfDate: "", nextUpdateNote: "", policyComment: "" },
   );

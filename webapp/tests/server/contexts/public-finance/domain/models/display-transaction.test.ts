@@ -41,6 +41,10 @@ describe("formatYearMonth", () => {
   it("should handle December correctly", () => {
     expect(formatYearMonth(new Date("2025-12-31"))).toBe("2025.12");
   });
+
+  it("日本時間の年月で書く（UTC では前年の大晦日でも、日本時間の元日になる）", () => {
+    expect(formatYearMonth(new Date("2025-12-31T15:00:00Z"))).toBe("2026.01");
+  });
 });
 
 describe("readTransactionAsCashFlow", () => {

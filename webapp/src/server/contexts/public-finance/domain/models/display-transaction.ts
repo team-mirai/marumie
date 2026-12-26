@@ -4,6 +4,7 @@ import {
   PL_CATEGORIES,
   type CategoryMapping,
 } from "@/shared/accounting/account-category";
+import { jstDateParts } from "@/shared/date/jst";
 
 export type DisplayTransactionType = "income" | "expense";
 
@@ -25,9 +26,8 @@ export interface DisplayTransaction {
 }
 
 export function formatYearMonth(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  return `${year}.${month}`;
+  const { year, month } = jstDateParts(date);
+  return `${year}.${String(month).padStart(2, "0")}`;
 }
 
 export function getCategoryMapping(account: string): CategoryMapping {

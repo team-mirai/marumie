@@ -15,6 +15,7 @@ import { WriteFieldset } from "@/client/components/research-fund/ResearchFundWri
 import { loadPolitician } from "@/server/contexts/shared/presentation/loaders/load-politicians";
 import { loadBooks } from "@/server/contexts/research-fund/presentation/loaders/load-books";
 import { requireRolePage } from "@/server/contexts/auth/presentation/loaders/require-role-page";
+import { currentYearInJst } from "@/shared/date/jst";
 
 export default async function BooksPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireRolePage("research_fund");
@@ -136,7 +137,7 @@ export default async function BooksPage({ params }: { params: Promise<{ id: stri
                 politicianId={id}
                 defaultYear={Math.min(
                   9999,
-                  books.length ? books[0].financialYear + 1 : new Date().getFullYear(),
+                  books.length ? books[0].financialYear + 1 : currentYearInJst(),
                 )}
               />
             </WriteFieldset>
