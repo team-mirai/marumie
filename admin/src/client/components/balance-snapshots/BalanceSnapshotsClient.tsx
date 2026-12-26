@@ -1,13 +1,19 @@
 "use client";
 import "client-only";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { toast } from "sonner";
 import { CircleNotch } from "@phosphor-icons/react/dist/ssr";
 import type { BalanceSnapshot } from "@/server/contexts/shared/domain/models/balance-snapshot";
 import BalanceSnapshotForm from "@/client/components/balance-snapshots/BalanceSnapshotForm";
 import BalanceSnapshotList from "@/client/components/balance-snapshots/BalanceSnapshotList";
 import CurrentBalance from "@/client/components/balance-snapshots/CurrentBalance";
 import { apiClient } from "@/client/lib/api-client";
+import {
+  createBalanceSnapshot,
+  type CreateBalanceSnapshotData,
+} from "@/server/contexts/shared/presentation/actions/create-balance-snapshot";
+import { deleteBalanceSnapshot } from "@/server/contexts/shared/presentation/actions/delete-balance-snapshot";
 
 interface BalanceSnapshotsClientProps {
   politicalOrganizationId: string;
@@ -20,24 +26,32 @@ export default function BalanceSnapshotsClient({
   const [currentBalance, setCurrentBalance] = useState<BalanceSnapshot | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const latestRequestId = useRef(0);
+
   const loadSnapshots = useCallback(async (orgId: string) => {
+    const requestId = ++latestRequestId.current;
+    const isLatest = () => requestId === latestRequestId.current;
+
     if (!orgId) {
       setSnapshots([]);
       setCurrentBalance(null);
+      setLoading(false);
       return;
     }
 
     setLoading(true);
     try {
       const data = await apiClient.getBalanceSnapshots(orgId);
+      if (!isLatest()) return;
       setSnapshots(data.snapshots);
       setCurrentBalance(data.current);
     } catch (error) {
       console.error("Failed to load balance snapshots:", error);
+      if (!isLatest()) return;
       setSnapshots([]);
       setCurrentBalance(null);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
   }, []);
 
@@ -45,23 +59,24 @@ export default function BalanceSnapshotsClient({
     loadSnapshots(politicalOrganizationId);
   }, [politicalOrganizationId, loadSnapshots]);
 
-  const handleFormSubmit = async (data: {
-    politicalOrganizationId: string;
-    snapshotDate: string;
-    balance: number;
-  }) => {
+  const handleFormSubmit = async (data: CreateBalanceSnapshotData) => {
+    const result = await createBalanceSnapshot(data);
+    if (result.success) await loadSnapshots(politicalOrganizationId);
+    return result;
+  };
+
+  const handleDelete = async (id: string) => {
     try {
-      const { createBalanceSnapshot } = await import(
-        "@/server/contexts/shared/presentation/actions/create-balance-snapshot"
-      );
-
-      await createBalanceSnapshot(data);
-
-      console.log("Balance snapshot created successfully");
-
+      const result = await deleteBalanceSnapshot(id);
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success("残高スナップショットを削除しました");
       await loadSnapshots(politicalOrganizationId);
     } catch (error) {
-      console.error("Failed to create balance snapshot:", error);
+      console.error("Failed to delete balance snapshot:", error);
+      toast.error("残高スナップショットの削除に失敗しました");
     }
   };
 
@@ -90,7 +105,7 @@ export default function BalanceSnapshotsClient({
               読み込み中...
             </div>
           ) : (
-            <BalanceSnapshotList snapshots={snapshots} />
+            <BalanceSnapshotList snapshots={snapshots} onDelete={handleDelete} />
           )}
         </div>
       </div>

@@ -16,9 +16,10 @@ import { formatAmount, formatDate, formatDateTime } from "@/client/lib";
 
 interface BalanceSnapshotListProps {
   snapshots: BalanceSnapshot[];
+  onDelete: (id: string) => Promise<void>;
 }
 
-export default function BalanceSnapshotList({ snapshots }: BalanceSnapshotListProps) {
+export default function BalanceSnapshotList({ snapshots, onDelete }: BalanceSnapshotListProps) {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const handleDelete = async (id: string) => {
@@ -28,14 +29,7 @@ export default function BalanceSnapshotList({ snapshots }: BalanceSnapshotListPr
 
     setDeletingId(id);
     try {
-      const { deleteBalanceSnapshot } = await import(
-        "@/server/contexts/shared/presentation/actions/delete-balance-snapshot"
-      );
-      await deleteBalanceSnapshot(id);
-
-      window.location.reload();
-    } catch (error) {
-      console.error("Failed to delete balance snapshot:", error);
+      await onDelete(id);
     } finally {
       setDeletingId(null);
     }
