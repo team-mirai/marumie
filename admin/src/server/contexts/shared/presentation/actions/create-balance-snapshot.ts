@@ -3,7 +3,7 @@
 import { prisma } from "@/server/contexts/shared/infrastructure/prisma";
 import { PrismaBalanceSnapshotRepository } from "@/server/contexts/shared/infrastructure/repositories/prisma-balance-snapshot.repository";
 import { CreateBalanceSnapshotUsecase } from "@/server/contexts/shared/application/usecases/create-balance-snapshot-usecase";
-import { requireRole } from "@/server/contexts/auth/presentation/loaders/require-role";
+import { requirePoliticalFundWriter } from "@/server/contexts/auth/presentation/loaders/require-political-fund-writer";
 
 interface CreateBalanceSnapshotData {
   politicalOrganizationId: string;
@@ -12,7 +12,7 @@ interface CreateBalanceSnapshotData {
 }
 
 export async function createBalanceSnapshot(data: CreateBalanceSnapshotData) {
-  await requireRole("political_fund");
+  await requirePoliticalFundWriter(data.politicalOrganizationId);
 
   try {
     const { politicalOrganizationId, snapshotDate, balance } = data;

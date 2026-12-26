@@ -8,7 +8,10 @@ import type {
 import { AuthError } from "@/server/contexts/auth/domain/errors/auth-error";
 import { UserRoleModel } from "@/server/contexts/auth/domain/models/user-role";
 
-export type UserWithAssignments = User & { assignedPoliticianIds: string[] };
+export type UserWithAssignments = User & {
+  assignedPoliticianIds: string[];
+  assignedPoliticalOrganizationIds: string[];
+};
 
 export class GetAllUsersUsecase {
   constructor(
@@ -32,13 +35,15 @@ export class GetAllUsersUsecase {
   async execute(): Promise<UserWithAssignments[]> {
     await this.checkPermission();
 
-    const [users, assignments] = await Promise.all([
+    const [users, assignments, organizationAssignments] = await Promise.all([
       this.userRepository.findAll(),
       this.userRepository.findAllAssignedPoliticianIds(),
+      this.userRepository.findAllAssignedPoliticalOrganizationIds(),
     ]);
     return users.map((user) => ({
       ...user,
       assignedPoliticianIds: assignments.get(user.id) ?? [],
+      assignedPoliticalOrganizationIds: organizationAssignments.get(user.id) ?? [],
     }));
   }
 }

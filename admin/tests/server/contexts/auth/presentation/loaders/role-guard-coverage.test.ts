@@ -28,12 +28,43 @@ const PUBLIC_ENTRIES: Record<string, string> = {
   "app/(auth)/page.tsx#default": "ダッシュボード。データを持たず、どのロールでも開ける",
 };
 
+const POLITICAL_FUND_WRITER_GUARDS = [
+  "requirePoliticalFundWriter",
+  "requirePoliticalFundWriterOfTransactions",
+  "requirePoliticalFundWriterOfBalanceSnapshot",
+] as const;
+
+const POLITICAL_FUND_ACTIONS_OPEN_TO_ALL_ORGANIZATIONS: Record<string, string> = {
+  "server/contexts/data-import/presentation/actions/preview-csv.ts#previewCsv": "保存しない",
+  "server/contexts/report/presentation/actions/preview-donor-csv.ts#previewDonorCsv": "保存しない",
+  "server/contexts/report/presentation/actions/suggest-counterpart.ts#suggestCounterpartAction":
+    "保存しない",
+  "server/contexts/report/presentation/actions/search-counterpart-address.ts#searchCounterpartAddressAction":
+    "保存しない",
+  "server/contexts/report/presentation/actions/create-counterpart.ts#createCounterpartAction":
+    "取引先のマスタは団体をまたいで共有する",
+  "server/contexts/report/presentation/actions/update-counterpart.ts#updateCounterpartAction":
+    "取引先のマスタは団体をまたいで共有する",
+  "server/contexts/report/presentation/actions/delete-counterpart.ts#deleteCounterpartAction":
+    "取引先のマスタは団体をまたいで共有する",
+  "server/contexts/report/presentation/actions/create-donor.ts#createDonorAction":
+    "寄付者のマスタは団体をまたいで共有する",
+  "server/contexts/report/presentation/actions/update-donor.ts#updateDonorAction":
+    "寄付者のマスタは団体をまたいで共有する",
+  "server/contexts/report/presentation/actions/delete-donor.ts#deleteDonorAction":
+    "寄付者のマスタは団体をまたいで共有する",
+  "server/contexts/shared/presentation/actions/clear-webapp-cache.ts#clearWebappCacheAction":
+    "データを変えない",
+  "server/contexts/shared/presentation/actions/select-admin-target.ts#selectAdminTarget":
+    "閲覧する対象を選ぶだけ",
+};
+
 const HTTP_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]);
 
 type EntryKind = "action" | "route" | "page";
 
 const GUARDS: Record<EntryKind, readonly string[]> = {
-  action: ["requireRole", "requireResearchFundWriter"],
+  action: ["requireRole", "requireResearchFundWriter", ...POLITICAL_FUND_WRITER_GUARDS],
   route: ["requireRoleResponse"],
   page: ["requireRolePage"],
 };
@@ -225,6 +256,36 @@ describe("ロールのガードの網羅", () => {
       )
       .map((entry) => `${entry.key}（requireResearchFundWriter を最初に呼ぶ）`);
     expect(missing).toEqual([]);
+  });
+
+  it("政治資金のサーバーアクションは、担当の政治団体だけに書き込めるガードか admin 限定のガードを最初に通る", () => {
+    const writeActions = entries.filter(
+      (entry) =>
+        entry.kind === "action" &&
+        /^(server\/contexts\/(data-import|report|shared)\/presentation\/actions\/|app\/\(auth\)\/political-organizations\/)/.test(
+          entry.key,
+        ) &&
+        !(entry.key in POLITICAL_FUND_ACTIONS_OPEN_TO_ALL_ORGANIZATIONS),
+    );
+    expect(writeActions.length).toBeGreaterThan(15);
+
+    const missing = writeActions
+      .filter(
+        (entry) =>
+          !firstStatementCallsGuard(entry.body, [
+            ...POLITICAL_FUND_WRITER_GUARDS,
+            "requireResearchFundWriter",
+          ]) && !firstStatementRequiresAdmin(entry.body),
+      )
+      .map((entry) => `${entry.key}（requirePoliticalFundWriter を最初に呼ぶ）`);
+    expect(missing).toEqual([]);
+  });
+
+  it("担当を問わない政治資金のアクションの一覧に、もう存在しない入口が残っていない", () => {
+    const keys = new Set(entries.map((entry) => entry.key));
+    expect(
+      Object.keys(POLITICAL_FUND_ACTIONS_OPEN_TO_ALL_ORGANIZATIONS).filter((key) => !keys.has(key)),
+    ).toEqual([]);
   });
 
   it("PUBLIC_ENTRIES に、もう存在しない入口が残っていない", () => {

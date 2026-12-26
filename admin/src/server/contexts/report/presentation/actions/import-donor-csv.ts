@@ -16,7 +16,7 @@ import {
   NoValidRowsError,
 } from "@/server/contexts/report/domain/errors/donor-csv-error";
 import { ImportDonorCsvUsecase } from "@/server/contexts/report/application/usecases/import-donor-csv-usecase";
-import { requireRole } from "@/server/contexts/auth/presentation/loaders/require-role";
+import { requirePoliticalFundWriter } from "@/server/contexts/auth/presentation/loaders/require-political-fund-writer";
 
 export interface ImportDonorCsvRequest {
   csvContent: string;
@@ -28,7 +28,7 @@ export type ImportDonorCsvResult =
   { ok: true; importedCount: number; createdDonorCount: number } | { ok: false; error: string };
 
 export async function importDonorCsv(data: ImportDonorCsvRequest): Promise<ImportDonorCsvResult> {
-  await requireRole("political_fund");
+  await requirePoliticalFundWriter(data.politicalOrganizationId);
 
   try {
     const { csvContent, politicalOrganizationId, financialYear } = data;

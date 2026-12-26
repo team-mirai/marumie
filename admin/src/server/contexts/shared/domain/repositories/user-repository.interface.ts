@@ -21,4 +21,10 @@ export interface UserRepository {
   findAssignedPoliticianIds(userId: string): Promise<string[]>;
   findAllAssignedPoliticianIds(): Promise<Map<string, string[]>>;
   replaceAssignedPoliticians(userId: string, politicianIds: readonly string[]): Promise<string[]>;
+  findAssignedPoliticalOrganizationIds(userId: string): Promise<string[]>;
+  findAllAssignedPoliticalOrganizationIds(): Promise<Map<string, string[]>>;
+  replaceAssignedPoliticalOrganizations(
+    userId: string,
+    politicalOrganizationIds: readonly string[],
+  ): Promise<string[]>;
 }

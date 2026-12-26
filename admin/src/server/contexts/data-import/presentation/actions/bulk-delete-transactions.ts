@@ -4,14 +4,14 @@ import "server-only";
 import { updateTag } from "next/cache";
 import { prisma } from "@/server/contexts/shared/infrastructure/prisma";
 import { WebappCacheInvalidator } from "@/server/contexts/shared/infrastructure/services/webapp-cache-invalidator";
-import { requireRole } from "@/server/contexts/auth/presentation/loaders/require-role";
+import { requirePoliticalFundWriterOfTransactions } from "@/server/contexts/auth/presentation/loaders/require-political-fund-writer";
 
 export async function bulkDeleteTransactionsAction(ids: string[]): Promise<{
   success: boolean;
   deletedCount?: number;
   error?: string;
 }> {
-  await requireRole("political_fund");
+  await requirePoliticalFundWriterOfTransactions(ids);
 
   try {
     const deletedCount = await prisma.transaction.deleteMany({

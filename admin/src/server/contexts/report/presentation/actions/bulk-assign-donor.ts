@@ -6,7 +6,7 @@ import { PrismaDonorRepository } from "@/server/contexts/report/infrastructure/r
 import { PrismaTransactionDonorRepository } from "@/server/contexts/report/infrastructure/repositories/prisma-transaction-donor.repository";
 import { PrismaTransactionWithDonorRepository } from "@/server/contexts/report/infrastructure/repositories/prisma-transaction-with-donor.repository";
 import { BulkAssignDonorUsecase } from "@/server/contexts/report/application/usecases/assign-donor-usecase";
-import { requireRole } from "@/server/contexts/auth/presentation/loaders/require-role";
+import { requirePoliticalFundWriterOfTransactions } from "@/server/contexts/auth/presentation/loaders/require-political-fund-writer";
 
 interface BulkAssignDonorActionResult {
   success: boolean;
@@ -18,7 +18,7 @@ export async function bulkAssignDonorAction(
   transactionIds: string[],
   donorId: string,
 ): Promise<BulkAssignDonorActionResult> {
-  await requireRole("political_fund");
+  await requirePoliticalFundWriterOfTransactions(transactionIds);
 
   try {
     const transactionRepository = new PrismaTransactionWithDonorRepository(prisma);

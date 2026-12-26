@@ -91,4 +91,44 @@ export class PrismaUserRepository implements UserRepository {
     ]);
     return await this.findAssignedPoliticianIds(userId);
   }
+
+  async findAssignedPoliticalOrganizationIds(userId: string): Promise<string[]> {
+    const rows = await this.prisma.userPoliticalOrganizationAssignment.findMany({
+      where: { userId },
+      orderBy: { politicalOrganizationId: "asc" },
+      select: { politicalOrganizationId: true },
+    });
+    return rows.map((row) => String(row.politicalOrganizationId));
+  }
+
+  async findAllAssignedPoliticalOrganizationIds(): Promise<Map<string, string[]>> {
+    const rows = await this.prisma.userPoliticalOrganizationAssignment.findMany({
+      orderBy: [{ userId: "asc" }, { politicalOrganizationId: "asc" }],
+      select: { userId: true, politicalOrganizationId: true },
+    });
+    const assignments = new Map<string, string[]>();
+    for (const row of rows) {
+      assignments.set(row.userId, [
+        ...(assignments.get(row.userId) ?? []),
+        String(row.politicalOrganizationId),
+      ]);
+    }
+    return assignments;
+  }
+
+  async replaceAssignedPoliticalOrganizations(
+    userId: string,
+    politicalOrganizationIds: readonly string[],
+  ): Promise<string[]> {
+    await this.prisma.$transaction([
+      this.prisma.userPoliticalOrganizationAssignment.deleteMany({ where: { userId } }),
+      this.prisma.userPoliticalOrganizationAssignment.createMany({
+        data: politicalOrganizationIds.map((politicalOrganizationId) => ({
+          userId,
+          politicalOrganizationId: BigInt(politicalOrganizationId),
+        })),
+      }),
+    ]);
+    return await this.findAssignedPoliticalOrganizationIds(userId);
+  }
 }

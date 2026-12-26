@@ -8,12 +8,12 @@ import {
   type BulkUnassignCounterpartInput,
   type BulkUnassignCounterpartResult,
 } from "@/server/contexts/report/application/usecases/bulk-unassign-counterpart-usecase";
-import { requireRole } from "@/server/contexts/auth/presentation/loaders/require-role";
+import { requirePoliticalFundWriterOfTransactions } from "@/server/contexts/auth/presentation/loaders/require-political-fund-writer";
 
 export async function bulkUnassignCounterpartAction(
   input: BulkUnassignCounterpartInput,
 ): Promise<BulkUnassignCounterpartResult> {
-  await requireRole("political_fund");
+  await requirePoliticalFundWriterOfTransactions(input.transactionIds);
 
   const repository = new PrismaTransactionCounterpartRepository(prisma);
   const usecase = new BulkUnassignCounterpartUsecase(repository);

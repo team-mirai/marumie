@@ -18,7 +18,7 @@ export interface CreatePoliticalOrganizationData {
 }
 
 export async function createPoliticalOrganization(data: CreatePoliticalOrganizationData) {
-  await requireRole("political_fund");
+  await requireRole("admin");
 
   try {
     const { displayName, orgName, slug, description } = data;

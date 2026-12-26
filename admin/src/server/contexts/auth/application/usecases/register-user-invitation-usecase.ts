@@ -6,6 +6,7 @@ import type { UserInvitationRepository } from "@/server/contexts/auth/domain/rep
 import { AuthError } from "@/server/contexts/auth/domain/errors/auth-error";
 import { EmailAddressModel } from "@/server/contexts/auth/domain/models/email-address";
 import { PoliticianAssignmentModel } from "@/server/contexts/auth/domain/models/politician-assignment";
+import { PoliticalOrganizationAssignmentModel } from "@/server/contexts/auth/domain/models/political-organization-assignment";
 import {
   UserInvitationModel,
   type UserInvitation,
@@ -23,6 +24,7 @@ export class RegisterUserInvitationUsecase {
     email: string,
     roles: readonly string[],
     politicianIds: readonly string[],
+    politicalOrganizationIds: readonly string[],
   ): Promise<UserInvitation> {
     const authUser = await this.authProvider.getUser();
     if (!authUser) {
@@ -40,6 +42,7 @@ export class RegisterUserInvitationUsecase {
 
     let normalizedRoles: ReturnType<typeof UserRoleModel.normalize>;
     let normalizedPoliticianIds: string[];
+    let normalizedPoliticalOrganizationIds: string[];
     try {
       normalizedRoles = UserRoleModel.normalize(roles);
     } catch (e) {
@@ -47,6 +50,8 @@ export class RegisterUserInvitationUsecase {
     }
     try {
       normalizedPoliticianIds = PoliticianAssignmentModel.normalize(politicianIds);
+      normalizedPoliticalOrganizationIds =
+        PoliticalOrganizationAssignmentModel.normalize(politicalOrganizationIds);
     } catch (e) {
       throw AuthError.rejected("INVALID_ASSIGNMENT", e instanceof Error ? e.message : String(e));
     }
@@ -67,6 +72,7 @@ export class RegisterUserInvitationUsecase {
       email: normalizedEmail,
       roles: normalizedRoles,
       politicianIds: normalizedPoliticianIds,
+      politicalOrganizationIds: normalizedPoliticalOrganizationIds,
       createdById: currentUser.id,
     });
     if (!invitation) {

@@ -49,12 +49,15 @@ describe("GetAllUsersUsecase", () => {
       findAssignedPoliticianIds: jest.fn(),
       findAllAssignedPoliticianIds: jest.fn(),
       replaceAssignedPoliticians: jest.fn(),
+      findAssignedPoliticalOrganizationIds: jest.fn(),
+      findAllAssignedPoliticalOrganizationIds: jest.fn(),
+      replaceAssignedPoliticalOrganizations: jest.fn(),
     };
     usecase = new GetAllUsersUsecase(mockAuthProvider, mockUserRepository);
   });
 
   describe("execute", () => {
-    it("admin権限を持つユーザーは全ユーザー一覧を、担当議員とあわせて取得できる", async () => {
+    it("admin権限を持つユーザーは全ユーザー一覧を、担当の議員・政治団体とあわせて取得できる", async () => {
       const authUser = createMockSupabaseUser();
       const adminUser = createMockUser({ roles: ["admin"] });
       const allUsers = [
@@ -65,12 +68,13 @@ describe("GetAllUsersUsecase", () => {
       mockUserRepository.findByAuthId.mockResolvedValue(adminUser);
       mockUserRepository.findAll.mockResolvedValue(allUsers);
       mockUserRepository.findAllAssignedPoliticianIds.mockResolvedValue(new Map([["user-2", ["1", "3"]]]));
+      mockUserRepository.findAllAssignedPoliticalOrganizationIds.mockResolvedValue(new Map([["user-2", ["5"]]]));
 
       const result = await usecase.execute();
 
       expect(result).toEqual([
-        { ...adminUser, assignedPoliticianIds: [] },
-        { ...allUsers[1], assignedPoliticianIds: ["1", "3"] },
+        { ...adminUser, assignedPoliticianIds: [], assignedPoliticalOrganizationIds: [] },
+        { ...allUsers[1], assignedPoliticianIds: ["1", "3"], assignedPoliticalOrganizationIds: ["5"] },
       ]);
       expect(mockUserRepository.findAll).toHaveBeenCalled();
     });

@@ -10,6 +10,22 @@ async function loginAs(page: Page, email: string) {
 	await expect(page).toHaveURL("/");
 }
 
+async function selectOrganization(page: Page, name: string) {
+	await page.getByRole("button", { name: "現在の対象を切り替え" }).click();
+	await page
+		.getByRole("dialog")
+		.getByRole("button", { name: new RegExp(`^${name}／`) })
+		.first()
+		.click();
+	await expect(page).toHaveURL("/political-organizations");
+}
+
+function organizationCard(page: Page, name: string) {
+	return page
+		.getByRole("heading", { name, exact: true })
+		.locator("xpath=ancestor::div[contains(@class, 'border')][1]");
+}
+
 async function expectRedirectedToDashboard(page: Page, path: string) {
 	await page.goto(path);
 	await expect(page).toHaveURL("/");
@@ -58,6 +74,62 @@ test.describe("political_fund だけのユーザー", () => {
 	test("政治資金の画面は開ける", async ({ page }) => {
 		await page.goto("/political-organizations");
 		await expect(page).toHaveURL("/political-organizations");
+	});
+
+	test("政治団体の新規作成と削除はできない（#2249）", async ({ page }) => {
+		await page.goto("/political-organizations");
+		await expect(page.getByRole("heading", { name: "政治団体一覧" })).toBeVisible();
+		await expect(page.getByRole("link", { name: "新規作成" })).toHaveCount(0);
+		await expect(page.getByRole("button", { name: "削除" })).toHaveCount(0);
+		await expectRedirectedToDashboard(page, "/political-organizations/new");
+	});
+
+	test("担当の政治団体には書き込める（#2249）", async ({ page }) => {
+		await selectOrganization(page, "サンプル党");
+		await organizationCard(page, "サンプル党").getByRole("link", { name: "編集" }).click();
+		await expect(page.getByLabel(/表示名/)).toBeEnabled();
+		await expect(page.getByRole("button", { name: "更新" })).toBeEnabled();
+		await expect(page.getByText("担当外のため閲覧のみ")).toHaveCount(0);
+
+		await page.goto("/balance-snapshots");
+		await expect(page.getByLabel(/残高日付/)).toBeEnabled();
+		await expect(page.getByText("担当外のため閲覧のみ")).toHaveCount(0);
+	});
+
+	test("担当外の政治団体は閲覧できるが、書き込み用のボタン・フォームは無効になる（#2249）", async ({ page }) => {
+		await selectOrganization(page, "E2Eテスト団体");
+		const notice = page.getByText("担当外のため閲覧のみ");
+
+		await organizationCard(page, "E2Eテスト団体").getByRole("link", { name: "閲覧" }).click();
+		await expect(notice).toBeVisible();
+		await expect(page.getByLabel(/表示名/)).toBeDisabled();
+		await expect(page.getByRole("button", { name: "更新" })).toBeDisabled();
+		await expect(page.getByRole("button", { name: /^写真を/ }).first()).toBeDisabled();
+
+		await page.getByRole("link", { name: "報告書プロフィール" }).click();
+		await expect(page.getByRole("heading", { name: /の報告書プロフィール/ })).toBeVisible();
+		await expect(notice).toBeVisible();
+		await expect(page.getByRole("button", { name: "保存" })).toBeDisabled();
+
+		await page.goto("/transactions");
+		await expect(notice).toBeVisible();
+		await expect(page.getByRole("button", { name: "全件削除" })).toBeDisabled();
+
+		await page.goto("/balance-snapshots");
+		await expect(notice).toBeVisible();
+		await expect(page.getByLabel(/残高日付/)).toBeDisabled();
+
+		for (const path of ["/upload-csv", "/import-donors"]) {
+			await page.goto(path);
+			await expect(notice).toBeVisible();
+			await expect(page.getByRole("button", { name: "ファイルを選択" })).toBeDisabled();
+		}
+
+		for (const path of ["/assign/counterparts", "/assign/donors"]) {
+			await page.goto(path);
+			await expect(notice).toBeVisible();
+			await expect(page.getByRole("button", { name: "一括紐付け" })).toBeDisabled();
+		}
 	});
 });
 

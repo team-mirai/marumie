@@ -5,6 +5,7 @@ import { prisma } from "@/server/contexts/shared/infrastructure/prisma";
 import { PrismaTransactionRepository } from "@/server/contexts/shared/infrastructure/repositories/prisma-transaction.repository";
 import { DeleteAllTransactionsUsecase } from "@/server/contexts/data-import/application/usecases/delete-all-transactions-usecase";
 import { WebappCacheInvalidator } from "@/server/contexts/shared/infrastructure/services/webapp-cache-invalidator";
+import { requirePoliticalFundWriter } from "@/server/contexts/auth/presentation/loaders/require-political-fund-writer";
 import { requireRole } from "@/server/contexts/auth/presentation/loaders/require-role";
 
 export async function deleteAllTransactionsAction(organizationId?: string): Promise<{
@@ -12,7 +13,7 @@ export async function deleteAllTransactionsAction(organizationId?: string): Prom
   deletedCount?: number;
   error?: string;
 }> {
-  await requireRole("political_fund");
+  await (organizationId ? requirePoliticalFundWriter(organizationId) : requireRole("admin"));
 
   try {
     const repository = new PrismaTransactionRepository(prisma);

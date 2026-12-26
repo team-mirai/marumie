@@ -10,10 +10,12 @@ import CurrentBalance from "@/client/components/balance-snapshots/CurrentBalance
 import { apiClient } from "@/client/lib/api-client";
 
 interface BalanceSnapshotsClientProps {
+  readOnly: boolean;
   politicalOrganizationId: string;
 }
 
 export default function BalanceSnapshotsClient({
+  readOnly,
   politicalOrganizationId,
 }: BalanceSnapshotsClientProps) {
   const [snapshots, setSnapshots] = useState<BalanceSnapshot[]>([]);
@@ -70,12 +72,12 @@ export default function BalanceSnapshotsClient({
       <div className="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-6">
         <div className="rounded-lg border border-border bg-card p-6">
           <h2 className="text-[13px] font-bold text-foreground">残高を登録</h2>
-          <div className="mt-3">
+          <fieldset disabled={readOnly} className="mt-3">
             <BalanceSnapshotForm
               politicalOrganizationId={politicalOrganizationId}
               onSubmit={handleFormSubmit}
             />
-          </div>
+          </fieldset>
         </div>
 
         <CurrentBalance snapshot={currentBalance} />
@@ -90,7 +92,7 @@ export default function BalanceSnapshotsClient({
               読み込み中...
             </div>
           ) : (
-            <BalanceSnapshotList snapshots={snapshots} />
+            <BalanceSnapshotList readOnly={readOnly} snapshots={snapshots} />
           )}
         </div>
       </div>

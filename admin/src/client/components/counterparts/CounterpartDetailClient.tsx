@@ -23,6 +23,7 @@ import { formatDate } from "@/client/lib";
 import { bulkUnassignCounterpartAction } from "@/server/contexts/report/presentation/actions/bulk-unassign-counterpart";
 
 interface CounterpartDetailClientProps {
+  readOnly: boolean;
   counterpart: CounterpartWithUsage;
   transactions: TransactionWithCounterpart[];
   total: number;
@@ -37,6 +38,7 @@ interface CounterpartDetailClientProps {
 }
 
 export function CounterpartDetailClient({
+  readOnly,
   counterpart,
   transactions,
   total,
@@ -214,7 +216,7 @@ export function CounterpartDetailClient({
                 選択中:{" "}
                 <span className="font-latin font-semibold">{selectedTransactions.length}</span>件
               </span>
-              <Button type="button" size="sm" onClick={handleBulkAssignClick}>
+              <Button type="button" size="sm" onClick={handleBulkAssignClick} disabled={readOnly}>
                 一括紐付け変更
               </Button>
               <Button
@@ -222,7 +224,7 @@ export function CounterpartDetailClient({
                 variant="destructive"
                 size="sm"
                 onClick={handleBulkUnassign}
-                disabled={isUnassigning}
+                disabled={readOnly || isUnassigning}
               >
                 {isUnassigning ? "処理中..." : "一括紐付け解除"}
               </Button>
@@ -233,6 +235,7 @@ export function CounterpartDetailClient({
           )}
 
           <TransactionWithCounterpartTable
+            readOnly={readOnly}
             transactions={transactions}
             sortField={sortField}
             sortOrder={sortOrder}

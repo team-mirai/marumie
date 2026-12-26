@@ -15,7 +15,7 @@ interface DeletePoliticalOrganizationResult {
 export async function deletePoliticalOrganization(
   orgId: bigint,
 ): Promise<DeletePoliticalOrganizationResult> {
-  await requireRole("political_fund");
+  await requireRole("admin");
 
   const repository = new PrismaPoliticalOrganizationRepository(prisma);
   const usecase = new DeletePoliticalOrganizationUsecase(repository);

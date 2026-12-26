@@ -23,12 +23,13 @@ model User {
   researchFundLegalCategoryOverrides      ResearchFundLegalCategoryOverride[]
 
   politicianAssignments UserPoliticianAssignment[]
+  politicalOrganizationAssignments UserPoliticalOrganizationAssignment[]
   invitationsCreated    UserInvitation[]
 
   @@map("users")
 }
 
-// 初回ログイン前の人に付けておくロールと担当議員の招待（予約）。招待メールは送らない（#1882）
+// 初回ログイン前の人に付けておくロールと担当（議員・政治団体）の招待（予約）。招待メールは送らない（#1882）
 // 持ち主を確かめられた初回ログインで User を作るとき、同じトランザクションでロール・担当を付けて行を消す
 model UserInvitation {
   id          String     @id @default(uuid())
@@ -41,6 +42,7 @@ model UserInvitation {
 
   createdBy   User?                      @relation(fields: [createdById], references: [id], onDelete: SetNull)
   politicians UserInvitationPolitician[]
+  politicalOrganizations UserInvitationPoliticalOrganization[]
 
   @@map("user_invitations")
 }
@@ -71,6 +73,32 @@ model UserPoliticianAssignment {
   @@map("user_politician_assignments")
 }
 
+// 招待で付ける担当の政治団体（#2249）
+model UserInvitationPoliticalOrganization {
+  invitationId            String                @map("invitation_id")
+  politicalOrganizationId BigInt                @map("political_organization_id")
+  createdAt               DateTime              @default(now()) @map("created_at")
+  invitation              UserInvitation        @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  politicalOrganization   PoliticalOrganization @relation(fields: [politicalOrganizationId], references: [id], onDelete: Cascade)
+
+  @@unique([invitationId, politicalOrganizationId])
+  @@index([politicalOrganizationId])
+  @@map("user_invitation_political_organizations")
+}
+
+// ユーザーが担当する政治団体（政治資金の書き込みを担当の団体に絞るため。#2249）
+model UserPoliticalOrganizationAssignment {
+  userId                  String                @map("user_id")
+  politicalOrganizationId BigInt                @map("political_organization_id")
+  createdAt               DateTime              @default(now()) @map("created_at")
+  user                    User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  politicalOrganization   PoliticalOrganization @relation(fields: [politicalOrganizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, politicalOrganizationId])
+  @@index([politicalOrganizationId])
+  @@map("user_political_organization_assignments")
+}
+
 model PoliticalOrganization {
   id               BigInt            @id @default(autoincrement())
   displayName      String            @map("display_name") @db.VarChar(255)
@@ -88,6 +116,8 @@ model PoliticalOrganization {
   reportProfiles   OrganizationReportProfile[]
   transactions     Transaction[]
   politicianMemberships PoliticianOrgMembership[]
+  userAssignments       UserPoliticalOrganizationAssignment[]
+  invitationAssignments UserInvitationPoliticalOrganization[]
 
   @@map("political_organizations")
 }

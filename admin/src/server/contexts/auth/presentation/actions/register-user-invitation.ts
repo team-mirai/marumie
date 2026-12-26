@@ -13,6 +13,7 @@ export async function registerUserInvitation(
   email: string,
   roles: string[],
   politicianIds: string[],
+  politicalOrganizationIds: string[],
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   await requireRole("admin");
 
@@ -23,7 +24,7 @@ export async function registerUserInvitation(
   );
 
   try {
-    await usecase.execute(email, roles, politicianIds);
+    await usecase.execute(email, roles, politicianIds, politicalOrganizationIds);
     revalidatePath("/users");
     return { ok: true };
   } catch (e) {

@@ -9,10 +9,10 @@ import { requireRole } from "@/server/contexts/auth/presentation/loaders/require
 import { requireRolePage } from "@/server/contexts/auth/presentation/loaders/require-role-page";
 
 export default async function NewPoliticalOrganizationPage() {
-  await requireRolePage("political_fund");
+  await requireRolePage("admin");
   const handleSubmit = async (formData: CreatePoliticalOrganizationData) => {
     "use server";
-    await requireRole("political_fund");
+    await requireRole("admin");
     return await createPoliticalOrganization(formData);
   };
 

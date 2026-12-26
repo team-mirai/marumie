@@ -21,6 +21,18 @@ export namespace UserRoleModel {
     return roles.includes("research_fund") && assignedPoliticianIds.includes(politicianId);
   }
 
+  export function canWritePoliticalFund(
+    roles: readonly UserRole[],
+    assignedPoliticalOrganizationIds: readonly string[],
+    politicalOrganizationIds: readonly string[],
+  ): boolean {
+    if (isAdmin(roles)) return true;
+    return (
+      roles.includes("political_fund") &&
+      politicalOrganizationIds.every((id) => assignedPoliticalOrganizationIds.includes(id))
+    );
+  }
+
   export function hasNoRole(roles: readonly UserRole[]): boolean {
     return roles.length === 0;
   }

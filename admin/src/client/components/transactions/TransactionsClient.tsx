@@ -13,6 +13,7 @@ import type { GetTransactionsResult } from "@/server/contexts/data-import/presen
 import type { OrganizationTarget } from "@/server/contexts/shared/domain/models/admin-target";
 
 interface TransactionsClientProps {
+  readOnly: boolean;
   target: OrganizationTarget;
 }
 
@@ -22,7 +23,7 @@ function formatRangeText(data: GetTransactionsResult): string {
   return `全 ${data.total.toLocaleString()} 件中 ${start.toLocaleString()} - ${end.toLocaleString()} 件を表示`;
 }
 
-export function TransactionsClient({ target }: TransactionsClientProps) {
+export function TransactionsClient({ readOnly, target }: TransactionsClientProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const [data, setData] = useState<GetTransactionsResult | null>(null);
@@ -100,7 +101,7 @@ export function TransactionsClient({ target }: TransactionsClientProps) {
           <div className="flex gap-2">
             <ClearWebappCacheButton />
             <DeleteAllButton
-              disabled={loading || !data || data.total === 0}
+              disabled={readOnly || loading || !data || data.total === 0}
               organizationId={organizationId}
               onDeleted={() => {
                 window.location.reload();
@@ -156,6 +157,7 @@ export function TransactionsClient({ target }: TransactionsClientProps) {
               <TableBody>
                 {data.transactions.map((transaction) => (
                   <TransactionRow
+                    readOnly={readOnly}
                     key={transaction.id}
                     transaction={transaction}
                     onDeleted={() => fetchTransactions()}

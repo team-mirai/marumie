@@ -56,6 +56,9 @@ describe("InviteUserUsecase", () => {
       findAssignedPoliticianIds: jest.fn(),
       findAllAssignedPoliticianIds: jest.fn(),
       replaceAssignedPoliticians: jest.fn(),
+      findAssignedPoliticalOrganizationIds: jest.fn(),
+      findAllAssignedPoliticalOrganizationIds: jest.fn(),
+      replaceAssignedPoliticalOrganizations: jest.fn(),
     };
     mockAdminAuthProvider = {
       inviteUserByEmail: jest.fn(),

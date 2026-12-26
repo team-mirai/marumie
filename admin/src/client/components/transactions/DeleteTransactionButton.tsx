@@ -18,11 +18,16 @@ import type { TransactionWithOrganization } from "@/server/contexts/shared/domai
 import { formatAmount, formatDate } from "@/client/lib";
 
 interface DeleteTransactionButtonProps {
+  disabled: boolean;
   transaction: TransactionWithOrganization;
   onDeleted?: () => void;
 }
 
-export function DeleteTransactionButton({ transaction, onDeleted }: DeleteTransactionButtonProps) {
+export function DeleteTransactionButton({
+  disabled,
+  transaction,
+  onDeleted,
+}: DeleteTransactionButtonProps) {
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -53,6 +58,7 @@ export function DeleteTransactionButton({ transaction, onDeleted }: DeleteTransa
         size="icon-sm"
         className="text-subtle-foreground hover:bg-transparent hover:text-destructive"
         onClick={() => setOpen(true)}
+        disabled={disabled}
         aria-label="取引を削除"
       >
         <Trash className="size-4" />
