@@ -1,10 +1,5 @@
 import { jstDateParts } from "@/shared/date/jst";
 
-/**
- * 政治資金報告書 XML のダウンロード時のファイル名を組み立てる。
- * 形式: report_{年度}_{団体スラッグ}_{出力日時 YYYYMMDD_HHMM}.xml
- * スラッグが無い団体は "unknown" とする。
- */
 export function buildReportFilename(
   financialYear: number,
   slug: string | null,

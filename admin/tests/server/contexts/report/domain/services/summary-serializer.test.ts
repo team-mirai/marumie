@@ -44,7 +44,7 @@ describe("serializeSummarySection", () => {
     expect(xml).toContain("<KIFU_GKEI_GK>200000</KIFU_GKEI_GK>");
   });
 
-  it("serializes null number values as 0, null string values as empty elements", () => {
+  it("総務省のバリデータに合わせて null の数値は 0、null の備考は空要素で出力する", () => {
     const summary: SummaryData = {
       syunyuSgk: 0,
       zennenKksGk: 0,
@@ -74,7 +74,6 @@ describe("serializeSummarySection", () => {
     const xmlBuilder = serializeSummarySection(summary);
     const xml = xmlBuilder.toString();
 
-    // null の数値フィールドは 0 として出力される（総務省バリデータ対応）
     expect(xml).toContain("<KOJIN_FUTAN_KGK>0</KOJIN_FUTAN_KGK>");
     expect(xml).toContain("<KOJIN_FUTAN_SU>0</KOJIN_FUTAN_SU>");
     expect(xml).toContain("<TOKUTEI_KIFU_GK>0</TOKUTEI_KIFU_GK>");
@@ -83,7 +82,6 @@ describe("serializeSummarySection", () => {
     expect(xml).toContain("<ATUSEN_GK>0</ATUSEN_GK>");
     expect(xml).toContain("<TOKUMEI_KIFU_GK>0</TOKUMEI_KIFU_GK>");
 
-    // null の備考フィールドは空要素として出力される
     expect(xml).toContain("<KOJIN_KIFU_BIKOU/>");
     expect(xml).toContain("<TOKUTEI_KIFU_BIKOU/>");
     expect(xml).toContain("<HOJIN_KIFU_BIKOU/>");
@@ -124,39 +122,30 @@ describe("serializeSummarySection", () => {
     const xmlBuilder = serializeSummarySection(summary);
     const xml = xmlBuilder.toString();
 
-    // 党費
     expect(xml).toContain("<KOJIN_FUTAN_KGK>50000</KOJIN_FUTAN_KGK>");
     expect(xml).toContain("<KOJIN_FUTAN_SU>10</KOJIN_FUTAN_SU>");
 
-    // 個人寄附
     expect(xml).toContain("<KOJIN_KIFU_GK>300000</KOJIN_KIFU_GK>");
     expect(xml).toContain("<KOJIN_KIFU_BIKOU>個人寄附備考</KOJIN_KIFU_BIKOU>");
 
-    // 特定寄附
     expect(xml).toContain("<TOKUTEI_KIFU_GK>100000</TOKUTEI_KIFU_GK>");
     expect(xml).toContain("<TOKUTEI_KIFU_BIKOU>特定寄附備考</TOKUTEI_KIFU_BIKOU>");
 
-    // 法人寄附
     expect(xml).toContain("<HOJIN_KIFU_GK>200000</HOJIN_KIFU_GK>");
     expect(xml).toContain("<HOJIN_KIFU_BIKOU>法人寄附備考</HOJIN_KIFU_BIKOU>");
 
-    // 政治団体寄附
     expect(xml).toContain("<SEIJI_KIFU_GK>150000</SEIJI_KIFU_GK>");
     expect(xml).toContain("<SEIJI_KIFU_BIKOU>政治団体寄附備考</SEIJI_KIFU_BIKOU>");
 
-    // 寄附小計
     expect(xml).toContain("<KIFU_SKEI_GK>750000</KIFU_SKEI_GK>");
     expect(xml).toContain("<KIFU_SKEI_BIKOU>寄附小計備考</KIFU_SKEI_BIKOU>");
 
-    // あっせん
     expect(xml).toContain("<ATUSEN_GK>80000</ATUSEN_GK>");
     expect(xml).toContain("<ATUSEN_BIKOU>あっせん備考</ATUSEN_BIKOU>");
 
-    // 政党匿名寄附
     expect(xml).toContain("<TOKUMEI_KIFU_GK>70000</TOKUMEI_KIFU_GK>");
     expect(xml).toContain("<TOKUMEI_KIFU_BIKOU>政党匿名寄附備考</TOKUMEI_KIFU_BIKOU>");
 
-    // 寄附合計
     expect(xml).toContain("<KIFU_GKEI_GK>900000</KIFU_GKEI_GK>");
     expect(xml).toContain("<KIFU_GKEI_BIKOU>寄附合計備考</KIFU_GKEI_BIKOU>");
   });

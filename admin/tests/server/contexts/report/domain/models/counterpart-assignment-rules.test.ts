@@ -215,7 +215,6 @@ describe("counterpart-assignment-rules", () => {
       creditAmount: number;
     };
 
-    /** 絞り込み条件をデータベースと同じ意味で評価する */
     const matchesCriteria = (tx: Tx): boolean =>
       getCounterpartDetailCriteria().some(
         (criterion) =>

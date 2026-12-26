@@ -6,16 +6,6 @@ import {
 } from "@/server/contexts/report/domain/models/donor";
 import type { IDonorRepository } from "@/server/contexts/report/domain/repositories/donor-repository.interface";
 
-/**
- * CSV行に既存 Donor との一致情報（matchingDonor）を付与する
- *
- * 寄付者CSVのプレビューと取り込みは同じ照合結果でなければならないため、
- * 照合処理はここに一本化する。
- *
- * @param rows 照合対象のCSV行
- * @param donorRepository 既存 Donor の検索に使うリポジトリ
- * @returns matchingDonor を付与した行（donorType が未確定の行はそのまま返す）
- */
 export async function enrichRowsWithMatchingDonors(
   rows: PreviewDonorCsvRow[],
   donorRepository: IDonorRepository,

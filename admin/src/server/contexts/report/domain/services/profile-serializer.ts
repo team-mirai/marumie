@@ -1,10 +1,3 @@
-/**
- * Profile Serializer
- *
- * Serializes organization report profile into XML format for SYUUSHI07_01.
- * This layer is responsible only for XML generation.
- */
-
 import { fragment } from "xmlbuilder2";
 import type { XMLBuilder } from "xmlbuilder2/lib/interfaces";
 import type {
@@ -12,9 +5,6 @@ import type {
   OrganizationReportProfileDetails,
 } from "@/server/contexts/report/domain/models/organization-report-profile";
 
-/**
- * Serializes an OrganizationReportProfile into XML format for SYUUSHI07_01.
- */
 export function serializeProfileSection(profile: OrganizationReportProfile): XMLBuilder {
   const frag = fragment();
   const syuushi0701 = frag.ele("SYUUSHI07_01");
@@ -57,7 +47,6 @@ function serializeContactPersons(
 ): void {
   const contactPersons = details.contactPersons ?? [];
 
-  // 仕様: TANTOU1_NM1, TANTOU2_NM1, TANTOU3_NM1 (1始まり)
   for (let i = 0; i < 3; i++) {
     const person = contactPersons[i];
     const suffix = (i + 1).toString();
@@ -91,8 +80,7 @@ function serializeFundManagement(
     root.ele("SIKIN_TODOKE_NM1").txt(fundManagement.applicant?.lastName ?? "");
     root.ele("SIKIN_TODOKE_NM2").txt(fundManagement.applicant?.firstName ?? "");
 
-    // 仕様: 1件目は SIKIN_KIKAN1, SIKIN_KIKAN2
-    //       2件目以降は SIKIN_KIKAN_FUKUSU にカンマ区切りで出力
+    // why: 様式その1 は 1 件目の期間を SIKIN_KIKAN1・SIKIN_KIKAN2 に、2 件目以降を SIKIN_KIKAN_FUKUSU にカンマ区切りで記載する
     const periods = fundManagement.periods ?? [];
     if (periods.length > 0) {
       root.ele("SIKIN_KIKAN1").txt(periods[0]?.from ?? "");
@@ -102,7 +90,6 @@ function serializeFundManagement(
       root.ele("SIKIN_KIKAN2");
     }
 
-    // 2件目以降をカンマ区切りで SIKIN_KIKAN_FUKUSU に出力
     if (periods.length > 1) {
       const fukusuPeriods = periods
         .slice(1)
@@ -113,6 +100,7 @@ function serializeFundManagement(
       root.ele("SIKIN_KIKAN_FUKUSU");
     }
   } else {
+    // why: 様式その1 は、該当が無い項目もタグを必須としている
     root.ele("KOSYOKU_NM");
     root.ele("KOSYOKU_KBN");
     root.ele("SIKIN_TODOKE_NM1");
@@ -133,7 +121,6 @@ function serializeDietMemberRelation(
   root.ele("GIIN_DANTAI_KBN").txt(type);
 
   if (type !== "0" && dietMemberRelation) {
-    // 仕様: GIIN1_KOSYOKU_NM_1, GIIN2_KOSYOKU_NM_1, GIIN3_KOSYOKU_NM_1 (1始まり)
     const members = dietMemberRelation.members ?? [];
     for (let i = 0; i < 3; i++) {
       const member = members[i];
@@ -145,8 +132,7 @@ function serializeDietMemberRelation(
       root.ele(`GIIN${suffix}_KOSYOKU_KBN`).txt(member?.positionType ?? "");
     }
 
-    // 仕様: 1件目は GIIN_KIKAN1, GIIN_KIKAN2
-    //       2件目以降は GIIN_KIKAN_FUKUSU にカンマ区切りで出力
+    // why: 様式その1 は 1 件目の期間を GIIN_KIKAN1・GIIN_KIKAN2 に、2 件目以降を GIIN_KIKAN_FUKUSU にカンマ区切りで記載する
     const periods = dietMemberRelation.periods ?? [];
     if (periods.length > 0) {
       root.ele("GIIN_KIKAN1").txt(periods[0]?.from ?? "");
@@ -156,7 +142,6 @@ function serializeDietMemberRelation(
       root.ele("GIIN_KIKAN2");
     }
 
-    // 2件目以降をカンマ区切りで GIIN_KIKAN_FUKUSU に出力
     if (periods.length > 1) {
       const fukusuPeriods = periods
         .slice(1)
@@ -167,7 +152,7 @@ function serializeDietMemberRelation(
       root.ele("GIIN_KIKAN_FUKUSU");
     }
   } else {
-    // データなしの場合も全タグを出力
+    // why: 様式その1 は、該当が無い項目もタグを必須としている
     for (let i = 0; i < 3; i++) {
       const suffix = (i + 1).toString();
       root.ele(`GIIN${suffix}_KOSYOKU_NM_1`);
