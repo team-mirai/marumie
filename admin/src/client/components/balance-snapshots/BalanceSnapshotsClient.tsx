@@ -25,6 +25,7 @@ export default function BalanceSnapshotsClient({
   const [snapshots, setSnapshots] = useState<BalanceSnapshot[]>([]);
   const [currentBalance, setCurrentBalance] = useState<BalanceSnapshot | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const latestRequestId = useRef(0);
 
@@ -35,6 +36,7 @@ export default function BalanceSnapshotsClient({
     if (!orgId) {
       setSnapshots([]);
       setCurrentBalance(null);
+      setLoadFailed(false);
       setLoading(false);
       return;
     }
@@ -45,11 +47,13 @@ export default function BalanceSnapshotsClient({
       if (!isLatest()) return;
       setSnapshots(data.snapshots);
       setCurrentBalance(data.current);
+      setLoadFailed(false);
     } catch (error) {
       console.error("Failed to load balance snapshots:", error);
       if (!isLatest()) return;
       setSnapshots([]);
       setCurrentBalance(null);
+      setLoadFailed(true);
     } finally {
       if (isLatest()) setLoading(false);
     }
@@ -93,7 +97,7 @@ export default function BalanceSnapshotsClient({
           </div>
         </div>
 
-        <CurrentBalance snapshot={currentBalance} />
+        <CurrentBalance snapshot={currentBalance} loadFailed={loadFailed} />
       </div>
 
       <div className="rounded-lg border border-border bg-card p-6">
@@ -104,6 +108,10 @@ export default function BalanceSnapshotsClient({
               <CircleNotch aria-hidden className="size-4 animate-spin text-primary" />
               読み込み中...
             </div>
+          ) : loadFailed ? (
+            <p role="alert" className="py-8 text-center text-sm text-destructive">
+              残高スナップショットの一覧を取得できませんでした。ページを再読み込みしてください
+            </p>
           ) : (
             <BalanceSnapshotList snapshots={snapshots} onDelete={handleDelete} />
           )}
