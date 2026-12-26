@@ -10,13 +10,6 @@ import {
   RECEIPT_ABSENCE_REASON_MAX_LENGTH,
 } from "@/server/contexts/research-fund/domain/models/receipt-absence";
 
-/**
- * 詳細カードの「事務所内の管理」の徴難の行。支出の仕訳に徴難（領収書等を徴し難かった）を付ける・外す。
- *
- * 書類の有無とは独立に付けられる（振込明細はあるが領収書が無い支出など）。
- * 徴難は議員課提出用の帳簿の情報で公開内容に影響しないので、公開中・精算済の仕訳でも変更でき、
- * チェックの操作だけで保存する（仕訳の編集フォームとは別）。外すと入力済みの事情も消えるので確認する。
- */
 export function JournalReceiptAbsentField({
   entry,
   pending,
@@ -57,13 +50,6 @@ export function JournalReceiptAbsentField({
   );
 }
 
-/**
- * 詳細カードの「事務所内の管理」の書類の事情の行。徴難の支出に、領収書等を徴し難かった事情を書く・直す・消す。
- *
- * 事情は議員課提出用の帳簿の情報で公開内容に影響しないので、公開中の仕訳でも変更でき、
- * 鉛筆で行を編集モードにして行ごとに保存する（仕訳の編集フォームとは別）。
- * 徴難でない仕訳には出さない（domain/models/receipt-absence）。
- */
 export function JournalReceiptAbsenceField({
   entry,
   pending,

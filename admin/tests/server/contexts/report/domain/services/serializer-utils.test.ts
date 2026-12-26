@@ -38,6 +38,11 @@ describe("formatWarekiDate", () => {
       expect(formatWarekiDate(new Date(2025, 0, 15))).toBe("R7/1/15");
       expect(formatWarekiDate(new Date(2025, 11, 31))).toBe("R7/12/31");
     });
+
+    it("日本時間の日付で書く（UTC では前年の大晦日でも、日本時間の元日になる）", () => {
+      expect(formatWarekiDate(new Date("2025-12-31T15:00:00Z"))).toBe("R8/1/1");
+      expect(formatWarekiDate(new Date("2025-12-31T00:00:00Z"))).toBe("R7/12/31");
+    });
   });
 
   describe("平成 (Heisei)", () => {

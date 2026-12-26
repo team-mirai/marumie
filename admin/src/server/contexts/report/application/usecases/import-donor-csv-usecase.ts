@@ -23,7 +23,6 @@ import { NoValidRowsError } from "@/server/contexts/report/domain/errors/donor-c
 export interface ImportDonorCsvInput {
   csvContent: string;
   politicalOrganizationId: string;
-  /** 寄付者を紐づける取引の年度。取引No は年度ごとに振り直されるので年度で絞る */
   financialYear: number;
 }
 

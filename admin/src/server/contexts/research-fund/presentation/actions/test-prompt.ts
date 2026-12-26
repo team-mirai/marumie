@@ -5,12 +5,6 @@ import { PromptError } from "@/server/contexts/research-fund/domain/models/promp
 import { requireJournalTarget } from "@/server/contexts/research-fund/presentation/loaders/load-journal-review";
 import { buildTestPromptUsecase } from "@/server/contexts/research-fund/presentation/loaders/load-prompts";
 
-/**
- * 編集中（未保存でよい）のプロンプトで書類 1 枚を読み取り、抽出 JSON を返す。
- *
- * 何も保存しないので再検証（revalidate）は行わない。サーバーアクションにしているのは、
- * 読み取りに使う本文がクライアントのエディタにしか無く、LLM の呼び出しをサーバーに閉じるため。
- */
 export async function testPrompt(
   politicianId: string,
   bookId: string,

@@ -16,7 +16,6 @@ describe("SankeyDataBuilder", () => {
     expect(sankeyData.nodes.map((node) => node.label)).not.toContain("政治団体からの寄附");
     expect(sankeyData.links.every((link) => link.value > 0)).toBe(true);
 
-    // マイナスの項目を除いた残りだけがカテゴリの合計になる
     const incomeCategoryId = sankeyData.nodes.find((node) => node.label === "寄附")?.id;
     const totalId = sankeyData.nodes.find((node) => node.label === "合計")?.id;
     const categoryLink = sankeyData.links.find(
@@ -54,12 +53,10 @@ describe("SankeyDataBuilder", () => {
     expect(labels).toEqual(
       expect.arrayContaining(["個人からの寄附", "寄附", "合計", "政治活動費", "宣伝費"]),
     );
-    // 収入 > 支出 の差額は「(仕訳中)」として支出側に積まれる
     expect(labels).toContain("(仕訳中)");
   });
 
   describe("借入金の返済", () => {
-    // 借入 300万・返済 500万・寄附 400万・宣伝費 100万の年度
     const creditSide = [
       { account: "借入金", amount: 3000000 },
       { account: "個人からの寄附", amount: 4000000 },

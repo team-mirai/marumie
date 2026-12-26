@@ -3,7 +3,7 @@ import { loginWithPassword } from "@/server/contexts/auth/presentation/actions/l
 import { loginWithGoogle } from "@/server/contexts/auth/presentation/actions/login-with-google";
 import { loadLoginProviders } from "@/server/contexts/auth/presentation/loaders/load-login-providers";
 import LoginForm from "@/client/components/auth/LoginForm";
-import InviteTokenHandler from "./InviteTokenHandler";
+import InviteTokenHandler from "@/app/(public)/login/InviteTokenHandler";
 import RecoveryTokenHandler from "@/client/components/auth/RecoveryTokenHandler";
 import RecoveryCodeHandler from "@/client/components/auth/RecoveryCodeHandler";
 import ToastNotifier from "@/client/components/auth/ToastNotifier";

@@ -21,7 +21,7 @@ describe("PoliticianPhoto.validate", () => {
 
   it.each([
     ["PDF", new Uint8Array(Buffer.from("%PDF-1.7"))],
-    // シェア用画像（OGP）で描けないので受け付けない（#2042）
+    // why: シェア用画像を描く satori は WebP を読めない（#2042）
     ["WebP", webp],
   ])("対応していない形式（%s）はエラー", (_, bytes) => {
     expect(PoliticianPhoto.validate(bytes)).toMatchObject({
@@ -50,6 +50,12 @@ describe("PoliticianPhoto.buildPath", () => {
   it("議員ごとのディレクトリに形式の拡張子で置く", () => {
     expect(PoliticianPhoto.buildPath("12", "image/png", "uuid")).toBe(
       "politicians/12/uuid.png",
+    );
+  });
+
+  it("差し替えのたびに別のキーになる（古い写真がキャッシュから出続けない）", () => {
+    expect(PoliticianPhoto.buildPath("12", "image/png", "uuid-1")).not.toBe(
+      PoliticianPhoto.buildPath("12", "image/png", "uuid-2"),
     );
   });
 });

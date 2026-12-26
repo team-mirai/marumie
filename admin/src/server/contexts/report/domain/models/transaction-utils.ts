@@ -1,13 +1,3 @@
-/**
- * Transaction Utilities
- *
- * 共通ドメインロジック（取引金額の解決、テキスト正規化など）
- */
-
-/**
- * 借方/貸方から取引金額を解決する（収入用）
- * 収入の場合は貸方金額を優先
- */
 export function resolveIncomeAmount(debitAmount: number, creditAmount: number): number {
   if (Number.isFinite(creditAmount) && creditAmount > 0) {
     return creditAmount;
@@ -15,10 +5,6 @@ export function resolveIncomeAmount(debitAmount: number, creditAmount: number): 
   return Number.isFinite(debitAmount) ? debitAmount : 0;
 }
 
-/**
- * 借方/貸方から取引金額を解決する（支出用）
- * 支出の場合は借方金額を優先
- */
 export function resolveExpenseAmount(debitAmount: number, creditAmount: number): number {
   if (Number.isFinite(debitAmount) && debitAmount > 0) {
     return debitAmount;
@@ -26,9 +12,6 @@ export function resolveExpenseAmount(debitAmount: number, creditAmount: number):
   return Number.isFinite(creditAmount) ? creditAmount : 0;
 }
 
-/**
- * テキストを正規化する（空白の統一、トリム、最大長制限）
- */
 export function sanitizeText(value: string | null | undefined, maxLength?: number): string {
   if (!value) {
     return "";
@@ -42,21 +25,13 @@ export function sanitizeText(value: string | null | undefined, maxLength?: numbe
   return normalized;
 }
 
-/**
- * 10万円の閾値（政治資金報告書における明細記載基準：その他の収入用）
- */
+// why: 様式その6 は、1 件 10 万円以上の収入を個別に記載し、未満を合算して記載する
 export const TEN_MAN_THRESHOLD = 100_000;
 
-/**
- * 金額が閾値以上かどうかを判定
- */
 export function isAboveThreshold(amount: number, threshold: number = TEN_MAN_THRESHOLD): boolean {
   return amount >= threshold;
 }
 
-/**
- * 備考フィールドを構築する
- */
 export function buildBikou(
   transactionNo: string,
   memo: string | null | undefined,

@@ -7,10 +7,8 @@ import {
   type ResearchFundResult,
 } from "@/server/contexts/research-fund/domain/types/validation";
 
-/** 1 回のアップロードで受け付けられる書類の上限（デザイン: 「1回に最大30枚」） */
 export const SCAN_BATCH_MAX_DOCUMENTS = 30;
 
-/** prisma の ResearchFundScanJobStatus と同じ語彙。画面のピルはこの 4 状態だけを扱う */
 export type ScanJobStatus = "queued" | "running" | "succeeded" | "failed";
 
 export interface ScanJobView {
@@ -19,14 +17,12 @@ export interface ScanJobView {
   status: ScanJobStatus;
   originalFilename: string;
   mime: string;
-  /** 抽出結果の要約。まだ読み取っていなければ null */
   summary: string | null;
   error: string | null;
 }
 
 export interface ScanBatchView {
   id: string;
-  /** ISO 8601。画面では YYYY.MM.DD で表示する */
   createdAt: string;
   jobs: ScanJobView[];
 }
@@ -35,26 +31,18 @@ export interface ScanBatchProgress {
   total: number;
   succeeded: number;
   failed: number;
-  /** 0〜100 の整数。完了（成功・失敗いずれも）した割合 */
   percent: number;
 }
 
 export interface ScanOverview {
   batches: (ScanBatchView & { progress: ScanBatchProgress })[];
-  /** ジョブに記録される有効なプロンプト版。未保存なら null（アップロードできない） */
   activePromptVersion: number | null;
-  /** 読み取りに使うモデル名。画面の注記に出す */
   model: string;
-  /** 書類 ID → 同じ書類の可能性がある相手の書類（二重スキャンの警告に使う） */
   duplicates: DuplicateDocuments;
 }
 
 export class ScanBatchError extends Error {}
 
-/**
- * バッチを作るときに記録する有効なプロンプト版を返す。
- * ジョブはどの版で読み取ったかを必ず記録するので、版が未保存ならバッチを作れない。
- */
 export function requireActivePrompt<T>(prompt: T | null): T {
   if (!prompt)
     throw new ScanBatchError(
@@ -74,7 +62,6 @@ export function summarizeScanBatch(jobs: ScanJobView[]): ScanBatchProgress {
   };
 }
 
-/** 1 回のアップロードの書類の枚数を確かめる */
 export function validateScanBatchCount(count: number): ResearchFundResult<undefined> {
   if (count === 0) {
     return invalidResearchFundResult(
@@ -93,10 +80,6 @@ export function validateScanBatchCount(count: number): ResearchFundResult<undefi
   return { status: "valid", value: undefined };
 }
 
-/**
- * これからアップロードする書類の枚数・形式・サイズを、アップロード先を発行する前に検証する。
- * 形式はブラウザの申告なので、実際の中身は登録時に validateUploadedDocument が確かめる。
- */
 export function validateScanUpload(
   documents: { mime: string; size: number }[],
 ): ResearchFundResult<undefined> {

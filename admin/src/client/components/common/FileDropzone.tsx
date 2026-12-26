@@ -10,13 +10,9 @@ interface FileDropzoneProps {
   file: File | null;
   onFileChange: (file: File | null) => void;
   disabled?: boolean;
-  /** 対応形式・上限サイズなどの注記（Poppins 11px） */
   note: string;
-  /** 見出し。既定は CSV アップロード向けの文言 */
   title?: string;
-  /** input の accept 属性 */
   accept?: string;
-  /** input のアクセシブルな名前 */
   inputLabel?: string;
 }
 
@@ -26,10 +22,6 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-/**
- * 単一ファイルのドロップゾーン（ハンドオフ「5. CSVアップロード」の見た目が基準）。
- * ドラッグ＆ドロップと「ファイルを選択」ボタンの両方で同じ hidden input に載せる。
- */
 export function FileDropzone({
   file,
   onFileChange,
@@ -43,7 +35,7 @@ export function FileDropzone({
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
 
-  // 親がファイルを破棄（取り込み完了など）したら hidden input も空にし、同じファイルを再選択できるようにする
+  // why: ブラウザは同じファイルを選び直しても change を発火しない
   useEffect(() => {
     if (!file && inputRef.current) {
       inputRef.current.value = "";

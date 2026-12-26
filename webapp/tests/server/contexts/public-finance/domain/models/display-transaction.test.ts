@@ -41,6 +41,10 @@ describe("formatYearMonth", () => {
   it("should handle December correctly", () => {
     expect(formatYearMonth(new Date("2025-12-31"))).toBe("2025.12");
   });
+
+  it("日本時間の年月で書く（UTC では前年の大晦日でも、日本時間の元日になる）", () => {
+    expect(formatYearMonth(new Date("2025-12-31T15:00:00Z"))).toBe("2026.01");
+  });
 });
 
 describe("readTransactionAsCashFlow", () => {
@@ -393,7 +397,6 @@ describe("convertToDisplayTransaction", () => {
     expect(result).toMatchObject(expected);
     expect(result.id).toBe(transaction.id);
     expect(result.date).toBe(transaction.transaction_date);
-    // 絞り込みの照合に使うので、保存済みの category_key をそのまま持ち越す
     expect(result.categoryKey).toBe(transaction.category_key);
   });
 

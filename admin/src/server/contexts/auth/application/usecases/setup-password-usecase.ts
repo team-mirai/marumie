@@ -4,9 +4,6 @@ import type { AuthProvider } from "@/server/contexts/auth/domain/providers/auth-
 import { AuthError } from "@/server/contexts/auth/domain/errors/auth-error";
 import { Password } from "@/server/contexts/auth/domain/models/password";
 
-/**
- * パスワード設定のユースケース
- */
 export class SetupPasswordUsecase {
   constructor(private readonly authProvider: AuthProvider) {}
 

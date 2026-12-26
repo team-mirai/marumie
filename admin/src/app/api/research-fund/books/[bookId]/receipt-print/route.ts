@@ -3,10 +3,7 @@ import { requireRoleResponse } from "@/server/contexts/auth/presentation/loaders
 import { isReceiptPrintScope } from "@/server/contexts/research-fund/domain/models/receipt-print";
 import { loadReceiptPrintManifest } from "@/server/contexts/research-fund/presentation/loaders/load-submission-ledger";
 
-/**
- * 領収書の印刷用 PDF に入れる書類の一覧（印刷順・署名付き URL つき）を JSON で返す。
- * PDF の結合はブラウザで行う（関数のレスポンス上限を超えないため）
- */
+// why: Vercel の関数の応答は 4.5MB が上限なので、PDF の結合はブラウザで行う
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ bookId: string }> },

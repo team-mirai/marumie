@@ -8,13 +8,12 @@ import {
 import type { DocumentStorage } from "@/server/contexts/research-fund/domain/repositories/document-storage.interface";
 import type { SubmissionLedgerRepository } from "@/server/contexts/research-fund/domain/repositories/submission-ledger-repository.interface";
 
-/** 署名付き URL を同時に発行する数。数百件を逐次で発行すると関数の実行時間が延びる */
+// why: 署名付き URL は 1 件ごとに Storage と通信して発行するので、数百件を逐次で発行すると Vercel の関数の実行時間が延びる
 const SIGNING_CONCURRENCY = 10;
 
 interface ReceiptPrintManifestItem {
   readonly receiptNumber: number;
   readonly mime: string | null;
-  /** 原本の署名付き URL。キーが無い・署名に失敗したなら null（取得できなかった書類として扱う） */
   readonly url: string | null;
 }
 
@@ -35,12 +34,7 @@ async function mapWithConcurrency<T, R>(
   return results;
 }
 
-/**
- * 領収書の印刷用 PDF に入れる書類を、印刷する順に原本の署名付き URL つきで返す。帳簿が無ければ null。
- *
- * PDF の結合はブラウザで行う（#1777）。数百件・数 MB の書類を結合した PDF は Vercel の関数のレスポンス上限（4.5MB）を
- * 容易に超えるので、サーバーは書類の一覧と URL だけを返し、原本はブラウザがストレージから直接取得する
- */
+// why: Vercel の関数はレスポンス本文の上限が 4.5MB なので、PDF の結合はブラウザで行い、原本も Storage から直接取得させる（#1777）
 export class GetReceiptPrintManifestUsecase {
   constructor(
     private repository: SubmissionLedgerRepository,

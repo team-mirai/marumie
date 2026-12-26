@@ -20,7 +20,6 @@ export default async function PromptsPage({
         title="読み取りプロンプト"
         description={`${target.name}の議員室で使うプロンプト。保存すると新しい版になり、過去の版に巻き戻せます。`}
       />
-      {/* 選択中のタブは Tabs（クライアント）が保持するので、保存・巻き戻し後の再取得でも切り替わらない */}
       <Tabs defaultValue="receipt" className="gap-6">
         <TabsList aria-label="プロンプトの種類">
           <TabsTrigger value="receipt">領収書の読み取り</TabsTrigger>

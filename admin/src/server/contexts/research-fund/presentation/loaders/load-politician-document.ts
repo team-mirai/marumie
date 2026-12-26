@@ -5,7 +5,6 @@ import { PrismaDocumentRepository } from "@/server/contexts/research-fund/infras
 import { buildDocumentStorage } from "@/server/contexts/research-fund/infrastructure/storage/build-document-storage";
 import { prisma } from "@/server/contexts/shared/infrastructure/prisma";
 
-/** 選択中の帳簿の議員の、いずれかの帳簿に属する書類の署名 URL（支払先の表記の最初の書類を開く） */
 export async function loadPoliticianDocument(
   politicianId: string,
   bookId: string,

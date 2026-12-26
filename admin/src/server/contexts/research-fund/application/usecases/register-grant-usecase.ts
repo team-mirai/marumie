@@ -9,7 +9,6 @@ import { GrantSchedule } from "@/server/contexts/research-fund/domain/models/gra
 import type { GrantRepository } from "@/server/contexts/research-fund/domain/repositories/grant-repository.interface";
 import { buildGrantJournalWrite } from "@/server/contexts/research-fund/domain/services/grant-journal-builder";
 
-/** 下書きを経ず確認済で支給の収入仕訳を作る。振込は機械的なため目視確認を挟まない。 */
 export class RegisterGrantUsecase {
   private listGrants: ListGrantsUsecase;
 
@@ -22,9 +21,7 @@ export class RegisterGrantUsecase {
     month: string,
     userId: string,
     referenceDate: string = todayInJst(),
-    /** 手入力された支給日。省略時はその月の既定日（当選月は当選日）。 */
     inputEntryDate?: string,
-    /** 手入力された支給額。省略時は自動計算の額（当選月は日割）。 */
     inputAmount?: number,
   ) {
     if (!isCalendarMonth(month))
@@ -34,7 +31,6 @@ export class RegisterGrantUsecase {
     if (registrable.status === "invalid")
       throw new GrantRegistrationError(registrable.errors[0].message);
 
-    // 支給日・金額の検証は buildGrantJournalWrite が行うので、画面を経由しない呼び出しも同じ判定で弾ける。
     const write = buildGrantJournalWrite({
       month,
       termStart,

@@ -20,7 +20,6 @@ interface GetSankeyAggregationParams {
 
 interface GetSankeyAggregationResult {
   sankeyData: SankeyData;
-  /** 見出しに出す収入総額・支出総額・現金残高（図と同じ集計から求める） */
   summary: FinancialSummary;
 }
 
@@ -34,7 +33,6 @@ export class GetSankeyAggregationUsecase {
 
   async execute(params: GetSankeyAggregationParams): Promise<GetSankeyAggregationResult> {
     try {
-      // 1. 政治団体を取得
       const politicalOrganizations = await this.politicalOrganizationRepository.findBySlugs(
         params.slugs,
       );
@@ -48,7 +46,6 @@ export class GetSankeyAggregationUsecase {
       const organizationIds = politicalOrganizations.map((org) => org.id);
       const isFriendlyCategory = params.categoryType === "friendly-category";
 
-      // 2. データを並列取得
       const organizationIdsAsString = organizationIds.map((id) => id.toString());
       const [rawAggregation, balancesByYear, liabilityBalance] = await Promise.all([
         this.transactionRepository.getCategoryAggregationForSankey(
@@ -66,7 +63,6 @@ export class GetSankeyAggregationUsecase {
         ),
       ]);
 
-      // 3. ドメインモデルで変換処理
       let aggregation = CategoryAggregation.renameOtherCategories(rawAggregation);
 
       if (isFriendlyCategory) {
@@ -86,7 +82,6 @@ export class GetSankeyAggregationUsecase {
         isFriendlyCategory,
       });
 
-      // 4. ドメインサービスでSankeyDataを構築
       const builder = new SankeyDataBuilder();
       const sankeyData = builder.build(aggregation);
 

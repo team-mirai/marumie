@@ -8,10 +8,6 @@ function signed(diff: number): string {
   return `${diff < 0 ? "−" : "+"}${yen(Math.abs(diff))}`;
 }
 
-/**
- * 公開前後の集計を突き合わせ、「公開すると：◯◯ +¥n・未使用 −¥n」の一文を作る。
- * 費目は増分の大きい順に並べ、未使用は増減どちらでも常に末尾に置く。
- */
 export function describePublishDelta(
   before: ResearchFundAggregation,
   after: ResearchFundAggregation,
@@ -35,7 +31,6 @@ export function describePublishDelta(
 
 type PublishSelection = "none" | "some" | "all";
 
-/** 公開候補のうち何件がチェックされているかを「なし・一部・すべて」で返す。 */
 export function publishSelectionOf(
   candidateIds: readonly string[],
   checked: readonly string[],
@@ -45,7 +40,6 @@ export function publishSelectionOf(
   return count === candidateIds.length ? "all" : "some";
 }
 
-/** すべて選択済みならすべて外し、そうでなければ（一部選択中も含めて）すべてを選ぶ。 */
 export function toggleAllPublishCandidates(
   candidateIds: readonly string[],
   checked: readonly string[],

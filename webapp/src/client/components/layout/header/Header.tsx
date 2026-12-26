@@ -9,18 +9,15 @@ import { loadResearchFundPoliticians } from "@/server/contexts/research-fund/pre
 export default async function Header() {
   const [organizationsData, politicianLists, comingSoonPoliticians] = await Promise.all([
     loadOrganizations(),
-    // メニューで議員ごとに公開している年度を出せるよう年度ごとに取る。
-    // 調研費を「公開しない」議員は loader が返さないので、メニューに出ない（プレビュー URL で見ているときも）。
     Promise.all(
       PublishedFiscalYears.all.map((financialYear) =>
-        // 調研費の帳簿が無い環境（CI のビルド時など）でもヘッダーは描けるようにする。
+        // why: CI のビルド時など、DB に届かない環境でも描画される
         loadResearchFundPoliticians({ financialYear }).catch((error) => {
           console.error("loadResearchFundPoliticians error:", error);
           return [] as ResearchFundPoliticianEntry[];
         }),
       ),
     ),
-    // 調研費を非公開のまま「準備中」としてグレーで出す議員
     loadResearchFundComingSoonPoliticians(),
   ]);
 

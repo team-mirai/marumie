@@ -15,7 +15,6 @@ import {
 import { deletePayeeAlias } from "@/server/contexts/research-fund/presentation/actions/manage-payees";
 import type { AdminTarget } from "@/server/contexts/shared/domain/models/admin-target";
 
-/** 支払先の詳細ページから、支払先に記録された表記を消す。確認ダイアログを挟む */
 export function PayeeAliasDeleteButton({
   payeeId,
   aliasId,

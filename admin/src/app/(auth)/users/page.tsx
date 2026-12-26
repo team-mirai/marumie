@@ -20,8 +20,7 @@ export default async function UsersPage() {
     loadUserInvitations(),
     loadPoliticians(),
   ]);
-  // クライアントに渡すのに必要最小限のフィールドのみに絞る（authId等を漏らさない）
-  const users = rawUsers.map((u) => ({
+  const usersWithoutAuthId = rawUsers.map((u) => ({
     id: u.id,
     email: u.email,
     roles: u.roles,
@@ -50,7 +49,7 @@ export default async function UsersPage() {
         />
       </div>
       <UserManagement
-        users={users}
+        users={usersWithoutAuthId}
         availableRoles={USER_ROLES}
         politicians={politicianOptions}
         updateUserRolesAction={updateUserRoles}

@@ -16,14 +16,6 @@ import {
 } from "@/server/contexts/research-fund/domain/models/legal-category-override";
 import { buildLegalCategoryCatalog } from "@/shared/research-fund/legal-category";
 
-/**
- * 詳細カードの「公開される内容」の、法定区分の上書きの行（#1880）。
- *
- * 管理者が上書きを許可した帳簿でだけ、支出の仕訳の法律上の区分を科目の既定と違う区分に指定できる（理由の入力が必須）。
- * 上書き中の仕訳では、上書きしていること・科目の既定の区分・指定した区分・理由を見せる。
- * 法律上の区分は公開ページにも出るので、公開中の仕訳では変更できない（確認済に戻してから変える）。
- * 仕訳の編集フォームとは別に、行ごとに保存する。科目は保存済みの科目の既定と比べる。
- */
 export function JournalLegalCategoryOverrideField({
   entry,
   accounts,
@@ -33,10 +25,8 @@ export function JournalLegalCategoryOverrideField({
 }: {
   entry: ReviewEntry;
   accounts: readonly ReviewAccount[];
-  /** 帳簿で上書きが許可されているか */
   allowed: boolean;
   pending: boolean;
-  /** 上書きを保存する。null なら上書きを外す */
   onSave: (override: LegalCategoryOverrideInput | null) => void;
 }) {
   const fieldId = useId();
@@ -47,7 +37,6 @@ export function JournalLegalCategoryOverrideField({
   const defaultLabel = legalLabelOf(accounts, entry.accountKey);
   const defaultKey = accounts.find((a) => a.key === entry.accountKey)?.legalCategoryKey ?? null;
   const rejection = LegalCategoryOverridePolicy.entryRejection(entry, allowed);
-  // 法定区分を持たない科目（要確認など）の仕訳は上書きできない
   const editable = rejection === null && defaultKey !== null;
   const options = [...buildLegalCategoryCatalog(accounts).values()].filter(
     (category) => category.key !== defaultKey,

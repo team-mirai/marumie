@@ -13,7 +13,7 @@ interface BalanceSnapshotFormProps {
     politicalOrganizationId: string;
     snapshotDate: string;
     balance: number;
-  }) => Promise<void>;
+  }) => Promise<{ success: true } | { success: false; error: string }>;
 }
 
 export default function BalanceSnapshotForm({
@@ -25,6 +25,7 @@ export default function BalanceSnapshotForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [dateError, setDateError] = useState<string>("");
   const [successMessage, setSuccessMessage] = useState<string>("");
+  const [submitError, setSubmitError] = useState<string>("");
 
   const dateInputId = useId();
   const balanceInputId = useId();
@@ -36,7 +37,7 @@ export default function BalanceSnapshotForm({
       return true;
     }
 
-    // 入力値（YYYY-MM-DD）は Date が UTC の 0 時として読むので、サーバーに送るのと同じ暦日で判定される
+    // why: Date は YYYY-MM-DD だけの文字列を UTC の 0 時として読む
     const error = BalanceSnapshot.validateSnapshotDate(new Date(dateValue));
     setDateError(error ?? "");
     return error === null;
@@ -52,31 +53,35 @@ export default function BalanceSnapshotForm({
     e.preventDefault();
     if (!snapshotDate || !balance) return;
 
-    // 送信前に再度日付をチェック
     if (!validateDate(snapshotDate)) {
       return;
     }
 
     setIsSubmitting(true);
-    setSuccessMessage(""); // 前回のメッセージをクリア
+    setSuccessMessage("");
+    setSubmitError("");
     try {
-      await onSubmit({
+      const result = await onSubmit({
         politicalOrganizationId,
         snapshotDate,
         balance: parseFloat(balance),
       });
 
-      // 成功時の処理
+      if (!result.success) {
+        setSubmitError(result.error);
+        return;
+      }
+
       setSuccessMessage("残高スナップショットが正常に登録されました");
       setSnapshotDate("");
       setBalance("");
 
-      // 3秒後にメッセージを消す
       setTimeout(() => {
         setSuccessMessage("");
       }, 3000);
     } catch (error) {
       console.error("Failed to create balance snapshot:", error);
+      setSubmitError("残高スナップショットの登録に失敗しました");
     } finally {
       setIsSubmitting(false);
     }
@@ -135,6 +140,15 @@ export default function BalanceSnapshotForm({
           </Button>
         </div>
       </form>
+
+      {submitError && (
+        <div
+          role="alert"
+          className="mt-4 rounded-lg border border-destructive bg-destructive-hover p-3 text-sm text-destructive"
+        >
+          {submitError}
+        </div>
+      )}
 
       {successMessage && (
         <div

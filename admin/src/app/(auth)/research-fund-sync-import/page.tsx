@@ -8,19 +8,15 @@ import { isSyncImportAvailable } from "@/server/contexts/shared/presentation/loa
 import { PageHeader } from "@/client/components/layout/PageHeader";
 import { ResearchFundSyncImportClient } from "@/client/components/sync-import/ResearchFundSyncImportClient";
 
-// 複数の議員室の置き換えは既定の実行時間では終わらないので、関数の上限（300 秒）まで使う。
-// 置き換えのトランザクション自体も同じ 300 秒で打ち切られ、取り消される。
+// why: Vercel の関数は既定の実行時間を超えると打ち切られる
 export const maxDuration = 300;
 
 const LABEL = "Research Fund Sync Import";
 const TITLE = "調研費の同期用インポート";
 
 export default async function ResearchFundSyncImportPage() {
-  // サイドバーからは admin にしか見えないが、URL 直打ちでも実行させない。
   await requireRolePage("admin");
 
-  // 本番に取り込むと取り返しがつかないので、環境ごと画面を出さない
-  // （サーバー処理側でも政治団体の同期用インポートと同じ判定で拒否している）。
   if (!isSyncImportAvailable()) {
     return (
       <div>

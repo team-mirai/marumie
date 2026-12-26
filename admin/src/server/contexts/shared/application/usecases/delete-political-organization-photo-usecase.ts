@@ -4,11 +4,6 @@ import type { IPoliticalOrganizationRepository } from "@/server/contexts/shared/
 import type { ICacheInvalidator } from "@/server/contexts/shared/domain/services/cache-invalidator.interface";
 import { invalidateWebappCache } from "@/server/contexts/shared/application/services/invalidate-webapp-cache";
 
-/**
- * 政治団体の代表者の顔写真を外す。先に政治団体の参照を外してから Storage の写真を消すので、
- * 写真の削除に失敗しても公開側に消えた写真を指す参照は残らない。
- * 参照を外したら webapp のキャッシュを消す（失敗は警告として返す）。
- */
 export class DeletePoliticalOrganizationPhotoUsecase {
   constructor(
     private repository: IPoliticalOrganizationRepository,

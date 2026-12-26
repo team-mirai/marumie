@@ -13,42 +13,26 @@ interface HomeOrganizationCardYear {
   year: number;
   political: SankeyData | null;
   friendly: SankeyData | null;
-  /** 収入総額・支出総額・現金残高。取得に失敗したときは null */
   summary: FinancialSummary | null;
 }
 
 interface HomeOrganizationCardProps {
-  /** SP の見出しの面の色。政党は緑、政治団体は青みのある緑にする */
   tone: "party" | "group";
   slug: string;
-  /** 団体名（例: 「チームみらい」） */
   name: string;
-  /** 見出し（例: 「チームみらいの収支」）。省略時は団体名 */
   title?: string;
-  /** 見出しの下に、表示中の年の前に添える正式名など（例: 「デジタル民主主義を考える会」） */
   subtitle?: string;
   avatar: ReactNode;
-  /** 例: 「2026.10.23 更新」 */
   updatedAt: string;
   years: HomeOrganizationCardYear[];
-  /** 最初に表示する年 */
   defaultYear: number;
-  /** 金額の文字の大きさ。政治団体のカードを横に並べるときは "compact" */
   amountSize?: "default" | "compact";
-  /** 見出しの階層。トップページに直接並べるカードは h2、「議員の政治団体」のようにセクションの中に並べるカードは h3 */
   headingLevel?: "h2" | "h3";
-  /** 画面に入るときのフェードインを遅らせる秒数。並べた政治団体のカードに時差をつける */
   revealDelaySeconds?: number;
 }
 
 const CHEVRON_PATH = "M9 5l7 7-7 7";
 
-/**
- * トップページの政党・政治団体の収支カード（v9）。年の切り替えでその場の金額と収支の流れを差し替え、
- * 「詳しく」から選んでいる年の政党・政治団体ページへ移る。
- * PC（641px〜）は白いカードの中に見出しの行（ロゴ・見出し・年の切り替え）を置き、見出しの文字のすぐ後ろに › を付ける。
- * SP はミストグラデーションの見出しの面をカードの上端に重ね、左下に年の切り替え、右下に「詳しく見る」を置く。
- */
 export default function HomeOrganizationCard({
   tone,
   slug,
@@ -67,11 +51,8 @@ export default function HomeOrganizationCard({
   const [currentYear, setCurrentYear] = useState(defaultYear);
   const current = years.find((y) => y.year === currentYear) ?? years[0];
   const detailHref = `/o/${slug}/${current.year}`;
-  // 取得に失敗したときは 0 円と区別できるよう、金額を出さない
   const { summary } = current;
   const yearLabel = `${current.year}年`;
-  // その年の収支がまだ無い（取得はできたが流れが1本も無い）ときは、図の代わりに準備中と出す。
-  // 取得に失敗したとき（null）は、図の欄で取得できなかったことを伝える
   const hasNoFlow =
     current.friendly !== null &&
     current.political !== null &&
@@ -79,7 +60,6 @@ export default function HomeOrganizationCard({
     current.political.links.length === 0;
   const yearOptions = years.map(({ year }) => ({ year }));
 
-  // SP のミストの面の見出し。PC の見出しは HomeCardTitleLink
   const heading = (
     <Heading className="m-0 break-keep text-[18px] font-black leading-[1.3] tracking-[0.01em] [overflow-wrap:anywhere]">
       <Link href={detailHref} className="text-inherit hover:underline hover:underline-offset-[3px]">
@@ -102,7 +82,6 @@ export default function HomeOrganizationCard({
       style={{ "--reveal-delay": `${revealDelaySeconds}s` } as CSSProperties}
     >
       <div className="flex flex-col gap-[22px] rounded-[24px] bg-white pb-5 shadow-[0_0_0_1px_#DCE4E1,0_30px_50px_-34px_rgba(10,60,52,0.35)] min-[641px]:gap-6 min-[641px]:rounded-[32px] min-[641px]:p-[clamp(24px,3.6vw,48px)] min-[641px]:shadow-[0_2px_6px_rgba(11,15,14,0.06),0_8px_24px_rgba(11,15,14,0.06)]">
-        {/* SP：ミストグラデーションの見出しの面（カードの上端に重ねる） */}
         <div
           className={`mist-surface ${tone === "group" ? "mist-surface-group" : ""} -mt-[18px] mb-1 grid aspect-[1.9825] w-[calc((100%-40px)*1.071*1.04)] grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_1fr_auto] items-center gap-x-[11px] self-center rounded-[20px] pb-[14px] pl-4 pr-[14px] pt-4 min-[641px]:hidden`}
         >
@@ -125,7 +104,6 @@ export default function HomeOrganizationCard({
           </Link>
         </div>
 
-        {/* PC：白いカードの中の見出しの行 */}
         <div className="hidden items-center gap-4 min-[641px]:flex">
           <span className="flex h-[72px] w-[72px] flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-white shadow-[inset_0_0_0_1px_rgba(0,0,0,0.06)]">
             {avatar}
@@ -161,19 +139,15 @@ export default function HomeOrganizationCard({
               {yearLabel}の収支の流れの図は準備中です
             </p>
           ) : (
-            // 年を切り替えたらタブの選択を初期に戻す
             <div className="min-[641px]:-mt-2">
               <CashFlowSection
                 key={current.year}
                 political={current.political}
                 friendly={current.friendly}
-                // 「指を広げて拡大」はトップの 1 枚目（チームみらいの収支）の図だけに出す
                 pinchHint={tone === "party"}
               />
             </div>
           )}
-          {/* 更新日はカードの右下。PC（1101px〜）は「詳しく」ボタンと同じ行の右端に重ねる。
-              政治団体のカードを横に並べて内側が狭いときはボタンと重なるので、ボタンの上の行に置く */}
           {updatedAt && (
             <div className="-mt-1 flex justify-end min-[641px]:mt-0 min-[1101px]:@min-[720px]:pointer-events-none min-[1101px]:@min-[720px]:-mb-[76px] min-[1101px]:@min-[720px]:h-[52px] min-[1101px]:@min-[720px]:items-center">
               <span className="whitespace-nowrap text-[12px] font-medium leading-none text-[#5B6470] tabular-nums">

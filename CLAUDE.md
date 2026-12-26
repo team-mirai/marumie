@@ -84,9 +84,34 @@ contexts/{コンテキスト名}/
 - 詳細（どこまで直すか、画面とサーバーの関係、貧血の 7 つの形、層ごとの自己点検、`pnpm check:domain-anemia`）は
   [docs/backend-architecture-guide.md の 4.5 ドメインモデル貧血](docs/backend-architecture-guide.md#45-ドメインモデル貧血) を参照
 
+### コメント
+
+- コメントは原則書かない。書きたくなったら、まず名前・型・関数の抽出・テストで伝える
+- 残してよいコメントは `why:` で始め、次のどちらかに当たるものだけにする
+  1. 外部（ライブラリ・API・ブラウザ・法令や様式など）に強いられた、コードから読み取れない挙動
+     （良い例: `// why: Vercel の関数は本文 4.5MB が上限なので、Storage に直接送る`）
+  2. 今のコードを縛っている歴史的経緯（1〜2 行。あれば Issue 番号を添える）
+- 自分たちの仕様の説明は残す理由にならない（悪い例: `// why: 一覧に表示するため`）。検査を通すためだけに `why:` を付けない
+- ツールへの指示（`biome-ignore`、`@ts-expect-error`、`@jest-environment`、JS の型注釈 `@type` など）とライセンス表記は `why:` なしで書ける
+- `pnpm check:comments`（`pnpm verify` と CI に含まれる）が、`admin/`・`webapp/`・`shared/`・`prisma/`・`scripts/` の
+  TypeScript / JavaScript（テスト・E2E を含む）から `why:` で始まらないコメントを検出して落とす。連続した行コメントは先頭だけを見る
+
+### 日付とタイムゾーン
+
+- サーバーの時計は UTC なので、年月日・時分は実行環境のタイムゾーンで読まず日本時間で扱う。
+  `shared/date/jst.ts` の `jstDateParts` / `currentYearInJst` / `todayInJst` を使い、日付の `toLocale*String` と `Intl.DateTimeFormat` には `timeZone: "Asia/Tokyo"` を指定する
+- `pnpm check:timezone`（`pnpm verify` と CI に含まれる）が、`admin/src`・`webapp/src`・`shared/` で `getFullYear` などのローカル時刻の読み書きや、`timeZone` を指定しない日付の書式化を検出して落とす
+
+### 認可（admin）
+
+- admin のサーバーアクション・ログイン後のページ・API の Route Handler は、それぞれの先頭で認可のガード（`requireRole` / `requireRolePage` / `requireRoleResponse` など）を呼ぶ
+- `pnpm check:auth-guard`（`pnpm verify` と CI に含まれる）が呼び忘れを検出して落とす。検査を通すために例外の一覧へ足さない。
+  ガードの選び方は [docs/backend-architecture-guide.md の 4.1 認可のガード](docs/backend-architecture-guide.md#認可のガードadmin) を参照
+
 ### import
 
 - TypeScript の import は `@/` から始まる絶対パスを使用する（相対パス禁止）
+- admin / webapp の `src/` では Biome の `noRestrictedImports`（`biome.json`）が相対パスの import・re-export・動的 import を検出して `pnpm verify` と CI を落とす（CSS の import は対象外）
 
 ### テストの配置
 
@@ -94,6 +119,15 @@ contexts/{コンテキスト名}/
   （例: `src/client/lib/format.ts` → `tests/client/lib/format.test.ts`）
 - **`src/` 配下に `*.test.ts` / `*.test.tsx` を置かない**。jest の `roots` は `tests/` のみなので `src/` 配下のテストは実行されず、
   落ちていても気づけない。dependency-cruiser（`pnpm depcruise`）が `src/` 配下のテストファイルを検出して CI を落とす
+
+### 画面の変更と E2E
+
+- 利用者の操作（ボタン・フォーム・画面遷移など）や、条件によって変わる表示（ロールや状態による出し分けなど）を足す・変える PR では、
+  それを利用者の視点で確かめる E2E（`{webapp,admin}/e2e/`）を同じ PR で足すか、既存の E2E を直す
+  （例: 管理者だけに見えるカードを足すなら、管理者には見え、それ以外のロールには見えないことを E2E で確かめる）
+- 対象外: 既存の E2E が既にその振る舞いを確かめている変更と、余白・色・文言など見た目だけの変更
+- E2E を足さない場合は、PR 本文に理由（どの既存の E2E がその振る舞いを確かめているか、など）を書く。
+  「既存の導線を変えていない」は理由にならない（CI の E2E は既存の導線の破損に気づけるが、足した機能が動くことは確かめない）
 
 ## バックエンドアーキテクチャガイド
 

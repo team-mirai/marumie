@@ -4,9 +4,6 @@ import type { AuthProvider } from "@/server/contexts/auth/domain/providers/auth-
 import { AuthError } from "@/server/contexts/auth/domain/errors/auth-error";
 import { Password } from "@/server/contexts/auth/domain/models/password";
 
-/**
- * パスワードリセット（新しいパスワードを設定）のユースケース
- */
 export class ResetPasswordUsecase {
   constructor(private readonly authProvider: AuthProvider) {}
 
@@ -21,7 +18,6 @@ export class ResetPasswordUsecase {
     } catch (e) {
       console.error("Reset password failed:", e);
       if (e instanceof AuthError) {
-        // パスワードリセット時の AUTH_FAILED は SESSION_EXPIRED として扱う
         if (e.code === "AUTH_FAILED") {
           throw new AuthError(
             "SESSION_EXPIRED",

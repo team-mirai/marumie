@@ -10,9 +10,6 @@ import { parseResearchFundSyncImportFile } from "@/server/contexts/research-fund
 import { readSyncImportFileText } from "@/server/contexts/shared/application/services/read-sync-import-file-text";
 import type { ISyncImportFileStorage } from "@/server/contexts/shared/domain/repositories/sync-import-file-storage.interface";
 
-/**
- * ストレージの同期用 JSON を読み、形式を検証したうえで、この環境の科目マスタで取り込めるかを確かめる。
- */
 export async function loadResearchFundSyncImportFile(
   repository: IResearchFundSyncImportRepository,
   fileStorage: ISyncImportFileStorage,

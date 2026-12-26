@@ -14,9 +14,7 @@ const snapshot = (
 });
 
 describe("BalanceSnapshot.validateSnapshotDate", () => {
-  // 日本時間 2026-11-22 00:00（UTC では前日 15:00）
   const justAfterJstMidnight = new Date("2026-11-21T15:00:00.000Z");
-  // 日本時間 2026-11-21 23:59:59（UTC では同日 14:59:59）
   const justBeforeJstMidnight = new Date("2026-11-21T14:59:59.999Z");
 
   it("今日より前の日付は登録できる", () => {

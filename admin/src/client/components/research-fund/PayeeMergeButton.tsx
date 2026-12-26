@@ -31,11 +31,6 @@ function candidateLabel(candidate: Pick<Payee, "name" | "address">) {
   return candidate.address ? `${candidate.name}（${candidate.address}）` : candidate.name;
 }
 
-/**
- * 支払先の詳細ページから、同じ議員の別の支払先（統合元）を選んでいま見ている支払先に統合する。
- * 統合元を選ぶと、移る仕訳の件数と統合先に加わる表記を見せ、「統合する」を押すまでは何も変えない。
- * インボイス登録番号が食い違う支払先は、理由を見せて統合させない
- */
 export function PayeeMergeButton({
   payee,
   aliases,
@@ -44,7 +39,6 @@ export function PayeeMergeButton({
 }: {
   payee: Payee;
   aliases: readonly Pick<PayeeAlias, "name">[];
-  /** 同じ議員の、この支払先以外の支払先 */
   candidates: readonly PayeeMergeCandidate[];
   target: Extract<AdminTarget, { kind: "research-fund" }>;
 }) {

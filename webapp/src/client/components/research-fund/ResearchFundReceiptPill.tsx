@@ -1,7 +1,6 @@
 import "client-only";
 
 interface Props {
-  /** 公開用の版が作成済みか。false の間は開けない「準備中」のピルにする */
   ready: boolean;
   onClick: () => void;
 }
@@ -25,10 +24,6 @@ function ReceiptIcon() {
   );
 }
 
-/**
- * 明細の「領収書」ピル。押すと領収書モーダルを開く（デザインの receiptStyle「ピル」案）。
- * 公開用の版がまだ無い書類は原本を配信しないので、押せない「準備中」のピルにする（#1803）。
- */
 export default function ResearchFundReceiptPill({ ready, onClick }: Props) {
   if (!ready) {
     return (

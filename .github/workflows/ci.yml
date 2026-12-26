@@ -68,7 +68,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '26'
+          node-version: '26.15.1'
           cache: 'pnpm'
 
       - name: Cache Prisma client
@@ -101,6 +101,18 @@ jobs:
       # ドメインモデル貧血のうち機械的に検出できるもの（呼ばれないドメイン・却下理由の持ち直し）
       - name: Check domain anemia
         run: pnpm check:domain-anemia
+
+      # `why:` で始まらないコメントの検出（CLAUDE.md「コメント」）
+      - name: Check comments
+        run: pnpm check:comments
+
+      # 実行環境のタイムゾーンに依存する日付処理の検出（getFullYear・timeZone 無しの toLocale*String など）
+      - name: Check timezone-dependent dates
+        run: pnpm check:timezone
+
+      # admin のサーバーアクション・ページ・API の、認可のガード（requireRole など）の呼び忘れの検出
+      - name: Check auth guards
+        run: pnpm check:auth-guard
 
       # 本番デプロイ時の依存パッケージ一覧（Deploy Production で使うスクリプト）のテスト
       - name: Test dependency diff script
@@ -146,7 +158,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '26'
+          node-version: '26.15.1'
           cache: 'pnpm'
 
       - name: Cache Prisma client
@@ -241,7 +253,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '26'
+          node-version: '26.15.1'
           cache: 'pnpm'
 
       - name: Install dependencies
@@ -323,7 +335,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '26'
+          node-version: '26.15.1'
           cache: 'pnpm'
 
       - name: Cache Prisma client

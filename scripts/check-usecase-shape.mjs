@@ -1,33 +1,13 @@
-/**
- * usecase の「形」を機械的に検査する（#1624）。
- *
- * ガイド（docs/backend-architecture-guide.md「Usecases の形」）で定めた次の 2 点を検査する:
- *   1. 1 ファイルに 1 クラス
- *   2. public メソッドは `execute` だけ（constructor と private / protected メソッドは可）
- *
- * usecase に操作メソッドを並べると、「この状態でこの操作をしてよいか」の業務ルールが
- * 同じクラスの中で何か所にも重複する。形を機械的に縛ることで、ルールをドメインに置く
- * 以外の選択肢を取りにくくするのが狙い。
- *
- * 既存の違反は KNOWN_VIOLATIONS に列挙してある。リファクタで解消したら該当行を消す
- * （解消済みなのに残っている例外は「もう不要」として検査が落ちるので、消し忘れは起きない）。
- */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import ts from "typescript";
 
-/** 検査対象のアプリ（リポジトリルートからの相対パス） */
 const SCAN_ROOTS = ["admin/src", "webapp/src"];
 
-/**
- * 解消待ちの既存違反。キーはリポジトリルートからの相対パス、値は「何が違反か」。
- * 後続の Issue がリファクタするたびに 1 行ずつ消す。新しい違反をここに足してはいけない。
- */
 export const KNOWN_VIOLATIONS = {};
 
 const USECASE_PATH = /(^|\/)application\/usecases\/[^/]+\.ts$/;
 
-/** `admin/src` 以下を再帰的に歩いて usecase ファイルのリポジトリ相対パスを返す */
 export function findUsecaseFiles(repoRoot, scanRoots = SCAN_ROOTS) {
   const found = [];
 
@@ -76,10 +56,6 @@ function publicMethodNames(cls, sourceFile) {
   return names;
 }
 
-/**
- * 1 ファイル分の検査。違反メッセージの配列を返す（空なら合格）。
- * ディスクを触らないので、テストからはソース文字列を直接渡せる。
- */
 export function checkUsecaseSource(filePath, sourceText) {
   const sourceFile = ts.createSourceFile(filePath, sourceText, ts.ScriptTarget.Latest, true);
 
@@ -117,11 +93,6 @@ export function checkUsecaseSource(filePath, sourceText) {
   return violations;
 }
 
-/**
- * リポジトリ全体を検査する。
- * - `violations`: 例外に載っていない違反
- * - `staleExceptions`: もう違反していない（= 削除すべき）例外エントリ
- */
 export function checkRepository(repoRoot, { scanRoots, knownViolations = KNOWN_VIOLATIONS } = {}) {
   const files = findUsecaseFiles(repoRoot, scanRoots);
   const violations = [];

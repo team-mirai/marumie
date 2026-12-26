@@ -6,12 +6,10 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { ExpenditureGroupEntryPicker } from "@/client/components/research-fund/ExpenditureGroupEntryPicker";
 import type { LinkCandidate } from "@/server/contexts/research-fund/domain/models/expenditure-group";
 
-// アイコンは ESM のみで配布されているので、テストでは空の要素に置き換える
 jest.mock(
   "@phosphor-icons/react/dist/ssr",
   () => new Proxy({}, { get: (_, name) => (name === "__esModule" ? false : () => null) }),
 );
-// 書類の表示は「仕訳の確認・編集」と同じ部品。サーバーアクションを読み込むので、渡した書類だけ見える代役にする
 jest.mock("@/client/components/research-fund/JournalDocumentPreview", () => ({
   JournalDocumentPreview: ({ documentId }: { documentId: string | null }) => (
     <p>書類のプレビュー：{documentId ?? "なし"}</p>

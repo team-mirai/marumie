@@ -1,4 +1,3 @@
-/** 金額の一部分。数字は数字の書体（Poppins）、単位は和文の書体で描く */
 export interface OgAmountPart {
   text: string;
   kind: "num" | "oku" | "unit";
@@ -6,10 +5,6 @@ export interface OgAmountPart {
 
 const withCommas = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
-/**
- * 見出しの金額を「万」単位で書く（例：7億2,656万、1,537万）。
- * 1万円に満たない金額は円のまま、ちょうど億で割り切れる金額は「〜億円」にする。
- */
 export function formatOgAmount(yen: number): OgAmountPart[] {
   const value = Math.max(0, yen);
   if (value < 10000) return [{ text: withCommas(Math.round(value)), kind: "num" }, unit("円")];

@@ -1,8 +1,3 @@
-/**
- * 公開している年度の定義（PublishedFiscalYears）に年度を 1 つ足すだけで、
- * トップページ・政治団体ページ・取引一覧・年度なし URL のリダイレクト・サイトマップ・ヘッダーのすべてに反映されることを確かめる。
- * 定義を 2027年まで公開している状態に差し替え、各ページが 2027年を扱うかを見る。
- */
 jest.mock("@/server/contexts/public-finance/domain/models/published-fiscal-years", () => {
   const years = [2025, 2026, 2027];
   return {
@@ -14,7 +9,6 @@ jest.mock("@/server/contexts/public-finance/domain/models/published-fiscal-years
   };
 });
 
-/** redirect・notFound は本物と同じく投げて、その後の処理を止める */
 class RedirectError extends Error {
   constructor(readonly url: string) {
     super(`redirect: ${url}`);
@@ -62,7 +56,6 @@ jest.mock(
   () => ({ loadPublishedResearchFundPages: jest.fn() }),
 );
 
-// 描画はしないので、重い UI ライブラリを読み込む子コンポーネントは差し替える。
 function mockComponent(name: string) {
   const component = () => null;
   Object.defineProperty(component, "name", { value: name });
@@ -138,7 +131,6 @@ const loadResearchFundComingSoonPoliticiansMock = loadResearchFundComingSoonPoli
 const loadResearchFundPoliticiansMock = loadResearchFundPoliticians as jest.Mock;
 const loadPublishedResearchFundPagesMock = loadPublishedResearchFundPages as jest.Mock;
 
-/** ページの要素を上から順に平らにして、差し替えたコンポーネントの名前と props を返す */
 function flatten(node: ReactNode): { name: string; props: Record<string, unknown> }[] {
   return Children.toArray(node).flatMap((child) => {
     if (!isValidElement<{ children?: ReactNode }>(child)) return [];
@@ -153,7 +145,6 @@ function propsOf(node: ReactNode, name: string): Record<string, unknown> | undef
   return flatten(node).find((element) => element.name === name)?.props;
 }
 
-/** redirect した先の URL。redirect しなければ null */
 async function redirectedTo(render: () => Promise<unknown>): Promise<string | null> {
   try {
     await render();

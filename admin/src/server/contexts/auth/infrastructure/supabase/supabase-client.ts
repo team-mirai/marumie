@@ -2,10 +2,6 @@ import "server-only";
 
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
-/**
- * Cookie を扱う Supabase Server Client を生成する
- * Next.js の Server Component / Server Action で使用する
- */
 export async function createSupabaseClient() {
   const supabaseUrl = process.env.SUPABASE_URL;
   const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
@@ -31,12 +27,12 @@ export async function createSupabaseClient() {
               httpOnly: true,
               secure: process.env.NODE_ENV === "production",
               sameSite: "lax",
-              maxAge: 60 * 60 * 24 * 7, // 7 days
+              maxAge: 60 * 60 * 24 * 7,
               path: "/",
             });
           }
         } catch {
-          // Server Component では Cookie を設定できない場合がある
+          // why: Next.js の Server Component からは Cookie を書き込めず例外になる
         }
       },
     },

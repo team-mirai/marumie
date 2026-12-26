@@ -3,6 +3,7 @@ import "client-only";
 
 import { useRouter } from "next/navigation";
 import { Label, NativeSelect } from "@/client/components/ui";
+import { buildReportProfileYearOptions } from "@/client/lib/report-profile-year-options";
 
 interface YearSelectorProps {
   orgId: string;
@@ -25,7 +26,7 @@ export function YearSelector({ orgId, financialYear, currentYear }: YearSelector
           router.push(`/political-organizations/${orgId}/report-profile?year=${e.target.value}`);
         }}
       >
-        {Array.from({ length: 10 }, (_, i) => currentYear - i).map((y) => (
+        {buildReportProfileYearOptions(currentYear, financialYear).map((y) => (
           <option key={y} value={y}>
             {y}年
           </option>

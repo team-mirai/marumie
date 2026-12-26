@@ -1,0 +1,73 @@
+// why: Vercel の関数には日本語のフォントが無いので、字形を前もって画像にしておく（#2236）
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { deflateSync } from "node:zlib";
+import fontkit from "@pdf-lib/fontkit";
+import { PDFiumLibrary } from "@hyzyla/pdfium";
+import { PDFDocument, rgb } from "pdf-lib";
+import { MASKING_LABELS } from "@/server/contexts/research-fund/domain/models/masking-label";
+
+const FONT_URL =
+  "https://github.com/notofonts/noto-cjk/raw/165c01b46ea533872e002e0785ff17e44f6d97d8/Sans/SubsetOTF/JP/NotoSansJP-Bold.otf";
+const GLYPH_HEIGHT = 48;
+// why: Noto Sans CJK の字面枠の下端は -0.12em
+const DESCENT_RATIO = 0.12;
+const OUTPUT = join(
+  process.cwd(),
+  "src/server/contexts/research-fund/application/services/masking-label-glyphs.ts",
+);
+
+async function main(): Promise<void> {
+  const response = await fetch(FONT_URL);
+  if (!response.ok) throw new Error(`Failed to download font: ${response.status}`);
+  const fontBytes = new Uint8Array(await response.arrayBuffer());
+
+  const characters = Array.from(new Set(MASKING_LABELS.join(""))).sort();
+  const pdf = await PDFDocument.create();
+  pdf.registerFontkit(fontkit);
+  const font = await pdf.embedFont(fontBytes);
+  const widths = characters.map((character) =>
+    Math.ceil(font.widthOfTextAtSize(character, GLYPH_HEIGHT)),
+  );
+  characters.forEach((character, index) => {
+    const page = pdf.addPage([widths[index], GLYPH_HEIGHT]);
+    page.drawText(character, {
+      x: 0,
+      y: GLYPH_HEIGHT * DESCENT_RATIO,
+      size: GLYPH_HEIGHT,
+      font,
+      color: rgb(0, 0, 0),
+    });
+  });
+
+  const library = await PDFiumLibrary.init();
+  const document = await library.loadDocument(await pdf.save());
+  const alphas: Uint8Array[] = [];
+  for (let index = 0; index < characters.length; index += 1) {
+    const image = await document.getPage(index).render({ scale: 1, render: "bitmap" });
+    if (image.width !== widths[index] || image.height !== GLYPH_HEIGHT)
+      throw new Error(`Unexpected glyph size for ${characters[index]}: ${image.width} x ${image.height}`);
+    const alpha = new Uint8Array(image.width * image.height);
+    for (let pixel = 0; pixel < alpha.length; pixel += 1) alpha[pixel] = 255 - image.data[pixel * 4];
+    alphas.push(alpha);
+  }
+  document.destroy();
+  library.destroy();
+
+  const data = Buffer.from(deflateSync(Buffer.concat(alphas), { level: 9 })).toString("base64");
+  const source = `/** @license 字形は Noto Sans JP Bold（SIL Open Font License 1.1。https://openfontlicense.org）から作った */
+export const MASKING_LABEL_GLYPHS = {
+  height: ${GLYPH_HEIGHT},
+  characters: ${JSON.stringify(characters.join(""))},
+  widths: [${widths.join(", ")}],
+  data: ${JSON.stringify(data)},
+} as const;
+`;
+  await writeFile(OUTPUT, source);
+  console.log(`Wrote ${characters.length} glyphs to ${OUTPUT}`);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

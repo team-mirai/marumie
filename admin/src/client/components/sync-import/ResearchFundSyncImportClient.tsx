@@ -17,7 +17,6 @@ import type { RunResearchFundSyncImportResponse } from "@/server/contexts/resear
 import { SYNC_IMPORT_MAX_FILE_SIZE_LABEL } from "@/server/contexts/shared/domain/models/sync-import-file";
 import type { PrepareSyncImportUploadResponse } from "@/server/contexts/shared/presentation/actions/prepare-sync-import-upload";
 
-/** 上限はストレージのバケット（supabase/config.toml の sync-imports）の上限と同じ */
 const FILE_NOTE = `調研費の同期用エクスポートのJSON ・ 最大 ${SYNC_IMPORT_MAX_FILE_SIZE_LABEL}`;
 
 interface ResearchFundSyncImportClientProps {
@@ -36,7 +35,6 @@ export function ResearchFundSyncImportClient({
 }: ResearchFundSyncImportClientProps) {
   const confirmationInputId = useId();
   const [file, setFile] = useState<File | null>(null);
-  /** ストレージに置いたファイルのキー。確認と取り込みで同じファイルを指す。 */
   const [storageKey, setStorageKey] = useState<string | null>(null);
   const [plan, setPlan] = useState<ResearchFundSyncImportPlan | null>(null);
   const [confirmation, setConfirmation] = useState("");

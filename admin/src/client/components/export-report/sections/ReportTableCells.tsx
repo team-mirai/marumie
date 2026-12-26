@@ -2,11 +2,6 @@ import type { ReactNode } from "react";
 import { TableCell, TableHead } from "@/client/components/ui";
 import { cn, formatCurrency, formatDate } from "@/client/lib";
 
-/**
- * 報告書プレビューの明細テーブルで共通利用するセル群。
- * 数字・日付は Poppins（font-latin）、金額は右寄せ、日付は YYYY.MM.DD（ハンドオフ準拠）。
- */
-
 interface CellProps {
   className?: string;
 }

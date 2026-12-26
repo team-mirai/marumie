@@ -19,7 +19,6 @@ import { loadResearchFundWritePermission } from "@/server/contexts/auth/presenta
 export default async function EditPoliticianPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireRolePage("research_fund");
   const { id } = await params;
-  // admin は全項目を編集できる。担当の議員室の research_fund ユーザーはプロフィールと顔写真だけ（#2031）
   const isAdmin = UserRoleModel.isAdmin(user.roles);
   const canWrite = await loadResearchFundWritePermission();
   if (!canWrite(id)) notFound();

@@ -6,7 +6,7 @@ const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
-// 本番では公開ページのアクセスごとに実行 SQL が標準出力へ出てしまうため、クエリログは開発・テストだけで有効にする。
+// why: Prisma のクエリログは実行 SQL を標準出力に出すので、本番では公開ページのアクセスごとにログが流れてしまう
 const logLevels: Prisma.LogLevel[] = process.env.NODE_ENV === "production" ? [] : ["query"];
 
 export const prisma =

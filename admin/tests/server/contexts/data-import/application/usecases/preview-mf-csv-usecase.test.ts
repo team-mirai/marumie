@@ -110,11 +110,9 @@ describe("PreviewMfCsvUsecase", () => {
   });
 
   it("detects existing transactions as duplicates", async () => {
-    // 有効な勘定科目を使用: 普通預金（BS）、個人からの寄附（PL）
     const csvContent = `取引No,取引日,借方勘定科目,借方補助科目,借方税区,借方部門,借方金額(円),借方税額,貸方勘定科目,貸方補助科目,貸方税区,貸方部門,貸方金額(円),貸方税額,摘要,起訖タグ,MF仕訳タイプ,決算整理仕訳,作成日時,作成者,最終更新日時,最終更新
 1,2025/6/6,普通預金,【公人】テスト銀行,対象外,,100000,0,個人からの寄附,,対象外,,100000,0,テスト,タグ,,,,,,`;
 
-    // Mock existing transaction with different hash (will be update)
     mockTransactionRepository.findByTransactionNos.mockResolvedValue([
       {
         id: "1",
@@ -134,7 +132,7 @@ describe("PreviewMfCsvUsecase", () => {
         memo: undefined,
         friendly_category: "タグ",
         category_key: "individual-donations",
-        hash: "different-hash", // Different hash triggers 'update' status
+        hash: "different-hash",
         created_at: new Date(),
         updated_at: new Date(),
       },
@@ -152,7 +150,6 @@ describe("PreviewMfCsvUsecase", () => {
     const result = await usecase.execute(input);
 
     expect(result.transactions).toHaveLength(1);
-    // Status should be 'update' because transaction_no exists but hash differs
     expect(result.transactions[0].status).toBe("update");
   });
 
@@ -181,13 +178,7 @@ describe("PreviewMfCsvUsecase", () => {
     expect(loadSpy).toHaveBeenCalledWith(csvContent);
   });
 
-  /**
-   * 取り込み元を MF クラウドに依存しないポートへ切り離す前（#2212）の結果を tests/data/mf-preview-expected.json に記録してある。
-   * 同じ CSV をプレビューしたときに、各行の状態・取引種別・カテゴリ・ラベル・ハッシュ・却下理由が変わらないことを確かめる。
-   * ハッシュは取引日を UTC の日付にして計算するため実行環境のタイムゾーンで変わる。UTC（CI）と JST の両方の値を記録してあり、
-   * jest は tests/global-setup.js で TZ=UTC に固定して実行する
-   */
-  describe("MF クラウドの CSV のプレビュー結果が変わらない", () => {
+  describe("MF クラウドの CSV のプレビュー結果が、取り込み元を切り離す前（#2212）に記録した結果と変わらない", () => {
     type ExpectedRow = {
       transaction_no: string;
       status: string;
@@ -201,9 +192,9 @@ describe("PreviewMfCsvUsecase", () => {
     const expected: Record<string, ExpectedRow[]> = JSON.parse(
       readFileSync(join(dataDir, "mf-preview-expected.json"), "utf-8"),
     );
+    // why: ハッシュは取引日を UTC の日付にして計算するので実行環境のタイムゾーンで変わる。UTC（CI）と JST の両方の値を記録してある
     const timezoneOffset = String(new Date(2025, 3, 1).getTimezoneOffset());
 
-    // タグを外した行（110）と内容が変わった行（111）は既存の取引として扱う
     const existingTransaction = (transactionNo: string) => ({
       id: `existing-${transactionNo}`,
       political_organization_id: "org-1",

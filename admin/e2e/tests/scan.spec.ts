@@ -1,7 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { clickUntil } from "../helpers/interactions";
 
-// 1x1 の JPEG。E2E ではバイナリの中身は問われないので、リポジトリに置かず生成する
 const JPEG = Buffer.from(
   "/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==",
   "base64",
@@ -33,7 +32,6 @@ test("プロンプト保存後に書類をアップロードすると、バッ�
     page.getByRole("button", { name: `${name}／2026年度` }).click(),
   ]);
 
-  // 有効なプロンプト版が無いうちはアップロードできない（ジョブが版を必須で記録するため）
   await page.getByRole("link", { name: "書類スキャン" }).click();
   await expect(page.getByRole("heading", { name: "書類スキャン" })).toBeVisible();
   await expect(page.getByText(`${name} ／ 2026年度 の帳簿に追加されます`)).toBeVisible();
@@ -55,7 +53,6 @@ test("プロンプト保存後に書類をアップロードすると、バッ�
     { name: "invoice_openai_08.pdf", mimeType: "application/pdf", buffer: PDF },
   ]);
 
-  // アップロードした書類が 1書類=1ジョブで、すべて待機中として並ぶ
   const batch = page.locator('[data-slot="card"]').filter({ hasText: "のバッチ" });
   await expect(batch).toBeVisible();
   await expect(batch).toContainText("2件中 0件完了・0件失敗");
@@ -66,11 +63,9 @@ test("プロンプト保存後に書類をアップロードすると、バッ�
   await expect(batch.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
   await expect(page.getByText("プロンプト v1")).toBeVisible();
 
-  // 保存済みのバッチは再読み込み後も残る
   await page.reload();
   await expect(batch.getByRole("row").filter({ hasText: "IMG_4102.jpg" })).toBeVisible();
 
-  // 対応外の形式・31枚以上はアップロード前に弾く
   await attach(page, [
     { name: "memo.txt", mimeType: "text/plain", buffer: Buffer.from("memo", "utf8") },
   ]);
@@ -86,6 +81,5 @@ test("プロンプト保存後に書類をアップロードすると、バッ�
   await expect(
     page.getByText("1回にアップロードできるのは30枚までです（31枚が選ばれています）"),
   ).toBeVisible();
-  // 弾かれた分はバッチを増やさない
   await expect(page.locator('[data-slot="card"]').filter({ hasText: "のバッチ" })).toHaveCount(1);
 });

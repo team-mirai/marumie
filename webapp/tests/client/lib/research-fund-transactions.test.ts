@@ -48,7 +48,6 @@ describe("formatResearchFundDate", () => {
 });
 
 describe("sortResearchFundExpenses", () => {
-  // 入力は buildExpenseViews の出力どおり、新しい順で同一注文の行（b1, b2）が隣り合う
   const rows = [
     view({ id: "a", date: "2026-05-10", amount: 500 }),
     view({ id: "b1", date: "2026-05-01", amount: 300, splitGroup: "order" }),
@@ -125,6 +124,23 @@ describe("filterResearchFundExpenses", () => {
 });
 
 describe("researchFundCategoryOptions", () => {
+  it("仕訳ごとに法律上の区分を上書きしていても、科目の既定の区分の順に並べる", () => {
+    const options = researchFundCategoryOptions([
+      view({
+        accountKey: "transportation",
+        accountLegalLabel: "⑨ 滞在費",
+        legal: { label: "① 人件費", color: "#000" },
+      }),
+      view({
+        accountKey: "meetings",
+        accountLegalLabel: "⑦ 調査研究費",
+        legal: { label: "⑦ 調査研究費", color: "#000" },
+      }),
+    ]);
+
+    expect(options.map((option) => option.key)).toEqual(["meetings", "transportation"]);
+  });
+
   it("出てくる詳細の区分を重複なく、法律上の区分の順（その他は最後）に並べる", () => {
     const options = researchFundCategoryOptions([
       view({

@@ -12,7 +12,6 @@ test.describe("フッター", () => {
 			parties.getByRole("link", { name: "サンプル党の収支" }),
 		).toHaveAttribute("href", "/o/sample-party/2026");
 
-		// 議員は公開中のデータから並ぶ。公開済みの仕訳が無いサンプル 花子・次郎は出ない
 		const politicians = footer.getByRole("navigation", { name: "議員の調研費" });
 		await expect(politicians.getByText("（五十音順）")).toBeVisible();
 		await expect(

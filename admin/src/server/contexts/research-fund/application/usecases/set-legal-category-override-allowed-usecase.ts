@@ -4,12 +4,6 @@ import { LegalCategoryOverridePolicy } from "@/server/contexts/research-fund/dom
 import type { IBookRepository } from "@/server/contexts/research-fund/domain/repositories/book-repository.interface";
 import { BookError } from "@/server/contexts/research-fund/domain/types/book-error";
 
-/**
- * 帳簿ごとに、仕訳の法定区分の上書きを許可・取り消しする（#1880）。管理者（admin）だけが使う（呼び出し側で確かめる）。
- * 上書き中の仕訳が残っている帳簿では許可を取り消せない。
- *
- * 許可の切り替えだけでは公開内容（仕訳の区分）は変わらないので、webapp のキャッシュは無効化しない。
- */
 export class SetLegalCategoryOverrideAllowedUsecase {
   constructor(private repository: IBookRepository) {}
 

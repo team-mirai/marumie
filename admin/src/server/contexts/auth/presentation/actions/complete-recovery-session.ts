@@ -4,11 +4,6 @@ import { CompleteRecoverySessionUsecase } from "@/server/contexts/auth/applicati
 import { SupabaseAuthProvider } from "@/server/contexts/auth/infrastructure/supabase/supabase-auth-provider";
 import { AuthError, AUTH_ERROR_MESSAGES } from "@/server/contexts/auth/domain/errors/auth-error";
 
-/**
- * リカバリーセッション完了アクション
- * パスワードリセットフロー専用のセッション確立
- * 招待フローと異なり、ユーザー作成やキャッシュ無効化は行わない
- */
 export async function completeRecoverySession(
   accessToken: string,
   refreshToken: string,

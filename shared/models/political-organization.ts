@@ -1,17 +1,13 @@
 import { MAX_SNS_URLS, isHttpUrl } from "@/shared/models/profile-links";
 
 export interface PoliticalOrganization {
-  id: string; // PostgreSQL BigInt converted to string for JSON serialization
+  id: string;
   displayName: string;
   orgName: string | null;
   slug: string;
   description: string | null;
-  /** 以下は公開サイトの政治団体カード・政治団体ページの見出しに出す（#1917） */
-  /** 公式サイトの URL。未登録なら null */
   websiteUrl: string | null;
-  /** SNS の URL（表示順どおり） */
   snsUrls: string[];
-  /** 代表者の顔写真の Storage 上のキー。未登録なら null */
   photoPath: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -23,14 +19,12 @@ export interface PoliticalOrganizationLinks {
 }
 
 export const PoliticalOrganizationLinks = {
-  /** 前後の空白を除き、空の SNS 欄を詰める */
   normalize(input: PoliticalOrganizationLinks): PoliticalOrganizationLinks {
     return {
       websiteUrl: input.websiteUrl.trim(),
       snsUrls: input.snsUrls.map((url) => url.trim()).filter((url) => url !== ""),
     };
   },
-  /** 正規化した値を検証し、不正ならエラーメッセージを返す。未入力は通す */
   validate(input: PoliticalOrganizationLinks): string | null {
     if (input.websiteUrl && !isHttpUrl(input.websiteUrl))
       return "公式サイトの URL を正しく入力してください";
@@ -41,7 +35,6 @@ export const PoliticalOrganizationLinks = {
   },
 };
 
-/** 政治団体の作成・更新で受け取る入力。公式サイト・SNS は渡されたときだけ扱う */
 export interface PoliticalOrganizationInput {
   displayName: string;
   slug: string;
@@ -51,7 +44,6 @@ export interface PoliticalOrganizationInput {
   snsUrls?: string[];
 }
 
-/** 正規化した入力。空の任意項目は未登録（null）。公式サイト・SNS は渡されなければ省く */
 export interface NormalizedPoliticalOrganizationInput {
   displayName: string;
   slug: string;
@@ -62,7 +54,6 @@ export interface NormalizedPoliticalOrganizationInput {
 }
 
 export const PoliticalOrganizationInput = {
-  /** 前後の空白を除き、空の任意項目を未登録（null）にする */
   normalize(input: PoliticalOrganizationInput): NormalizedPoliticalOrganizationInput {
     const links = PoliticalOrganizationLinks.normalize({
       websiteUrl: input.websiteUrl ?? "",
@@ -77,13 +68,11 @@ export const PoliticalOrganizationInput = {
       ...(input.snsUrls !== undefined && { snsUrls: links.snsUrls }),
     };
   },
-  /** 表示名・スラッグが入力されていなければエラーメッセージを返す */
   validateRequired(input: Pick<PoliticalOrganizationInput, "displayName" | "slug">): string | null {
     if (!input.displayName.trim()) return "表示名は必須です";
     if (!input.slug.trim()) return "スラッグは必須です";
     return null;
   },
-  /** 正規化した入力を検証し、不正ならエラーメッセージを返す */
   validate(input: NormalizedPoliticalOrganizationInput): string | null {
     return (
       PoliticalOrganizationInput.validateRequired(input) ??

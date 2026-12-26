@@ -13,18 +13,14 @@ import { PublishedFiscalYears } from "@/server/contexts/public-finance/domain/mo
 import { loadResearchFundComingSoonPoliticians } from "@/server/contexts/research-fund/presentation/loaders/load-research-fund-coming-soon-politicians";
 import { loadResearchFundHomeSummary } from "@/server/contexts/research-fund/presentation/loaders/load-research-fund-home-summary";
 
-export const revalidate = 300; // 5 minutes
+export const revalidate = 300;
 
-/** トップページ。政党の収支・所属議員の調研費・政治団体の収支をカードで並べ、それぞれのページへの入口にする。 */
 export default async function HomePage() {
   const data = await loadHomePageData(PublishedFiscalYears.all).catch((error) => {
     console.error("loadHomePageData error:", error);
     return null;
   });
   const updatedAt = formatUpdatedAt(data?.lastUpdatedAt ?? null);
-  // 所属議員の調研費は、政党カードの有無に関係なく調研費を公開中の議員を全員出す。
-  // 並べるのは既定の年度を公開している議員で、ほかの年も公開していればその場で年を切り替えられる。
-  // 取れなくても他のカードは出せるので、失敗したら出さないだけにする
   const [researchFund, comingSoonPoliticians] = await Promise.all([
     loadResearchFundHomeSummary({
       financialYear: PublishedFiscalYears.defaultYear,
@@ -33,14 +29,12 @@ export default async function HomePage() {
       console.error("loadResearchFundHomeSummary error:", error);
       return null;
     }),
-    // 調研費を非公開のまま「準備中」としてグレーで出す議員（公開中の議員の後ろに並べる）
     loadResearchFundComingSoonPoliticians(),
   ]);
 
   return (
     <MainColumn spacing="home" width="wide">
       <h1 className="sr-only">みらいまる見え政治資金</h1>
-      {/* セクションの間は MainColumn の間隔（clamp(40px,5vw,56px)）から、v9 と同じだけ各セクションの margin で詰める */}
       {data && data.parties.length > 0 && (
         <section
           id="home-party"
@@ -71,7 +65,6 @@ export default async function HomePage() {
       {researchFund && (
         <HomeResearchFundSection data={researchFund} comingSoon={comingSoonPoliticians} />
       )}
-      {/* 調研費の公開についてのアンケート。SP は上の調研費との間を、下の見出しとの間（56px）にそろえる */}
       <ResearchFundSurveyCard
         headingId="home-survey-heading"
         layout="home"
@@ -106,10 +99,8 @@ export default async function HomePage() {
                 updatedAt={updatedAt}
                 years={group.years}
                 defaultYear={PublishedFiscalYears.defaultYear}
-                // 横に並べて幅が狭くなるときは金額を小さくする
                 amountSize={data.groups.length > 1 ? "compact" : "default"}
                 headingLevel="h3"
-                // v9 と同じく、並べたカードは 0.08 秒ずつ遅れて現れる
                 revealDelaySeconds={index * 0.08}
               />
             ))}

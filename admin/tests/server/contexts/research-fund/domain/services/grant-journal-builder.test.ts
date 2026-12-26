@@ -29,7 +29,6 @@ describe("buildGrantJournalWrite", () => {
           { side: "debit", accountKey: "bank", amount: 1_000_000 },
           { side: "credit", accountKey: "grant-income", amount: 1_000_000 },
         ],
-        // 支給は下書きを経ずに確認済で作る
         status: "approved",
       },
     });
@@ -65,7 +64,6 @@ describe("buildGrantJournalWrite", () => {
     expect(moved.value.hash).not.toBe(first.value.hash);
   });
 
-  // hash は重複検知で保存済みの仕訳と突き合わせるので、組み立てを動かしても値が変わってはいけない。
   it.each([
     ["2026-05", undefined, undefined, "feb8d279e851ba36dd09521f66c47898d8c30829738e5c7412c167af7a00a068"],
     ["2026-08", undefined, undefined, "820618e39619248ec33d620237b750a1ccad6e324ff9085a68a90b8e80d1da1c"],

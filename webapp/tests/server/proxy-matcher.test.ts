@@ -1,16 +1,8 @@
 import { config } from "@/proxy";
 
-/** Next.js が matcher 文字列を正規表現へ変換するのと同じ形でアンカーする。 */
+// why: Next.js は matcher の文字列を、パス全体に一致する正規表現に変換する
 const toRegExp = (matcher: string) => new RegExp(`^${matcher}$`);
 
-/**
- * proxy (middleware) の matcher は Basic 認証とメンテナンスモードのゲート。
- *
- * 過去に否定先読み `.*\.(?:svg|png|...)$` がパス名全体へ適用されており、
- * `/o/<slug>/2026.png` のような動的ルートが Basic 認証・メンテナンスモードを
- * 素通りできる状態だった（CLAUDE-SECURITY-RESULTS.md F3）。
- * 拡張子ベースの除外を復活させるとこのテストが落ちる。
- */
 describe("proxy matcher", () => {
   const matchers = config.matcher.map(toRegExp);
   const runsProxy = (pathname: string) => matchers.some((re) => re.test(pathname));

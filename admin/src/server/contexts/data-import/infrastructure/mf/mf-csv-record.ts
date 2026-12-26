@@ -1,7 +1,3 @@
-/**
- * MFクラウドCSVをパースした直後の生データ型
- * すべて string として保持（変換・バリデーション前）
- */
 export interface MfCsvRecord {
   transaction_no: string;
   transaction_date: string;

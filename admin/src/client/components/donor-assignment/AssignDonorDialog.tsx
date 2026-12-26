@@ -4,7 +4,7 @@ import "client-only";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/client/components/ui";
 import type { Donor } from "@/server/contexts/report/domain/models/donor";
 import type { TransactionWithDonor } from "@/server/contexts/report/domain/models/transaction-with-donor";
-import { AssignWithDonorContent } from "./AssignWithDonorContent";
+import { AssignWithDonorContent } from "@/client/components/donor-assignment/AssignWithDonorContent";
 
 interface AssignDonorDialogProps {
   isOpen: boolean;

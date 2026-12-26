@@ -8,9 +8,6 @@ import { PrismaUserRepository } from "@/server/contexts/shared/infrastructure/re
 import { AuthError } from "@/server/contexts/auth/domain/errors/auth-error";
 import { requireRole } from "@/server/contexts/auth/presentation/loaders/require-role";
 
-/**
- * ユーザーが担当する議員の付け替えアクション（#1773）
- */
 export async function updateUserAssignments(
   userId: string,
   politicianIds: string[],
@@ -23,7 +20,6 @@ export async function updateUserAssignments(
 
   try {
     const assignedPoliticianIds = await usecase.execute(userId, politicianIds);
-    // 担当は対象の初期選択・調査研究費の画面の書き込み可否に効くので、ユーザー管理以外も再検証する
     revalidatePath("/(auth)", "layout");
     return { ok: true, assignedPoliticianIds };
   } catch (e) {

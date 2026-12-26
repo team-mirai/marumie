@@ -10,7 +10,6 @@ test.describe("調研費の同期用エクスポート", () => {
 		const download = page.getByRole("button", { name: "同期用JSONをダウンロード" });
 		await expect(download).toBeDisabled();
 
-		// チェックボックスはハイドレーション完了まで反応しないので、効くまで押し直す
 		const taro = page.getByRole("checkbox", { name: /サンプル 太郎/ });
 		await clickUntil(taro, (options) => expect(taro).toBeChecked(options));
 		const hanako = page.getByRole("checkbox", { name: /サンプル 花子/ });
@@ -35,7 +34,6 @@ test.describe("調研費の同期用エクスポート", () => {
 		);
 		expect(taroData.memberships[0].organizationSlug).toBe("sample-party");
 		expect(taroData.profile).not.toHaveProperty("photoPath");
-		// DB の ID・書類・ユーザーへの参照は含めない
 		expect(JSON.stringify(json)).not.toMatch(
 			/"(id|documentId|storageKey|maskedKey|createdById|updatedById)"/,
 		);

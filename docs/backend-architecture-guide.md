@@ -147,6 +147,26 @@ contexts/{コンテキスト名}/
 - **実装**: `"use server"` ディレクティブ、Usecase実行後に `revalidateTag`/`revalidatePath` を呼ぶ
 - **エラー**: ユーザーフレンドリーなメッセージに変換して返す
 
+#### 認可のガード（admin）
+admin のサーバーアクション・ログイン後のページ・API の Route Handler は、それぞれの先頭で認可のガードを呼ぶ
+（`admin/src/server/contexts/auth/presentation/loaders/`）。
+
+| 入口 | ガード |
+|---|---|
+| サーバーアクション | `await requireRole(...)`。調研費の議員室ごとの書き込みは `await requireResearchFundWriter(politicianId)` |
+| ページ | `await requireRolePage(...)` |
+| Route Handler | `await requireRoleResponse(...)`。Vercel Cron が呼ぶものは `requireCronResponse(...)`。どちらも戻り値があればそのまま返す |
+
+**自動検証**: `pnpm check:auth-guard`（`pnpm verify` および CI に含まれる）が、呼び忘れを export ごとに検出する。
+条件分岐やコールバックの中での呼び出し、`await` の無い呼び出し、`*Response` の戻り値を捨てる呼び出しは、呼んだとみなさない。
+次の 2 つは検査しないので、レビューで見る。
+
+- ロールの選び方が適切か
+- 変数に受け取った `*Response` の戻り値を、実際に返しているか（検出するのは、戻り値をどこにも受け取らない呼び出しだけ）
+
+ガードを呼ばなくてよいものは [scripts/check-auth-guard.mjs](../scripts/check-auth-guard.mjs) の `ENTRIES_WITHOUT_GUARD` に理由とともに載せる。
+足してよいのは、ログイン前の利用者や外部のサービスが呼ぶなど、ロールで守れない理由があるものだけ。
+
 ### 4.2 Application層（usecases / services）
 
 #### Usecases
@@ -400,6 +420,8 @@ if (!validation.valid) throw new AuthError("WEAK_PASSWORD", validation.error);
 `6` をリテラルで書き直さない（[画面とサーバーの関係](#画面とサーバーの関係)）。
 
 仕訳の操作可否（[4.2 の例](#usecase-の形必須)）、明細に記載する金額の基準も同じ形で二重化しやすい。
+調研費の仕訳の金額と「支出か支給か」の読み取りは `shared/research-fund/journal-line.ts`、法定区分の決め方は `shared/research-fund/legal-category.ts` の関数を、
+admin と webapp のすべての画面・出力から呼ぶ。出力ごとに書き分けると、公開プレビュー・公開ページ・提出用の帳簿で金額や区分が食い違う。
 
 ##### (2) 呼ばれないドメイン
 
@@ -740,7 +762,8 @@ pnpm depcruise
 | no-infrastructure-to-presentation | Infrastructure → Presentation 禁止 |
 | Bounded Context間 | data-import ↔ report, auth ↔ 他コンテキスト 禁止 |
 
-依存ルール以外に、`pnpm check:usecase-shape`（[4.2 Usecase の形](#usecase-の形必須)）と
+依存ルール以外に、`pnpm check:auth-guard`（[4.1 認可のガード](#認可のガードadmin)）、
+`pnpm check:usecase-shape`（[4.2 Usecase の形](#usecase-の形必須)）、
 `pnpm check:domain-anemia`（[4.5 ドメインモデル貧血](#45-ドメインモデル貧血)）も `pnpm verify` と CI で実行される。
 
 ### CI統合

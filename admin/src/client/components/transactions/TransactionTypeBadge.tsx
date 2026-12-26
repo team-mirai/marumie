@@ -22,7 +22,6 @@ function getTypeBadgeClass(type: TransactionType): string {
   }
 }
 
-/** 取引種別のピルバッジ（11px/700・1.5px 枠）。 */
 export function TransactionTypeBadge({ type }: TransactionTypeBadgeProps) {
   return (
     <span

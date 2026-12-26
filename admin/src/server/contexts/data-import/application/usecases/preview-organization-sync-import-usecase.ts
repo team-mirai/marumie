@@ -18,15 +18,10 @@ import {
 import { readSyncImportFileText } from "@/server/contexts/shared/application/services/read-sync-import-file-text";
 
 interface PreviewOrganizationSyncImportInput {
-  /** ブラウザがストレージに置いた同期用 JSON のキー（{@link PrepareSyncImportUploadUsecase} が発行）。 */
   storageKey: string;
   environment: SyncImportEnvironment;
 }
 
-/**
- * 取り込みを実行せず、何が起きるか（dry-run）だけを組み立てる。
- * 置き換えは取り返しがつかないので、実行前に必ずこれを見せる。
- */
 export class PreviewOrganizationSyncImportUsecase {
   constructor(
     private readonly repository: IOrganizationSyncImportRepository,
@@ -39,8 +34,6 @@ export class PreviewOrganizationSyncImportUsecase {
     try {
       return await this.buildPlan(input.storageKey);
     } catch (error) {
-      // 確認で弾かれたファイルは画面側でもキーを捨てるので、取り込みに使われることはない。
-      // ストレージに残さないよう消しておく（消せなくても元のエラーを優先して返す）。
       if (isSyncImportStorageKey(input.storageKey)) {
         await this.fileStorage.remove(input.storageKey).catch((removeError: unknown) => {
           console.error("Sync import file cleanup error:", removeError);

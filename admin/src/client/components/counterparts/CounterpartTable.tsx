@@ -21,11 +21,6 @@ interface CounterpartTableProps {
   onUpdate: () => void;
 }
 
-/**
- * 取引先マスタの一覧テーブル。
- * 罫線は取引一覧と同じ（ヘッダー下黒 1.5px・行 #E5E5E5）。名前はリンク、使用数は Poppins 右寄せ、
- * 操作列は「編集」黒枠 / 「削除」赤枠の小ピル（ハンドオフ「4. 取引先マスタ」）。
- */
 export function CounterpartTable({ counterparts, onUpdate }: CounterpartTableProps) {
   const [editingCounterpart, setEditingCounterpart] = useState<CounterpartWithUsage | null>(null);
 

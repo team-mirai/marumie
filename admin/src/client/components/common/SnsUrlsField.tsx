@@ -2,7 +2,6 @@
 import { ArrowDown, ArrowUp, Plus, Trash } from "@phosphor-icons/react/dist/ssr";
 import { Button, Input, Label } from "@/client/components/ui";
 
-/** SNS の URL を表示順どおりに並べる欄。空の欄は保存時に詰める */
 export function SnsUrlsField({
   urls,
   disabled,
@@ -21,7 +20,6 @@ export function SnsUrlsField({
     <div className="space-y-2">
       <Label>SNS の URL（上から順に表示）</Label>
       {urls.map((url, index) => (
-        // 並べ替えで入力中の欄がずれないよう、位置をキーにする（値は親が持つ）
         <div key={index} className="flex max-w-xl items-center gap-2">
           <Input
             type="url"

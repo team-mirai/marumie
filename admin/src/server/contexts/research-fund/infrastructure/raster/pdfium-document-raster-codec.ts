@@ -1,5 +1,5 @@
 import "server-only";
-import { PDFiumLibrary } from "@hyzyla/pdfium";
+import { PDFiumLibrary, type PDFiumPage } from "@hyzyla/pdfium";
 import jpeg from "jpeg-js";
 import { PDFDocument } from "pdf-lib";
 import { PNG } from "pngjs";
@@ -10,23 +10,22 @@ import type {
   ImagePdfWriter,
   RasterDocument,
 } from "@/server/contexts/research-fund/domain/repositories/document-raster-codec.interface";
+import { readPdfiumPageText } from "@/server/contexts/research-fund/infrastructure/raster/pdfium-embedded-text";
 import {
   applyOrientation,
   readJpegOrientation,
 } from "@/server/contexts/research-fund/infrastructure/raster/jpeg-orientation";
 
-/** PDF のページを画像にするときの解像度 */
-const RENDER_DPI = 150;
-/** ページ画像の長辺の上限。スマートフォンで撮った大きな写真もここまで縮める */
-const MAX_PAGE_EDGE = 2400;
+// why: 1 ページに複数の領収書を並べたスキャンの小さい文字も OCR で読めるよう、150dpi から上げた（#2234）
+const RENDER_DPI = 300;
+const MAX_PAGE_EDGE = 3600;
+// why: 読み取りのために上げた解像度（#2234）のままだと PDF が大きくなるので、150dpi で描画していたときの上限まで縮める
+const OUTPUT_MAX_EDGE = 2400;
 const JPEG_QUALITY = 85;
-/** 展開する PNG の画素数の上限（jpeg-js の既定 maxResolutionInMP と同じ 100 メガピクセル） */
+// why: jpeg-js が展開を断る既定の画素数（maxResolutionInMP の 100 メガピクセル）と揃える
 const MAX_PNG_PIXELS = 100_000_000;
 
-/**
- * 書類とページ画像の相互変換。Vercel のサーバーレス関数でも動くよう、
- * ネイティブバイナリや OS のコマンドに依存しないライブラリ（pdfium の WASM 版・pure JS の画像コーデック・pdf-lib）だけを使う。
- */
+// why: Vercel の関数ではネイティブバイナリや OS のコマンドに頼れないので、WASM と pure JS のライブラリだけを使う
 export class PdfiumDocumentRasterCodec implements DocumentRasterCodec {
   async open(document: { bytes: Uint8Array; mime: DocumentMime }): Promise<RasterDocument> {
     if (document.mime === "application/pdf") return await openPdf(document.bytes);
@@ -38,6 +37,7 @@ export class PdfiumDocumentRasterCodec implements DocumentRasterCodec {
         const image = mime === "image/png" ? decodePng(bytes) : decodeJpeg(bytes);
         return this.shrink(image, MAX_PAGE_EDGE);
       },
+      readEmbeddedText: async () => ({ lines: [] }),
       close: () => {},
     };
   }
@@ -62,12 +62,11 @@ export class PdfiumDocumentRasterCodec implements DocumentRasterCodec {
   }
 
   async createImagePdf(): Promise<ImagePdfWriter> {
-    // 作成日時や作成ソフトなどのメタデータも書き込まない
+    // why: pdf-lib は既定で作成日時や作成ソフトをメタデータに書き込む
     const pdf = await PDFDocument.create({ updateMetadata: false });
     return {
       addPage: async (page) => {
-        // 埋め込むのは JPEG のバイト列だけで、画素データへの参照は残さない
-        const image = await pdf.embedJpg(this.toJpeg(page));
+        const image = await pdf.embedJpg(this.toJpeg(this.shrink(page, OUTPUT_MAX_EDGE)));
         const width = (page.width * 72) / RENDER_DPI;
         const height = (page.height * 72) / RENDER_DPI;
         pdf.addPage([width, height]).drawImage(image, { x: 0, y: 0, width, height });
@@ -77,7 +76,6 @@ export class PdfiumDocumentRasterCodec implements DocumentRasterCodec {
   }
 }
 
-/** PDF を読み込む。ページはまだ描画しないので、ページ数だけならすぐ分かる */
 async function openPdf(bytes: Uint8Array): Promise<RasterDocument> {
   const library = await PDFiumLibrary.init();
   let document: Awaited<ReturnType<typeof library.loadDocument>>;
@@ -91,14 +89,14 @@ async function openPdf(bytes: Uint8Array): Promise<RasterDocument> {
     pageCount: document.getPageCount(),
     renderPage: async (index) => {
       const page = document.getPage(index);
-      const { originalWidth, originalHeight } = page.getOriginalSize();
-      const scale = Math.min(
-        RENDER_DPI / 72,
-        MAX_PAGE_EDGE / Math.max(originalWidth, originalHeight),
-      );
-      // 既定の描画は不透明な白背景で、@hyzyla/pdfium が REVERSE_BYTE_ORDER を付けて描くので画素は RGBA の順で返る
+      const scale = renderScale(page);
+      // why: @hyzyla/pdfium は不透明な白背景に REVERSE_BYTE_ORDER を付けて描くので、画素は RGBA の順で返る
       const rendered = await page.render({ scale, render: "bitmap" });
       return { width: rendered.width, height: rendered.height, rgba: rendered.data };
+    },
+    readEmbeddedText: async (index) => {
+      const page = document.getPage(index);
+      return readPdfiumPageText(page, renderedSize(page, renderScale(page)));
     },
     close: () => {
       document.destroy();
@@ -107,7 +105,20 @@ async function openPdf(bytes: Uint8Array): Promise<RasterDocument> {
   };
 }
 
-/** EXIF の Orientation に従って、表示上の向きに回転・反転した画像にする */
+function renderScale(page: PDFiumPage): number {
+  const { originalWidth, originalHeight } = page.getOriginalSize();
+  return Math.min(RENDER_DPI / 72, MAX_PAGE_EDGE / Math.max(originalWidth, originalHeight));
+}
+
+// why: @hyzyla/pdfium の page.render と同じ丸め方（ポイントを切り捨ててから倍率をかけて切り捨てる）にする
+function renderedSize(page: PDFiumPage, scale: number): { width: number; height: number } {
+  const { originalWidth, originalHeight } = page.getOriginalSize();
+  return {
+    width: Math.floor(Math.floor(originalWidth) * scale),
+    height: Math.floor(Math.floor(originalHeight) * scale),
+  };
+}
+
 function decodeJpeg(bytes: Uint8Array): RasterImage {
   const decoded = jpeg.decode(bytes, { useTArray: true, formatAsRGBA: true });
   return applyOrientation(
@@ -116,9 +127,9 @@ function decodeJpeg(bytes: Uint8Array): RasterImage {
   );
 }
 
-/** 透過のある PNG は白い背景に重ねる（JPEG にすると透過部分が黒くなるため） */
+// why: JPEG は透過を持てず、そのまま変換すると透過部分が黒くなる
 function decodePng(bytes: Uint8Array): RasterImage {
-  // 展開前に IHDR の幅（16〜19 バイト目）と高さ（20〜23 バイト目）を見て、巨大な画像でメモリを使い果たさない
+  // why: PNG の IHDR は 16〜19 バイト目が幅、20〜23 バイト目が高さ。展開すると巨大な画像でメモリを使い果たすので、先に確かめる
   if (bytes.length < 24) throw new Error("PNG is too short");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (view.getUint32(16) * view.getUint32(20) > MAX_PNG_PIXELS)
@@ -134,7 +145,6 @@ function decodePng(bytes: Uint8Array): RasterImage {
   return { width: decoded.width, height: decoded.height, rgba };
 }
 
-/** 縮小先の 1 画素に対応する元画像の範囲の平均をとる（縮小専用） */
 function resizeByAreaAverage(image: RasterImage, width: number, height: number): RasterImage {
   const rgba = new Uint8Array(width * height * 4);
   const scaleX = image.width / width;

@@ -7,9 +7,6 @@ import { AuthError } from "@/server/contexts/auth/domain/errors/auth-error";
 import { EmailAddressModel } from "@/server/contexts/auth/domain/models/email-address";
 import { UserRoleModel } from "@/server/contexts/auth/domain/models/user-role";
 
-/**
- * ユーザー招待のユースケース（admin権限必須）
- */
 export class InviteUserUsecase {
   constructor(
     private readonly authProvider: AuthProvider,
@@ -18,7 +15,6 @@ export class InviteUserUsecase {
   ) {}
 
   async execute(email: string, roles: readonly string[]): Promise<void> {
-    // 認可チェック
     const authUser = await this.authProvider.getUser();
     if (!authUser) {
       throw new AuthError("AUTH_FAILED", "ログインが必要です");
@@ -34,7 +30,6 @@ export class InviteUserUsecase {
       throw new AuthError("INSUFFICIENT_PERMISSION", "この操作には管理者権限が必要です");
     }
 
-    // 他の経路と同じく正規化（小文字化など）した形で招待・保存し、後の照合と食い違わせない
     const normalizedEmail = typeof email === "string" ? EmailAddressModel.normalize(email) : null;
     if (!normalizedEmail) {
       throw new AuthError("INVALID_EMAIL", "Invalid email format");
@@ -67,8 +62,6 @@ export class InviteUserUsecase {
       throw new AuthError("INVITE_FAILED", `Failed to invite user: ${String(e)}`, e);
     }
 
-    // 招待時に選んだロールを初回ログイン前から持たせるため、DB のユーザーをここで作っておく
-    // （作らないと初回ログインでロールなしのユーザーとして作られる）
     const invitedUser = await this.userRepository.findByAuthId(invitedAuthId);
     if (invitedUser) {
       await this.userRepository.updateRoles(invitedAuthId, normalizedRoles);

@@ -7,9 +7,6 @@ import { buildPoliticianTitle } from "@/server/contexts/research-fund/domain/ser
 export class GetResearchFundComingSoonPageUsecase {
   constructor(private repository: ResearchFundRepository) {}
 
-  /**
-   * 「準備中」の議員のページに出すプロフィールと添え書き。準備中でない議員（公開中・非公開のまま出さない議員）は null（404）。
-   */
   async execute(slug: string): Promise<ResearchFundComingSoonPage | null> {
     const found = await this.repository.findComingSoonProfile(slug);
     if (!found) return null;

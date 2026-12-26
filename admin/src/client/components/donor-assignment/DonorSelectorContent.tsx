@@ -23,10 +23,6 @@ interface DonorSelectorContentProps {
 
 const DONOR_TYPE_ORDER: DonorType[] = ["individual", "corporation", "political_organization"];
 
-/**
- * 紐付けダイアログの「既存から選択」タブ。検索 input + 種別ごとにグループ化した候補一覧。
- * 候補行の見た目は取引先側と共通（CandidateListItem）。
- */
 export function DonorSelectorContent({
   allDonors,
   selectedDonorId,

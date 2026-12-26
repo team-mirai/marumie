@@ -18,13 +18,6 @@ import { filterPayees } from "@/client/lib/research-fund-payee-search";
 import type { Payee, PayeeFormInput } from "@/server/contexts/research-fund/domain/models/payee";
 import type { AdminTarget } from "@/server/contexts/shared/domain/models/admin-target";
 
-/**
- * 仕訳に支払先を紐づけるダイアログ。既存の支払先を検索して選ぶか、その場で支払先を作成して紐づける。
- * 選べる支払先は帳簿の議員の支払先だけ（サーバーが渡したもの）。紐づけは「手動」として記録される。
- *
- * 候補をクリックしても選ぶだけで、紐づけは「紐づける」を押したときだけ行う。
- * 紐づけを外す操作は候補に混ぜず、今の支払先があるときだけ別の操作として出す。
- */
 export function PayeeLinkDialog({
   open,
   onOpenChange,
@@ -41,11 +34,8 @@ export function PayeeLinkDialog({
   onOpenChange: (open: boolean) => void;
   description: string;
   payees: readonly Payee[];
-  /** 対象の仕訳に今紐づいている支払先（まちまちなら null） */
   currentPayeeId: string | null;
-  /** 支払先を新規作成するときの住所検索に使う帳簿の議員 */
   target: Pick<Extract<AdminTarget, { kind: "research-fund" }>, "politicianId" | "bookId">;
-  /** 支払先を新規作成するときの AI 検索の初期値（書類から読み取った発行元の名前。無ければ空） */
   defaultSearchQuery: string;
   pending: boolean;
   onLink: (payeeId: string | null) => void;
@@ -64,7 +54,6 @@ export function PayeeLinkDialog({
   const selected = payees.find((payee) => payee.id === selectedId) ?? null;
   const canLink = !pending && selected !== null && selected.id !== currentPayeeId;
 
-  // キーボードで選んだ候補が、スクロールするリストの外に隠れないようにする
   useEffect(() => {
     if (!selectedId) return;
     const option = Array.from(listboxRef.current?.children ?? []).find(
@@ -77,7 +66,6 @@ export function PayeeLinkDialog({
 
   const handleSearchKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
-      // Enter で紐づけたりダイアログを閉じたりしない（確定は「紐づける」ボタンだけ）
       e.preventDefault();
       return;
     }
@@ -197,8 +185,7 @@ export function PayeeLinkDialog({
                   const isSelected = payee.id === selectedId;
                   const isCurrent = payee.id === currentPayeeId;
                   return (
-                    // キーボード操作は検索窓（combobox）が受け持ち、候補には aria-activedescendant でフォーカスを示す
-                    // biome-ignore lint/a11y/useKeyWithClickEvents: 上記のとおり検索窓で矢印キーを受ける
+                    // biome-ignore lint/a11y/useKeyWithClickEvents: キーボード操作は検索窓（combobox）が受け持ち、候補には aria-activedescendant でフォーカスを示す
                     <div
                       key={payee.id}
                       id={optionId(payee.id)}
@@ -309,7 +296,6 @@ export function PayeeLinkDialog({
   );
 }
 
-/** 支払先の名前・住所・登録番号を別の行に、省略せず折り返して出す（同名の支払先を住所で見分けられるように） */
 function PayeeSummaryLines({ payee }: { payee: Payee }) {
   return (
     <>

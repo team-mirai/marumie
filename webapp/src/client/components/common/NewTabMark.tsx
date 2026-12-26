@@ -1,4 +1,3 @@
-/** 外部リンクの末尾に付ける、別タブで開くことの印（読み上げ用の「（別タブで開きます）」と ↗ のアイコン）。 */
 export default function NewTabMark() {
   return (
     <>
@@ -8,7 +7,6 @@ export default function NewTabMark() {
   );
 }
 
-/** 別タブで開くリンクの矢印（↗）。aria-label で「（別タブで開きます）」を読ませるリンクでは、こちらだけを付ける。 */
 export function NewTabIcon() {
   return (
     <svg

@@ -6,11 +6,6 @@ import { Button, Label, Switch, Textarea } from "@/client/components/ui";
 import { RESEARCH_FUND_COMING_SOON_NOTE_MAX_LENGTH } from "@/shared/models/politician";
 import { setPoliticianResearchFundComingSoon } from "@/server/contexts/shared/presentation/actions/manage-politician";
 
-/**
- * 調研費を非公開のまま、まる見えの議員一覧（トップ・メニュー・フッター・「他の議員」）に「準備中」としてグレーで出す設定。
- * 添え書き（例: 「〇〇議員室は業務逼迫のため、12月中旬を目処に公開予定です。」）はトップの点線の枠に出る。
- * 公開するかと同じく運営が決めるので admin にだけ出す。
- */
 export function ResearchFundComingSoonForm({
   id,
   comingSoonNote,
@@ -27,7 +22,6 @@ export function ResearchFundComingSoonForm({
   const dirty =
     enabled !== (comingSoonNote !== null) || (enabled && note !== (comingSoonNote ?? ""));
 
-  /** 保存できたら true（キャッシュの更新だけに失敗したときも保存はできているので true） */
   const save = async (nextEnabled: boolean, nextNote: string): Promise<boolean> => {
     setBusy(true);
     try {
@@ -58,7 +52,6 @@ export function ResearchFundComingSoonForm({
           disabled={busy}
           onCheckedChange={async (checked) => {
             setEnabled(checked);
-            // 出さないに切り替えたときは添え書きの入力を待たずに保存する。保存できなければスイッチを戻す
             if (!checked && !(await save(false, note))) setEnabled(true);
           }}
         />

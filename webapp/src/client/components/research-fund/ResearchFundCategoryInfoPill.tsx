@@ -13,7 +13,6 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-/** 吹き出しと画面端・ピルとの間隔(px) */
 const GAP = 8;
 
 interface Position {
@@ -22,13 +21,6 @@ interface Position {
   arrowLeft: number;
 }
 
-/**
- * 説明を持つ科目（交通費）のピル。表示名の右に情報アイコンを出し、アイコンへの PC のホバー・
- * SP のタップ・キーボードのフォーカスで、ピルの上に説明の吹き出しを出す。
- *
- * 明細の行や表の枠で切れないよう、吹き出しは body 直下に fixed で描き、画面の左右端に収める。
- * スクリーンリーダー向けには説明文を常に視覚的に隠して置き、アイコンのボタンから参照させる。
- */
 export default function ResearchFundCategoryInfoPill({
   label,
   description,
@@ -63,14 +55,12 @@ export default function ResearchFundCategoryInfoPill({
     });
   }, []);
 
-  // 開いた直後に吹き出しの大きさを測って位置を決める（決まるまでは visibility: hidden）。
   useLayoutEffect(() => {
     if (open) updatePosition();
   }, [open, updatePosition]);
 
   useEffect(() => {
     if (!open) return;
-    // SP のタップで開いた吹き出しは、アイコンの外をタップしたら閉じる。
     const closeOnOutside = (event: PointerEvent) => {
       if (!anchorRef.current?.contains(event.target as Node)) setOpen(false);
     };

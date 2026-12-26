@@ -8,14 +8,12 @@ import {
 import type { ExpenditureGroupRepository } from "@/server/contexts/research-fund/domain/repositories/expenditure-group-repository.interface";
 import type { ICacheInvalidator } from "@/server/contexts/shared/domain/services/cache-invalidator.interface";
 
-/** 支出群を並べ替える */
 export class ReorderExpenditureGroupsUsecase {
   constructor(
     private repository: ExpenditureGroupRepository,
     private cacheInvalidator: ICacheInvalidator,
   ) {}
 
-  /** 一覧に出ている支出群を過不足なく、表示したい順に渡す */
   async execute(bookId: string, groupIds: readonly string[]) {
     assertValidIds(bookId, ...groupIds);
     const order = validateGroupOrder(groupIds);

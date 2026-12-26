@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { parsePoliticianPathSegment } from "@/shared/research-fund/preview-path";
 import {
   deriveResearchFundPreviewToken,
@@ -25,6 +26,13 @@ describe("プレビュー用の文字列", () => {
     expect(deriveResearchFundPreviewToken(SECRET, "sample-hanako")).not.toBe(
       deriveResearchFundPreviewToken(SECRET, "sample-taro"),
     );
+  });
+
+  it("同じ鍵を他の用途に使っても一致しないよう、slug だけの HMAC とは違う文字列になる", () => {
+    const token = deriveResearchFundPreviewToken(SECRET, "sample-taro");
+    const slugOnly = createHmac("sha256", SECRET).update("sample-taro").digest("hex");
+
+    expect(token).not.toBe(slugOnly.slice(0, token.length));
   });
 
   it("正しい文字列だけを通す", () => {

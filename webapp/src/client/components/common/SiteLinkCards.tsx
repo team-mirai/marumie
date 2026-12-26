@@ -4,10 +4,8 @@ import type { CSSProperties } from "react";
 interface SiteLinkCard {
   title: string;
   description: string;
-  /** カード右下の英字のラベル */
   label: string;
   href: string;
-  /** 外部サイトなら別タブで開く */
   external?: { ariaLabel: string };
 }
 
@@ -34,18 +32,9 @@ const CARDS: SiteLinkCard[] = [
   },
 ];
 
-/**
- * 止まった状態でも外側の影を付ける（v9 の .mt-links .mt-panel。全ページ・全幅）。
- * ホバーすると薄い緑の地に、内側に 1.5px の緑の枠を出す（v9 の .mt-home .mt-panel:hover / .mt-links .mt-panel:hover）。
- * ホバー中もカードの外側の影は残す
- */
 const PANEL_CLASS =
   "group flex min-h-[240px] flex-col justify-between gap-14 rounded-[32px] bg-white p-[clamp(28px,4vw,48px)] text-[#0B0F0E] shadow-[0_2px_6px_rgba(11,15,14,0.06),0_8px_24px_rgba(11,15,14,0.06)] [transition:background-color_0.3s_cubic-bezier(.2,.7,.1,1),box-shadow_0.2s_ease-out] hover:bg-[#E2F6F3] hover:shadow-[inset_0_0_0_1.5px_#0F8472,0_2px_6px_rgba(11,15,14,0.06),0_8px_24px_rgba(11,15,14,0.06)]";
 
-/**
- * SP（640px 以下）の見た目。全ページでトップ（v9）と同じ低いカードにする。
- * 高さを約120px にし、文字は左、丸い矢印は右の中央に置く。英字のラベルは題名・説明の下に回す
- */
 const SP_CLASSES = {
   panel:
     "max-[640px]:grid max-[640px]:min-h-0 max-[640px]:grid-cols-[minmax(0,1fr)_auto] max-[640px]:items-center max-[640px]:gap-x-4 max-[640px]:gap-y-2.5 max-[640px]:rounded-[24px] max-[640px]:pb-5 max-[640px]:pl-6 max-[640px]:pr-5 max-[640px]:pt-[22px]",
@@ -121,12 +110,6 @@ function CardLink({ card }: { card: SiteLinkCard }) {
   );
 }
 
-/**
- * 下部の共通ブロックのカード3枚（まる見え政治資金とは？／よくあるご質問／チームみらいについて）。
- * staggerReveal はトップページ用で、カードを 1 枚ずつ時差をつけてフェードインさせる（v9）。
- * ほかのページはカード3枚をまとめてフェードインさせる。
- * currentHref を渡すと、そのページ自身へのカードは出さない（「まる見え政治資金とは」で同じページへのカードを押しても何も起きないため）。
- */
 export default function SiteLinkCards({
   staggerReveal = false,
   currentHref,
@@ -143,7 +126,6 @@ export default function SiteLinkCards({
     >
       {cards.map((card, index) =>
         staggerReveal ? (
-          // フェードインはカードを包む枠で行う（カード自身の背景色の transition を上書きしないため）
           <div
             key={card.label}
             data-reveal

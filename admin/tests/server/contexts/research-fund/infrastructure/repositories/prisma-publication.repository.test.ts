@@ -217,12 +217,7 @@ describe("法定区分の上書き（#1880）", () => {
   });
 });
 
-/**
- * 公開プレビューと公開ページ（webapp の PrismaResearchFundRepository.findPublished）が、同じ仕訳から同じ金額を読み取ること。
- * webapp/tests/server/contexts/research-fund/infrastructure/repositories/prisma-research-fund.repository.test.ts に
- * 同じ仕訳・同じ期待値のテストがある。片方を変えるときはもう片方もそろえる。
- */
-describe("公開ページと同じ金額の読み取り", () => {
+describe("公開ページ（webapp の PrismaResearchFundRepository.findPublished）と同じ金額の読み取り", () => {
   const SAME_AS_PUBLIC_PAGE_ROWS = [
     { date: "2026-08-01", accountKey: "grant-income", amount: 1_000_000, type: "grant" },
     { date: "2026-08-13", accountKey: "taxi", amount: 1500, type: "expense" },

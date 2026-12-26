@@ -32,8 +32,6 @@ const FOCUS_CLASS =
   "rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#30BCA7]";
 const ROW_CLASS =
   "grid grid-cols-1 gap-2.5 border-b border-black/14 pb-5 min-[641px]:grid-cols-[200px_minmax(0,1fr)] min-[641px]:gap-4 min-[641px]:pb-6";
-// PC は左の見出しを、右側 1 行目（高さ 44px のリンク）の上下中央にそろえる。
-// 太さは v9 の描画に合わせて 900（v9 の宣言は 700 だが、h2 への 900 !important が効く）
 const HEADING_CLASS =
   "m-0 text-sm leading-[1.6] font-black text-black min-[641px]:flex min-[641px]:min-h-11 min-[641px]:flex-wrap min-[641px]:items-center min-[641px]:self-start";
 const PEOPLE_CLASS = "flex flex-wrap gap-x-5 gap-y-0.5";
@@ -41,20 +39,13 @@ const PERSON_LINK_CLASS = `inline-flex min-h-11 items-center gap-2 text-[13px] f
 const TEXT_LINK_CLASS = `inline-flex min-h-11 items-center hover:text-black hover:underline hover:underline-offset-3 ${FOCUS_CLASS}`;
 const EXTERNAL_ICON_CLASS = "ml-1 size-[0.75em] shrink-0";
 
-/**
- * 全ページ共通のフッター（デザイン v9 の案 B）。
- * サイトマップ（政党・政治団体／議員の調研費／このサイトについて）→ ロゴと SNS → 規約 の順に並べる。
- * 政治団体と議員は公開中のデータから並べる（議員は五十音順）。
- */
 export default async function Footer() {
   const [homeData, politicianLists, comingSoonPoliticians] = await Promise.all([
-    // 政党と政治団体を分けて並べ、代表者の写真を出すため、政党かどうかと写真の有無が分かるトップの集計を使う。
-    // DB に届かない環境（CI のビルド時など）でもフッターは描けるようにする
+    // why: CI のビルド時など、DB に届かない環境でも描画される
     loadHomePageData(PublishedFiscalYears.all).catch((error) => {
       console.error("loadHomePageData error:", error);
       return null;
     }),
-    // 調研費を「公開しない」議員は loader が返さないので、フッターにも出ない
     Promise.all(
       PublishedFiscalYears.all.map((financialYear) =>
         loadResearchFundPoliticians({ financialYear }).catch((error) => {
@@ -63,7 +54,6 @@ export default async function Footer() {
         }),
       ),
     ),
-    // 調研費を非公開のまま「準備中」のタグを添えて出す議員（公開中の議員の後ろに並べる）
     loadResearchFundComingSoonPoliticians(),
   ]);
 

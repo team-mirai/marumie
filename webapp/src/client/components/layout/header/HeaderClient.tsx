@@ -26,17 +26,13 @@ import type { OrganizationsResponse } from "@/types/organization";
 
 interface HeaderClientProps {
   organizations: OrganizationsResponse;
-  /** 年度ごとの、調研費を公開している議員の一覧 */
   politiciansByYear: Record<number, ResearchFundPoliticianEntry[]>;
-  /** 調研費を非公開のまま「準備中」としてグレーで出す議員（公開中の議員の後ろに並べる） */
   comingSoonPoliticians?: ResearchFundComingSoonPolitician[];
 }
 
 const MEGA_MENU_ID = "header-mega-menu";
 const SP_MENU_ID = "header-sp-menu";
-/** SP のメニューを画面全体に広げ、開閉の動きを付ける幅（デザイン v9 の SP） */
 const SP_FULLSCREEN_QUERY = "(max-width: 640px)";
-/** 閉じる動き（globals.css の sp-menu-lift）を見せてから閉じるまでの時間 */
 const SP_MENU_CLOSE_MS = 330;
 
 const NAV_ITEM_CLASS =
@@ -57,12 +53,9 @@ export default function HeaderClient({
     politicianItems,
     current,
   );
-  // 「準備中」の議員だけでは調研費のメニューを出さない（公開中のデータが無いため）
   const navItems = getHeaderNavItems(politicianItems.length > 0);
 
-  // PC のメガメニュー
   const [megaMenu, setMegaMenu] = useState<"pf" | "rf" | null>(null);
-  // SP のメニュー。isSpMenuClosing は閉じる動きを見せている間
   const [isSpMenuOpen, setIsSpMenuOpen] = useState(false);
   const [isSpMenuClosing, setIsSpMenuClosing] = useState(false);
   const spCloseTimerRef = useRef<number | null>(null);
@@ -77,7 +70,6 @@ export default function HeaderClient({
     spCloseTimerRef.current = null;
   };
 
-  /** ページを移るときなど、動きを付けずにすぐ閉じる */
   const closeMenus = () => {
     clearSpCloseTimer();
     setMegaMenu(null);
@@ -85,7 +77,6 @@ export default function HeaderClient({
     setIsSpMenuClosing(false);
   };
 
-  /** SP のメニューを、開くときの逆の動き（中身が消え、幕が巻き上がる）を見せてから閉じる。動きを減らす設定ならすぐ閉じる */
   const closeSpMenuAnimated = () => {
     if (spCloseTimerRef.current !== null) return;
     const shouldAnimate =
@@ -101,11 +92,9 @@ export default function HeaderClient({
 
   const isAnyMenuOpen = megaMenu !== null || isSpMenuOpen;
 
-  /** SP のメニューが画面全体を覆っている間は、Tab のフォーカスをヘッダー（閉じるボタンとメニュー）の中で循環させる */
   const trapSpMenuFocus = (event: KeyboardEvent) => {
     const header = headerRef.current;
     if (!header || !window.matchMedia(SP_FULLSCREEN_QUERY).matches) return;
-    // 隠れている PC のナビなどを除き、いま見えているものだけを対象にする
     const focusables = Array.from(
       header.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"),
     ).filter((element) => element.getClientRects().length > 0);
@@ -123,7 +112,6 @@ export default function HeaderClient({
     }
   };
 
-  // メニューの外側のクリックと Esc で閉じる。Esc では開いたボタンにフォーカスを戻す
   useEffect(() => {
     if (!isAnyMenuOpen) return;
     const handlePointerDown = (event: PointerEvent) => {
@@ -153,7 +141,6 @@ export default function HeaderClient({
     };
   }, [isAnyMenuOpen, megaMenu]);
 
-  // SP のメニューが画面全体を覆っている間は、後ろのページをスクロールさせない
   useEffect(() => {
     if (!isSpMenuOpen) return;
     const query = window.matchMedia(SP_FULLSCREEN_QUERY);
@@ -183,7 +170,6 @@ export default function HeaderClient({
         ref={headerRef}
         data-sp-menu={isSpMenuClosing ? "closing" : isSpMenuOpen ? "open" : undefined}
         className={`fixed top-0 left-0 right-0 z-40 px-2.5 py-3 xl:px-6 xl:py-4 ${
-          // SP のメニューを開いたら画面全体を覆う。ヘッダーの行は白、その下は薄いグリーン
           isSpMenuOpen ? "max-[640px]:bottom-0 max-[640px]:p-0" : ""
         }`}
       >
@@ -194,8 +180,6 @@ export default function HeaderClient({
               : ""
           }`}
         >
-          {/* SP でメニューを開いても、ロゴ・サービス名・メニューボタンが動かないよう、
-              閉じているとき（header の px-2.5 py-3 ＋ 白い枠の px-3 py-3）と同じ位置に置く */}
           <div
             className={`flex items-center gap-2 xl:h-16 ${
               isSpMenuOpen
@@ -203,13 +187,11 @@ export default function HeaderClient({
                 : ""
             }`}
           >
-            {/* Logo and Title Section */}
             <Link
               href="/"
               onClick={(event) => {
                 closeMenus();
-                // トップを表示中は同じ URL への遷移になり、Next.js はスクロール位置を戻さないので、自分で先頭へ戻す
-                // 修飾キー付き（新しいタブで開くなど）はブラウザに任せる
+                // why: Next.js は同じ URL への遷移でスクロール位置を先頭に戻さない
                 const isPlainClick =
                   event.button === 0 &&
                   !event.metaKey &&
@@ -227,10 +209,8 @@ export default function HeaderClient({
               }}
               className="flex items-center gap-2 xl:gap-4 hover:opacity-80 transition-opacity cursor-pointer"
             >
-              {/* Logo */}
               <div className="flex items-center">
                 <div className="w-14 h-12 xl:w-12 xl:h-11 relative">
-                  {/* Team Mirai Logo */}
                   <Image
                     src="/logos/team-mirai-logo.svg"
                     alt="Team Mirai Logo"
@@ -240,7 +220,6 @@ export default function HeaderClient({
                 </div>
               </div>
 
-              {/* サービス名のロゴ（デザイン v9）。SP でも PC 用のロゴを幅に合わせて縮めて1行で出す */}
               <Image
                 src="/logos/service-logo-pc-marumie.svg"
                 alt="みらいまる見え政治資金"
@@ -252,7 +231,6 @@ export default function HeaderClient({
             </Link>
 
             <div className="flex flex-1 items-center justify-end h-12 min-w-0">
-              {/* PC のナビ（デザイン v8 の B 案・5項目） */}
               <nav
                 className="hidden min-[1080px]:flex items-center gap-1"
                 aria-label="メインナビゲーション"
@@ -317,7 +295,6 @@ export default function HeaderClient({
                 })}
               </nav>
 
-              {/* SP のメニューボタン */}
               <button
                 ref={spTriggerRef}
                 type="button"
@@ -329,7 +306,6 @@ export default function HeaderClient({
                     closeSpMenuAnimated();
                     return;
                   }
-                  // PC 幅で開いたメガメニューが隠れたまま残っていると、Tab の循環と Esc が SP のメニューに効かないので閉じておく
                   setMegaMenu(null);
                   setIsSpMenuOpen(true);
                 }}
@@ -350,7 +326,6 @@ export default function HeaderClient({
 
           {megaMenu && (
             <div className="hidden min-[1080px]:block">
-              {/* 開いたまま別のメニューに切り替えたら作り直し、幕が下りる動きを初めから流す */}
               <HeaderMegaMenu
                 key={megaMenu}
                 id={MEGA_MENU_ID}

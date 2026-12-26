@@ -26,7 +26,6 @@ import {
 } from "@/client/lib";
 import type { UserRole } from "@/server/contexts/auth/domain/models/user-role";
 
-/** 画面に表示する未使用の招待 */
 interface InvitationDisplayData {
   id: string;
   email: string;
@@ -40,7 +39,6 @@ type ActionResult = { ok: true } | { ok: false; error: string };
 interface UserInvitationsProps {
   invitations: InvitationDisplayData[];
   availableRoles: readonly UserRole[];
-  /** 担当として選べる議員 */
   politicians: readonly { id: string; name: string }[];
   registerInvitationAction: (
     email: string,
@@ -50,11 +48,6 @@ interface UserInvitationsProps {
   cancelInvitationAction: (invitationId: string) => Promise<ActionResult>;
 }
 
-/**
- * 初回ログイン前の人に、ロールと担当議員を招待（予約）しておく（#1882）。
- * 招待メールは送らない。招待したメールアドレスの人が許可ドメインの Google アカウントで初めてログインすると、
- * ロールと担当議員が付いた状態で使い始められる。未使用の招待はユーザー一覧とは別にここへ並べる。
- */
 export default function UserInvitations({
   invitations,
   availableRoles,
@@ -106,7 +99,6 @@ export default function UserInvitations({
       } else {
         toast.error(`招待の取り消しに失敗しました: ${result.error}`);
       }
-      // 既に使われていた場合も一覧を最新にする
       router.refresh();
     } catch (e) {
       console.error("Error canceling invitation:", e);

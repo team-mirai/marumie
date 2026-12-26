@@ -134,7 +134,7 @@ describe("IncomeAssembler", () => {
       );
     });
 
-    it("fetches all transaction types in parallel", async () => {
+    it("fetches all transaction types regardless of completion order", async () => {
       const callOrder: string[] = [];
       const createDelayedMock = (name: string, delay: number) =>
         jest.fn().mockImplementation(
@@ -163,7 +163,6 @@ describe("IncomeAssembler", () => {
 
       await assembler.assemble(defaultInput);
 
-      // All methods should be called (order depends on delay, not call sequence)
       expect(callOrder).toHaveLength(4);
       expect(callOrder).toContain("business");
       expect(callOrder).toContain("loan");
@@ -186,19 +185,15 @@ describe("IncomeAssembler", () => {
 
       const result = await assembler.assemble(defaultInput);
 
-      // Total includes all transactions
       expect(result.otherIncome.totalAmount).toBe(399999);
-      // Only >= 100,000 appear in rows
       expect(result.otherIncome.rows).toHaveLength(2);
       expect(result.otherIncome.rows[0].kingaku).toBe(150000);
       expect(result.otherIncome.rows[1].kingaku).toBe(100000);
-      // Under threshold amount is sum of < 100,000
       expect(result.otherIncome.underThresholdAmount).toBe(149999);
     });
   });
 });
 
-// Factory functions for test data
 function createBusinessTransaction(
   overrides: Partial<BusinessIncomeTransaction> = {},
 ): BusinessIncomeTransaction {

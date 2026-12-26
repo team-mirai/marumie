@@ -8,12 +8,6 @@ import {
 } from "@/server/contexts/research-fund/domain/models/payee";
 import type { JournalReviewRepository } from "@/server/contexts/research-fund/domain/repositories/journal-review-repository.interface";
 
-/**
- * 仕訳の確認画面で支払先をその場で作成し、選んだ支出の仕訳に紐づける（紐づけ元は「手動」と記録する）。
- *
- * 支払先は帳簿の議員の支払先として作る。仕訳を先に確かめ、紐づけられないなら支払先も作らない
- * （作成と紐づけは同じトランザクションで行い、紐づけが競合したら作成も巻き戻す）。
- */
 export class CreatePayeeAndLinkUsecase {
   constructor(private repository: JournalReviewRepository) {}
 

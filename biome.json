@@ -70,6 +70,29 @@
           }
         }
       }
+    },
+    {
+      "includes": [
+        "admin/src/**/*.{ts,tsx,js,jsx,mjs,cjs}",
+        "webapp/src/**/*.{ts,tsx,js,jsx,mjs,cjs}"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["./*", "../*", "!./**/*.css", "!../**/*.css"],
+                    "message": "相対パスの import は禁止です。@/ から始まる絶対パスを使ってください（例: import { x } from \"@/client/lib/format\"）。"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

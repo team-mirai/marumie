@@ -36,7 +36,6 @@ function buildTransaction(overrides: Record<string, unknown> = {}) {
   };
 }
 
-/** 書き出し側と同じく、取引にネストした取引先・寄付者を自然キーで重複排除して数える。 */
 function countDistinct(
   transactions: unknown[],
   key: "counterpart" | "donor",
@@ -159,7 +158,7 @@ describe("parseOrganizationSyncImportFile", () => {
     ).toThrow(/知らないカラム/);
   });
 
-  it("ファイルに無い新しいカラムはデフォルト値で埋める", () => {
+  it("ファイルに無い新しいカラムはデフォルト値で埋め、作成・更新日時は取り込み時刻ではなく書き出し時刻で埋める", () => {
     const transaction = buildTransaction();
     for (const key of [
       "label",
@@ -181,7 +180,6 @@ describe("parseOrganizationSyncImportFile", () => {
       hash: "",
       isGrantExpenditure: false,
       memo: null,
-      // ファイルに無ければ書き出し時刻で埋める（取り込み時刻より元データの鮮度に近い）
       createdAt: EXPORTED_AT,
       updatedAt: EXPORTED_AT,
       counterpart: null,
@@ -263,7 +261,6 @@ describe("parseOrganizationSyncImportFile", () => {
         }),
       ],
     });
-    // 取引先が落ちたファイル（トップレベルの配列長は一致したまま）
     file.transactions = [buildTransaction()];
 
     expect(() => parse(file)).toThrow(/counterparts の件数が meta と一致しません/);
@@ -283,7 +280,6 @@ describe("parseOrganizationSyncImportFile", () => {
       ],
     });
 
-    // 同じ寄付者なので meta は 1 件。取引 2 件でも通る。
     expect(file.meta.counts.donors).toBe(1);
     expect(parse(file).transactions).toHaveLength(2);
 

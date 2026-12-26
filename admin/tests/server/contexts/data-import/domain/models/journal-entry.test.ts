@@ -1,7 +1,7 @@
+import { ImportedTransaction } from "@/server/contexts/data-import/domain/models/imported-transaction";
 import {
   JournalEntry,
 } from "@/server/contexts/data-import/domain/models/journal-entry";
-import { PreviewTransaction } from "@/server/contexts/data-import/domain/models/preview-transaction";
 
 describe("JournalEntry", () => {
   describe("classify", () => {
@@ -27,11 +27,15 @@ describe("JournalEntry", () => {
         ["事務所費", "立替金", "expense"],
         ["仮受金", "個人からの寄附", "income"],
         ["未収入金", "個人からの寄附", "income"],
-        // 貸方に支出科目が来る反対取引（未払・仮払の精算）は支出のまま
-        ["未払費用", "宣伝事業費", "expense"],
-        ["仮払金", "事務所費", "expense"],
       ])("借方 %s / 貸方 %s は %s", (debit, credit, type) => {
         expect(JournalEntry.classify(debit, credit).transactionType).toBe(type);
+      });
+
+      it.each([
+        ["未払費用", "宣伝事業費"],
+        ["仮払金", "事務所費"],
+      ])("貸方に支出科目が来る反対取引（未払・仮払の精算）借方 %s / 貸方 %s は支出のまま", (debit, credit) => {
+        expect(JournalEntry.classify(debit, credit).transactionType).toBe("expense");
       });
 
       it("カテゴリは PL 科目から決まる", () => {
@@ -46,7 +50,7 @@ describe("JournalEntry", () => {
         ["未払費用", "普通預金"],
         ["普通預金", "未収入金"],
         ["仮払金", "未払費用"],
-      ])("借方 %s / 貸方 %s は non_cash_journal でカテゴリなし", (debit, credit) => {
+      ])("借方 %s / 貸方 %s は収支ではないが、債権・負債残高の集計に使うので non_cash_journal としてカテゴリなしで取り込む", (debit, credit) => {
         expect(JournalEntry.classify(debit, credit)).toEqual({
           transactionType: "non_cash_journal",
           categoryKey: "undefined",
@@ -106,7 +110,7 @@ describe("JournalEntry", () => {
         status: "insert",
         errors: [],
       });
-      expect(result.hash).toBe(PreviewTransaction.generateHash(result));
+      expect(result.hash).toBe(ImportedTransaction.generateHash(result));
     });
 
     it("分類できない科目の組み合わせは理由つきで無効にする", () => {

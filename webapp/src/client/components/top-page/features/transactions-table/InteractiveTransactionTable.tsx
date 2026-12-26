@@ -5,9 +5,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { transactionsCategoryHref } from "@/client/lib/transactions-category-href";
 import type { DisplayTransaction } from "@/server/contexts/public-finance/domain/models/display-transaction";
 import { transactionSortParams, type TransactionSort } from "@/client/lib/transaction-sort";
-import TransactionTable from "./TransactionTable";
-import PCPaginator from "./PCPaginator";
-import MobilePaginator from "./MobilePaginator";
+import TransactionTable from "@/client/components/top-page/features/transactions-table/TransactionTable";
+import PCPaginator from "@/client/components/top-page/features/transactions-table/PCPaginator";
+import MobilePaginator from "@/client/components/top-page/features/transactions-table/MobilePaginator";
 import CsvDownloadLink from "@/client/components/transactions/CsvDownloadLink";
 import TransactionSortTabs from "@/client/components/transactions/TransactionSortTabs";
 
@@ -20,7 +20,6 @@ interface InteractiveTransactionTableProps {
   perPage: number;
   totalPages: number;
   selectedCategories?: string[];
-  /** URL で指定された並び順（parseTransactionSort の出力） */
   sort: TransactionSort;
 }
 
@@ -50,10 +49,9 @@ export default function InteractiveTransactionTable({
     const { sort, order } = transactionSortParams(next);
     params.set("sort", sort);
     params.set("order", order);
-    // 以前の「支出が多い順」「収入が多い順」は収入・支出だけに絞り込んでいた。並び順を変えたら絞り込みを外す
+    // why: 以前の「支出が多い順」「収入が多い順」は収入・支出だけに絞り込んでいたので、その頃の URL に filterType が残っている
     params.delete("filterType");
 
-    // Reset to page 1 when sorting changes
     params.set("page", "1");
     router.push(`?${params.toString()}`);
   };
@@ -67,22 +65,20 @@ export default function InteractiveTransactionTable({
       params.delete("categories");
     }
 
-    // Reset to page 1 when filtering changes
     params.set("page", "1");
     router.push(`?${params.toString()}`);
   };
 
-  // 行のカテゴリーのラベルのリンク先。ボタンではなく通常のリンクにして、
-  // 新しいタブで開く・リンクのコピーといったブラウザ標準の操作ができるようにする。
   const categoryHref = (categoryKey: string) =>
     transactionsCategoryHref(pathname, new URLSearchParams(searchParams.toString()), categoryKey);
 
   const startItem = (page - 1) * perPage + 1;
   const endItem = Math.min(page * perPage, total);
+  const rangeLabel =
+    total > 0 ? `${total}件中 ${startItem}-${endItem}件を表示` : "該当する取引はありません";
 
   return (
     <>
-      {/* SP の並び替えタブ（640px以下で表示） */}
       <TransactionSortTabs current={sort} onChange={handleSortChange} />
 
       <TransactionTable
@@ -95,26 +91,21 @@ export default function InteractiveTransactionTable({
         categoryHref={categoryHref}
       />
 
-      {/* ページネーション */}
-
-      {/* PC版レイアウト（641px以上で表示） */}
       <div className="hidden min-[641px]:block py-3.5">
-        {/* ページャーとCSVダウンロードリンクのレイアウト */}
         <div className="flex justify-between items-center">
-          {/* 左側のスペース（バランス調整用） */}
           <div className="flex-1"></div>
 
-          {/* 中央のページャー */}
           <div className="flex justify-center">
-            <PCPaginator
-              currentPage={page}
-              totalPages={totalPages}
-              onPageChange={handlePageChange}
-              maxVisiblePages={7}
-            />
+            {total > 0 && (
+              <PCPaginator
+                currentPage={page}
+                totalPages={totalPages}
+                onPageChange={handlePageChange}
+                maxVisiblePages={7}
+              />
+            )}
           </div>
 
-          {/* 右側のCSVダウンロードリンク */}
           <div className="flex-1 flex justify-end">
             <CsvDownloadLink
               slug={slug}
@@ -123,27 +114,26 @@ export default function InteractiveTransactionTable({
             />
           </div>
         </div>
-        {/* 件数表示を下に配置 */}
         <div className="text-center text-sm font-medium text-[#6A7383] leading-5 tracking-[0.5%] mt-3">
-          {total}件中 {startItem}-{endItem}件を表示
+          {rangeLabel}
         </div>
       </div>
 
-      {/* モバイル版レイアウト（640px以下で表示） */}
       <div className="min-[641px]:hidden py-3.5">
         <div className="flex items-center justify-between">
           <div className="text-sm font-medium text-[#6A7383] leading-5 tracking-[0.5%]">
-            {total}件中 {startItem}-{endItem}件を表示
+            {rangeLabel}
           </div>
 
-          <MobilePaginator
-            currentPage={page}
-            totalPages={totalPages}
-            onPageChange={handlePageChange}
-          />
+          {total > 0 && (
+            <MobilePaginator
+              currentPage={page}
+              totalPages={totalPages}
+              onPageChange={handlePageChange}
+            />
+          )}
         </div>
 
-        {/* SP版CSVダウンロードリンク */}
         <div className="mt-3 text-right">
           <CsvDownloadLink
             slug={slug}

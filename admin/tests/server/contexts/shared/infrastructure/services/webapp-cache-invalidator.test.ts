@@ -16,7 +16,6 @@ describe("WebappCacheInvalidator", () => {
     await expect(invalidator.invalidateWebappCache()).rejects.toThrow(
       /DATA_REFRESH_TOKEN/,
     );
-    // トークンが無ければ fetch も呼ばれない
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 

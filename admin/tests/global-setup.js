@@ -1,5 +1,4 @@
-// テストの結果が実行環境のタイムゾーンに依存しないよう、CI と同じ UTC に固定する。
-// worker を起動する前の親プロセスで設定し、各 worker に引き継がせる
+// why: jest の worker は起動したときの環境変数を引き継ぐので、起動前の親プロセスで設定する
 module.exports = () => {
   process.env.TZ = "UTC";
 };

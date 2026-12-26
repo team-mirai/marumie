@@ -65,7 +65,6 @@ test.describe("ヘッダー（PC）", () => {
 		await expect(
 			menu.getByText("政治資金｜政党・政治団体が集めて使うお金"),
 		).toHaveCount(0);
-		// 表示中の団体に「表示中」が付き、その年が選ばれている
 		await expect(
 			menu.getByRole("link", { name: /サンプル党/ }).getByText("表示中"),
 		).toBeVisible();
@@ -97,12 +96,10 @@ test.describe("ヘッダー（PC）", () => {
 		await expect(
 			menu.getByText("所属議員の調研費｜毎月支給される公費を何に使ったか"),
 		).toBeVisible();
-		// 公開済みの仕訳があるサンプル 太郎・美咲が出る。花子・次郎は帳簿はあるが公開済みの仕訳が無いので出ない
 		await expect(menu.getByRole("link", { name: /サンプル 美咲/ })).toBeVisible();
 		await expect(menu.getByText(/サンプル 花子/)).toHaveCount(0);
 		await expect(menu.getByText(/サンプル 次郎/)).toHaveCount(0);
 
-		// 公開している年が1つだけの議員には年の切り替えが出ず、名前から最新の年のページへ移る
 		await expect(
 			menu.getByRole("navigation", { name: "サンプル 太郎の調研費の表示する年" }),
 		).toHaveCount(0);
@@ -159,7 +156,6 @@ test.describe("ヘッダー（SP）", () => {
 		await expect(menu.getByText("党員になる")).toHaveCount(0);
 		await expect(menu.getByText(/サンプル 花子/)).toHaveCount(0);
 
-		// 開いている間は後ろのページをスクロールさせない
 		await expect
 			.poll(() => page.evaluate(() => document.documentElement.style.overflow))
 			.toBe("hidden");
@@ -225,14 +221,12 @@ test.describe("ヘッダー（SP）", () => {
 			await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 		};
 
-		// トップを表示中（同じ URL への遷移）でも先頭へ戻る
 		await page.goto("/");
 		await scrollToBottom();
 		await logo.click();
 		await expect(page).toHaveURL(/\/$/);
 		await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 
-		// トップ以外のページからはトップへ移動する
 		await page.goto(ORG_URL);
 		await scrollToBottom();
 		await logo.click();
@@ -248,7 +242,6 @@ test.describe("ヘッダー（SP）", () => {
 
 			await page.getByRole("button", { name: "メニュー", exact: true }).click();
 			await expect(page.locator("#header-sp-menu")).toBeVisible();
-			// 閉じる動きの間に付く data-sp-menu="closing" が一度も付かない（動きを見せずに閉じる）ことを記録する
 			await page.evaluate(() => {
 				const header = document.querySelector("header");
 				const states: (string | null)[] = [];

@@ -10,12 +10,8 @@ import { buildSyncImportFileStorage } from "@/server/contexts/shared/infrastruct
 import { readSyncImportEnvironment } from "@/server/contexts/shared/presentation/loaders/read-sync-import-environment";
 
 export type PreviewResearchFundSyncImportResponse =
-  | { ok: true; plan: ResearchFundSyncImportPlan }
-  | { ok: false; error: string };
+  { ok: true; plan: ResearchFundSyncImportPlan } | { ok: false; error: string };
 
-/**
- * ストレージに置かれた調研費の同期用 JSON を読み、実行したら何が起きるか（dry-run）だけを返す。DB は変更しない。
- */
 export async function previewResearchFundSyncImport(data: {
   storageKey: string;
 }): Promise<PreviewResearchFundSyncImportResponse> {

@@ -151,7 +151,6 @@ describe("統合", () => {
     expect(tx.researchFundPayeeAlias.updateMany).toHaveBeenCalledWith({ where: { id: { in: [BigInt(3)] } }, data: { payeeId: BigInt(7) } });
     expect(tx.researchFundPayeeAlias.createMany).toHaveBeenCalledWith({ data: [{ payeeId: BigInt(7), name: "東京ﾀｸｼｰ(株)", normalizedName: "東京タクシー株式会社", source: "manual" }] });
     expect(tx.researchFundPayee.delete).toHaveBeenCalledWith({ where: { id: BigInt(8) } });
-    // 統合先の表記にすでに最初の書類があれば上書きしない
     expect(tx.researchFundPayeeAlias.updateMany).toHaveBeenCalledTimes(1);
   });
   test("統合先にすでにある表記に最初の書類が無ければ、消える統合元の表記の書類を引き継ぐ", async () => {

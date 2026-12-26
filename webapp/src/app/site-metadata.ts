@@ -5,11 +5,7 @@ export const SITE_TITLE = "まる見え政治資金｜チームみらい";
 export const SITE_DESCRIPTION =
   "チームみらいの政治資金と、所属議員の調研費の使い道を、だれでもいつでも確かめられるツールです。";
 
-/**
- * シェアしたときのカード（og:* と twitter:*）。画像はページごとに差し替え、文言はサイト共通にする。
- * ページの metadata で openGraph を書くとルートの openGraph がまるごと置き換わるため、文言もいっしょに渡す。
- * 画像を指定しなければトップの画像（個別の画像を持たないページの既定）にする。
- */
+// why: Next.js はページの openGraph でルートの openGraph をまるごと置き換えるので、文言もいっしょに渡す
 export function shareMetadata(
   image: { url: string; alt: string } = { url: TOP_OG_IMAGE_PATH, alt: "まる見え政治資金" },
 ): Pick<Metadata, "openGraph" | "twitter"> {

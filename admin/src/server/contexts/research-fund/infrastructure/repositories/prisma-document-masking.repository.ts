@@ -4,6 +4,7 @@ import {
   DocumentMaskingPolicy,
   type DocumentMasking,
   type DocumentMaskingStatus,
+  type DocumentMaskingStatusCounts,
   type StalledMaskingDestination,
 } from "@/server/contexts/research-fund/domain/models/document-masking";
 import type {
@@ -12,7 +13,6 @@ import type {
   StalledMaskingDocument,
 } from "@/server/contexts/research-fund/domain/repositories/document-masking-repository.interface";
 
-/** 着手を試す候補の数。キューから並んで届いた処理が同じ書類を取り合っても、別の書類に着手できるようにする */
 const CLAIM_CANDIDATES = 5;
 
 export class PrismaDocumentMaskingRepository implements DocumentMaskingRepository {
@@ -60,6 +60,29 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
     return { pending: count("pending"), running: count("running") };
   }
 
+  async countByStatus(): Promise<DocumentMaskingStatusCounts> {
+    const rows = await this.prisma.researchFundDocument.groupBy({
+      by: ["maskingStatus"],
+      _count: { _all: true },
+    });
+    const counts: DocumentMaskingStatusCounts = { pending: 0, running: 0, succeeded: 0, failed: 0 };
+    for (const row of rows) counts[row.maskingStatus] = row._count._all;
+    return counts;
+  }
+
+  async requestAll(statuses: readonly DocumentMaskingStatus[]): Promise<number> {
+    const result = await this.prisma.researchFundDocument.updateMany({
+      where: { maskingStatus: { in: [...statuses] } },
+      data: {
+        maskingStatus: "pending",
+        maskingStartedAt: null,
+        maskingError: null,
+        maskedRegionCount: null,
+      },
+    });
+    return result.count;
+  }
+
   async findStalled(staleBefore: Date): Promise<StalledMaskingDocument[]> {
     const rows = await this.prisma.researchFundDocument.findMany({
       where: {
@@ -80,7 +103,6 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
     stalled: StalledMaskingDocument,
     destination: StalledMaskingDestination,
   ): Promise<boolean> {
-    // 見つけた後に作成が終わっていたら（running でない・着手し直した）count は 0 になり、記録を上書きしない
     const result = await this.prisma.researchFundDocument.updateMany({
       where: {
         id: BigInt(stalled.documentId),
@@ -106,9 +128,6 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
     });
     for (const document of candidates) {
       const startedAt = new Date();
-      // 同時に走った別の実行が先に着手していたら count は 0 になる。その書類は諦めて次へ。
-      // masking_error（作り直しの印）は残し、また止まったときに失敗にできるようにする。
-      // 候補を読んだ後に原本が差し替えられていたら（#1827）、前の原本で作らないよう着手しない
       const result = await this.prisma.researchFundDocument.updateMany({
         where: { id: document.id, storageKey: document.storageKey, maskingStatus: "pending" },
         data: { maskingStatus: "running", maskingStartedAt: startedAt },
@@ -165,7 +184,6 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
     requestable: readonly DocumentMaskingStatus[],
   ): Promise<{ requested: true } | { requested: false; status: DocumentMaskingStatus } | null> {
     const where = { id: BigInt(documentId), bookId: BigInt(bookId) };
-    // 状態の条件を更新と同じ文で確かめ、同時に着手された書類を pending に戻さない
     const result = await this.prisma.researchFundDocument.updateMany({
       where: { ...where, maskingStatus: { in: [...requestable] } },
       data: {
@@ -185,7 +203,6 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
   }
 }
 
-/** 着手したときのまま running の書類（失効して別の実行が着手し直したものは含まない） */
 function stillClaimed(claimed: ClaimedMaskingDocument) {
   return {
     id: BigInt(claimed.documentId),

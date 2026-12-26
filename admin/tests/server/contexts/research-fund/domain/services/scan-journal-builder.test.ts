@@ -33,9 +33,7 @@ describe("buildScanDraftEntries", () => {
       accountKey: "transportation",
       amount: 1200,
       note: null,
-      // 1 明細だけなら分割していないので split_group は付けない
       splitGroup: null,
-      // 読み取りの仕訳は人が確かめるまで下書き
       status: "draft",
     });
     expect(entry.lines).toEqual([
@@ -151,7 +149,6 @@ describe("buildScanDraftEntries", () => {
     expect(result.status).toBe("valid");
     if (result.status !== "valid") return;
     expect(new Set(result.value.map((e) => e.hash)).size).toBe(3);
-    // 1 件目は連番なしの hash のまま（既存データとの互換を保つ）
     const plain = JournalEntryHash.generate({
       entryDate: "2026-04-01",
       amount: 3000,
@@ -224,13 +221,11 @@ describe("buildScanDraftEntries", () => {
     );
     expect(result.status).toBe("valid");
     if (result.status !== "valid") return;
-    // 明細の日付が読み取られなかった明細は書類の日付になる
     expect(result.value.map((e) => e.entryDate)).toEqual([
       "2026-02-12",
       "2026-03-02",
       "2026-04-01",
     ]);
-    // 日付が違えば同じ項目名・金額でも連番なしの別 hash になり、読み直しでも同じ hash になる
     const expected = JournalEntryHash.generate({
       entryDate: "2026-03-02",
       amount: 1500,

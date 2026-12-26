@@ -1,10 +1,3 @@
-/**
- * Donation Serializer
- *
- * Serializes donation-related domain objects into XML format.
- * This layer is responsible only for XML generation, not data transformation.
- */
-
 import { fragment } from "xmlbuilder2";
 import type { XMLBuilder } from "xmlbuilder2/lib/interfaces";
 import type { PersonalDonationSection } from "@/server/contexts/report/domain/models/donation-transaction";
@@ -13,13 +6,6 @@ import {
   formatWarekiDate,
 } from "@/server/contexts/report/domain/services/serializer-utils";
 
-// ============================================================
-// Serializer Functions
-// ============================================================
-
-/**
- * Serializes a PersonalDonationSection into XML format for SYUUSHI07_07 KUBUN1.
- */
 export function serializePersonalDonationSection(section: PersonalDonationSection): XMLBuilder {
   const frag = fragment();
   const root = frag.ele("SYUUSHI07_07");

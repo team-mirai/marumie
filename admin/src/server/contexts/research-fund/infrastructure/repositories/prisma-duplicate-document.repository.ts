@@ -8,12 +8,10 @@ export class PrismaDuplicateDocumentRepository implements DuplicateDocumentRepos
 
   async listScannedDocuments(bookId: string): Promise<ScannedDocument[]> {
     const rows = await this.prisma.researchFundDocument.findMany({
-      // 仕訳をすべて取り消した書類は書類だけが残るので、仕訳の有無で絞る
       where: { bookId: BigInt(bookId), journalEntries: { some: {} } },
       select: {
         id: true,
         originalFilename: true,
-        // 読み直しで下書きは最新の読み取りに置き換わるので、最新の成功した読み取りで比べる
         scanJobs: {
           where: { status: "succeeded" },
           orderBy: { id: "desc" },

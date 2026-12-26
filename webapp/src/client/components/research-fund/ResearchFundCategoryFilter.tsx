@@ -7,11 +7,9 @@ import type { ResearchFundCategoryOption } from "@/client/lib/research-fund-tran
 
 interface Props {
   options: ResearchFundCategoryOption[];
-  /** 確定済みの選択（科目のキー）。ポップオーバーを開くたびにここから下書きを作り直す */
   selected: string[];
   onApply: (selected: string[]) => void;
   onCancel: () => void;
-  /** ポップオーバーの横位置。PC はボタンの左端、SP は画面右端のボタンに揃える */
   align?: "left" | "right";
 }
 
@@ -55,12 +53,6 @@ function CheckRow({
   );
 }
 
-/**
- * 全件ページのカテゴリー絞り込み（既存の CategoryFilter と同じ見た目）。
- *
- * チェックはポップオーバー内の下書きにだけ反映し、「OK」で確定する。
- * 「キャンセル」なら下書きを捨てるので、選択は開く前に戻る。
- */
 export default function ResearchFundCategoryFilter({
   options,
   selected,

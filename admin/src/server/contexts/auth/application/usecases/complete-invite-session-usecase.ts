@@ -6,10 +6,6 @@ import type { UserInvitationRepository } from "@/server/contexts/auth/domain/rep
 import { AuthError } from "@/server/contexts/auth/domain/errors/auth-error";
 import { UserInvitationModel } from "@/server/contexts/auth/domain/models/user-invitation";
 
-/**
- * 招待セッション完了のユースケース
- * 招待リンクからのトークンを使ってセッションを設定し、必要に応じてユーザーを作成する
- */
 export class CompleteInviteSessionUsecase {
   constructor(
     private readonly authProvider: AuthProvider,
@@ -23,22 +19,20 @@ export class CompleteInviteSessionUsecase {
     }
 
     try {
-      // セッションを設定
       const session = await this.authProvider.setSession(accessToken, refreshToken);
 
-      // 現在のユーザーを取得
       const authUser = await this.authProvider.getUser();
       if (!authUser) {
         throw new AuthError("AUTH_FAILED", "Failed to get user after setting session");
       }
 
-      // DB にユーザーが存在しない場合は作成
       const existing = await this.userRepository.findByAuthId(authUser.id);
       if (!existing && authUser.email) {
-        // 招待メールのリンク経由のセッションなら招待のロールと担当議員を付ける。
-        // このアクションには任意のトークンを渡せるため、パスワードや Google のセッションでは使わない
-        // （Google ログインの許可ドメインの判定はここでは行わないので、Google は確かめられていない扱い）
-        if (UserInvitationModel.canAcceptOnFirstLogin(session.signInProvider, false)) {
+        // why: このアクションはブラウザから任意のトークンを受け取れるうえ、ここでは許可ドメインを確かめない
+        const googleDomainVerified = false;
+        if (
+          UserInvitationModel.canAcceptOnFirstLogin(session.signInProvider, googleDomainVerified)
+        ) {
           await this.invitationRepository.createUserAcceptingInvitation({
             authId: authUser.id,
             email: authUser.email,

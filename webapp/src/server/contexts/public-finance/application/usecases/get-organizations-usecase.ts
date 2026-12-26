@@ -6,7 +6,6 @@ import type { PoliticalOrganization } from "@/shared/models/political-organizati
 import type { OrganizationsResponse, OrganizationData } from "@/types/organization";
 
 interface GetOrganizationsParams {
-  /** 顔写真のストレージが使える環境か */
   photoStorageAvailable: boolean;
 }
 
@@ -17,7 +16,6 @@ export class GetOrganizationsUsecase {
     try {
       const organizations = await this.politicalOrganizationRepository.findAll();
 
-      // 0件の場合は空のレスポンスを返す（CIビルド時など）
       if (organizations.length === 0) {
         return {
           default: null,

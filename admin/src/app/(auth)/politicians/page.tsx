@@ -6,22 +6,22 @@ import { PageHeader } from "@/client/components/layout/PageHeader";
 import { Button, Card, CardContent } from "@/client/components/ui";
 import { cn } from "@/client/lib";
 import { DeletePoliticianButton } from "@/client/components/politicians/DeletePoliticianButton";
+import { DocumentMaskingRegeneration } from "@/client/components/politicians/DocumentMaskingRegeneration";
 import { ResearchFundPublication } from "@/client/components/politicians/ResearchFundPublication";
 import { loadPoliticiansWithResearchFundPageUrl } from "@/server/contexts/shared/presentation/loaders/load-politicians";
 import { UserRoleModel } from "@/server/contexts/auth/domain/models/user-role";
 import { requireRolePage } from "@/server/contexts/auth/presentation/loaders/require-role-page";
 import { loadResearchFundWritePermission } from "@/server/contexts/auth/presentation/loaders/require-research-fund-writer";
+import { loadDocumentMaskingRegenerationProgress } from "@/server/contexts/research-fund/presentation/loaders/load-document-masking";
 
 export default async function PoliticiansPage() {
   const user = await requireRolePage("research_fund");
-  // 議員の登録・編集・削除と調研費の公開切り替えは admin だけ（一覧の閲覧は research_fund でもできる。
-  // プロフィールと顔写真は担当の議員室の research_fund ユーザーも編集できる）
   const canManagePoliticians = UserRoleModel.isAdmin(user.roles);
-  const [politicians, { currentTarget }, canEditProfile] = await Promise.all([
+  const [politicians, { currentTarget }, canEditProfile, maskingProgress] = await Promise.all([
     loadPoliticiansWithResearchFundPageUrl(),
     loadAdminTargets(),
-    // 担当の議員室の research_fund ユーザーは、プロフィールと顔写真だけを編集できる（#2031）
     loadResearchFundWritePermission(),
+    canManagePoliticians ? loadDocumentMaskingRegenerationProgress() : Promise.resolve(null),
   ]);
   return (
     <div>
@@ -39,6 +39,7 @@ export default async function PoliticiansPage() {
           )
         }
       />
+      {maskingProgress && <DocumentMaskingRegeneration progress={maskingProgress} />}
       {politicians.length === 0 ? (
         <p className="text-muted-foreground">議員が登録されていません</p>
       ) : (

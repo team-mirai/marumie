@@ -1,9 +1,3 @@
-/**
- * Expense Assembler
- *
- * AppService that assembles ExpenseData by fetching data from repositories
- * and converting to domain objects.
- */
 import "server-only";
 
 import type { IReportTransactionRepository } from "@/server/contexts/report/domain/repositories/report-transaction-repository.interface";
@@ -26,18 +20,10 @@ import {
 import { GrantExpenditureSection } from "@/server/contexts/report/domain/models/grant-expenditure";
 import type { ExpenseData } from "@/server/contexts/report/domain/models/report-data";
 
-// ============================================================
-// Types
-// ============================================================
-
 export interface ExpenseAssemblerInput {
   politicalOrganizationId: string;
   financialYear: number;
 }
-
-// ============================================================
-// Assembler
-// ============================================================
 
 export class ExpenseAssembler {
   constructor(private repository: IReportTransactionRepository) {}
@@ -78,7 +64,6 @@ export class ExpenseAssembler {
       this.repository.findPersonnelExpenseTransactions(filters),
     ]);
 
-    // Build expense sections
     const utilityExpenses = UtilityExpenseSection.fromTransactions(utilityTransactions);
     const suppliesExpenses = SuppliesExpenseSection.fromTransactions(suppliesTransactions);
     const officeExpenses = OfficeExpenseSection.fromTransactions(officeTransactions);
@@ -99,10 +84,6 @@ export class ExpenseAssembler {
       otherPoliticalTransactions,
     );
 
-    // Build Sheet 16 (SYUUSHI07_16) from all expense transactions with koufukin flag.
-    // 交付金に係る支出は金額に関係なく全件記載するため、明細記載の基準（5万円）で
-    // 絞ったあとの各セクションの rows ではなく、交付金フラグ付きの全取引から作る。
-    // 基準未満の取引は、その14・その15では従来どおり「その他の支出」に合算される（その16は再掲）。
     const regular = GrantExpenditureSource.fromRegularExpenseTransactions;
     const political = GrantExpenditureSource.fromPoliticalActivityTransactions;
     const grantExpenditures = GrantExpenditureSection.fromExpenseSections({
@@ -121,13 +102,10 @@ export class ExpenseAssembler {
     });
 
     return {
-      // SYUUSHI07_13: 人件費（シート14には明細を出力しないが、シート13の総括表に必要）
       personnelExpenses: PersonnelExpenseSection.fromTransactions(personnelTransactions),
-      // SYUUSHI07_14: 経常経費
       utilityExpenses,
       suppliesExpenses,
       officeExpenses,
-      // SYUUSHI07_15: 政治活動費（全9区分）
       organizationExpenses,
       electionExpenses,
       publicationExpenses,
@@ -137,7 +115,6 @@ export class ExpenseAssembler {
       researchExpenses,
       donationGrantExpenses,
       otherPoliticalExpenses,
-      // SYUUSHI07_16: 本部又は支部に対する交付金の支出
       grantExpenditures,
     };
   }

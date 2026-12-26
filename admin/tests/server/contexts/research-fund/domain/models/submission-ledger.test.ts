@@ -18,9 +18,7 @@ import {
 const entry: SubmissionLedgerEntry = { id: "1", entryDate: "2026-04-03", status: "published", source: "scan", legalLabel: "⑨ 滞在費", description: "タクシー代", amount: 1200, payeeName: "東京タクシー", payeeAddress: "東京都千代田区", note: "国会から事務所へ", documentId: "5", receiptNumber: 12, documentMime: "application/pdf", receiptAbsent: false, receiptAbsenceReason: null };
 const book = { politicianSlug: "tanaka-taro", financialYear: 2026 };
 const noReceipt: SubmissionLedgerEntry = { ...entry, id: "2", source: "manual", documentId: null, receiptNumber: null, documentMime: null, receiptAbsent: true, receiptAbsenceReason: "自動券売機で購入したため" };
-/** 振込明細などの書類はあるが、領収書が無いので徴難にした仕訳 */
 const absentWithDocument: SubmissionLedgerEntry = { ...entry, id: "7", receiptAbsent: true, receiptAbsenceReason: "振込のみで領収書が発行されないため" };
-/** 書類が無く、徴難も付いていない仕訳 */
 const missing: SubmissionLedgerEntry = { ...noReceipt, id: "8", receiptAbsent: false, receiptAbsenceReason: null };
 
 describe("衆議院のフォーマット", () => {

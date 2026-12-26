@@ -4,7 +4,7 @@ import { unstable_cache } from "next/cache";
 import { GetOrganizationProfileUsecase } from "@/server/contexts/public-finance/application/usecases/get-organization-profile-usecase";
 import { prisma } from "@/server/contexts/public-finance/infrastructure/prisma";
 import { PrismaPoliticalOrganizationRepository } from "@/server/contexts/public-finance/infrastructure/repositories/prisma-political-organization.repository";
-import { CACHE_REVALIDATE_SECONDS } from "./constants";
+import { CACHE_REVALIDATE_SECONDS } from "@/server/contexts/public-finance/presentation/loaders/constants";
 
 export const loadOrganizationProfile = unstable_cache(
   async (slug: string) => {

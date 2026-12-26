@@ -31,10 +31,6 @@ export async function savePolitician(id: string | null, input: PoliticianInput) 
     };
   }
 }
-/**
- * プロフィール（ふりがな・院・選挙区・URL・SNS）だけを保存する。
- * 担当の議員室の research_fund ユーザーも使える（admin は全議員）。氏名・スラッグなどは変えない（#2031）
- */
 export async function savePoliticianProfile(id: string, profile: PoliticianProfileInput) {
   await requireResearchFundWriter(id);
   try {
@@ -51,10 +47,6 @@ export async function savePoliticianProfile(id: string, profile: PoliticianProfi
     };
   }
 }
-/**
- * 顔写真の登録・差し替え。FormData の "photo" に画像ファイルを入れて呼ぶ。
- * 担当の議員室の research_fund ユーザーも使える（admin は全議員。#2031）
- */
 export async function uploadPoliticianPhoto(id: string, formData: FormData) {
   await requireResearchFundWriter(id);
   try {
@@ -74,7 +66,6 @@ export async function uploadPoliticianPhoto(id: string, formData: FormData) {
     };
   }
 }
-/** 顔写真の削除。担当の議員室の research_fund ユーザーも使える（admin は全議員。#2031） */
 export async function deletePoliticianPhoto(id: string) {
   await requireResearchFundWriter(id);
   try {
@@ -92,7 +83,6 @@ export async function deletePoliticianPhoto(id: string) {
     };
   }
 }
-/** まる見えで一般公開するかは運営がプレビューを確認して決めるので、担当の議員室ではなく admin だけが切り替えられる（#1894） */
 export async function setPoliticianResearchFundPublic(id: string, isPublic: boolean) {
   await requireRole("admin");
   try {
@@ -109,10 +99,6 @@ export async function setPoliticianResearchFundPublic(id: string, isPublic: bool
     };
   }
 }
-/**
- * 調研費を非公開のまま、まる見えの議員一覧に「準備中」としてグレーで出すか（と添え書き）を切り替える。
- * 公開設定と同じく運営が決めるので admin だけ。note が null なら出さない
- */
 export async function setPoliticianResearchFundComingSoon(id: string, note: string | null) {
   await requireRole("admin");
   try {

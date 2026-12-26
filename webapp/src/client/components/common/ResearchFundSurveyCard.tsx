@@ -2,22 +2,12 @@ import "server-only";
 import { RESEARCH_FUND_FEEDBACK_URL } from "@/client/lib/header-navigation";
 
 interface ResearchFundSurveyCardProps {
-  /** 見出しの id（セクションの aria-labelledby に使う）。ページ内で一意にする */
   headingId: string;
-  /** 見出しの段。トップ・議員ページは h2、「まる見え政治資金とは」のようにセクションの中に置くときは h3 */
   headingLevel?: "h2" | "h3";
-  /** 置く場所ごとの余白など（外側のセクションに付ける） */
   className?: string;
-  /** "home" はトップページ用。h2 の見出しの太さがトップだけ 800 になる */
   layout?: "default" | "home";
 }
 
-/**
- * 調研費の公開についてのアンケート（Google フォーム）への入口（v9 の .ab-voice.mt-survey-band）。
- * 緑グラデーションのカードに、丸いアイコン・「アンケート」・見出し・説明・「アンケートに答える」ボタンを載せる。
- * PC はアイコン・文・ボタンを横に並べる。SP はアイコンと見出しを横組みにし、説明とボタンはカードの幅いっぱいにする。
- * 見出しの太さは v9 の描画に合わせ、トップと h3 は 800、ほかのページの h2 は 900（v9 の h2 への 900 !important が効くため）。
- */
 export default function ResearchFundSurveyCard({
   headingId,
   headingLevel: Heading = "h2",
@@ -50,7 +40,6 @@ export default function ResearchFundSurveyCard({
             <path d="M8.5 8h7M8.5 11.5h4.5" />
           </svg>
         </span>
-        {/* SP は文の塊をほどいて、アイコンの右に「アンケート」と見出し、その下に説明を幅いっぱいに置く */}
         <div className="contents min-[641px]:flex min-[641px]:min-w-0 min-[641px]:flex-1 min-[641px]:flex-col min-[641px]:gap-2">
           <span className="col-start-2 row-start-1 mb-0.5 self-end text-[13px] font-bold tracking-[0.04em] text-[#0F6E60] min-[641px]:mb-0 min-[641px]:self-auto">
             アンケート

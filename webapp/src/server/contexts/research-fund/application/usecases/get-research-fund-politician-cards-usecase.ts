@@ -12,12 +12,6 @@ export interface GetResearchFundPoliticianCardsParams {
 export class GetResearchFundPoliticianCardsUsecase {
   constructor(private repository: ResearchFundRepository) {}
 
-  /**
-   * 議員ページの前後の切り替え・「他の議員の調研費を見る」に並べる議員。
-   * 調研費を公開中で、その年度に published の仕訳がある議員（リンク先のページに中身があるもの）をふりがなの五十音順に並べ、
-   * その後ろに「準備中」の議員（リンク先は準備中の表示のページ）をふりがなの五十音順に並べる。
-   * 調研費を「公開しない」議員は、準備中でない限り repository の段階で外れる。
-   */
   async execute(
     params: GetResearchFundPoliticianCardsParams,
   ): Promise<ResearchFundPoliticianCard[]> {

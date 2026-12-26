@@ -25,7 +25,6 @@ const include = {
 } satisfies Prisma.ResearchFundJournalEntryInclude;
 type Row = Prisma.ResearchFundJournalEntryGetPayload<{ include: typeof include }>;
 
-/** 仕訳に付いた書類の公開用の版の状態。書類が無ければ null */
 function documentOf(entry: Row): PublicationDocument | null {
   if (!entry.document) return null;
   return {
@@ -34,12 +33,10 @@ function documentOf(entry: Row): PublicationDocument | null {
   };
 }
 
-/** 集計に使う行の読み取りは公開ページと同じ規則で行う（shared/research-fund/journal-line.ts） */
 function rowsOf(entry: Row, catalog: LegalCategoryCatalog): ResearchFundRow[] {
   return researchFundRowsOf({
     date: entry.entryDate.toISOString().slice(0, 10),
     lines: entry.lines,
-    // 法律上の区分の集計は、上書きがあればそれ、無ければ科目の既定で数える（#1880）
     legalCategoryOverride: overrideOf(entry, catalog),
   }).map(({ row }) => row);
 }
@@ -74,7 +71,6 @@ export class PrismaPublicationRepository implements PublicationRepository {
         published.push(...rows);
         continue;
       }
-      // 「費用1行／収入1行」に射影できる仕訳だけを公開の候補にする（それ以外はこの画面で扱えない）。
       if (!Publication.isPublishable(rows.length)) continue;
       const document = documentOf(entry);
       candidates.push({
@@ -111,7 +107,6 @@ export class PrismaPublicationRepository implements PublicationRepository {
         entryDate: entry.entryDate.toISOString().slice(0, 10),
         description: entry.description,
         document: documentOf(entry),
-        // 候補の適格性は画面と同じ射影で測る（画面に出ない仕訳を公開させない）。
         rowCount: rowsOf(entry, catalog).length,
       })),
       publishedThrough: book.publishedThrough?.toISOString().slice(0, 10) ?? null,
@@ -120,13 +115,11 @@ export class PrismaPublicationRepository implements PublicationRepository {
 
   async publish(bookId: string, ids: readonly string[], publishedThrough: string | null) {
     await this.prisma.$transaction(async (tx) => {
-      // status: "approved" の条件が「下書きは公開できない」をDBレベルで担保する。
       const result = await tx.researchFundJournalEntry.updateMany({
         where: {
           bookId: BigInt(bookId),
           id: { in: ids.map((id) => BigInt(id)) },
           status: "approved",
-          // 判定のあとで作り直しが依頼されても、公開用の版が作成済みでない書類の付いた仕訳は公開しない。
           OR: [
             { documentId: null },
             {
@@ -141,7 +134,6 @@ export class PrismaPublicationRepository implements PublicationRepository {
       });
       if (result.count !== ids.length)
         throw new PublicationError("仕訳の状態が変わりました。画面を再読み込みしてください");
-      // 並行して別の月を公開しても公開範囲が後退しないよう、既存値より新しいときだけ前進させる。
       if (publishedThrough)
         await tx.researchFundBook.updateMany({
           where: {

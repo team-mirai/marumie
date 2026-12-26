@@ -14,13 +14,11 @@ import {
 } from "@/server/contexts/research-fund/domain/models/journal-review";
 import { resolveLegalLabel } from "@/shared/research-fund/legal-category";
 
-/** 詳細カードの行（ラベル 76px ＋ 値）。「事務所内の管理」の行は右端に操作の列を足す */
 export const detailRowClassName = "grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2.5";
 export const detailLabelClassName = "text-[11.5px] font-normal text-muted-foreground";
 const inputClassName = "h-8 text-[12.5px] md:text-[12.5px]";
 const changedClassName = "border-[1.5px] border-primary";
 
-/** 支給日はその支給の月の中でだけ動かせる。当選月の下限（当選日）はサーバーで検証する。 */
 function monthRange(entryDate: string) {
   const [year, month] = entryDate.split("-").map(Number);
   const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
@@ -34,7 +32,6 @@ function monthRange(entryDate: string) {
 const dotted = (isoDate: string) => isoDate.replaceAll("-", ".");
 const yen = (amount: number) => `¥${amount.toLocaleString("ja-JP")}`;
 
-/** 入力欄の右上に重ねる「変更あり」。保存済みの値と違う欄に付ける */
 function Changed({ changed, children }: { changed: boolean; children: ReactNode }) {
   return (
     <div className="relative min-w-0">
@@ -57,11 +54,6 @@ function ReadRow({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/**
- * 詳細カードの「公開される内容」（日付・金額・項目名・科目・特記事項）。
- * 公開中は読み取り表示、下書き・確認済は同じ並びの入力欄にする。
- * 支給は日付だけ、精算済は金額以外を入力欄にする（精算した額と記録が合わなくなるため）。
- */
 export function JournalPublicFields({
   fieldId,
   entry,
@@ -72,7 +64,6 @@ export function JournalPublicFields({
   onChange,
 }: {
   fieldId: string;
-  /** 編集中の仕訳。新規作成では null（「変更あり」を付けない） */
   entry: ReviewEntry | null;
   input: JournalEdit;
   accounts: ReviewAccount[];
@@ -84,7 +75,6 @@ export function JournalPublicFields({
   const settled = entry != null && entry.settledAt !== null;
   const accountLabel = accounts.find((a) => a.key === input.accountKey)?.label;
   const changed = (key: keyof JournalEdit) => entry !== null && input[key] !== entry[key];
-  // 法律上の区分は、上書きがあればそれ、無ければ科目の既定（#1880）
   const override = entry?.legalCategoryOverride ?? null;
   const legalLabel = (
     <LegalCategoryLabel

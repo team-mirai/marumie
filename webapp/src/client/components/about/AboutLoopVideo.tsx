@@ -8,15 +8,10 @@ interface AboutLoopVideoProps {
   poster: string;
   width: number;
   height: number;
-  /** 動画の中身の説明（読み上げ用） */
   label: string;
   className?: string;
 }
 
-/**
- * 説明用の短い動画。ミュート・ループで自動再生する。
- * 「動きを減らす」設定の人には自動再生せず止めておき、コントロールを出して自分で再生できるようにする。
- */
 export default function AboutLoopVideo({
   src,
   poster,
@@ -38,12 +33,11 @@ export default function AboutLoopVideo({
         video.pause();
         return;
       }
-      // 自動再生をブラウザに止められたときは、ポスター画像のままにする
+      // why: ブラウザは設定によって自動再生を拒否し、play() が reject する
       video.play()?.catch(() => {});
     };
     apply(query?.matches ?? false);
     if (!query) return;
-    // 表示中に「動きを減らす」設定が変わったときも合わせる
     const handleChange = (event: MediaQueryListEvent) => apply(event.matches);
     query.addEventListener("change", handleChange);
     return () => query.removeEventListener("change", handleChange);

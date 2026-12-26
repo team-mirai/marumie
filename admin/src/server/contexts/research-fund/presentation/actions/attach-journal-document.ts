@@ -11,12 +11,6 @@ import { notifyDocumentMasking } from "@/server/contexts/research-fund/presentat
 import { requireJournalTarget } from "@/server/contexts/research-fund/presentation/loaders/load-journal-review";
 import { prisma } from "@/server/contexts/shared/infrastructure/prisma";
 
-/**
- * 領収書なしで作った仕訳に、あとから領収書ファイルを紐づける。
- * 書類はブラウザがストレージに置いたもの（prepareDocumentUploads で発行したキー）を受け取る。
- * ファイル本体は Vercel の関数のリクエストボディ上限（4.5MB）を超えうるので、この action には載せない（#1824）。
- * 公開中の仕訳は対象にしないので、公開ページのキャッシュは無効化しない。
- */
 export async function attachJournalDocument(
   politicianId: string,
   bookId: string,
@@ -39,7 +33,6 @@ export async function attachJournalDocument(
       { uploadKey: String(upload.uploadKey), originalFilename: String(upload.originalFilename) },
       { politicianId, userId: user.id },
     );
-    // 紐づけた書類の公開用の版を、画面を開いていなくても作り始める（#1812）
     await notifyDocumentMasking();
     revalidatePath("/(auth)", "layout");
     return { success: true as const };

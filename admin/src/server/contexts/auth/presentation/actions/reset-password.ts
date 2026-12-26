@@ -4,9 +4,6 @@ import { ResetPasswordUsecase } from "@/server/contexts/auth/application/usecase
 import { SupabaseAuthProvider } from "@/server/contexts/auth/infrastructure/supabase/supabase-auth-provider";
 import { AuthError } from "@/server/contexts/auth/domain/errors/auth-error";
 
-/**
- * パスワードリセット（新しいパスワードを設定）アクション
- */
 export async function resetPassword(
   password: string,
 ): Promise<{ ok: boolean; error?: string; redirectTo?: string }> {
@@ -15,7 +12,6 @@ export async function resetPassword(
 
   try {
     await usecase.execute(password);
-    // パスワードリセット後はセッションをクリアしてログイン画面へ
     await authProvider.signOut();
     return { ok: true, redirectTo: "/login" };
   } catch (e) {

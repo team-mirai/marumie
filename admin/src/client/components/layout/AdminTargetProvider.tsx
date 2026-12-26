@@ -20,7 +20,7 @@ export function AdminTargetProvider({
 }: Omit<TargetContext, "open" | "setOpen"> & { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    // cookie は全タブで共有される。古い対象の画面・フォームも同時に更新する。
+    // why: ブラウザの cookie は全タブで共有されるので、別のタブで対象を切り替えると、このタブの操作も新しい対象に向く
     const sync = (event: StorageEvent) => {
       if (event.key !== syncKey || !event.newValue) return;
       try {

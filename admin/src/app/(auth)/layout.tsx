@@ -8,7 +8,6 @@ import { logout } from "@/server/contexts/auth/presentation/actions/logout";
 import { getCurrentUser } from "@/server/contexts/auth/presentation/loaders/load-current-user";
 import { isSyncImportAvailable } from "@/server/contexts/shared/presentation/loaders/read-sync-import-environment";
 
-// 認証チェックでcookiesを使用するため動的レンダリングを強制
 export const dynamic = "force-dynamic";
 
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -18,8 +17,6 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
     redirect("/login");
   }
 
-  // ロールを 1 つも持たないユーザーには案内だけを出し、どの画面も描画しない
-  // （各ページ・サーバーアクションもロールのガードで拒否する）。
   if (UserRoleModel.hasNoRole(user.roles)) {
     return <NoRoleNotice userEmail={user.email} logoutAction={logout} />;
   }

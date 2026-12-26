@@ -1,8 +1,3 @@
-/**
- * Expense Summary Serializer
- *
- * Serializes ExpenseSummaryData to XML for SYUUSHI07_13 (支出項目別金額の内訳・総括表).
- */
 import "server-only";
 
 import { fragment } from "xmlbuilder2";
@@ -13,11 +8,6 @@ import type {
 } from "@/server/contexts/report/domain/models/expense-summary";
 import { formatAmount } from "@/server/contexts/report/domain/services/serializer-utils";
 
-/**
- * 金額タグを出力する
- * - null: 空タグ
- * - 0以上: 金額を出力
- */
 function serializeAmountTag(sheet: XMLBuilder, tagName: string, amount: number | null): void {
   if (amount === null) {
     sheet.ele(tagName);
@@ -26,9 +16,6 @@ function serializeAmountTag(sheet: XMLBuilder, tagName: string, amount: number |
   }
 }
 
-/**
- * 交付金タグを出力する（現状は常にnull）
- */
 function serializeGrantTag(sheet: XMLBuilder, tagName: string, grantAmount: number | null): void {
   if (grantAmount === null) {
     sheet.ele(tagName);
@@ -37,9 +24,6 @@ function serializeGrantTag(sheet: XMLBuilder, tagName: string, grantAmount: numb
   }
 }
 
-/**
- * 備考タグを出力する（現状は常にnull）
- */
 function serializeBikouTag(sheet: XMLBuilder, tagName: string, bikou: string | null): void {
   if (bikou === null) {
     sheet.ele(tagName);
@@ -48,9 +32,6 @@ function serializeBikouTag(sheet: XMLBuilder, tagName: string, bikou: string | n
   }
 }
 
-/**
- * 経常経費の項目を出力する
- */
 function serializeRegularExpenseItem(
   sheet: XMLBuilder,
   item: ExpenseSummaryItem,
@@ -63,9 +44,6 @@ function serializeRegularExpenseItem(
   serializeBikouTag(sheet, bikouTag, item.bikou);
 }
 
-/**
- * 政治活動費の項目を出力する（0でもOK）
- */
 function serializePoliticalExpenseItem(
   sheet: XMLBuilder,
   item: ExpenseSummaryItem,
@@ -79,9 +57,6 @@ function serializePoliticalExpenseItem(
   serializeBikouTag(sheet, bikouTag, item.bikou);
 }
 
-/**
- * SYUUSHI07_13のXMLフラグメントを生成する
- */
 export function serializeExpenseSummary(data: ExpenseSummaryData): ReturnType<typeof fragment> {
   const regular = data.regularExpenses;
   const political = data.politicalActivityExpenses;

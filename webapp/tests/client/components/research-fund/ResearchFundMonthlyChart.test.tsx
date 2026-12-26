@@ -18,7 +18,6 @@ function year(publishedMonths: Record<number, { granted: number; spent: number }
 
 describe("calcResearchFundMonthlyScale", () => {
   it("政治団体ページと同じ規則で 0 を挟んだ対称な 1/2/5×10ⁿ 刻みの目盛りにする", () => {
-    // 最大100万円 × 1.2 / 2 = 60万円 → 刻み100万円
     const scale = calcResearchFundMonthlyScale(
       year({ 2: { granted: 1_000_000, spent: 300_000 }, 3: { granted: 1_000_000, spent: 0 } }),
     );
@@ -28,7 +27,6 @@ describe("calcResearchFundMonthlyScale", () => {
 
   it("金額が小さければ刻みも小さくする", () => {
     const scale = calcResearchFundMonthlyScale(year({ 1: { granted: 5_000, spent: 1_000 } }));
-    // 5,000円 × 1.2 / 2 = 3,000円 → 刻み5,000円
     expect(scale.ticks).toEqual([-10_000, -5_000, 0, 5_000, 10_000]);
   });
 
@@ -80,7 +78,6 @@ describe("ResearchFundMonthlyChart", () => {
   });
 
   it("読み上げ用の表は表要素ではなく div に sr-only を付けて隠す", () => {
-    // 表要素には height / overflow が効かず、横スクロール用のラッパーに縦スクロールを生むため
     expect(markup).not.toContain('<table class="sr-only">');
   });
 });

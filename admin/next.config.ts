@@ -1,26 +1,28 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
-  // srcディレクトリは自動的に認識されます
+const DOCUMENT_MASKING_FILES = [
+  "./node_modules/@hyzyla/pdfium/dist/pdfium.wasm",
+  "./node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs",
+  "./node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm",
+  "./node_modules/pdfmarkdown-ppocrv5-models/detection/*.ort",
+  "./node_modules/pdfmarkdown-ppocrv5-models/recognition/*",
+];
 
-  // next dev は AI エージェントを検知すると AGENTS.md / CLAUDE.md をアプリ直下に自動生成する。
-  // このリポジトリの正本はリポジトリ直下の CLAUDE.md なので、生成を止めて作業ツリーが汚れないようにする。
+const nextConfig: NextConfig = {
+  // why: next dev は AI エージェントを検知すると、アプリ直下に AGENTS.md / CLAUDE.md を自動生成する
   agentRules: false,
 
-  // Vercel のカスタム環境名（ステージングでは "staging"）をクライアントからも読めるよう、
-  // ビルド時にバンドルへ埋め込む。VERCEL_ENV はステージングと PR Preview のどちらも
-  // "preview" になるため区別できない（判定は client/lib/deploy-environment.ts）。
+  // why: Vercel のカスタム環境では VERCEL_ENV が "preview" になり、VERCEL_TARGET_ENV はブラウザから読めない
   env: {
     NEXT_PUBLIC_DEPLOY_TARGET_ENV: process.env.VERCEL_TARGET_ENV ?? "",
   },
-  // 書類の公開用の版を作る PDFium は、同じディレクトリの pdfium.wasm を実行時に読み込む（#1802）。
-  // バンドルするとファイルの場所がずれるので node_modules から読ませ、デプロイ先に wasm を含める。
-  serverExternalPackages: ["@hyzyla/pdfium"],
-  // 作成はキューと定期実行から呼ばれる Route Handler で行う（#1812）。
+  // why: PDFium と ONNX Runtime は、自分と同じディレクトリの .wasm や .mjs を実行時に読む。バンドルすると場所がずれる（#1802、#2234）
+  serverExternalPackages: ["@hyzyla/pdfium", "onnxruntime-web"],
+  // why: Next.js は実行時にパスを組み立てて読むファイルを検出できず、関数に含めない
   outputFileTracingIncludes: {
     "/politicians/[id]/books/[bookId]/**": ["./node_modules/@hyzyla/pdfium/dist/pdfium.wasm"],
-    "/api/queues/document-masking": ["./node_modules/@hyzyla/pdfium/dist/pdfium.wasm"],
-    "/api/cron/document-masking": ["./node_modules/@hyzyla/pdfium/dist/pdfium.wasm"],
+    "/api/queues/document-masking": DOCUMENT_MASKING_FILES,
+    "/api/cron/document-masking": DOCUMENT_MASKING_FILES,
   },
   experimental: {
     serverActions: {

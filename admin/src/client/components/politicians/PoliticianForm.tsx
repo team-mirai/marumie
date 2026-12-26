@@ -17,10 +17,6 @@ import {
 import { SnsUrlsField } from "@/client/components/common/SnsUrlsField";
 import { cn } from "@/client/lib";
 
-/**
- * 議員の登録・編集フォーム。
- * profileOnly のときは氏名・スラッグ・当選日・所属を出さず、プロフィールだけを保存する（担当の議員室の research_fund ユーザー向け。#2031）
- */
 export function PoliticianForm({
   politician,
   organizations,

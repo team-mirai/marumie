@@ -23,7 +23,6 @@ describe("isCalendarDate", () => {
     expect(isCalendarDate("2024-02-29")).toBe(true);
     expect(isCalendarDate("2000-02-29")).toBe(true);
     expect(isCalendarDate("2026-02-29")).toBe(false);
-    // 100で割れて400で割れない年は閏年ではない
     expect(isCalendarDate("1900-02-29")).toBe(false);
   });
 

@@ -12,14 +12,13 @@ import { formatUpdatedAt } from "@/client/lib/format-date";
 import { parseResearchFundTransactionsQuery } from "@/client/lib/research-fund-transactions";
 import { loadResearchFundPageByPath } from "@/server/contexts/research-fund/presentation/loaders/load-research-fund-page-by-path";
 
-export const revalidate = 300; // 5 minutes
+export const revalidate = 300;
 
 interface PoliticianTransactionsPageProps {
   params: Promise<{ slug: string; year: string }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }
 
-/** 年度が数字でない URL では DB を引かずに 404 にする。 */
 function parseYear(year: string): number | null {
   return /^\d{4}$/.test(year) ? Number(year) : null;
 }
@@ -36,15 +35,10 @@ export async function generateMetadata({
 
   return {
     ...(data && { title: `${data.politician.name}の調研費のすべての出入金` }),
-    // プレビュー URL（調研費を「公開しない」議員のページはこれでしか開けない）は検索エンジンに載せない。
     ...(page?.isPreview && { robots: { index: false } }),
   };
 }
 
-/**
- * 調研費の「すべての出入金」全件ページ。議員ページと同じ loader の published の支給と支出だけを出す。
- * 絞り込み・並び順・ページは URL（政治団体の全件ページと同じ `categories` / `sort` / `order` / `page`）で指定できる。
- */
 export default async function PoliticianTransactionsPage({
   params,
   searchParams,

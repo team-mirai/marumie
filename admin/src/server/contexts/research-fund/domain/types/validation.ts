@@ -36,8 +36,7 @@ export interface ResearchFundValidationError {
 }
 
 export type ResearchFundResult<T> =
-  | { status: "valid"; value: T }
-  | { status: "invalid"; errors: ResearchFundValidationError[] };
+  { status: "valid"; value: T } | { status: "invalid"; errors: ResearchFundValidationError[] };
 
 export function invalidResearchFundResult(
   path: string,

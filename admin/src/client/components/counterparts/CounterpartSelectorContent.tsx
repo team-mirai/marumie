@@ -23,10 +23,6 @@ interface CounterpartSelectorContentProps {
   politicalOrganizationId: string;
 }
 
-/**
- * 紐付けダイアログの「既存から選択」タブ。検索 input + 候補一覧（提案 → すべて）。
- * 候補行の見た目は寄付者側と共通（CandidateListItem）。
- */
 export function CounterpartSelectorContent({
   allCounterparts,
   selectedCounterpartId,

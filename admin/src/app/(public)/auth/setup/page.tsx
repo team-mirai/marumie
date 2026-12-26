@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import SetupForm from "@/client/components/auth/SetupForm";
 import { PublicAuthCard } from "@/client/components/auth/PublicAuthCard";
 
-// 認証チェックでcookiesを使用するため動的レンダリングを強制
 export const dynamic = "force-dynamic";
 
 interface SetupPageProps {
@@ -19,12 +18,10 @@ export default async function SetupPage({ searchParams }: SetupPageProps) {
     redirect("/login");
   }
 
-  // Check if this is coming from an invitation flow
   const params = await searchParams;
   const fromInvite = params.from === "invite";
 
   if (fromInvite) {
-    // This is an invited user who needs to set up their password
     return (
       <PublicAuthCard
         title="アカウント設定"
@@ -35,6 +32,5 @@ export default async function SetupPage({ searchParams }: SetupPageProps) {
     );
   }
 
-  // User is already set up, redirect to main app
   redirect("/");
 }

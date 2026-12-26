@@ -13,7 +13,7 @@ export default async function BulkDeleteTransactionsPage() {
     return <TargetRequiredNotice label="Bulk Delete" title="取引一括削除" />;
   }
 
-  // 年度を切り替えたら前の年度の検索結果（＝削除対象）を持ち越さないよう作り直す
+  // why: React は key が同じだと state を持ち越すので、前の年度の検索結果が削除対象に残る
   return (
     <BulkDeleteTransactionsClient key={`${target.organizationId}-${target.year}`} target={target} />
   );

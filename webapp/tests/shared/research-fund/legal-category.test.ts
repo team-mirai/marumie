@@ -13,13 +13,11 @@ describe("法定区分の決め方（#1880）", () => {
     { legalCategoryKey: "stay", legalLabel: "⑨ 滞在費" },
     { legalCategoryKey: "office", legalLabel: "④ 事務所費" },
     { legalCategoryKey: "research", legalLabel: "⑦ 調査研究費" },
-    // 同じ区分を持つ科目は複数ある
     { legalCategoryKey: "stay", legalLabel: "⑨ 滞在費" },
-    // 法定区分を持たない科目（要確認）は一覧に入れない
     { legalCategoryKey: null, legalLabel: null },
   ]);
 
-  it("科目マスタから法定区分を重複なく①〜⑩の順に並べる", () => {
+  it("科目マスタから法定区分を重複なく①〜⑩の順に並べ、法定区分を持たない科目は入れない", () => {
     expect([...catalog.values()]).toEqual([
       { key: "office", label: "④ 事務所費" },
       research,

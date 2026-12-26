@@ -19,7 +19,6 @@ export class PrismaReceiptNumberRepository implements ReceiptNumberRepository {
         id: true,
         receiptNumber: true,
         journalEntries: {
-          // 領収書等番号が付く仕訳（isReceiptNumberedEntry）だけを見る。書類が紐づくことは relation で満たす
           where: { bookId: BigInt(bookId), ...RECEIPT_NUMBERED_ENTRY_CONDITION },
           select: { entryDate: true },
           orderBy: { entryDate: "asc" },
@@ -33,8 +32,6 @@ export class PrismaReceiptNumberRepository implements ReceiptNumberRepository {
       firstPublishedEntryDate: row.journalEntries[0]?.entryDate.toISOString().slice(0, 10) ?? null,
     }));
   }
-  // 採番済みの番号は変えないので、未採番（receipt_number IS NULL）であることを条件に更新する。
-  // 同時に採番した操作と番号がぶつかれば (book_id, receipt_number) の一意制約で失敗し、全件を巻き戻す。
   async assign(bookId: string, assignments: readonly ReceiptNumberAssignment[]) {
     try {
       await this.prisma.$transaction(async (tx) => {

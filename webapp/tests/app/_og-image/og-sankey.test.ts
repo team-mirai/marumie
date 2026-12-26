@@ -93,7 +93,6 @@ describe("fitSankeyToBox", () => {
     );
     expect(outer.length).toBeGreaterThan(0);
     for (const t of outer) expect(t.y + t.fontSize * 0.6).toBeLessThanOrEqual(options.labelBottomLimit + 0.01);
-    // 引き出し線は右端の列のラベルの数だけ引く
     expect(svg.match(/stroke="#B9C5C0"/g)).toHaveLength(4);
   });
 

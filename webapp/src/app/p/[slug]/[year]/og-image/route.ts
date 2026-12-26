@@ -6,11 +6,6 @@ import {
   topOgImageResponse,
 } from "@/app/_og-image/render-finance-og-image";
 
-/**
- * 議員の調研費ページ（/p/{slug}/{year}）のシェア用画像（1200×630 の PNG）。
- * その議員・その年の調研費の図を描く。ページが開けない・データが無い・描けないときは、エラーではなくトップの画像を返す。
- * ページと同じ条件で引くので、公開していない議員の画像はプレビュー URL（slug の区間にプレビュー用の文字列を含む）でしか作られない。
- */
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ slug: string; year: string }> },

@@ -75,7 +75,13 @@ describe("GET /p/[slug]/[year]/og-image", () => {
     await get("mineshima-yuya~abc", "2026");
 
     expect(loadMock).toHaveBeenCalledWith("mineshima-yuya~abc", 2026);
-    // 模様はプレビュー用の文字列によらず議員ごとに決める
+  });
+
+  it("模様は、プレビュー用の文字列によらず議員ごとに決める", async () => {
+    loadMock.mockResolvedValue(data());
+
+    await get("mineshima-yuya~abc", "2026");
+
     expect(renderMock).toHaveBeenCalledWith(
       expect.objectContaining({ key: "p/mineshima-yuya/2026" }),
     );

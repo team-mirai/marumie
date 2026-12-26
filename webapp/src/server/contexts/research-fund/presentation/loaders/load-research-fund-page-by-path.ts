@@ -8,16 +8,10 @@ import { readResearchFundPreviewSecret } from "@/shared/research-fund/preview-to
 
 interface ResearchFundPageByPath {
   data: ResearchFundPageData;
-  /** ページ内のリンクに使う slug の区間。プレビュー URL ならプレビュー用の文字列を含む */
   pathSlug: string;
   isPreview: boolean;
 }
 
-/**
- * URL の slug の区間（/p/{ここ}/{年度}）から議員ページのデータを引く。
- * 調研費を「公開しない」議員は、正しいプレビュー用の文字列を含む URL でなければ null（404）にする。
- * データ自体のキャッシュは loadResearchFundPage に任せ、照合は毎回ここで行う。
- */
 export async function loadResearchFundPageByPath({
   pathSlug,
   financialYear,

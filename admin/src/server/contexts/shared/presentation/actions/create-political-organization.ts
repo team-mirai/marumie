@@ -29,7 +29,7 @@ export async function createPoliticalOrganization(data: CreatePoliticalOrganizat
     return { success: true as const };
   } catch (error) {
     console.error("Error creating political organization:", error);
-    // 入力の誤りを画面に出せるよう、例外ではなく結果で返す（本番では例外のメッセージが伏せられる）
+    // why: Next.js は本番でサーバーアクションが投げた例外のメッセージを伏せるので、入力の誤りを画面に出すには結果で返す
     return { success: false as const, error: toErrorMessage(error) };
   }
 }
@@ -38,7 +38,6 @@ function toErrorMessage(error: unknown) {
   if (error instanceof Error && error.message.includes("Unique constraint")) {
     return "このスラッグは既に使用されています";
   }
-  // 内部のメッセージ（DB のエラーなど）は画面に出さない
   if (error instanceof PoliticalOrganizationInputError) return error.message;
   return "政治団体の作成に失敗しました";
 }

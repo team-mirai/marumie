@@ -2,10 +2,9 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import type { PoliticianPhotoStorage } from "@/server/contexts/research-fund/domain/repositories/politician-photo-storage.interface";
 
-/** 有権者に公開するファイル（顔写真など）を置く非公開バケットの既定名。admin の既定値・supabase/config.toml と揃える */
+// why: admin が写真を置くバケットと同じ名前にする。ローカルは supabase/config.toml が同名で定義する
 const DEFAULT_BUCKET = "published-assets";
 
-/** 議員の顔写真は admin が非公開バケットに置き、webapp は署名URLで配信する（#1916）。 */
 export class SupabasePoliticianPhotoStorage implements PoliticianPhotoStorage {
   constructor(
     private client: ReturnType<typeof createClient>,

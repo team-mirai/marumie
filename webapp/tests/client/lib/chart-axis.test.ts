@@ -2,8 +2,8 @@ import { calcNiceTickInterval, calcSymmetricYAxisScale } from "@/client/lib/char
 
 describe("calcNiceTickInterval", () => {
   const testCases: Array<{ input: number; expected: number }> = [
-    { input: 0, expected: 100 }, // 下限（データが全て0）
-    { input: 50, expected: 100 }, // 下限（100円未満）
+    { input: 0, expected: 100 },
+    { input: 50, expected: 100 },
     { input: 100, expected: 100 },
     { input: 150, expected: 200 },
     { input: 3200, expected: 5000 },
@@ -40,7 +40,6 @@ describe("calcSymmetricYAxisScale", () => {
   });
 
   it("大きい金額では上下対称のキリのよいレンジになる", () => {
-    // 1億円 × 1.2 / 2 = 6000万円 → 刻み1億円
     expect(calcSymmetricYAxisScale(100000000)).toEqual({
       min: -200000000,
       max: 200000000,

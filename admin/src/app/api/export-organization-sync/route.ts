@@ -9,13 +9,8 @@ import { prisma } from "@/server/contexts/shared/infrastructure/prisma";
 import { PrismaDatabaseMigrationRepository } from "@/server/contexts/shared/infrastructure/repositories/prisma-database-migration.repository";
 import { PrismaOrganizationSyncExportRepository } from "@/server/contexts/shared/infrastructure/repositories/prisma-organization-sync-export.repository";
 
-/** PostgreSQL の BIGINT の上限。これを超える ID は存在しえない。 */
-const MAX_BIGINT = BigInt("9223372036854775807");
+const POSTGRES_BIGINT_MAX = BigInt("9223372036854775807");
 
-/**
- * 政治団体 1 件分の政治資金データを、環境間同期用の JSON として書き出す。
- * 読み取り専用なので環境による制限は設けず、admin ロールだけに開放する。
- */
 export async function GET(request: Request) {
   const forbidden = await requireRoleResponse("admin");
   if (forbidden) return forbidden;
@@ -27,11 +22,10 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "politicalOrganizationId is required" }, { status: 400 });
   }
 
-  // BigInt() は "0x10" や "0b1" も受け付けてしまい、意図しない団体を引ける。
-  // BIGSERIAL の取りうる値（先頭 0 無しの正の 10 進数、BIGINT 上限まで）だけを通す。
+  // why: BigInt() は "0x10" や "0b1" も受け付ける
   if (
     !/^[1-9][0-9]*$/.test(politicalOrganizationId) ||
-    BigInt(politicalOrganizationId) > MAX_BIGINT
+    BigInt(politicalOrganizationId) > POSTGRES_BIGINT_MAX
   ) {
     return NextResponse.json(
       { error: "politicalOrganizationId must be a valid number" },

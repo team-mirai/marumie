@@ -13,7 +13,6 @@ type SourceEntry = SourceBook["journalEntries"][number];
 function sourceEntry(overrides: Partial<SourceEntry> = {}): SourceEntry {
   return {
     hash: "hash-1",
-    // @db.Date のカラムは Prisma から UTC 0 時の Date として返る
     entryDate: new Date("2026-05-31T00:00:00.000Z"),
     description: "書籍購入",
     status: "published",

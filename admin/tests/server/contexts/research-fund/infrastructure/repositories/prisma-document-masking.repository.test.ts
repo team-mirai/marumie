@@ -39,7 +39,6 @@ describe("PrismaDocumentMaskingRepository", () => {
     expect(await repository.listByBook("12")).toEqual([
       { documentId: "1", status: "succeeded", error: null, regionCount: 2, hasMaskedVersion: true, instruction: "氏名も塗る" },
       { documentId: "2", status: "failed", error: "理由", regionCount: null, hasMaskedVersion: false, instruction: null },
-      // 作り直しの印は失敗の理由ではないので画面に出さない
       { documentId: "3", status: "pending", error: null, regionCount: null, hasMaskedVersion: false, instruction: null },
     ]);
     expect(delegate.findMany.mock.calls[0][0].where).toEqual({ bookId: BigInt(12) });
@@ -106,7 +105,6 @@ describe("PrismaDocumentMaskingRepository", () => {
 
     const result = await repository.claimNext();
 
-    // 保存した追加の指示を、キュー・定期実行から作るときにも使えるよう書類から読む
     expect(result).toEqual({
       documentId: "2",
       storageKey: "k2",
@@ -118,8 +116,6 @@ describe("PrismaDocumentMaskingRepository", () => {
       where: { maskingStatus: "pending" },
       orderBy: { id: "asc" },
     });
-    // 作り直しの印（masking_error）は消さずに残す。
-    // 候補を読んだ後に原本が差し替えられていたら着手しないよう、読んだ原本のキーも照合する（#1827）
     expect(delegate.updateMany).toHaveBeenLastCalledWith({
       where: { id: BigInt(2), storageKey: "k2", maskingStatus: "pending" },
       data: { maskingStatus: "running", maskingStartedAt: result?.startedAt },
@@ -208,5 +204,30 @@ describe("PrismaDocumentMaskingRepository", () => {
     expect(await repository.findMaskedKey("12", "42")).toBeNull();
     expect(await repository.findMaskedKey("12", "42")).toBeUndefined();
     expect(delegate.findFirst.mock.calls[0][0].where).toEqual({ id: BigInt(42), bookId: BigInt(12) });
+  });
+
+  it("すべての帳簿の書類を状態ごとに数え、書類の無い状態は 0 にする", async () => {
+    delegate.groupBy.mockResolvedValue([
+      { maskingStatus: "succeeded", _count: { _all: 5 } },
+      { maskingStatus: "failed", _count: { _all: 2 } },
+    ]);
+
+    expect(await repository.countByStatus()).toEqual({ pending: 0, running: 0, succeeded: 5, failed: 2 });
+    expect(delegate.groupBy.mock.calls[0][0].where).toBeUndefined();
+  });
+
+  it("指定した状態の書類だけを、すべての帳簿から作り直しの対象に戻し、追加の指示は消さない", async () => {
+    delegate.updateMany.mockResolvedValue({ count: 12 });
+
+    expect(await repository.requestAll(["succeeded", "failed"])).toBe(12);
+    const args = delegate.updateMany.mock.calls[0][0];
+    expect(args.where).toEqual({ maskingStatus: { in: ["succeeded", "failed"] } });
+    expect(args.data).toEqual({
+      maskingStatus: "pending",
+      maskingStartedAt: null,
+      maskingError: null,
+      maskedRegionCount: null,
+    });
+    expect(args.data).not.toHaveProperty("maskingInstruction");
   });
 });

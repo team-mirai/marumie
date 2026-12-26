@@ -5,15 +5,10 @@ import {
 } from "@/server/contexts/research-fund/domain/models/research-fund-sync-export";
 import type { ResearchFundSyncSourcePolitician } from "@/server/contexts/research-fund/domain/repositories/research-fund-sync-export-repository.interface";
 
-/** 仕訳の行の金額は Decimal(12, 0)（円・整数）。 */
 const AMOUNT_DECIMAL_PLACES = 0;
-/** 支払先の紐づけの確信度は Decimal(4, 3)。 */
 const CONFIDENCE_DECIMAL_PLACES = 3;
 
-/**
- * `@db.Date` のカラムを `YYYY-MM-DD` にする。
- * Prisma は日付のみのカラムを UTC 0 時の Date として返すため、必ず UTC で読む。
- */
+// why: Prisma は @db.Date のカラムを UTC 0 時の Date として返すので、UTC で読む
 function formatDateOnly(date: Date): string {
   const year = String(date.getUTCFullYear()).padStart(4, "0");
   const month = String(date.getUTCMonth() + 1).padStart(2, "0");
@@ -163,15 +158,10 @@ function countPolitician(politician: ResearchFundSyncPolitician) {
 interface BuildResearchFundSyncExportInput {
   sources: ResearchFundSyncSourcePolitician[];
   exportedAt: Date;
-  /** 書き出し元の環境識別（VERCEL_ENV 相当）。 */
   sourceEnvironment: string;
   latestMigrationName: string | null;
 }
 
-/**
- * DB から読み出した議員室のデータを、環境間で復元できる JSON の構造に組み立てる。
- * DB の ID・ユーザーへの参照・書類は含めず、自然キーだけで表現する。
- */
 export function buildResearchFundSyncExport({
   sources,
   exportedAt,

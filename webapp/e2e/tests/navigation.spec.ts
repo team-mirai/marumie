@@ -1,9 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// サイト全体の主要な導線（トップ → 各ページ、ヘッダーのメガメニュー → 各ページ）を通し、
-// 移った先のページが実行時エラーなく表示されることを確かめる。
-// 各ページの中身の細かい確認は home / header / organization / research-fund の各 spec が持つ。
-
 function collectPageErrors(page: Page): string[] {
 	const errors: string[] = [];
 	page.on("pageerror", (error) => {

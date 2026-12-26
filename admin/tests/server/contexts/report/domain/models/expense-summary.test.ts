@@ -318,7 +318,6 @@ describe("ExpenseSummaryData.fromExpenseData", () => {
 
       const result = ExpenseSummaryData.fromExpenseData(expenseData);
 
-      // 組織活動費(100000) + 選挙関係費(200000) + 事業費(200000) + 調査研究費(100000) + 寄附・交付金(150000) + その他の経費(50000)
       expect(result.politicalActivityExpenses.subtotal.amount).toBe(800000);
     });
   });

@@ -1,10 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/client/lib";
 
-/**
- * 詳細カードの「事務所内の管理」の 1 行（ラベル 76px ＋ 値 ＋ 右端の操作）。
- * 行の下に出す補足（精算の可否、まとめて紐づけるかなど）はラベルの列を避けて並べる。
- */
 export function JournalOfficeRow({
   label,
   action,
@@ -30,7 +26,6 @@ export function JournalOfficeRow({
   );
 }
 
-/** 行の中の文字だけのボタン（変更・精算済にする・破棄など）。ホバーで下線を引く */
 export function TextButton({ className, ...props }: ComponentProps<"button">) {
   return (
     <button

@@ -14,10 +14,6 @@ import { PrismaPayeeRepository } from "@/server/contexts/research-fund/infrastru
 import { requireJournalTarget } from "@/server/contexts/research-fund/presentation/loaders/load-journal-review";
 import { prisma } from "@/server/contexts/shared/infrastructure/prisma";
 
-/**
- * 支払先を作成する（id が null）・編集する。対象は選択中の帳簿の議員の支払先だけ。
- * 支払先は公開ページに出さないので、webapp のキャッシュは無効化しない。
- */
 export async function savePayee(
   politicianId: string,
   bookId: string,
@@ -43,10 +39,6 @@ export async function savePayee(
   }
 }
 
-/**
- * 支払先に記録された表記を削除する。対象は選択中の帳簿の議員の支払先の表記だけ。
- * 削除した表記はそれ以降の書類の照合に使われない。支払先と同じく webapp のキャッシュは無効化しない。
- */
 export async function deletePayeeAlias(
   politicianId: string,
   bookId: string,
@@ -72,10 +64,6 @@ export async function deletePayeeAlias(
   }
 }
 
-/**
- * 支払先を削除する。対象は選択中の帳簿の議員の支払先だけ。公開中の仕訳が紐づく支払先は削除しない。
- * 紐づいていた公開中でない仕訳は支払先が未設定に戻る。支払先は公開内容に影響しないので、webapp のキャッシュは無効化しない。
- */
 export async function deletePayee(politicianId: string, bookId: string, payeeId: string) {
   await requireResearchFundWriter(politicianId);
   const target = await requireJournalTarget(politicianId, bookId);
@@ -94,11 +82,6 @@ export async function deletePayee(politicianId: string, bookId: string, payeeId:
   }
 }
 
-/**
- * 同じ議員の支払先 sourceId を、いま見ている支払先 targetId に統合する。対象は選択中の帳簿の議員の支払先だけ。
- * 統合元の仕訳は議員のすべての帳簿で統合先に紐づき、統合元の表記と名称は統合先の表記になる。
- * 支払先は公開ページに出さないので、webapp のキャッシュは無効化しない。
- */
 export async function mergePayees(
   politicianId: string,
   bookId: string,

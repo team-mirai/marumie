@@ -1,11 +1,13 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { prisma } from "@/server/contexts/shared/infrastructure/prisma";
 import { PrismaBalanceSnapshotRepository } from "@/server/contexts/shared/infrastructure/repositories/prisma-balance-snapshot.repository";
 import { CreateBalanceSnapshotUsecase } from "@/server/contexts/shared/application/usecases/create-balance-snapshot-usecase";
 import { requireRole } from "@/server/contexts/auth/presentation/loaders/require-role";
+import { BalanceSnapshotInputError } from "@/server/contexts/shared/domain/errors/balance-snapshot-input-error";
 
-interface CreateBalanceSnapshotData {
+export interface CreateBalanceSnapshotData {
   politicalOrganizationId: string;
   snapshotDate: string;
   balance: number;
@@ -18,15 +20,15 @@ export async function createBalanceSnapshot(data: CreateBalanceSnapshotData) {
     const { politicalOrganizationId, snapshotDate, balance } = data;
 
     if (!politicalOrganizationId.trim()) {
-      throw new Error("政治団体IDは必須です");
+      throw new BalanceSnapshotInputError("政治団体IDは必須です");
     }
 
     if (!snapshotDate.trim()) {
-      throw new Error("スナップショット日は必須です");
+      throw new BalanceSnapshotInputError("スナップショット日は必須です");
     }
 
     if (balance === undefined || balance === null) {
-      throw new Error("残高は必須です");
+      throw new BalanceSnapshotInputError("残高は必須です");
     }
 
     const repository = new PrismaBalanceSnapshotRepository(prisma);
@@ -38,12 +40,17 @@ export async function createBalanceSnapshot(data: CreateBalanceSnapshotData) {
       balance,
     });
 
-    return { success: true };
+    revalidatePath("/balance-snapshots");
+    return { success: true as const };
   } catch (error) {
     console.error("Error creating balance snapshot:", error);
-
-    throw new Error(
-      error instanceof Error ? error.message : "残高スナップショットの作成に失敗しました",
-    );
+    // why: Next.js は本番でサーバーアクションが投げた例外のメッセージを伏せるので、失敗の理由を画面に出すには結果で返す
+    return {
+      success: false as const,
+      error:
+        error instanceof BalanceSnapshotInputError
+          ? error.message
+          : "残高スナップショットの登録に失敗しました",
+    };
   }
 }

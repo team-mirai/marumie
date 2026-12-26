@@ -11,7 +11,6 @@ async function hashCredentials(credentials: string): Promise<string> {
 }
 
 export async function proxy(request: NextRequest) {
-  // メンテナンスモードチェック
   const isMaintenanceMode = process.env.MAINTENANCE_MODE === "true";
   if (isMaintenanceMode) {
     const maintenanceMessage = process.env.MAINTENANCE_MESSAGE;
@@ -28,7 +27,6 @@ export async function proxy(request: NextRequest) {
 
   const basicAuthSecret = process.env.BASIC_AUTH_SECRET;
 
-  // ベーシック認証の環境変数がない場合は認証をスキップ
   if (!basicAuthSecret) {
     return NextResponse.next();
   }
@@ -47,7 +45,6 @@ export async function proxy(request: NextRequest) {
   const base64Credentials = authorizationHeader.split(" ")[1];
   const credentials = atob(base64Credentials);
 
-  // id:passwordの形式でハッシュ化
   const hashedCredentials = await hashCredentials(credentials);
 
   if (hashedCredentials !== basicAuthSecret) {
@@ -62,9 +59,8 @@ export async function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
-// 除外は静的アセットのプレフィックスのみに限定する。
-// パス中の拡張子一致で除外すると `/o/<slug>/2026.png` のような動的ルートが
-// Basic 認証・メンテナンスモードを素通りしてしまう。
+// why: 以前は拡張子の一致でも除外していて、`/o/<slug>/2026.png` のような動的ルートが
+// Basic 認証とメンテナンスモードを通らなかった。除外は静的アセットのプレフィックスだけにする
 export const config = {
   matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

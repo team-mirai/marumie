@@ -7,15 +7,8 @@ import { buildDocumentStorage } from "@/server/contexts/research-fund/infrastruc
 import { requireJournalTarget } from "@/server/contexts/research-fund/presentation/loaders/load-journal-review";
 
 type PrepareDocumentUploadsResponse =
-  | { success: true; targets: DocumentUploadTarget[] }
-  | { success: false; error: string };
+  { success: true; targets: DocumentUploadTarget[] } | { success: false; error: string };
 
-/**
- * 書類をブラウザから原本のバケットへ直接置くための署名付き URL を、ファイルごとに発行する（#1824）。
- * ファイル本体は Vercel の関数のリクエストボディ上限（4.5MB）を超えうるので、この action には載せない。
- * ストレージにファイルを置くだけでデータは変わらない（登録は createScanBatch / attachJournalDocument が行う）ので、
- * 再検証はしない。
- */
 export async function prepareDocumentUploads(
   politicianId: string,
   bookId: string,

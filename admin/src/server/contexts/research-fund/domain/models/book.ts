@@ -16,7 +16,6 @@ export interface Book extends BookMetadata {
   publishedThrough: string | null;
 }
 
-/** 活用方針は公開ページにそのまま出るので、長さに上限を設ける */
 const POLICY_COMMENT_MAX_LENGTH = 2000;
 
 export const Book = {
@@ -29,10 +28,6 @@ export const Book = {
       );
     return { status: "valid", value: year };
   },
-  /**
-   * 活用方針を保存できる形（前後の空白を落とした文字列）にそろえる。
-   * 帳簿情報フォームと支出群の画面の両方から保存できるので、どちらの経路もこの判定を通す。
-   */
   normalizePolicyComment(value: unknown): ResearchFundResult<string> {
     if (typeof value !== "string")
       return invalidResearchFundResult(
@@ -61,7 +56,6 @@ export const Book = {
         RF_ERROR_CODES.INVALID_BOOK_METADATA,
         "帳簿情報の入力が不正です",
       );
-    // 時点の日付は未入力（空文字）を許す。入っているときだけ実在する暦日かを確かめる。
     if (input.asOfDate && !isCalendarDate(input.asOfDate))
       return invalidResearchFundResult(
         "asOfDate",
@@ -70,7 +64,6 @@ export const Book = {
       );
     const policyComment = Book.normalizePolicyComment(input.policyComment);
     if (policyComment.status === "invalid") return policyComment;
-    // 次回更新メモも活用方針と同じく、前後の空白を落として保存する
     return {
       status: "valid",
       value: {

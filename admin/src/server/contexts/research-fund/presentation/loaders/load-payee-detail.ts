@@ -5,7 +5,6 @@ import { GetPayeeDetailUsecase } from "@/server/contexts/research-fund/applicati
 import { PrismaPayeeRepository } from "@/server/contexts/research-fund/infrastructure/repositories/prisma-payee.repository";
 import { requireJournalTarget } from "@/server/contexts/research-fund/presentation/loaders/load-journal-review";
 
-/** 支払先の詳細。選択中の帳簿の議員の支払先だけを返し、帳簿でその支払先に紐づいた仕訳を添える */
 export async function loadPayeeDetail(politicianId: string, bookId: string, payeeId: string) {
   const target = await requireJournalTarget(politicianId, bookId);
   if (!target) notFound();

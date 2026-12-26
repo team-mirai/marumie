@@ -11,7 +11,6 @@ interface TransactionRowProps {
   record: PreviewTransaction;
 }
 
-/** 取り込みプレビューの 1 行。種別バッジ・カテゴリピル・日付・金額の見た目は取引一覧と同一。 */
 export default function TransactionRow({ record }: TransactionRowProps) {
   const status = resolvePreviewStatusBadge(record.status);
 

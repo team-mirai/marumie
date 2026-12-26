@@ -1,13 +1,11 @@
 import Link from "next/link";
 
 interface HeaderYearPillsProps {
-  /** 「{名前}の表示する年」の {名前} */
   name: string;
   years: { year: number; href: string; isSelected: boolean }[];
   onNavigate: () => void;
 }
 
-/** メガメニューの行の右に置く年のピル（2025年／2026年）。表示中の年は黒。表示中でなければどれも白。 */
 export default function HeaderYearPills({ name, years, onNavigate }: HeaderYearPillsProps) {
   return (
     <nav aria-label={`${name}の表示する年`} className="inline-flex shrink-0 gap-1.5">

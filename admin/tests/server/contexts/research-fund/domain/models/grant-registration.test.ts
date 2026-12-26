@@ -60,7 +60,6 @@ describe("validateGrantEntryDate", () => {
       status: "valid",
       value: "2026-05-31",
     });
-    // 当選月は当選日以降なら受け付ける
     expect(validateGrantEntryDate("2026-02", "2026-02-08", "2026-02-08")).toEqual({
       status: "valid",
       value: "2026-02-08",

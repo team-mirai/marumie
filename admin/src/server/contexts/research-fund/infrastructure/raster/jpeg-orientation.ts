@@ -4,10 +4,7 @@ import type { RasterImage } from "@/server/contexts/research-fund/domain/models/
 const ORIENTATION_TAG = 0x0112;
 const TYPE_SHORT = 3;
 
-/**
- * JPEG の EXIF Orientation（1〜8）を読む。EXIF が無い・壊れている・値が範囲外のときは 1（回転なし）を返す。
- * スマートフォンの写真は画素を横向きのまま保存し、表示上の向きを Orientation で指示していることが多い。
- */
+// why: スマートフォンの写真は、画素を横向きのまま保存し、表示上の向きを EXIF の Orientation で指示していることが多い
 export function readJpegOrientation(bytes: Uint8Array): number {
   try {
     const orientation = findOrientation(
@@ -15,7 +12,6 @@ export function readJpegOrientation(bytes: Uint8Array): number {
     );
     return orientation >= 1 && orientation <= 8 ? orientation : 1;
   } catch {
-    // 範囲外の読み出し（RangeError）など、壊れた EXIF は無いものとして扱う
     return 1;
   }
 }
@@ -26,7 +22,7 @@ function findOrientation(view: DataView): number {
   while (offset + 4 <= view.byteLength) {
     if (view.getUint8(offset) !== 0xff) return 1;
     const marker = view.getUint8(offset + 1);
-    // SOS 以降は画像データなので、EXIF はそれより前にしか無い
+    // why: JPEG は SOS（0xda）以降が画像データなので、EXIF はそれより前にしか無い
     if (marker === 0xda) return 1;
     const length = view.getUint16(offset + 2);
     if (marker === 0xe1 && isExifHeader(view, offset + 4))
@@ -36,12 +32,11 @@ function findOrientation(view: DataView): number {
   return 1;
 }
 
-/** APP1 の先頭が "Exif\0\0" か */
+// why: EXIF の APP1 は "Exif\0\0" で始まる
 function isExifHeader(view: DataView, offset: number): boolean {
   return view.getUint32(offset) === 0x45786966 && view.getUint16(offset + 4) === 0;
 }
 
-/** TIFF ヘッダーから IFD0 をたどり、Orientation タグの値を読む */
 function readTiffOrientation(view: DataView, tiffStart: number): number {
   const byteOrder = view.getUint16(tiffStart);
   if (byteOrder !== 0x4949 && byteOrder !== 0x4d4d) return 1;
@@ -58,15 +53,13 @@ function readTiffOrientation(view: DataView, tiffStart: number): number {
   return 1;
 }
 
-/** Orientation に従い、画像を表示上の向きに回転・反転する */
 export function applyOrientation(image: RasterImage, orientation: number): RasterImage {
   if (orientation < 2 || orientation > 8) return image;
   const { width: w, height: h } = image;
-  // 5〜8 は 90 度単位の回転を含むので幅と高さが入れ替わる
+  // why: EXIF の Orientation の 5〜8 は 90 度単位の回転を含むので、幅と高さが入れ替わる
   const swapped = orientation >= 5;
   const width = swapped ? h : w;
   const height = swapped ? w : h;
-  // 表示上の座標 (x, y) に置く画素を、元画像のどの座標から取るか
   const source: Record<number, (x: number, y: number) => [number, number]> = {
     2: (x, y) => [w - 1 - x, y],
     3: (x, y) => [w - 1 - x, h - 1 - y],

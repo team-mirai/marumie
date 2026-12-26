@@ -53,9 +53,7 @@ describe("XmlExportUsecase", () => {
     } as unknown as jest.Mocked<IncomeAssembler>;
     mockExpenseAssembler = {
       assemble: jest.fn().mockResolvedValue({
-        // SYUUSHI07_13: 人件費
         personnelExpenses: { totalAmount: 0 },
-        // SYUUSHI07_14: 経常経費
         utilityExpenses: {
           totalAmount: 0,
           underThresholdAmount: 0,
@@ -71,7 +69,6 @@ describe("XmlExportUsecase", () => {
           underThresholdAmount: 0,
           rows: [],
         },
-        // SYUUSHI07_15: 政治活動費（全9区分）- 配列で返される
         organizationExpenses: [],
         electionExpenses: [],
         publicationExpenses: [],
@@ -81,7 +78,6 @@ describe("XmlExportUsecase", () => {
         researchExpenses: [],
         donationGrantExpenses: [],
         otherPoliticalExpenses: [],
-        // SYUUSHI07_16: 交付金支出
         grantExpenditures: { totalAmount: 0, rows: [] },
       }),
     } as unknown as jest.Mocked<ExpenseAssembler>;
@@ -148,7 +144,7 @@ describe("XmlExportUsecase", () => {
       expect(result.reportData.income.otherIncome.totalAmount).toBe(250000);
     });
 
-    it("includes SYUUSHI_FLG section with correct flag for SYUUSHI07_06", async () => {
+    it("flags the always-output SYUUSHI07_01 and SYUUSHI07_02 plus SYUUSHI07_06 when only other income has data", async () => {
       const mockIncomeData: IncomeData = {
         businessIncome: {
           totalAmount: 0,
@@ -185,10 +181,6 @@ describe("XmlExportUsecase", () => {
       expect(result.xml).toContain("<SYUUSHI_UMU_FLG>");
       expect(result.xml).toContain("<SYUUSHI_UMU>");
 
-      // SYUUSHI07_01 (profile) is at index 0 and always output
-      // SYUUSHI07_02 (summary) is at index 1 and always output
-      // SYUUSHI07_06 is at index 5 (0-based), so the flag string should have a 1 at positions 0, 1, and 5
-      // Expected: "110001" + "0".repeat(45) = 51 chars total
       const expectedFlagStart = "110001";
       expect(result.xml).toContain(expectedFlagStart);
     });

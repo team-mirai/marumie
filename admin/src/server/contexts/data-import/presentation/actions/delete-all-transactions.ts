@@ -20,7 +20,6 @@ export async function deleteAllTransactionsAction(organizationId?: string): Prom
 
     const result = await usecase.execute(organizationId);
 
-    // データキャッシュを無効化してトランザクション一覧を更新
     updateTag("transactions-data");
     updateTag("transactions-for-csv");
 

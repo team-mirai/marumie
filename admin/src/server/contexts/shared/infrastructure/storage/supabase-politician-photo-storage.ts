@@ -3,13 +3,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { PoliticianPhotoMime } from "@/shared/models/politician-photo";
 import type { IPoliticianPhotoStorage } from "@/server/contexts/shared/domain/repositories/politician-photo-storage.interface";
 
-/** 有権者に公開するファイル（顔写真など）を置く非公開バケットの既定名。ローカルは supabase/config.toml が同名で定義する */
 const DEFAULT_BUCKET = "published-assets";
 
-/**
- * 議員の顔写真は非公開バケットに置き、キーを politicians.photo_path に持つ。
- * 公開側（webapp）のサーバーは同じバケットから service role で取得する。
- */
 export class SupabasePoliticianPhotoStorage implements IPoliticianPhotoStorage {
   constructor(
     private readonly client: SupabaseClient,

@@ -20,7 +20,6 @@ describe("isBigIntId", () => {
   test("bigint の上限ちょうどまで受け付け、超えたら受け付けない", () => {
     expect(isBigIntId("9223372036854775807")).toBe(true);
     expect(isBigIntId("9223372036854775808")).toBe(false);
-    // 20桁以上は桁数で弾く（BigInt に読む前に落とす）
     expect(isBigIntId("10000000000000000000")).toBe(false);
   });
 

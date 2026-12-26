@@ -7,13 +7,8 @@ import {
 } from "@/client/components/about/AboutParts";
 import { SOURCE_CODE_URL } from "@/client/lib/header-navigation";
 
-/** 導入希望の登録フォーム（Google フォーム） */
 const ADOPTION_FORM_URL = "https://forms.gle/sPx3jFbYCSRamqEE6";
 
-/**
- * 「オープンソースでだれでも使える」。全ページの下部ブロックに置き、
- * 導入希望の登録フォームへのボタンとソースコード（GitHub）へのリンクを出す。
- */
 export default function OpenSourceAdoptionSection() {
   return (
     <AboutCard labelledBy="site-oss" className="gap-6">

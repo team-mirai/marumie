@@ -112,7 +112,6 @@ describe("validateSettlementDate", () => {
     expect(validateSettlementDate(value, ["2026-08-01"], "2026-10-05").status).toBe("invalid");
   });
   it("カレンダー上に存在しない日付は受け付けない（翌月に繰り上げて保存しない）", () => {
-    // 仕訳の日付以降・今日以前なので、境界の判定だけでは通ってしまう値
     const result = validateSettlementDate("2026-02-30", ["2026-02-28"], "2026-03-05");
     expect(result.status).toBe("invalid");
     if (result.status === "invalid") expect(result.errors[0].message).toContain("正しく入力");
@@ -129,6 +128,12 @@ describe("summarizeUnsettledAdvances", () => {
       { advancedBy: "秘書B", count: 1, total: 5000 },
       { advancedBy: "秘書A", count: 2, total: 2000 },
     ]);
+  });
+  it("合計額が同じなら立替者名の順に並べる", () => {
+    expect(summarizeUnsettledAdvances([
+      { ...entry, id: "1", advancedBy: "秘書B", amount: 1000 },
+      { ...entry, id: "2", advancedBy: "秘書A", amount: 1000 },
+    ]).map(row => row.advancedBy)).toEqual(["秘書A", "秘書B"]);
   });
   it("立替でない支出と精算済は数えない", () => {
     expect(summarizeUnsettledAdvances([

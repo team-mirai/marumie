@@ -26,7 +26,6 @@ function transaction(overrides: Partial<DisplayTransaction>): DisplayTransaction
 const categoryHref = (categoryKey: string) =>
   `/o/sample-party/2026/transactions?categories=${categoryKey}`;
 
-/** 行のカテゴリーのラベル。SP 用（min-[641px]:hidden）と PC 用（hidden min-[641px]:table-cell）の 2 つを返す */
 function categoryCells(html: string) {
   const cells = parse(html).querySelectorAll("tbody td");
   const sp = cells.find((cell) => cell.classNames.includes("min-[641px]:hidden"));
@@ -35,6 +34,15 @@ function categoryCells(html: string) {
 }
 
 describe("TransactionTable", () => {
+  it("取引日を実行環境のタイムゾーンによらず日本時間で表示する（UTC では前年の大晦日でも、日本時間の元日になる）", () => {
+    const html = renderToStaticMarkup(
+      <TransactionTable transactions={[transaction({ date: new Date("2025-12-31T15:00:00Z") })]} />,
+    );
+
+    expect(html).toContain("2026.1.1");
+    expect(html).not.toContain("2025.12.31");
+  });
+
   it("categoryHref を渡すと、PC・SP どちらのカテゴリーのラベルもそのカテゴリーで絞り込むリンクになる", () => {
     const html = renderToStaticMarkup(
       <TransactionTable transactions={[transaction({})]} categoryHref={categoryHref} />,
@@ -110,8 +118,6 @@ describe("TransactionTable", () => {
   });
 
   it("保存済みの category_key が勘定科目のキーと食い違う行はリンクにしない", () => {
-    // 絞り込みはサーバーが保存済みの category_key で照合するため、科目から決めたキーで
-    // リンクにするとその行自身が絞り込み結果から漏れてしまう
     const html = renderToStaticMarkup(
       <TransactionTable
         transactions={[transaction({ categoryKey: "organizational-activities" })]}
@@ -174,7 +180,20 @@ describe("TransactionTable", () => {
     expect(pill?.getAttribute("style")).toContain("background-color:#BBF7D0");
   });
 
-  it("返金・取り消しの行は、PC・SP どちらのタイトルにも「返金・取消」と表示する", () => {
+  it("0 円の行の符号は種別に合わせ、収入はプラス・支出はマイナスにする", () => {
+    const signOf = (transactionType: "income" | "expense") => {
+      const html = renderToStaticMarkup(
+        <TransactionTable transactions={[transaction({ transactionType, absAmount: 0, amount: 0 })]} />,
+      );
+      const { sp } = categoryCells(html);
+      return sp?.text.match(/[+-](?=0 円)/)?.[0];
+    };
+
+    expect(signOf("income")).toBe("+");
+    expect(signOf("expense")).toBe("-");
+  });
+
+  it("返金・取り消しの行は、仕訳からどちらか区別できないので、PC・SP どちらのタイトルにも「返金・取消」と表示する", () => {
     const html = renderToStaticMarkup(
       <TransactionTable
         transactions={[
@@ -188,11 +207,9 @@ describe("TransactionTable", () => {
       .filter((span) => span.text === "返金・取消");
     expect(badges).toHaveLength(2);
     for (const badge of badges) {
-      // タイトルと同じ flex の行に並べ、行の上下中央に置く
       expect(badge.parentNode?.text).toBe("事務所の家賃返金・取消");
       expect(badge.parentNode?.getAttribute("class")).toContain("flex");
       expect(badge.parentNode?.getAttribute("class")).toContain("items-center");
-      // デザインの F 案（うすい面）: 角丸 4px、うすい面、グレーの文字
       expect(badge.getAttribute("class")).toContain("rounded-[4px]");
       expect(badge.getAttribute("class")).toContain("bg-[#F4F8F6]");
       expect(badge.getAttribute("class")).toContain("text-[#5B6470]");

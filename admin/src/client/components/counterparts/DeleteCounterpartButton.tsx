@@ -22,7 +22,6 @@ export function DeleteCounterpartButton({
   const [isDeleting, setIsDeleting] = useState(false);
 
   const handleDelete = async () => {
-    // 使用中の取引先はサーバーが削除を拒否するので、確認の代わりにドメインの却下理由を出す
     const rejectionReason = CounterpartDeletion.rejectionReason(usageCount);
     if (rejectionReason) {
       alert(`「${counterpartName}」は削除できません。\n\n${rejectionReason}`);

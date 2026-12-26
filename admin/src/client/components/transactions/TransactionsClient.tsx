@@ -37,7 +37,6 @@ export function TransactionsClient({ target }: TransactionsClientProps) {
 
   const fetchTransactions = useCallback(async () => {
     try {
-      // 初回ロードはloading、以降はfetching
       if (isInitialLoad.current) {
         setLoading(true);
         isInitialLoad.current = false;
@@ -59,7 +58,6 @@ export function TransactionsClient({ target }: TransactionsClientProps) {
 
       const result: GetTransactionsResult = await response.json();
 
-      // 最終ページの最後の1件を削除した場合、前のページに補正
       if (result.transactions.length === 0 && result.total > 0 && currentPage > 1) {
         const correctedPage = Math.min(currentPage, result.totalPages) || 1;
         router.replace(`/transactions?page=${correctedPage}`);
@@ -93,7 +91,6 @@ export function TransactionsClient({ target }: TransactionsClientProps) {
       <CurrentTargetBar target={target} note="の取引を表示しています" />
 
       <div className="rounded-lg border border-border bg-card p-6">
-        {/* Toolbar */}
         <div className="mb-[18px] flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             {!loading && data && (
@@ -106,7 +103,6 @@ export function TransactionsClient({ target }: TransactionsClientProps) {
               disabled={loading || !data || data.total === 0}
               organizationId={organizationId}
               onDeleted={() => {
-                // データを再取得
                 window.location.reload();
               }}
             />

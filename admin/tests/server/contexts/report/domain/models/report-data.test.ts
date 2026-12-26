@@ -15,7 +15,6 @@ describe("ExpenseData", () => {
     utilityExpenses: { totalAmount: 0, underThresholdAmount: 0, rows: [] },
     suppliesExpenses: { totalAmount: 0, underThresholdAmount: 0, rows: [] },
     officeExpenses: { totalAmount: 0, underThresholdAmount: 0, rows: [] },
-    // 政治活動費は配列で返される
     organizationExpenses: [],
     electionExpenses: [],
     publicationExpenses: [],
@@ -208,7 +207,6 @@ describe("ReportData", () => {
       utilityExpenses: { totalAmount: 0, underThresholdAmount: 0, rows: [] },
       suppliesExpenses: { totalAmount: 0, underThresholdAmount: 0, rows: [] },
       officeExpenses: { totalAmount: 0, underThresholdAmount: 0, rows: [] },
-      // 政治活動費は配列で返される
       organizationExpenses: [],
       electionExpenses: [],
       publicationExpenses: [],
@@ -238,7 +236,6 @@ describe("ReportData", () => {
     it("データがない場合、01桁目と02桁目以外は全て0を返す", () => {
       const data = createEmptyReportData();
       const flagString = ReportData.buildSyuushiUmuFlg(data);
-      // 01桁目（その1）と02桁目（その2：収支総括表）は常に1
       expect(flagString[0]).toBe("1");
       expect(flagString[1]).toBe("1");
       expect(flagString.slice(2)).toBe("0".repeat(49));
@@ -248,7 +245,7 @@ describe("ReportData", () => {
       const data = createEmptyReportData();
       data.income.businessIncome.totalAmount = 100000;
       const flagString = ReportData.buildSyuushiUmuFlg(data);
-      expect(flagString[2]).toBe("1"); // 0-indexed: 桁3 = index 2
+      expect(flagString[2]).toBe("1");
     });
 
     it("04桁目: 借入金がある場合は1を返す", () => {
@@ -283,7 +280,7 @@ describe("ReportData", () => {
       const data = createEmptyReportData();
       data.expenses.utilityExpenses.totalAmount = 50000;
       const flagString = ReportData.buildSyuushiUmuFlg(data);
-      expect(flagString[21]).toBe("1"); // 0-indexed: 桁22 = index 21
+      expect(flagString[21]).toBe("1");
     });
 
     it("23桁目: 備品・消耗品費がある場合は1を返す", () => {
@@ -383,20 +380,20 @@ describe("ReportData", () => {
 
     it("複数のセクションにデータがある場合、対応する桁が全て1になる", () => {
       const data = createEmptyReportData();
-      data.income.businessIncome.totalAmount = 100000; // 03桁目
-      data.donations.personalDonations.totalAmount = 50000; // 07桁目
-      data.expenses.utilityExpenses.totalAmount = 30000; // 22桁目
+      data.income.businessIncome.totalAmount = 100000;
+      data.donations.personalDonations.totalAmount = 50000;
+      data.expenses.utilityExpenses.totalAmount = 30000;
       data.expenses.organizationExpenses = [
         { himoku: "", totalAmount: 20000, underThresholdAmount: 0, rows: [] },
-      ]; // 25桁目
+      ];
 
       const flagString = ReportData.buildSyuushiUmuFlg(data);
 
-      expect(flagString[0]).toBe("1"); // 01桁目: その1（常に1）
-      expect(flagString[2]).toBe("1"); // 03桁目: 事業収入
-      expect(flagString[6]).toBe("1"); // 07桁目: 個人寄附
-      expect(flagString[21]).toBe("1"); // 22桁目: 光熱水費
-      expect(flagString[24]).toBe("1"); // 25桁目: 組織活動費
+      expect(flagString[0]).toBe("1");
+      expect(flagString[2]).toBe("1");
+      expect(flagString[6]).toBe("1");
+      expect(flagString[21]).toBe("1");
+      expect(flagString[24]).toBe("1");
     });
   });
 
@@ -426,32 +423,29 @@ describe("ReportData", () => {
       expect(summary.kifuSkeiGk).toBe(100000);
       expect(summary.kifuGkeiGk).toBe(100000);
       expect(summary.honnenSyunyuGk).toBe(100000);
-      expect(summary.syunyuSgk).toBe(150000); // 前年繰越50000 + 本年収入100000
+      expect(summary.syunyuSgk).toBe(150000);
     });
 
     it("全ての収入項目を合計して本年収入額を計算する", () => {
       const data = createEmptyReportData();
-      data.donations.personalDonations.totalAmount = 100000; // 寄附
-      data.income.businessIncome.totalAmount = 50000; // 事業収入
-      data.income.loanIncome.totalAmount = 30000; // 借入金
-      data.income.grantIncome.totalAmount = 20000; // 交付金
-      data.income.otherIncome.totalAmount = 10000; // その他収入
+      data.donations.personalDonations.totalAmount = 100000;
+      data.income.businessIncome.totalAmount = 50000;
+      data.income.loanIncome.totalAmount = 30000;
+      data.income.grantIncome.totalAmount = 20000;
+      data.income.otherIncome.totalAmount = 10000;
 
       const summary = ReportData.getSummary(data, 0);
 
-      // 本年収入額 = 寄附合計 + 事業収入 + 借入金 + 交付金 + その他収入
       expect(summary.honnenSyunyuGk).toBe(210000);
       expect(summary.syunyuSgk).toBe(210000);
     });
 
     it("全ての支出項目を合計して支出総額を計算する", () => {
       const data = createEmptyReportData();
-      // 経常経費
       data.expenses.personnelExpenses.totalAmount = 5000;
       data.expenses.utilityExpenses.totalAmount = 10000;
       data.expenses.suppliesExpenses.totalAmount = 20000;
       data.expenses.officeExpenses.totalAmount = 30000;
-      // 政治活動費（配列で設定）
       data.expenses.organizationExpenses = [
         { himoku: "", totalAmount: 40000, underThresholdAmount: 0, rows: [] },
       ];
@@ -482,14 +476,13 @@ describe("ReportData", () => {
 
       const summary = ReportData.getSummary(data, 0);
 
-      // 支出総額 = 経常経費(65000) + 政治活動費(720000)
       expect(summary.sisyutuSgk).toBe(785000);
     });
 
-    it("人件費を支出総額に含め、シート13の経常経費小計と整合する", () => {
+    it("シート14に明細が出ない人件費も支出総額に含め、シート13の経常経費小計と整合する", () => {
       const data = createEmptyReportData();
       data.donations.personalDonations.totalAmount = 1000000;
-      data.expenses.personnelExpenses.totalAmount = 250000; // シート14に明細は出ないが支出には含まれる
+      data.expenses.personnelExpenses.totalAmount = 250000;
       data.expenses.utilityExpenses.totalAmount = 135000;
       data.expenses.suppliesExpenses.totalAmount = 270000;
       data.expenses.officeExpenses.totalAmount = 383000;
@@ -500,12 +493,10 @@ describe("ReportData", () => {
       const summary = ReportData.getSummary(data, 0);
       const expenseSummary = ExpenseSummaryData.fromExpenseData(data.expenses);
 
-      // 支出総額 = 経常経費(1038000) + 政治活動費(100000)
       expect(summary.sisyutuSgk).toBe(1138000);
       expect(summary.sisyutuSgk).toBe(expenseSummary.totalAmount);
       expect(expenseSummary.regularExpenses.subtotal.amount).toBe(1038000);
       expect(expenseSummary.politicalActivityExpenses.subtotal.amount).toBe(100000);
-      // 翌年繰越額 = 収入総額 - 支出総額
       expect(summary.yokunenKksGk).toBe(1000000 - 1138000);
     });
 
@@ -519,9 +510,6 @@ describe("ReportData", () => {
 
       const summary = ReportData.getSummary(data, 100000);
 
-      // 収入総額 = 前年繰越100000 + 本年収入500000 = 600000
-      // 支出総額 = 経常経費100000 + 政治活動費200000 = 300000
-      // 翌年繰越額 = 収入総額 - 支出総額 = 300000
       expect(summary.syunyuSgk).toBe(600000);
       expect(summary.sisyutuSgk).toBe(300000);
       expect(summary.yokunenKksGk).toBe(300000);
@@ -552,7 +540,7 @@ describe("ReportData", () => {
 
     it("プロフィールのバリデーションエラーを集約する", () => {
       const data = createEmptyReportData();
-      data.profile.financialYear = 123; // 4桁でない
+      data.profile.financialYear = 123;
 
       const result = ReportData.validate(data);
 
@@ -793,7 +781,6 @@ describe("ExpenseData.validate", () => {
     utilityExpenses: { totalAmount: 0, underThresholdAmount: 0, rows: [] },
     suppliesExpenses: { totalAmount: 0, underThresholdAmount: 0, rows: [] },
     officeExpenses: { totalAmount: 0, underThresholdAmount: 0, rows: [] },
-    // 政治活動費は配列で返される
     organizationExpenses: [],
     electionExpenses: [],
     publicationExpenses: [],

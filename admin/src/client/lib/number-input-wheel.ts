@@ -1,7 +1,4 @@
-/**
- * フォーカス中の数値の入力欄の上でマウスホイールを回すと、ブラウザによっては値が増減してしまう。
- * その入力欄からフォーカスを外して増減を止める（ページのスクロールはそのまま効く）。
- */
+// why: ブラウザによっては、フォーカス中の数値の入力欄の上でホイールを回すと値が増減する
 export function blurFocusedNumberInputOnWheel(event: Pick<WheelEvent, "target">): void {
   const target = event.target;
   if (!(target instanceof HTMLInputElement)) return;

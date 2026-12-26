@@ -198,7 +198,6 @@ test("取り下げたら、公開範囲を残った公開中の仕訳の最新�
   expect(tx.researchFundJournalEntry.findFirst).toHaveBeenCalledWith({ where: { bookId: BigInt(1), status: "published" }, orderBy: { entryDate: "desc" }, select: { entryDate: true } });
   expect(tx.researchFundBook.update).toHaveBeenCalledWith({ where: { id: BigInt(1) }, data: { publishedThrough: new Date("2026-09-30") } });
 
-  // 同じ帳簿の取り下げと直列化するため、仕訳を更新する前に帳簿の行をロックする
   const [sql, ...values] = tx.$queryRaw.mock.calls[0];
   expect(sql.join("?")).toContain("FOR UPDATE");
   expect(values).toEqual([BigInt(1)]);
@@ -262,7 +261,6 @@ test("当選日は帳簿の議員から YYYY-MM-DD で返し、帳簿が無け�
   await expect(repository.termStart("1")).resolves.toBeNull();
 });
 
-// --- 立替者と精算 ---
 test("一覧は立替者と精算日（日付だけ）を変換して返す", async () => {
   const { repository, tx } = setup();
   tx.researchFundJournalEntry.findFirst.mockResolvedValue({ ...rowWithLines(), advancedBy: "秘書A", settledAt: new Date("2026-09-30T00:00:00.000Z") });
@@ -498,7 +496,6 @@ describe("書類の差し替え", () => {
     expect(transaction).toHaveBeenCalledTimes(1);
     expect(document.findFirst).toHaveBeenCalledWith({ where: { id: BigInt(77), bookId: BigInt(1) }, select: { storageKey: true, maskedKey: true } });
     expect(document.update).toHaveBeenCalledWith({ where: { id: BigInt(77) }, data: { ...replacement, maskedKey: null, maskingStatus: "pending", maskingStartedAt: null, maskingError: null, maskedRegionCount: null } });
-    // 領収書等番号は書類の行に付いたまま引き継ぐ
     expect(document.update.mock.calls[0][0].data).not.toHaveProperty("receiptNumber");
   });
   test("仕訳は内容を変えず、照合してから更新時刻だけを進める（同じ書類の別の仕訳も）", async () => {
@@ -572,7 +569,6 @@ describe("法定区分の上書き（#1880）", () => {
     const call = tx.researchFundJournalEntry.updateMany.mock.calls[0][0];
     expect(call.where).toEqual(expect.objectContaining({ id: BigInt(entry.id), bookId: BigInt(1), status: { in: ["draft", "approved"] }, updatedAt: new Date(entry.updatedAt), source: { in: ["manual", "scan"] }, book: { allowLegalCategoryOverride: true } }));
     expect(call.data).toEqual({ updatedAt: expect.any(Date) });
-    // 許可の取り消し（排他ロック）と直列化するため、許可を確かめる前に帳簿の行に共有ロックを取る
     expect(tx.$queryRaw.mock.calls[0][0].join("?")).toContain("FOR SHARE");
     expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(tx.researchFundJournalEntry.updateMany.mock.invocationCallOrder[0]);
     expect(overrides.upsert).toHaveBeenCalledWith({

@@ -10,7 +10,6 @@ import type { SankeyData } from "@/types/sankey";
 import type { FinancialSummary } from "@/server/contexts/public-finance/domain/models/financial-summary";
 import type { BalanceSheetData } from "@/types/balance-sheet";
 
-// モックデータ定義
 const MOCK_MONTHLY_DATA: MonthlyAggregation[] = [
   { yearMonth: "2025-01", income: 2000000, expense: 1500000 },
   { yearMonth: "2025-02", income: 1800000, expense: 2200000 },
@@ -52,14 +51,14 @@ const MOCK_FINANCIAL_SUMMARY: FinancialSummary = {
 
 const MOCK_BALANCE_SHEET_DATA: BalanceSheetData = {
   left: {
-    currentAssets: 100000000, // 1億円
-    fixedAssets: 150000000, // 1億5000万円
-    debtExcess: 100000000, // 1億円（債務超過）
+    currentAssets: 100000000,
+    fixedAssets: 150000000,
+    debtExcess: 100000000,
   },
   right: {
-    currentLiabilities: 200000000, // 2億円
-    fixedLiabilities: 150000000, // 1億5000万円
-    netAssets: 0, // 純資産なし（債務超過のため）
+    currentLiabilities: 200000000,
+    fixedLiabilities: 150000000,
+    netAssets: 0,
   },
 };
 

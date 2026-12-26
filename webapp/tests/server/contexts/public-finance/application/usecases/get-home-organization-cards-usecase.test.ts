@@ -24,7 +24,6 @@ const sankeyFor = (label: string): SankeyData => ({
   links: [],
 });
 
-// 区分ごとに違う総額を返し、カードが詳細の区分の総額を持つことを確かめる
 const summaryFor = (categoryType?: string) =>
   categoryType === "friendly-category"
     ? { income: 1000, expense: 700, balance: 300 }

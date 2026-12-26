@@ -1,7 +1,6 @@
 import { AttachJournalDocumentUsecase } from "@/server/contexts/research-fund/application/usecases/attach-journal-document-usecase";
 import { entry, grant, setup, target } from "./journal-review-test-helpers";
 
-// 書類の無い支出（手動で作った仕訳）
 const noDocument = { source: "manual" as const, documentId: null };
 const owner = { politicianId: "2", userId: "user-1" };
 const file = { uploadKey: "uploads/2/user-1/11111111-1111-4111-8111-111111111111", originalFilename: "領収書.pdf" };

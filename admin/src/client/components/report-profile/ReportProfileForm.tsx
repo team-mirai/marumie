@@ -4,12 +4,12 @@ import "client-only";
 import { useState } from "react";
 import { saveOrganizationProfile } from "@/server/contexts/report/presentation/actions/save-organization-profile";
 import type { OrganizationReportProfile } from "@/server/contexts/report/domain/models/organization-report-profile";
-import { BasicInfoSection } from "./BasicInfoSection";
-import { RepresentativeSection } from "./RepresentativeSection";
-import { ContactPersonsSection } from "./ContactPersonsSection";
-import { OrganizationTypeSection } from "./OrganizationTypeSection";
-import { FundManagementSection } from "./FundManagementSection";
-import { DietMemberRelationSection } from "./DietMemberRelationSection";
+import { BasicInfoSection } from "@/client/components/report-profile/BasicInfoSection";
+import { RepresentativeSection } from "@/client/components/report-profile/RepresentativeSection";
+import { ContactPersonsSection } from "@/client/components/report-profile/ContactPersonsSection";
+import { OrganizationTypeSection } from "@/client/components/report-profile/OrganizationTypeSection";
+import { FundManagementSection } from "@/client/components/report-profile/FundManagementSection";
+import { DietMemberRelationSection } from "@/client/components/report-profile/DietMemberRelationSection";
 import type { OrganizationReportProfileFormData } from "@/server/contexts/report/presentation/schemas/organization-report-profile.schema";
 import { Button } from "@/client/components/ui";
 
@@ -90,9 +90,6 @@ export function ReportProfileForm({
     }));
   };
 
-  // data-financial-year: このフォームがどの報告年に紐付いているかを DOM 上で示す。
-  // 年度切り替え時は key で再マウントされるため、E2E は URL ではなくこの属性で
-  // 「選択した年度のフォームが表示済み」であることを待つ。
   return (
     <form onSubmit={handleSubmit} className="space-y-6" data-financial-year={financialYear}>
       {error && (

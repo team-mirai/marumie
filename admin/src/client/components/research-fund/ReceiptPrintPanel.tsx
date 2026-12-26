@@ -19,10 +19,6 @@ async function fetchBytes(url: string): Promise<Uint8Array> {
   return new Uint8Array(await response.arrayBuffer());
 }
 
-/**
- * 議員課への提出用に、領収書等番号を印字した領収書の印刷用 PDF を出力する（#1777）。
- * 数百件・数 MB の書類を結合した PDF は関数のレスポンス上限を超えるので、ブラウザで原本を取得して結合する
- */
 export function ReceiptPrintPanel({
   target,
   counts,
@@ -56,7 +52,7 @@ export function ReceiptPrintPanel({
         return;
       }
       setProgress({ done: 0, total: manifest.receipts.length });
-      // pdf-lib は大きいので、出力するときだけ読み込む
+      // why: pdf-lib はサイズが大きい
       const { buildReceiptPrintPdf } = await import("@/client/lib/research-fund-receipt-print");
       const result = await buildReceiptPrintPdf(manifest.receipts, fetchBytes, (done) =>
         setProgress({ done, total: manifest.receipts.length }),

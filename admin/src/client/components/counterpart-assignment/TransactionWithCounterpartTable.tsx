@@ -48,10 +48,6 @@ interface TransactionWithCounterpartTableProps {
 
 const columnHelper = createColumnHelper<TransactionWithCounterpart>();
 
-/**
- * 取引先紐付け対象の取引一覧。罫線は取引一覧と同じ（ヘッダー下黒 1.5px・行 #E5E5E5）、
- * 日付は `YYYY.MM.DD`、金額は Poppins 右寄せ、紐付け状態はピルバッジで示す。
- */
 export function TransactionWithCounterpartTable({
   transactions,
   sortField,

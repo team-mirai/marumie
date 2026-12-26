@@ -16,7 +16,6 @@ const accounts: PublishedPoliticianResearchFund["accounts"] = {
   },
 };
 
-/** published の仕訳を持つ議員。 */
 function publishedPolitician(
   overrides: Partial<PublishedPoliticianResearchFund> = {},
 ): PublishedPoliticianResearchFund {
@@ -43,7 +42,6 @@ function publishedPolitician(
   };
 }
 
-/** 帳簿はあるが published の仕訳がまだ無い「準備中」の議員。 */
 function preparingPolitician(
   overrides: Partial<PublishedPoliticianResearchFund> = {},
 ): PublishedPoliticianResearchFund {
@@ -64,7 +62,6 @@ function preparingPolitician(
   };
 }
 
-/** value は年度ごとの返り値（配列なら 2026 年度の分。ほかの年度は空） */
 function usecaseWith(
   value: PublishedPoliticianResearchFund[] | Record<number, PublishedPoliticianResearchFund[]>,
 ) {
@@ -151,13 +148,11 @@ describe("GetResearchFundHomeSummaryUsecase", () => {
 
     const data = await usecase.execute({ financialYear: 2026 });
 
-    // 支給 200万円の 1% = 2万円未満のタクシー代・電車・バス代は「その他」にまとまる
     const expenseLabels = (mode: "detailed" | "legal") =>
       data?.politicians[0].years[0].sankey[mode].nodes
         .filter((node) => node.nodeType === "expense")
         .map((node) => node.label);
     expect(expenseLabels("detailed")).toEqual(["印刷・広報費", "その他", "未使用・未処理"]);
-    // 法律上の区分では両者が ⑨ 滞在費 に統合され、1%未満が1つだけなのでまとめない
     expect(expenseLabels("legal")).toEqual([
       "⑥ 広報紙誌の発行その他の事業費",
       "⑨ 滞在費",
@@ -264,7 +259,6 @@ describe("GetResearchFundHomeSummaryUsecase", () => {
         kpi: { granted: 1_000_000, spent: 5_000 },
       });
       expect(taro?.years[1].kpi).toEqual({ granted: 2_000_000, spent: 104_000 });
-      // 2026 年分だけの議員は 1 年分（切り替えを出さない）
       const hanakoView = data?.politicians.find((politician) => politician.slug === "sample-hanako");
       expect(hanakoView?.years.map((year) => year.financialYear)).toEqual([2026]);
     });

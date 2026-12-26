@@ -7,6 +7,7 @@ import { YearSelector } from "@/client/components/report-profile/YearSelector";
 import { PageHeader } from "@/client/components/layout/PageHeader";
 import { BackLink } from "@/client/components/layout/BackLink";
 import { requireRolePage } from "@/server/contexts/auth/presentation/loaders/require-role-page";
+import { currentYearInJst } from "@/shared/date/jst";
 
 interface ReportProfilePageProps {
   params: Promise<{ orgId: string }>;
@@ -18,7 +19,7 @@ export default async function ReportProfilePage({ params, searchParams }: Report
   const { orgId } = await params;
   const { year } = await searchParams;
 
-  const currentYear = new Date().getFullYear();
+  const currentYear = currentYearInJst();
   const parsedYear = year ? parseInt(year, 10) : currentYear;
   const financialYear = Number.isNaN(parsedYear) ? currentYear : parsedYear;
 
@@ -33,7 +34,6 @@ export default async function ReportProfilePage({ params, searchParams }: Report
     );
   }
 
-  // プロフィールが存在しない場合は新規作成なので null で初期化
   let profile;
   try {
     profile = await loadOrganizationProfileData(orgId, financialYear);

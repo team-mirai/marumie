@@ -65,7 +65,6 @@ export class GetAllTransactionsBySlugUsecase {
       }
       filters.financial_year = params.financialYear;
 
-      // 全件取得（ページネーションなし）
       const [transactionResult, lastUpdatedAt] = await Promise.all([
         this.transactionRepository.findAll(filters, {
           sortBy: params.sortBy,

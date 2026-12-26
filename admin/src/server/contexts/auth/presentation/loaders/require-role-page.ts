@@ -6,13 +6,7 @@ import { UserRoleModel } from "@/server/contexts/auth/domain/models/user-role";
 import { getCurrentUser } from "@/server/contexts/auth/presentation/loaders/load-current-user";
 import type { AllowedRoles } from "@/server/contexts/auth/presentation/loaders/require-role";
 
-/**
- * ページ用のロールガード（admin は常に通る）。
- *
- * 未認証ならログイン画面へ、ロールが足りなければダッシュボードへリダイレクトする。
- * レイアウトはクライアント遷移で再実行されず、ページと並行してレンダリングされるため、
- * ガードはレイアウトではなく各ページの先頭（データ取得より前）で呼ぶこと。
- */
+// why: Next.js のレイアウトはクライアント遷移で再実行されず、ページと並行してレンダリングされるので、ガードは各ページの先頭で呼ぶ
 export async function requireRolePage(...allowed: AllowedRoles): Promise<AuthUser> {
   const user = await getCurrentUser();
 

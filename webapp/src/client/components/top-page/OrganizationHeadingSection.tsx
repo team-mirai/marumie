@@ -4,11 +4,8 @@ import YearSegment from "@/client/components/common/YearSegment";
 import type { ProfileLink } from "@/client/lib/profile-links";
 
 interface OrganizationHeadingSectionProps {
-  /** 団体名（例: 「安野貴博の政治団体」） */
   organizationName: string;
-  /** 正式名（例: 「デジタル民主主義を考える会」） */
   formalName: string;
-  /** 代表者の顔写真の URL。未登録なら null（人型のアイコンを出す） */
   photoUrl: string | null;
   links: ProfileLink[];
   years: { year: number; href: string }[];
@@ -22,7 +19,6 @@ interface AvatarProps {
   iconSize: number;
 }
 
-/** 代表者の顔写真。未登録なら人型のアイコンにする */
 function Avatar({ organizationName, photoUrl, className, iconSize }: AvatarProps) {
   if (photoUrl) {
     return (
@@ -53,12 +49,6 @@ function Avatar({ organizationName, photoUrl, className, iconSize }: AvatarProps
   );
 }
 
-/**
- * 政治団体ページ冒頭の見出しカード。
- * PC は白いカードに代表者の写真・団体名・正式名と年・公式サイトと SNS・年の切り替えを並べる。
- * SP は一番上のプロフィールカードとして、トップの「議員の政治団体」カードと同じミストグラデーションの面
- * （写真・団体名・正式名と年・左下に年の切り替え）を出す。
- */
 export default function OrganizationHeadingSection({
   organizationName,
   formalName,
@@ -94,7 +84,6 @@ export default function OrganizationHeadingSection({
         </div>
       </section>
 
-      {/* SP：トップの「議員の政治団体」カードと同じ面。更新日は面に出さず、各カードの右下に出す */}
       <section aria-label="政治団体情報" data-reveal className="min-[641px]:hidden">
         <div className="mist-surface mist-surface-group mx-auto grid aspect-[1.9825] w-[calc((100%-40px)*1.071*1.04)] grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_1fr_auto] items-center gap-x-[11px] rounded-[20px] pb-[14px] pl-4 pr-[14px] pt-4">
           <Avatar

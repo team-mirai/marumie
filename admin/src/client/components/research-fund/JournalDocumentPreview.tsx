@@ -28,7 +28,6 @@ import { DOCUMENT_UPLOAD_MAX_SIZE_LABEL } from "@/server/contexts/research-fund/
 import { DOCUMENT_MIME_TYPES } from "@/server/contexts/research-fund/domain/models/document-format";
 
 type DocumentVersion = "original" | "masked";
-/** 大きく表示したときの見せ方。どちらか一方、または左右に並べる */
 type ViewerMode = DocumentVersion | "side";
 
 const VERSION_LABELS: Record<DocumentVersion, string> = {
@@ -39,15 +38,9 @@ const VERSION_LABELS: Record<DocumentVersion, string> = {
 const newTabLinkClassName =
   "inline-flex items-center gap-0.5 rounded-sm text-[11px] font-bold whitespace-nowrap text-primary-active underline-offset-2 transition-colors duration-150 ease-out outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
-/** 作り直し・差し替えなど、見比べるより控えめにする文字のボタン */
 const subtleButtonClassName =
   "inline-flex cursor-pointer items-center gap-0.5 rounded-sm text-[11px] whitespace-nowrap text-muted-foreground underline underline-offset-2 transition-colors duration-150 ease-out outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:text-disabled-foreground";
 
-/**
- * 詳細カードの書類まわり。書類の無い仕訳と支給は、その旨だけを出す。
- * 書類の無い仕訳に領収書を紐づけられるとき（onAttach を渡したとき）は、ファイルを選ぶボタンも出す。
- * 書類を差し替えられるとき（onReplace を渡したとき）は、原本の行に差し替えるボタンを出す。
- */
 export function JournalDocumentPreview({
   grant,
   target,
@@ -60,12 +53,9 @@ export function JournalDocumentPreview({
   grant: boolean;
   target: { politicianId: string; bookId: string };
   documentId: string | null;
-  /** 紐づく書類の公開用の版の状態。読み込んだあとに紐づけた書類では無い（未作成として扱う） */
   masking?: DocumentMasking;
   pending?: boolean;
-  /** 書類の無い仕訳に領収書ファイルを紐づける。紐づけられない仕訳では渡さない */
   onAttach?: (file: File) => void;
-  /** 書類のある仕訳の書類ファイルを差し替える。差し替えられない仕訳では渡さない */
   onReplace?: (file: File) => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
@@ -108,7 +98,6 @@ export function JournalDocumentPreview({
   );
 }
 
-/** 書類ファイルを 1 つ選ぶ、見えない入力欄。ボタンから click() で開く */
 function DocumentFileInput({
   inputRef,
   label,
@@ -127,7 +116,7 @@ function DocumentFileInput({
       className="hidden"
       onChange={(e) => {
         const file = e.target.files?.[0];
-        // 同じファイルを選び直しても onChange が起きるように、選択を毎回空に戻す
+        // why: ブラウザは同じファイルを選び直しても change を発火しない
         e.target.value = "";
         if (file) onSelect(file);
       }}
@@ -135,7 +124,6 @@ function DocumentFileInput({
   );
 }
 
-/** 公開用の版が見られないとき（まだ無いとき）の理由。見られるときは null */
 function maskedUnavailableReason(masking: DocumentMasking | undefined): string | null {
   if (masking?.hasMaskedVersion) return null;
   switch (masking?.status ?? "pending") {
@@ -148,13 +136,6 @@ function maskedUnavailableReason(masking: DocumentMasking | undefined): string |
   }
 }
 
-/**
- * 書類のある仕訳の書類まわり（#1810）。原本の小さなプレビューの下に、原本と公開用の版を同じ形の行で並べ、
- * どちらも「拡大」で大きく表示（表示したまま切り替え・左右に並べて見比べられる）、「新しいタブ」で開ける。
- * 公開用の版の行には状態・黒塗りした箇所の数を添え、見られないときはその理由、失敗したときは失敗の理由を出す。
- * 作り直しは見比べるより控えめな文字のボタンにし、前の版が置き換わることを横に書いておく。
- * 書類の差し替え（#1827）も同じく控えめな文字のボタンにし、原本の行の下に出す。
- */
 function JournalDocumentPanel({
   target,
   documentId,
@@ -178,7 +159,6 @@ function JournalDocumentPanel({
     original: researchFundDocumentUrl(target, documentId),
     masked: researchFundDocumentUrl(target, documentId, "masked"),
   };
-  // 作り直した版ができあがったら（状態・黒塗りの数が変わったら）、表示中の公開用の版を読み込み直す
   const maskedKey = `${urls.masked}:${status}:${masking?.regionCount ?? ""}`;
   const remaking = masking?.hasMaskedVersion && (status === "pending" || status === "running");
 
@@ -330,7 +310,6 @@ function JournalDocumentPanel({
   );
 }
 
-/** 書類まわりの 1 行（版の名前・状態 ＋ 右端の拡大・新しいタブ）。下に補足を出せる */
 function DocumentVersionRow({
   label,
   status,
@@ -356,11 +335,6 @@ function DocumentVersionRow({
   );
 }
 
-/**
- * 書類を大きく表示するダイアログ。原本・公開用の版・左右に並べるをタブで切り替える（Esc で閉じる）。
- * 切り替えても読み込み直さないよう、両方の版をずっと出しておき、見せ方だけを変える。
- * それぞれの版の上には版の名前と新しいタブで開くリンクを出し、いま見ているのがどちらかを常に示す。
- */
 function DocumentCompareDialog({
   mode,
   onModeChange,
@@ -369,7 +343,6 @@ function DocumentCompareDialog({
   maskedKey,
   maskedUnavailable,
 }: {
-  /** 表示中の見せ方。閉じているときは null */
   mode: ViewerMode | null;
   onModeChange: (mode: ViewerMode | null) => void;
   originalUrl: string;
@@ -433,7 +406,6 @@ function DocumentPane({
   label: string;
   url: string;
   hidden: boolean;
-  /** 見られないときの理由。見られるときは null */
   unavailable: string | null;
 }) {
   return (

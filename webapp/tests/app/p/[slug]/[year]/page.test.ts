@@ -1,7 +1,6 @@
 jest.mock("@/server/contexts/research-fund/presentation/loaders/load-research-fund-page", () => ({
   loadResearchFundPage: jest.fn(),
 }));
-// metadata だけを確かめるので、重い UI ライブラリを読み込む子コンポーネントは差し替える。
 jest.mock("@/server/contexts/research-fund/presentation/loaders/load-research-fund-politician-cards", () => ({
   loadResearchFundPoliticianCards: jest.fn(),
 }));
@@ -197,11 +196,9 @@ describe("議員ページ", () => {
 
     expect(page.props.spacing).toBe("compact");
     expect(breadcrumbs.props.current).toBe("サンプル太郎の調研費・2026年");
-    // 見出しは画面には出さず（議員カードが見出しの役）、読み上げ用に h1 を置く
     expect(title.type).toBe("h1");
     expect(title.props.children).toBe("サンプル太郎の調研費");
     expect(card.props.politician).toBe(politician);
-    // 年の切り替え・写真は、プレビュー用の文字列を含む slug の区間のまま引き継ぐ
     expect(card.props.years).toEqual([
       { year: 2025, href: `/p/${encodeURIComponent(slug)}/2025` },
       { year: 2026, href: `/p/${encodeURIComponent(slug)}/2026` },
@@ -292,7 +289,6 @@ describe("「準備中」の議員のページ", () => {
     const page = (await PoliticianPage({ params: paramsOf("sample-usami") })) as ReactElement<{
       children: ReactNode[];
     }>;
-    // 準備中のページは別のコンポーネントを返すので、それを描いた結果を確かめる
     const rendered = (await (page.type as (props: unknown) => Promise<ReactElement>)(
       page.props,
     )) as ReactElement<{ children: ReactNode[] }>;

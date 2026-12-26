@@ -3,9 +3,6 @@ import "server-only";
 import type { AuthProvider } from "@/server/contexts/auth/domain/providers/auth-provider.interface";
 import { AuthError } from "@/server/contexts/auth/domain/errors/auth-error";
 
-/**
- * ログアウト処理のユースケース
- */
 export class LogoutUsecase {
   constructor(private readonly authProvider: AuthProvider) {}
 

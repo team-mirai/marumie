@@ -22,6 +22,8 @@ describe("ProcessDocumentMaskingUsecase", () => {
     findMaskedKey: jest.fn(),
     listByBook: jest.fn(),
     countUnfinished: jest.fn(),
+    countByStatus: jest.fn(),
+    requestAll: jest.fn(),
     findStalled: jest.fn(),
     release: jest.fn(),
     claimNext: jest.fn(),
@@ -124,7 +126,6 @@ describe("ProcessDocumentMaskingUsecase", () => {
   });
 
   it("同じメッセージが 2 回届いても、別の実行が着手済みの書類は作らない", async () => {
-    // 1 回目の配送で着手済みなので、2 回目の配送では着手できる書類が無い
     repository.countUnfinished.mockReset().mockResolvedValue({ pending: 0, running: 1 });
     repository.claimNext.mockResolvedValue(null);
 

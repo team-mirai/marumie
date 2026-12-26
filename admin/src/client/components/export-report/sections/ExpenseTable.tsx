@@ -22,7 +22,6 @@ interface ExpenseTableProps {
   rows: ExpenseRow[];
 }
 
-/** 経常経費・政治活動費で共通の支出明細テーブル（目的 / 金額 / 年月日 / 氏名 / 住所 / 備考） */
 export function ExpenseTable({ rows }: ExpenseTableProps) {
   if (rows.length === 0) {
     return <EmptyMessage>{EXPENSE_DETAIL_THRESHOLD_LABEL}以上の明細はありません</EmptyMessage>;

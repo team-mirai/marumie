@@ -6,6 +6,15 @@ import {
 } from "@/client/lib/format";
 
 describe("formatDate", () => {
+  it("実行環境のタイムゾーンによらず日本時間の日付を表示する", () => {
+    expect(formatDate("2026-12-31T15:30:00Z")).toBe("2027.01.01");
+    expect(formatDate("2026-12-31T14:59:00Z")).toBe("2026.12.31");
+  });
+
+  it("時刻を持たない日付（UTC の 0 時）は、その日付のまま表示する", () => {
+    expect(formatDate(new Date("2025-01-01T00:00:00Z"))).toBe("2025.01.01");
+  });
+
   it("formats date to YYYY.MM.DD format with zero-padding", () => {
     expect(formatDate(new Date(2025, 0, 1))).toBe("2025.01.01");
     expect(formatDate(new Date(2025, 11, 31))).toBe("2025.12.31");
@@ -63,7 +72,6 @@ describe("formatAmount", () => {
   });
 
   it("handles decimal values", () => {
-    // toLocaleString may include decimals depending on locale
     const result = formatAmount(1234.56);
     expect(result).toMatch(/^¥1,234/);
   });
@@ -96,7 +104,6 @@ describe("formatCurrency", () => {
   });
 
   it("handles decimal values", () => {
-    // ja-JP locale typically rounds to integer for currency
     const result = formatCurrency(1234.56);
     expect(result).toMatch(/^¥1,234/);
   });
@@ -107,14 +114,12 @@ describe("formatCurrency", () => {
   });
 
   it("produces consistent output regardless of system locale", () => {
-    // formatCurrency explicitly uses ja-JP locale for consistency
     expect(formatCurrency(12345)).toBe("¥12,345");
   });
 });
 
 describe("formatAmount vs formatCurrency", () => {
   it("both format basic amounts the same way", () => {
-    // For basic integer amounts, both should produce similar results
     expect(formatAmount(1000)).toBe(formatCurrency(1000));
     expect(formatAmount(0)).toBe(formatCurrency(0));
   });
@@ -122,11 +127,15 @@ describe("formatAmount vs formatCurrency", () => {
 
 describe("formatDateTime", () => {
   it("formats to YYYY.MM.DD HH:mm with zero-padding", () => {
-    expect(formatDateTime(new Date(2025, 0, 5, 9, 7))).toBe("2025.01.05 09:07");
-    expect(formatDateTime(new Date(2025, 11, 31, 23, 59))).toBe("2025.12.31 23:59");
+    expect(formatDateTime(new Date("2025-01-05T00:07:00Z"))).toBe("2025.01.05 09:07");
+    expect(formatDateTime(new Date("2025-12-31T14:59:00Z"))).toBe("2025.12.31 23:59");
   });
 
   it("accepts date strings", () => {
-    expect(formatDateTime("2025-06-15T14:30:00")).toBe("2025.06.15 14:30");
+    expect(formatDateTime("2025-06-15T14:30:00+09:00")).toBe("2025.06.15 14:30");
+  });
+
+  it("実行環境のタイムゾーンによらず日本時間で表示する（UTC で前年の大晦日でも、日本時間の元日になる）", () => {
+    expect(formatDateTime("2026-12-31T15:30:00Z")).toBe("2027.01.01 00:30");
   });
 });

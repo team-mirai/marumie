@@ -34,7 +34,6 @@ import {
 } from "@/server/contexts/report/domain/models/counterpart-assignment-rules";
 import { PL_CATEGORIES } from "@/shared/accounting/account-category";
 
-// カテゴリキー定数（shared/accounting/account-category.ts の日本語キー経由で取得）
 const CATEGORY_KEYS = {
   // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
   INDIVIDUAL_DONATION: PL_CATEGORIES["個人からの寄附"].key,
@@ -51,7 +50,6 @@ const CATEGORY_KEYS = {
   EQUIPMENT_SUPPLIES: PL_CATEGORIES["備品・消耗品費"].key,
   // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
   OFFICE_EXPENSES: PL_CATEGORIES["事務所費"].key,
-  // SYUUSHI07_15用
   // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
   ORGANIZATIONAL_ACTIVITIES: PL_CATEGORIES["組織活動費"].key,
   // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
@@ -69,14 +67,10 @@ const CATEGORY_KEYS = {
   DONATIONS_GRANTS_EXPENSES: PL_CATEGORIES["寄附・交付金"].key,
   // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
   POLITICAL_ACTIVITY_OTHER_EXPENSES: PL_CATEGORIES["その他の経費"].key,
-  // SYUUSHI07_13: 人件費
   // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
   PERSONNEL_COSTS: PL_CATEGORIES["人件費"].key,
 } as const;
 
-/**
- * 政治活動費トランザクションの共通フィールド型
- */
 interface PoliticalActivityExpenseTransactionRaw {
   transactionNo: string;
   friendlyCategory: string | null;
@@ -94,9 +88,6 @@ interface PoliticalActivityExpenseTransactionRaw {
 export class PrismaReportTransactionRepository implements IReportTransactionRepository {
   constructor(private prisma: PrismaClient) {}
 
-  /**
-   * 政治活動費トランザクション取得の共通ヘルパーメソッド
-   */
   private async findPoliticalActivityExpenseTransactions(
     filters: TransactionFilters,
     categoryKey: string,
@@ -147,9 +138,6 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
     }));
   }
 
-  /**
-   * SYUUSHI07_07 KUBUN1: 個人からの寄附のトランザクションを取得
-   */
   async findPersonalDonationTransactions(
     filters: TransactionFilters,
   ): Promise<PersonalDonationTransaction[]> {
@@ -195,9 +183,6 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
     }));
   }
 
-  /**
-   * SYUUSHI07_03: 事業による収入のトランザクションを取得
-   */
   async findBusinessIncomeTransactions(
     filters: TransactionFilters,
   ): Promise<BusinessIncomeTransaction[]> {
@@ -231,9 +216,6 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
     }));
   }
 
-  /**
-   * SYUUSHI07_04: 借入金のトランザクションを取得
-   */
   async findLoanIncomeTransactions(filters: TransactionFilters): Promise<LoanIncomeTransaction[]> {
     const transactions = await this.prisma.transaction.findMany({
       where: {
@@ -279,9 +261,6 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
     }));
   }
 
-  /**
-   * SYUUSHI07_05: 交付金のトランザクションを取得
-   */
   async findGrantIncomeTransactions(
     filters: TransactionFilters,
   ): Promise<GrantIncomeTransaction[]> {
@@ -329,9 +308,6 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
     }));
   }
 
-  /**
-   * SYUUSHI07_06: その他の収入のトランザクションを取得
-   */
   async findOtherIncomeTransactions(
     filters: TransactionFilters,
   ): Promise<OtherIncomeTransaction[]> {
@@ -365,9 +341,6 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
     }));
   }
 
-  /**
-   * SYUUSHI07_14 KUBUN1: 光熱水費のトランザクションを取得
-   */
   async findUtilityExpenseTransactions(
     filters: TransactionFilters,
   ): Promise<UtilityExpenseTransaction[]> {
@@ -417,9 +390,6 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
     }));
   }
 
-  /**
-   * SYUUSHI07_14 KUBUN2: 備品・消耗品費のトランザクションを取得
-   */
   async findSuppliesExpenseTransactions(
     filters: TransactionFilters,
   ): Promise<SuppliesExpenseTransaction[]> {
@@ -469,9 +439,6 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
     }));
   }
 
-  /**
-   * SYUUSHI07_14 KUBUN3: 事務所費のトランザクションを取得
-   */
   async findOfficeExpenseTransactions(
     filters: TransactionFilters,
   ): Promise<OfficeExpenseTransaction[]> {
@@ -521,9 +488,6 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
     }));
   }
 
-  /**
-   * SYUUSHI07_15 KUBUN1: 組織活動費のトランザクションを取得
-   */
   async findOrganizationExpenseTransactions(
     filters: TransactionFilters,
   ): Promise<OrganizationExpenseTransaction[]> {
@@ -573,18 +537,12 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
     }));
   }
 
-  /**
-   * SYUUSHI07_15 KUBUN2: 選挙関係費のトランザクションを取得
-   */
   async findElectionExpenseTransactions(
     filters: TransactionFilters,
   ): Promise<ElectionExpenseTransaction[]> {
     return this.findPoliticalActivityExpenseTransactions(filters, CATEGORY_KEYS.ELECTION_EXPENSES);
   }
 
-  /**
-   * SYUUSHI07_15 KUBUN3: 機関紙誌の発行事業費のトランザクションを取得
-   */
   async findPublicationExpenseTransactions(
     filters: TransactionFilters,
   ): Promise<PublicationExpenseTransaction[]> {
@@ -594,9 +552,6 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
     );
   }
 
-  /**
-   * SYUUSHI07_15 KUBUN4: 宣伝事業費のトランザクションを取得
-   */
   async findAdvertisingExpenseTransactions(
     filters: TransactionFilters,
   ): Promise<AdvertisingExpenseTransaction[]> {
@@ -606,9 +561,6 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
     );
   }
 
-  /**
-   * SYUUSHI07_15 KUBUN5: 政治資金パーティー開催事業費のトランザクションを取得
-   */
   async findFundraisingPartyExpenseTransactions(
     filters: TransactionFilters,
   ): Promise<FundraisingPartyExpenseTransaction[]> {
@@ -618,9 +570,6 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
     );
   }
 
-  /**
-   * SYUUSHI07_15 KUBUN6: その他の事業費のトランザクションを取得
-   */
   async findOtherBusinessExpenseTransactions(
     filters: TransactionFilters,
   ): Promise<OtherBusinessExpenseTransaction[]> {
@@ -630,18 +579,12 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
     );
   }
 
-  /**
-   * SYUUSHI07_15 KUBUN7: 調査研究費のトランザクションを取得
-   */
   async findResearchExpenseTransactions(
     filters: TransactionFilters,
   ): Promise<ResearchExpenseTransaction[]> {
     return this.findPoliticalActivityExpenseTransactions(filters, CATEGORY_KEYS.RESEARCH_EXPENSES);
   }
 
-  /**
-   * SYUUSHI07_15 KUBUN8: 寄附・交付金のトランザクションを取得
-   */
   async findDonationGrantExpenseTransactions(
     filters: TransactionFilters,
   ): Promise<DonationGrantExpenseTransaction[]> {
@@ -651,9 +594,6 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
     );
   }
 
-  /**
-   * SYUUSHI07_15 KUBUN9: その他の経費のトランザクションを取得
-   */
   async findOtherPoliticalExpenseTransactions(
     filters: TransactionFilters,
   ): Promise<OtherPoliticalExpenseTransaction[]> {
@@ -663,19 +603,12 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
     );
   }
 
-  /**
-   * SYUUSHI07_13: 人件費のトランザクションを取得
-   * 人件費はシート14に明細を出力しないが、シート13の総括表には合計額が必要
-   */
   async findPersonnelExpenseTransactions(
     filters: TransactionFilters,
   ): Promise<PersonnelExpenseTransaction[]> {
     return this.findPoliticalActivityExpenseTransactions(filters, CATEGORY_KEYS.PERSONNEL_COSTS);
   }
 
-  /**
-   * Counterpart紐付け管理用: TransactionとCounterpartの紐付け情報を含むTransaction一覧を取得
-   */
   async findTransactionsWithCounterparts(
     filters: TransactionWithCounterpartFilters,
   ): Promise<TransactionWithCounterpartResult> {
@@ -698,11 +631,6 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
       );
     }
 
-    // ドメインルールを使用してCounterpart紐付け対象を定義
-    // - 支出先: 経常経費・政治活動費のカテゴリ
-    // - 借入先: loan income transaction
-    // - 本部・支部: grant income transaction
-    // ※ 寄附者（個人からの寄附）は別テーブル（Donor）で管理するため対象外
     const counterpartTargetCondition: Prisma.TransactionWhereInput = {
       OR: [
         {
@@ -748,7 +676,6 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
     }
 
     if (requiresCounterpartOnly) {
-      // 明細記載が必要な取引の条件はドメインの定義から組み立てる
       conditions.push({
         OR: getCounterpartDetailCriteria().map(
           (criterion): Prisma.TransactionWhereInput => ({
@@ -844,9 +771,6 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
     };
   }
 
-  /**
-   * 特定のカウンターパートに紐づいている取引を取得
-   */
   async findByCounterpart(
     filters: TransactionByCounterpartFilters,
   ): Promise<TransactionWithCounterpartResult> {
@@ -970,9 +894,6 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
     };
   }
 
-  /**
-   * トランザクションIDで存在確認
-   */
   async existsById(id: bigint): Promise<boolean> {
     const transaction = await this.prisma.transaction.findUnique({
       where: { id },
@@ -981,9 +902,6 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
     return transaction !== null;
   }
 
-  /**
-   * 複数のトランザクションIDで存在するIDのリストを取得
-   */
   async findExistingIds(ids: bigint[]): Promise<bigint[]> {
     const transactions = await this.prisma.transaction.findMany({
       where: { id: { in: ids } },
@@ -992,9 +910,6 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
     return transactions.map((t) => t.id);
   }
 
-  /**
-   * トランザクションIDでCounterpart情報付きのトランザクションを取得
-   */
   async findByIdWithCounterpart(
     id: bigint,
   ): Promise<
@@ -1055,9 +970,6 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
     };
   }
 
-  /**
-   * 交付金フラグを更新する
-   */
   async updateGrantExpenditureFlag(id: bigint, isGrantExpenditure: boolean): Promise<void> {
     await this.prisma.transaction.update({
       where: { id },

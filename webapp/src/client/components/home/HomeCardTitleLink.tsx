@@ -3,20 +3,13 @@ import type { ReactNode } from "react";
 
 interface HomeCardTitleLinkProps {
   href: string;
-  /** カードの見出し（例: 「チームみらいの収支」） */
   title: string;
   headingLevel: "h2" | "h3";
-  /** 見出しの下に添える年など（例: 「2026年」）。見出しと同じリンクに入れる */
   sub?: ReactNode;
 }
 
 const CHEVRON_PATH = "M9 5l7 7-7 7";
 
-/**
- * トップの PC（641px〜）のカード見出し（v9 の `.chev-after`）。
- * タイトル・›・その下の年を 1 つのリンクにし、› はタイトルの文字のすぐ後ろに付ける。
- * ホバーするとタイトルに下線が付き、› が右へ動いて濃い緑になる（年の行には下線を付けない）。
- */
 export default function HomeCardTitleLink({
   href,
   title,
@@ -24,7 +17,6 @@ export default function HomeCardTitleLink({
   sub,
 }: HomeCardTitleLinkProps) {
   const Heading = headingLevel;
-  // タイトルが折り返しても › だけが次の行に送られないよう、最後の 1 文字と › を改行させずにつなぐ
   const chars = Array.from(title);
   const head = chars.slice(0, -1).join("");
   const last = chars.at(-1) ?? "";

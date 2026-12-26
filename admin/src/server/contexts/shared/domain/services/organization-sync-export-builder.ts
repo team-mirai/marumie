@@ -4,16 +4,11 @@ import {
 } from "@/server/contexts/shared/domain/models/organization-sync-export";
 import type { OrganizationSyncExportSource } from "@/server/contexts/shared/domain/repositories/organization-sync-export-repository.interface";
 
-/** 金額カラムはいずれも Decimal(15, 2)。桁を固定して書き出すことで精度を落とさない。 */
 const AMOUNT_DECIMAL_PLACES = 2;
 
 type SyncTransaction = OrganizationSyncExport["transactions"][number];
 
-/**
- * `@db.Date` のカラムを `YYYY-MM-DD` にする。
- * Prisma は日付のみのカラムを UTC 0 時の Date として返すため、
- * ローカルタイムで読むと日付がずれる。必ず UTC で読む。
- */
+// why: Prisma は @db.Date のカラムを UTC の 0 時の Date として返すので、ローカルタイムで読むと日付がずれる
 function formatDateOnly(date: Date): string {
   const year = String(date.getUTCFullYear()).padStart(4, "0");
   const month = String(date.getUTCMonth() + 1).padStart(2, "0");
@@ -21,7 +16,6 @@ function formatDateOnly(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-/** 自然キーの組を、区切り文字の混入で衝突しない文字列にする（件数の重複排除用）。 */
 function naturalKey(parts: (string | null)[]): string {
   return JSON.stringify(parts);
 }
@@ -45,15 +39,10 @@ function countDistinctDonors(transactions: SyncTransaction[]): number {
 interface BuildOrganizationSyncExportInput {
   source: OrganizationSyncExportSource;
   exportedAt: Date;
-  /** 書き出し元の環境識別（VERCEL_ENV 相当）。 */
   sourceEnvironment: string;
   latestMigrationName: string | null;
 }
 
-/**
- * DB から読み出したデータを、環境間で復元できる JSON の構造に組み立てる。
- * DB の ID は一切含めず、取引先・寄付者は取引にネストする。
- */
 export function buildOrganizationSyncExport({
   source,
   exportedAt,

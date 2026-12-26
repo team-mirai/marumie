@@ -61,7 +61,6 @@ describe("GetTransactionsWithCounterpartsUsecase", () => {
       };
       const result = await usecase.execute(input);
 
-      // リポジトリに渡されるフィルタを検証（デフォルト値が適用されている）
       const calledFilters = mockRepository.findTransactionsWithCounterparts.mock
         .calls[0][0] as TransactionWithCounterpartFilters;
       expect(calledFilters).toEqual({
@@ -71,18 +70,17 @@ describe("GetTransactionsWithCounterpartsUsecase", () => {
         requiresCounterpartOnly: undefined,
         categoryKey: undefined,
         searchQuery: undefined,
-        limit: 50, // デフォルト perPage
-        offset: 0, // (page=1 - 1) * 50
+        limit: 50,
+        offset: 0,
         sortField: undefined,
         sortOrder: undefined,
       });
 
-      // 結果構造を検証
       expect(result).toEqual({
         transactions: mockTransactions,
         total: 100,
-        page: 1, // デフォルト
-        perPage: 50, // デフォルト
+        page: 1,
+        perPage: 50,
       });
       expect(result.transactions).toHaveLength(3);
     });
@@ -107,7 +105,7 @@ describe("GetTransactionsWithCounterpartsUsecase", () => {
       const calledFilters = mockRepository.findTransactionsWithCounterparts.mock
         .calls[0][0] as TransactionWithCounterpartFilters;
       expect(calledFilters.limit).toBe(20);
-      expect(calledFilters.offset).toBe(40); // (3 - 1) * 20
+      expect(calledFilters.offset).toBe(40);
 
       expect(result.page).toBe(3);
       expect(result.perPage).toBe(20);
@@ -122,7 +120,6 @@ describe("GetTransactionsWithCounterpartsUsecase", () => {
 
       const usecase = new GetTransactionsWithCounterpartsUsecase(mockRepository);
 
-      // page=0, perPage=-5 のような不正値
       const result = await usecase.execute({
         politicalOrganizationId: "123",
         financialYear: 2024,
@@ -132,8 +129,8 @@ describe("GetTransactionsWithCounterpartsUsecase", () => {
 
       const calledFilters = mockRepository.findTransactionsWithCounterparts.mock
         .calls[0][0] as TransactionWithCounterpartFilters;
-      expect(calledFilters.limit).toBe(1); // 最小値1に補正
-      expect(calledFilters.offset).toBe(0); // page=1に補正されるので offset=0
+      expect(calledFilters.limit).toBe(1);
+      expect(calledFilters.offset).toBe(0);
 
       expect(result.page).toBe(1);
       expect(result.perPage).toBe(1);
@@ -192,7 +189,7 @@ describe("GetTransactionsWithCounterpartsUsecase", () => {
         categoryKey: "utilities",
         searchQuery: "電気代",
         limit: 25,
-        offset: 25, // (2 - 1) * 25
+        offset: 25,
         sortField: "debitAmount",
         sortOrder: "desc",
       });

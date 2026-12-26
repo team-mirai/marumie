@@ -11,12 +11,12 @@ const data: BalanceSnapshotData[] = [
   {
     organizationSlug: 'sample-party',
     snapshotDate: new Date('2024-12-31'),
-    balance: 2000000, // 200万円
+    balance: 2_000_000,
   },
   {
     organizationSlug: 'sample-party',
     snapshotDate: new Date('2025-12-30'),
-    balance: 3000000, // 300万円
+    balance: 3_000_000,
   },
 ];
 

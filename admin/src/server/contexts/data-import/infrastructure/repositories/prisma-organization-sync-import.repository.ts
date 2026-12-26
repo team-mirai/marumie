@@ -24,18 +24,13 @@ import type {
   SyncImportTargetOrganization,
 } from "@/server/contexts/data-import/domain/repositories/organization-sync-import-repository.interface";
 
-/** Prisma のクライアント（トランザクション中とそれ以外のどちらでも同じ読み出しを使う）。 */
 type ReadClient = Prisma.TransactionClient | PrismaClient;
 
-/**
- * 1 文あたり PostgreSQL のバインド変数上限（65535）を超えないための分割サイズ。
- * 最も列数の多い取引（20 列超）に合わせて小さめに取る。
- */
+// why: PostgreSQL は 1 文のバインド変数が 65535 個までなので、最も列数の多い取引（20 列超）に合わせて小さめに分ける
 const INSERT_CHUNK_SIZE = 1000;
-/** `name IN (...)` で引くときの分割サイズ。 */
 const LOOKUP_CHUNK_SIZE = 5000;
 
-/** 団体まるごとの置き換えは既定の 5 秒では終わらないので、余裕を持たせる。 */
+// why: Prisma の対話的トランザクションは既定で 5 秒で打ち切られ、団体まるごとの置き換えはその間に終わらない
 const REPLACE_TRANSACTION_TIMEOUT_MS = 300_000;
 const REPLACE_TRANSACTION_MAX_WAIT_MS = 15_000;
 
@@ -47,15 +42,10 @@ function chunk<T>(items: T[], size: number): T[][] {
   return chunks;
 }
 
-/** `@db.Date` のカラムは UTC 0 時の Date として扱う（書き出し側と対称）。 */
 function toDateOnly(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
 }
 
-/**
- * 直前に自分で作った ID 対応表を引く。引けないのは実装の不整合なので、
- * 中途半端な紐づけを入れずにトランザクションごと失敗させる。
- */
 function resolveId<T>(idByKey: Map<string, T>, key: string, label: string): T {
   const id = idByKey.get(key);
   if (id === undefined) {
@@ -64,10 +54,7 @@ function resolveId<T>(idByKey: Map<string, T>, key: string, label: string): T {
   return id;
 }
 
-/**
- * 取引の自然キー (年度, transaction_no) を Map のキーにする。
- * transaction_no は年度ごとに振り直されるので、番号だけでは別年度の取引と取り違える。
- */
+// why: 取り込み元の会計ソフトは transaction_no を年度ごとに振り直すので、番号だけでは別年度の取引と取り違える
 function transactionKey(transaction: { financialYear: number; transactionNo: string }): string {
   return `${transaction.financialYear}:${transaction.transactionNo}`;
 }
@@ -81,7 +68,6 @@ function toTransactionCreateInput(
     transactionNo: transaction.transactionNo,
     transactionDate: toDateOnly(transaction.transactionDate),
     financialYear: transaction.financialYear,
-    // パーサーが現在の enum の値であることを検証済み。
     transactionType: transaction.transactionType as TransactionType,
     debitAccount: transaction.debitAccount,
     debitSubAccount: transaction.debitSubAccount,
@@ -174,21 +160,15 @@ export class PrismaOrganizationSyncImportRepository implements IOrganizationSync
           );
         }
 
-        // 1. 既存の取引と残高を消す。取引の紐づけ（transaction_counterparts /
-        //    transaction_donors）は onDelete: Cascade で一緒に消える。
         const { count: deletedTransactionCount } = await tx.transaction.deleteMany({
           where: { politicalOrganizationId },
         });
         await tx.balanceSnapshot.deleteMany({ where: { politicalOrganizationId } });
 
-        // 2. 取引先・寄付者は他団体と共有されうるので消さない。
-        //    自然キーで既存を再利用し、無いものだけ作る。
         const { counterparts, donors } = collectDistinctCounterpartsAndDonors(file);
         const counterpartResult = await ensureCounterparts(tx, counterparts);
         const donorResult = await ensureDonors(tx, donors);
 
-        // 3. 取引を入れる。紐づけの INSERT には transactions の category_key を見る
-        //    DB トリガーがあるため、必ず取引を先に入れる。
         for (const transactionChunk of chunk(file.transactions, INSERT_CHUNK_SIZE)) {
           await tx.transaction.createMany({
             data: transactionChunk.map((transaction) =>
@@ -197,7 +177,7 @@ export class PrismaOrganizationSyncImportRepository implements IOrganizationSync
           });
         }
 
-        // createMany は ID を返さないので、自然キー (団体, 年度, transaction_no) で引き直す。
+        // why: Prisma の createMany は作った行の ID を返さないので、自然キー (団体, 年度, transaction_no) で引き直す
         const insertedTransactions = await tx.transaction.findMany({
           where: { politicalOrganizationId },
           select: { id: true, financialYear: true, transactionNo: true },
@@ -206,7 +186,6 @@ export class PrismaOrganizationSyncImportRepository implements IOrganizationSync
           insertedTransactions.map((transaction) => [transactionKey(transaction), transaction.id]),
         );
 
-        // 4. 取引先・寄付者の紐づけを入れる。
         const counterpartLinks = file.transactions.flatMap((transaction) =>
           transaction.counterpart
             ? [
@@ -251,7 +230,6 @@ export class PrismaOrganizationSyncImportRepository implements IOrganizationSync
           await tx.transactionDonor.createMany({ data: linkChunk });
         }
 
-        // 5. 残高を入れ直す。
         for (const snapshotChunk of chunk(file.balanceSnapshots, INSERT_CHUNK_SIZE)) {
           await tx.balanceSnapshot.createMany({
             data: snapshotChunk.map((snapshot) => ({
@@ -264,8 +242,6 @@ export class PrismaOrganizationSyncImportRepository implements IOrganizationSync
           });
         }
 
-        // 6. 報告書プロフィールは団体 × 年度で上書きする
-        //    （ファイルに無い年度はこの環境の内容を残す）。
         for (const profile of file.organizationReportProfiles) {
           const values = {
             officialName: profile.officialName,
@@ -310,10 +286,6 @@ export class PrismaOrganizationSyncImportRepository implements IOrganizationSync
   }
 }
 
-/**
- * トランザクションが制限時間を超えて取り消された（P2028）ことを、画面に出せるエラーにする。
- * それ以外のエラーはそのまま返す。
- */
 function toTimeoutErrorIfExpired(error: unknown): unknown {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2028") {
     return new SyncImportTimeoutError(
@@ -324,10 +296,6 @@ function toTimeoutErrorIfExpired(error: unknown): unknown {
   return error;
 }
 
-/**
- * 取引先の一意制約 (name, address) は団体をまたぐグローバル制約なので、
- * 照合は団体を見ずに行う。`name IN (...)` で絞ってから address まで含めて突き合わせる。
- */
 async function findCounterpartIdsByKey(
   client: ReadClient,
   keys: SyncImportCounterpartKey[],
@@ -348,7 +316,6 @@ async function findCounterpartIdsByKey(
   return idByKey;
 }
 
-/** 寄付者の一意制約 (name, address, donor_type) も同様にグローバル制約。 */
 async function findDonorIdsByKey(
   client: ReadClient,
   keys: SyncImportDonorKey[],
@@ -377,12 +344,6 @@ interface EnsureResult {
   createdCount: number;
 }
 
-/**
- * ファイルの取引先を自然キーで引き当て、無いものだけ作って ID 対応表を返す。
- * 既存の取引先は他団体でも使われているので、郵便番号などの属性は書き換えない。
- * 別の取り込みが同じ取引先を先に作っていた場合は一意制約（address NULL も重複扱い）に当たるので
- * skipDuplicates で読み飛ばし、引き直しでその行の ID を使う。作成件数は実際に挿入できた行数を返す。
- */
 async function ensureCounterparts(
   tx: Prisma.TransactionClient,
   counterparts: SyncExportCounterpart[],
@@ -413,7 +374,6 @@ async function ensureCounterparts(
   return { idByKey, createdCount };
 }
 
-/** 寄付者も同じく、自然キーで既存を再利用し、無いものだけ作る。 */
 async function ensureDonors(
   tx: Prisma.TransactionClient,
   donors: SyncExportDonor[],
@@ -425,7 +385,6 @@ async function ensureDonors(
   for (const missingChunk of chunk(missing, INSERT_CHUNK_SIZE)) {
     const { count } = await tx.donor.createMany({
       data: missingChunk.map((donor) => ({
-        // パーサーが現在の enum の値であることを検証済み。
         donorType: donor.donorType as DonorType,
         name: donor.name,
         address: donor.address,

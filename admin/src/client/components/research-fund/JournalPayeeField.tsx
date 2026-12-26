@@ -23,14 +23,6 @@ const linkSources: Record<PayeeLinkSource, string> = {
   ai: "AIで紐づけ",
 };
 
-/**
- * 詳細カードの「事務所内の管理」の支払先の行。支払先（支出を受けた者）を表示し、紐づけ・変更・解除する。
- *
- * 支払先は議員課提出用の帳簿の情報で公開内容に影響しないので、公開中の仕訳でも変更でき、
- * 仕訳の編集フォームとは別にすぐ保存する。1 枚の書類の発行元は 1 者なので、
- * 同じ書類から作られた仕訳があれば既定でまとめて同じ支払先に紐づける。
- * 支払先が未設定で書類から発行元が読み取れていれば、その内容で支払先を作って紐づけられる。
- */
 export function JournalPayeeField({
   entry,
   entries,
@@ -43,15 +35,10 @@ export function JournalPayeeField({
   onCreate,
 }: {
   entry: ReviewEntry;
-  /** 帳簿の全仕訳（同じ書類の仕訳を探す） */
   entries: readonly ReviewEntry[];
-  /** 帳簿の議員の支払先 */
   payees: readonly Payee[];
-  /** 支払先を新規作成するときの住所検索に使う帳簿の議員 */
   target: Pick<Extract<AdminTarget, { kind: "research-fund" }>, "politicianId" | "bookId">;
-  /** 支払先の一覧ページのパス。支払先の詳細ページへのリンクに使う */
   payeesPath: string;
-  /** 編集中の変更を破棄して画面を離れてよいか（支払先の詳細ページへ移る前に確かめる） */
   allowLeave: () => boolean;
   pending: boolean;
   onLink: (targets: readonly ReviewEntry[], payeeId: string | null) => void;
@@ -163,7 +150,6 @@ export function JournalPayeeField({
         </>
       )}
       <PayeeLinkDialog
-        // 開くたびに今の支払先から選び直せるよう、開閉で作り直す
         key={String(linking)}
         open={linking}
         onOpenChange={setLinking}

@@ -24,7 +24,6 @@ import type {
   AddressSearchResult,
 } from "@/server/contexts/report/presentation/types/address-search";
 
-/** 候補選択時に返されるデータ */
 export interface CounterpartSearchResult {
   name: string;
   postalCode: string | null;
@@ -32,16 +31,12 @@ export interface CounterpartSearchResult {
 }
 
 interface AddressInputProps {
-  /** 検索クエリ（摘要）のデフォルト値 */
   defaultSearchQuery?: string;
-  /** 候補を選択したときのコールバック */
   onSelect: (result: CounterpartSearchResult) => void;
   disabled?: boolean;
-  /** 住所検索の実行。省略すると政治資金の取引先の住所検索を使う */
   searchAddress?: SearchAddress;
 }
 
-/** 確度ラベル。ブランド外の色（黄・オレンジ）は使わず、高=teal deep / 中=墨 / 低=赤で表す */
 function getConfidenceLabel(confidence: AddressCandidate["confidence"]) {
   switch (confidence) {
     case "high":
@@ -70,12 +65,6 @@ function getErrorMessage(searchResult: AddressSearchResult | null): string {
   }
 }
 
-/**
- * 住所の AI 検索フォーム。検索中はフォームを止めてスピナーを出し、
- * 終わったら候補（または該当なし・エラー）をモーダルで見せる。
- * 利用箇所の多くは既にダイアログの中にあるが、Radix の Dialog は入れ子にでき、
- * Esc・外側クリックは一番上のモーダルだけを閉じる（親のダイアログは閉じない）。
- */
 export function AddressInput({
   defaultSearchQuery = "",
   onSelect,
@@ -85,7 +74,6 @@ export function AddressInput({
   const searchQueryId = useId();
   const hintId = useId();
 
-  // 検索クエリ（摘要）は内部状態として管理
   const [searchQuery, setSearchQuery] = useState(defaultSearchQuery);
   const [isResultOpen, setIsResultOpen] = useState(false);
 
@@ -114,7 +102,6 @@ export function AddressInput({
 
   return (
     <div className="rounded-lg border border-border bg-secondary">
-      {/* 検索フォーム */}
       <div className="space-y-3 p-4">
         <p className="text-xs font-bold text-foreground">AI検索で入力を補助</p>
 
@@ -172,7 +159,6 @@ export function AddressInput({
         )}
       </div>
 
-      {/* 検索結果（候補・該当なし・エラー）はモーダルで見せる */}
       <Dialog open={isResultOpen} onOpenChange={setIsResultOpen}>
         <DialogContent className="max-h-[85vh] w-[calc(100vw-2rem)] max-w-xl overflow-y-auto">
           <DialogHeader>
