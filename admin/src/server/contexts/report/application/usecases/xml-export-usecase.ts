@@ -5,7 +5,8 @@ import {
   serializeReportData,
   KNOWN_FORM_IDS,
 } from "@/server/contexts/report/domain/services/report-serializer";
-import type { ReportData } from "@/server/contexts/report/domain/models/report-data";
+import { ReportData } from "@/server/contexts/report/domain/models/report-data";
+import { SummaryData } from "@/server/contexts/report/domain/models/summary-data";
 import { buildReportFilename } from "@/server/contexts/report/domain/models/report-filename";
 import type { DonationAssembler } from "@/server/contexts/report/application/services/donation-assembler";
 import type { ExpenseAssembler } from "@/server/contexts/report/application/services/expense-assembler";
@@ -36,6 +37,11 @@ export class XmlExportUsecase {
 
   async execute(input: XmlExportInput): Promise<XmlExportResult> {
     const reportData = await this.assembleReportData(input);
+
+    const summaryErrors = SummaryData.validate(ReportData.getSummary(reportData));
+    if (summaryErrors.length > 0) {
+      throw new Error(summaryErrors.map((e) => e.message).join("\n"));
+    }
 
     const xml = serializeReportData(reportData);
 

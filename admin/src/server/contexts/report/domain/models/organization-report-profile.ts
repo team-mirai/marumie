@@ -1,3 +1,4 @@
+import { SUMMARY_AMOUNT_MAX } from "@/server/contexts/report/domain/models/summary-data";
 import {
   type ValidationError,
   ValidationErrorCode,
@@ -121,8 +122,7 @@ export const ORGANIZATION_REPORT_PROFILE_LIMITS = {
   // why: 様式その1 には GIIN1〜GIIN3 の 3 人分の欄しか無い
   dietMembers: 3,
   dietMemberPeriods: 3,
-  // why: 様式その2 の ZENNEN_KKS_GK は 12 桁まで（docs/reference/report-format.md）
-  previousYearCarryover: 999_999_999_999,
+  previousYearCarryover: SUMMARY_AMOUNT_MAX,
 } as const;
 
 const LIMITS = ORGANIZATION_REPORT_PROFILE_LIMITS;
