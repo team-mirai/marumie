@@ -1,6 +1,5 @@
 import type { ResearchFundExpenseView } from "@/server/contexts/research-fund/domain/models/research-fund-page";
 
-/** 明細の金額。政治団体の出入金明細と同じく、入金は「+」・緑、出金は「-」・赤で出す。 */
 export default function ResearchFundAmount({
   row,
   className,

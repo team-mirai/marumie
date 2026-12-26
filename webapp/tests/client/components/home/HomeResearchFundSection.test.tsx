@@ -1,3 +1,4 @@
+import { parse } from "node-html-parser";
 import { renderToStaticMarkup } from "react-dom/server";
 import HomeResearchFundSection from "@/client/components/home/HomeResearchFundSection";
 import type {
@@ -6,7 +7,6 @@ import type {
   ResearchFundHomeYearView,
 } from "@/server/contexts/research-fund/domain/models/research-fund-home-summary";
 
-// サンキー図の中身はこのテストの対象外なので描かない（図は sankey-layout のテストで確かめる）
 jest.mock("@/client/components/top-page/features/charts/SankeyChart", () => ({
   __esModule: true,
   default: () => null,
@@ -146,7 +146,6 @@ describe("HomeResearchFundSection", () => {
       politician({ slug: "sample-hanako", name: "サンプル花子" }),
     ]);
 
-    // PC の見出しは、タイトル・›・期間が 1 つのリンク
     expect(html).toMatch(
       /<a [^>]*href="\/p\/sample-taro\/2026"><h3[^>]*>サンプル太郎の調研<span class="whitespace-nowrap">費<span aria-hidden="true".*?<\/h3><span [^>]*>2026年2-8月分<\/span><\/a>/,
     );
@@ -190,6 +189,15 @@ describe("HomeResearchFundSection", () => {
     expect(html).not.toContain("さんぷるたろう");
   });
 
+  it("金額欄には支給総額と支出総額だけを出し、未使用分は出さない", () => {
+    const html = render([politician()]);
+    const labels = parse(html)
+      .querySelectorAll("dt")
+      .map((dt) => dt.text.trim());
+
+    expect(new Set(labels)).toEqual(new Set(["支給総額", "支出総額"]));
+  });
+
   it("図の下に未使用分の返還の注記を PC・SP の両方に出す", () => {
     const html = render([politician()]);
 
@@ -213,15 +221,12 @@ describe("HomeResearchFundSection", () => {
       const html = render([politician({ years: [YEAR_2025, year()] })]);
 
       const segments = html.match(/<fieldset aria-label="表示する年"[\s\S]*?<\/fieldset>/g) ?? [];
-      // PC の見出しの行と SP の開いたカード
       expect(segments).toHaveLength(2);
       for (const segment of segments) {
         expect(segment).toMatch(/<button type="button" aria-pressed="false"[^>]*>2025<\/button>/);
         expect(segment).toMatch(/<button type="button" aria-pressed="true"[^>]*>2026<\/button>/);
       }
-      // SP の押せない年のラベルは出さない
       expect(html).not.toMatch(/>2026(<!-- -->)?年<\/span>/);
-      // 中身・リンク先は 2026 年分
       expect(html).toContain("2026年2-8月分");
       expect(html).not.toContain("2025年8-12月分");
       expect(html).toContain("2026.8.20 更新");
@@ -235,7 +240,6 @@ describe("HomeResearchFundSection", () => {
         politician({ slug: "sample-hanako", name: "サンプル花子" }),
       ]);
 
-      // 2年分ある先頭の議員の分（PC・SP）だけ
       expect(html.match(/aria-label="表示する年"/g)).toHaveLength(2);
     });
 

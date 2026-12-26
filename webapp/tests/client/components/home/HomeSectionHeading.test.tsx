@@ -16,7 +16,7 @@ describe("HomeSectionHeading", () => {
   });
 
   it("書体は指定せず、ページ全体の指定（Noto Sans JP が先頭）を引き継ぐ", () => {
-    // ヒラギノを先頭にすると、Mac では W6 に頭打ちになり v9 より細く描かれる
+    // why: ヒラギノは W6 より太い字形が Mac に無く、900 を指定しても細く描かれる
     const className = heading?.getAttribute("class") ?? "";
     expect(className).not.toContain("font-family");
     expect(className).not.toContain("Hiragino");

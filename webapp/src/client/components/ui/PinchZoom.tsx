@@ -5,24 +5,19 @@ import { type ReactNode, type TouchEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useInView } from "@/client/lib/use-in-view";
 
-/** 拡大の上限（元の幅の何倍まで広げるか） */
 const MAX_SCALE = 3.2;
-/** 「拡大」ボタンで広げる倍率 */
 const BUTTON_SCALE = 2.2;
 
 interface PinchZoomProps {
   children: ReactNode;
   className?: string;
-  /** SP で図の上に「指を広げて拡大」の案内を数秒だけ重ねるか。トップでは 1 枚目の図にだけ出す */
   hint?: boolean;
-  /** 変わったら案内を出し直す（区分の切り替えで図を作り直したときなど） */
   hintKey?: string;
 }
 
 interface PinchState {
   distance: number;
   scale: number;
-  /** 2本の指の中点（コンテナ内の座標）と、その位置のスクロール前の中身の座標 */
   midX: number;
   contentX: number;
 }
@@ -32,12 +27,6 @@ function touchDistance(touches: TouchEvent["touches"]): number {
   return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
 }
 
-/**
- * 中身を全体表示にしたまま、2本指のピンチで拡大できるようにする（SP の収支の流れ用）。
- * 拡大中は横にも縦にもスクロールできる。中身は元の幅で描いたものを CSS の拡大で大きくするので、
- * 文字や線もいっしょに大きくなる。元の大きさ近くまで縮めると全体表示に戻す。
- * ピンチできない人のために、SP では右上に「拡大」ボタンを置き、拡大中は「全体を表示」に入れ替える（スタイルの一部は globals.css）。
- */
 export default function PinchZoom({
   children,
   className = "",
@@ -53,7 +42,6 @@ export default function PinchZoom({
   const [baseSize, setBaseSize] = useState<{ width: number; height: number } | null>(null);
   const { ref: frameRef, inView } = useInView<HTMLDivElement>();
 
-  // 拡大前の大きさを覚えておき、拡大中もその大きさで描く
   const measureBaseSize = () => {
     const content = contentRef.current;
     if (baseSize || !content) return baseSize;
@@ -83,7 +71,7 @@ export default function PinchZoom({
       MAX_SCALE,
       Math.max(1, (pinch.scale * touchDistance(event.touches)) / pinch.distance),
     );
-    // 拡大後の幅を先に DOM に反映してから、指の間の位置が動かないようにスクロールを合わせる
+    // why: React は state の更新を後でまとめて DOM に反映するので、flushSync で幅を広げてからでないと scrollLeft が古い幅で頭打ちになる
     flushSync(() => setScale(next));
     container.scrollLeft = pinch.contentX * next - pinch.midX;
   };
@@ -97,7 +85,6 @@ export default function PinchZoom({
     }
   };
 
-  // ボタンは押すと消えて入れ替わるので、フォーカスも入れ替わった側のボタンへ移す
   const handleZoom = () => {
     if (!measureBaseSize()) return;
     flushSync(() => setScale(BUTTON_SCALE));
@@ -163,7 +150,6 @@ export default function PinchZoom({
           全体を表示
         </button>
       ) : (
-        // 見出し「支給／支出」の行の右端に収まる 32px。押せる範囲は周りに広げて 44px にする
         <button
           ref={zoomButtonRef}
           type="button"

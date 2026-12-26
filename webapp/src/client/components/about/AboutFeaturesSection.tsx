@@ -7,7 +7,6 @@ import RevealHeadingText from "@/client/components/common/RevealHeadingText";
 interface Feature {
   no: string;
   title: ReactNode;
-  /** 見出しと本文の間に置くもの（タグの並びなど） */
   extra?: ReactNode;
   body: string;
   image: { src: string; alt: string; background: string; position?: string };
@@ -101,10 +100,6 @@ const OLD_REPORT_POINTS = [
   },
 ];
 
-/**
- * 「まる見え政治資金・4つの特徴」。特徴ごとに画像と文を左右交互に並べ（SP は文の下に画像）、
- * 最後にこれまでの政治資金収支報告書の公開のされ方をグレーの囲みで出す。
- */
 export default function AboutFeaturesSection() {
   return (
     <AboutCard labelledBy="about-feat">
@@ -129,7 +124,6 @@ export default function AboutFeaturesSection() {
             index % 2 === 1 ? "flex-row-reverse" : ""
           }`}
         >
-          {/* SP は文を先に、画像をその下に出す */}
           <div
             className={`relative order-2 aspect-[4/3] min-w-0 flex-[1_1_340px] overflow-hidden rounded-[20px] min-[641px]:order-none ${feature.image.background}`}
           >
@@ -142,7 +136,6 @@ export default function AboutFeaturesSection() {
             />
           </div>
           <div className="order-1 flex min-w-0 flex-[1_1_340px] flex-col gap-3.5 min-[641px]:order-none">
-            {/* 番号と見出しの間は詰める（6px） */}
             <span className="font-num -mb-2 text-[clamp(44px,4.6vw,64px)] font-bold leading-none tracking-[-0.02em] text-[#30BCA7]">
               {feature.no}
             </span>

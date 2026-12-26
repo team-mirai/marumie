@@ -14,9 +14,7 @@ import type {
 
 interface Props {
   data: ResearchFundPageData;
-  /** 議員の顔写真の URL。未登録なら null（人型のアイコンにする） */
   photoUrl: string | null;
-  /** 見出しの上の小さな行（例: 「峰島侑也の調研費・2026年」） */
   eyebrow: string;
   updatedAt: string;
 }
@@ -33,7 +31,6 @@ function formatPeriod(period: ResearchFundGroupView["period"]): string {
     : `${formatDate(period.start)}〜${formatDate(period.end)}`;
 }
 
-/** 用途の番号の前に置く栞の形 */
 function BookmarkIcon() {
   return (
     <svg
@@ -50,7 +47,6 @@ function BookmarkIcon() {
   );
 }
 
-/** 報告リンクの SNS の名前の代わりに出すアイコン（v9 の YouTube の赤い再生ボタンと X の記号） */
 function SnsIcon({ sns }: { sns: OutcomeSnsKind }) {
   if (sns === "YouTube") {
     return (
@@ -100,12 +96,9 @@ function OutcomeLink({ label, url }: { label: string; url: string }) {
   );
 }
 
-/** SP では包みの要素をなくし、中身を行の格子に直接並べる（番号と期間 → 名前 → 金額 → 区分 → 説明 → 報告リンク → 明細） */
 const SP_FLAT = "contents min-[641px]:flex min-[641px]:min-w-0 min-[641px]:flex-col";
-/** SP で行の幅いっぱいに置く */
 const SP_FULL = "col-span-full min-[641px]:col-auto";
 
-/** 活用方針と主な用途。活用方針と、支出群ごとの用途の一覧。 */
 export default function ResearchFundHighlightsSection({
   data,
   photoUrl,
@@ -122,7 +115,6 @@ export default function ResearchFundHighlightsSection({
       updatedAt={updatedAt}
     >
       {data.policyComment && (
-        // PC は顔写真を左に置き、右に緑の短い線つきの小見出しと本文。SP は顔写真と「POLICY」・小見出しを並べ、本文は幅いっぱい
         <div className="grid grid-cols-[56px_minmax(0,1fr)] items-center gap-x-4 gap-y-3.5 min-[641px]:grid-cols-[88px_minmax(0,1fr)] min-[641px]:items-start min-[641px]:gap-9">
           <PoliticianAvatar
             photoUrl={photoUrl}
@@ -150,7 +142,6 @@ export default function ResearchFundHighlightsSection({
       )}
 
       {data.groups.length > 0 && (
-        // PC は目次（番号・名前・説明・金額の4列）、SP は見開き（番号と期間 → 名前 → 金額 → 区分 → 説明 → 報告リンク → 明細）
         <div>
           <div className="hidden border-b-2 border-[#0A1A17] pb-3.5 min-[641px]:block">
             <b className="text-[15px] font-extrabold tracking-[0.08em] text-[#0A1A17]">主な用途</b>
@@ -159,7 +150,6 @@ export default function ResearchFundHighlightsSection({
             <ResearchFundHighlightRow
               key={group.id}
               groupId={group.id}
-              // ヘッダーが固定表示なので、ページ内リンクで飛んだときに行が隠れないよう上を空ける。
               className="grid scroll-mt-[120px] grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 gap-y-3 py-7 max-[641px]:border-t max-[641px]:border-[#DCE4E1] max-[641px]:first-of-type:border-t-2 max-[641px]:first-of-type:border-[#0A1A17] max-[641px]:last-of-type:pb-1 min-[641px]:grid-cols-[72px_minmax(0,1fr)_minmax(0,1.15fr)_176px] min-[641px]:gap-x-7 min-[641px]:gap-y-2 min-[641px]:border-b min-[641px]:border-[#DCE4E1] min-[641px]:pt-[34px] min-[641px]:pb-8"
             >
               <span
@@ -204,7 +194,6 @@ export default function ResearchFundHighlightsSection({
                       outcome.url ? (
                         <OutcomeLink key={outcome.label} label={outcome.label} url={outcome.url} />
                       ) : (
-                        // 成果物の公開が間に合っていない支出群も隠さず、準備中と明示する。
                         <span key={outcome.label} className="text-sm text-[#9CA3AF]">
                           {outcome.label}：報告は準備中
                         </span>

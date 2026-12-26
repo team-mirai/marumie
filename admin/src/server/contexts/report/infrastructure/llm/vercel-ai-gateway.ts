@@ -11,7 +11,6 @@ import type {
   CounterpartAddressSearchResult,
 } from "@/server/contexts/report/domain/models/counterpart-address-search";
 
-/** 取引先の住所検索に使うモデル。環境変数で差し替えられる */
 function addressSearchModel(): string {
   return process.env.COUNTERPART_ADDRESS_SEARCH_MODEL?.trim() || "claude-opus-5-5";
 }

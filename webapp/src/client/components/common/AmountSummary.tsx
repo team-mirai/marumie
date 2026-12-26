@@ -4,30 +4,15 @@ import { formatAmount } from "@/client/lib/financial-calculator";
 
 interface AmountSummaryItem {
   label: string;
-  /** ラベルの前に置く色の印 */
   color: string;
-  /** 円単位の金額。億・万円の表記にして出す。取得できなかったときは null */
   amount: number | null;
 }
 
 interface AmountSummaryProps {
   items: AmountSummaryItem[];
-  /**
-   * 文字の大きさ。"compact" はトップページの政治団体カードのように、横に並べた幅の狭いカードで使う。
-   * 金額を小さくし、収まらないときは折り返す
-   */
   size?: "default" | "compact";
-  /**
-   * トップページの政党・政治団体のカード（v9）。PC は金額欄の上の罫線を黒にし、
-   * SP（〜600px）は 1 行ごとに項目名を左・金額を右に並べる
-   */
   home?: boolean;
-  /** PC（641px〜）は金額欄の上の罫線を黒にする（v9 の政党ページの白いカード）。home を指定したときも黒になる */
   darkTopRule?: boolean;
-  /**
-   * 狭い画面でも縦に積まず、横に並べる（ラベルの下に金額、左揃え）。
-   * トップの議員カード（SP）を開いた中身で使う。数字は政党・政治団体のカードの SP と同じ 26px
-   */
   columns?: boolean;
 }
 
@@ -69,10 +54,6 @@ const SIZE_CLASSES = {
   },
 } as const;
 
-/**
- * 見出しカードの金額欄（収入総額・支出総額・収支など。2つか3つ）。罫線で区切って横に並べ、狭い画面では縦に積む。
- * 数字は v9 と同じ書体（Poppins）で、画面に入ったときにカウントアップする。
- */
 export default function AmountSummary({
   items,
   size = "default",
@@ -133,7 +114,6 @@ export default function AmountSummary({
                       {amount.secondary}
                     </em>
                   )}
-                  {/* 万が 0 で空のときも部品は残す（切り替えで現れたときに 0 から数え直さないように） */}
                   <CountUpNumber
                     value={amount.tertiary}
                     amountKey={String(item.amount)}

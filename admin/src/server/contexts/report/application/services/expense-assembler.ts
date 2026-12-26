@@ -1,9 +1,3 @@
-/**
- * Expense Assembler
- *
- * AppService that assembles ExpenseData by fetching data from repositories
- * and converting to domain objects.
- */
 import "server-only";
 
 import type { IReportTransactionRepository } from "@/server/contexts/report/domain/repositories/report-transaction-repository.interface";
@@ -25,18 +19,10 @@ import {
 import { GrantExpenditureSection } from "@/server/contexts/report/domain/models/grant-expenditure";
 import type { ExpenseData } from "@/server/contexts/report/domain/models/report-data";
 
-// ============================================================
-// Types
-// ============================================================
-
 export interface ExpenseAssemblerInput {
   politicalOrganizationId: string;
   financialYear: number;
 }
-
-// ============================================================
-// Assembler
-// ============================================================
 
 export class ExpenseAssembler {
   constructor(private repository: IReportTransactionRepository) {}
@@ -77,7 +63,6 @@ export class ExpenseAssembler {
       this.repository.findPersonnelExpenseTransactions(filters),
     ]);
 
-    // Build expense sections
     const utilityExpenses = UtilityExpenseSection.fromTransactions(utilityTransactions);
     const suppliesExpenses = SuppliesExpenseSection.fromTransactions(suppliesTransactions);
     const officeExpenses = OfficeExpenseSection.fromTransactions(officeTransactions);
@@ -98,7 +83,6 @@ export class ExpenseAssembler {
       otherPoliticalTransactions,
     );
 
-    // Build Sheet 16 (SYUUSHI07_16) from all expense sections with koufukin flag
     const grantExpenditures = GrantExpenditureSection.fromExpenseSections({
       utilityExpenses,
       suppliesExpenses,
@@ -115,13 +99,10 @@ export class ExpenseAssembler {
     });
 
     return {
-      // SYUUSHI07_13: 人件費（シート14には明細を出力しないが、シート13の総括表に必要）
       personnelExpenses: PersonnelExpenseSection.fromTransactions(personnelTransactions),
-      // SYUUSHI07_14: 経常経費
       utilityExpenses,
       suppliesExpenses,
       officeExpenses,
-      // SYUUSHI07_15: 政治活動費（全9区分）
       organizationExpenses,
       electionExpenses,
       publicationExpenses,
@@ -131,7 +112,6 @@ export class ExpenseAssembler {
       researchExpenses,
       donationGrantExpenses,
       otherPoliticalExpenses,
-      // SYUUSHI07_16: 本部又は支部に対する交付金の支出
       grantExpenditures,
     };
   }

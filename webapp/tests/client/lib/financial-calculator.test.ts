@@ -6,7 +6,6 @@ describe("formatAmount", () => {
     input: number;
     expected: FormattedAmount;
   }> = [
-    // 基本的な万円表示
     {
       description: "0円",
       input: 0,
@@ -18,14 +17,12 @@ describe("formatAmount", () => {
       expected: { main: "100", secondary: "", tertiary: "", unit: "万円" },
     },
 
-    // 億円（余りなし）
     {
       description: "100,000,000円 = 1億円",
       input: 100000000,
       expected: { main: "1", secondary: "億", tertiary: "", unit: "円" },
     },
 
-    // 億円（余りあり）
     {
       description: "150,000,000円 = 1億5,000万円",
       input: 150000000,
@@ -52,7 +49,6 @@ describe("formatAmount", () => {
       expected: { main: "1,234", secondary: "億", tertiary: "5,678", unit: "万円" },
     },
 
-    // 1万円未満は円で出す
     {
       description: "800円",
       input: 800,
@@ -69,7 +65,6 @@ describe("formatAmount", () => {
       expected: { main: "-800", secondary: "", tertiary: "", unit: "円" },
     },
 
-    // 四捨五入の境界値
     {
       description: "14,999円 = 1万円（四捨五入で切り下げ）",
       input: 14999,
@@ -81,14 +76,12 @@ describe("formatAmount", () => {
       expected: { main: "2", secondary: "", tertiary: "", unit: "万円" },
     },
 
-    // 億円への四捨五入
     {
       description: "99,995,000円 = 1億円（四捨五入で億円になる）",
       input: 99995000,
       expected: { main: "1", secondary: "億", tertiary: "", unit: "円" },
     },
 
-    // マイナス値
     {
       description: "-1,000,000円 = -100万円",
       input: -1000000,

@@ -11,7 +11,6 @@ const WHY_PREFIX = "why:";
 export const UNCLEANED_AREAS = [
   "admin/app",
   "admin/client",
-  "admin/contexts/report（domain 以外）",
   "admin/e2e",
   "admin/prisma",
   "admin/server",
@@ -22,7 +21,6 @@ export const UNCLEANED_AREAS = [
   "shared",
   "webapp/__mocks__",
   "webapp/app",
-  "webapp/client",
   "webapp/e2e",
   "webapp/server",
   "webapp/shared",

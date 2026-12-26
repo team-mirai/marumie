@@ -36,7 +36,6 @@ describe("formatUpdatedAt", () => {
 
 describe("formatAsOfDate", () => {
   it("日本時間の日付で「〜時点」の見た目と読み上げを返す", () => {
-    // UTC 11/15 16:00 は日本時間 11/16 の 1:00
     expect(formatAsOfDate(new Date("2026-11-15T16:00:00Z"))).toEqual({
       text: "2026.11.16時点",
       spoken: "2026年11月16日時点",

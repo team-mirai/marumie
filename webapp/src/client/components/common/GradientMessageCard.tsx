@@ -3,21 +3,12 @@ import type { ReactNode } from "react";
 
 interface GradientMessageCardProps {
   title: string;
-  /** 見出しの末尾に添える絵文字。読み上げない */
   emoji?: string;
-  /** 見出しの下に置く本文。 */
   children: ReactNode;
-  /** 置く場所ごとの余白など */
   className?: string;
-  /** "home" はトップページ用。見出しの太さがトップだけ 700 になる */
   layout?: "default" | "home";
 }
 
-/**
- * 一言コメントの帯（v9 の .mt-band）。見出しと短い本文を載せる、緑グラデーションのカード。
- * 文字は見出し PC 26px・SP 20px、本文 PC 18px・SP 14px。
- * 見出しの太さは v9 の描画に合わせ、トップは 700、ほかのページは 900（v9 の h2 への 900 !important が効くため）。
- */
 export default function GradientMessageCard({
   title,
   emoji,

@@ -14,23 +14,16 @@ interface HeaderMegaMenuProps {
   menu: "pf" | "rf";
   organizations: HeaderOrganizationMenuItem[];
   politicians: HeaderPoliticianMenuItem[];
-  /** 「準備中」の議員。公開中の議員の後ろに「準備中」のタグを添えて並べる */
   comingSoonPoliticians?: ComingSoonPoliticianMenuItem[];
   onNavigate: () => void;
 }
 
-/** 調研費の議員を並べる列数。項目が入ってくる時差を行ごとにそろえるのに使う */
 const POLITICIAN_COLUMNS = 3;
 
-/** 開くときに項目が入ってくる順番（globals.css の `.mega-menu-item` が時差に使う） */
 function itemOrderStyle(order: number): CSSProperties {
   return { "--mega-menu-item-order": order } as CSSProperties;
 }
 
-/**
- * PC のナビの「政党・政治団体▼」「調研費▼」で開くメニュー（デザイン v8 のメガメニュー。調研費の見出しと年のピルは v9）。
- * 開くときの動き（幕が下りる・項目が順に入る。v9）は globals.css の `.mega-menu` に置く。
- */
 export default function HeaderMegaMenu({
   id,
   menu,
@@ -72,7 +65,6 @@ export default function HeaderMegaMenu({
                     </span>
                   )}
                 </Link>
-                {/* 年が1つだけなら切り替える先が無いので出さない */}
                 {organization.years.length > 1 && (
                   <HeaderYearPills
                     name={organization.name}
@@ -127,7 +119,6 @@ export default function HeaderMegaMenu({
                   />
                   {politician.name}
                 </Link>
-                {/* 公開している年が1つだけなら切り替える先が無いので出さない */}
                 {politician.years.length > 1 && (
                   <HeaderYearPills
                     name={`${politician.name}の調研費`}

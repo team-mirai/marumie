@@ -18,7 +18,6 @@ const LEGEND = [
 interface MonthlyTrendsSectionProps {
   monthlyData?: MonthlyData[];
   updatedAt: string;
-  /** 見出しの上の小さな行（例: 「チームみらい・2026年」） */
   eyebrow: string;
 }
 

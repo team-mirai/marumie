@@ -1,7 +1,3 @@
-/**
- * 金額を「1,537万円」「7億2,656万円」「800円」の形で表す（v9 の金額の書き方）。
- * 1万円以上は万円単位に丸め、4桁以上はカンマで区切る。小数・ゼロ埋めは使わない。負の値は先頭に「-」を付ける。
- */
 export function formatYen(yen: number): string {
   const abs = Math.round(Math.abs(yen) || 0);
   const sign = yen < 0 && abs > 0 ? "-" : "";

@@ -45,7 +45,6 @@ describe("mergeNavMembersAcrossYears", () => {
   const card = (slug: string, comingSoon = false) => ({ slug, name: `議員${slug}`, comingSoon });
 
   it("表示中の年度に公開していない議員も、公開している一番新しい年度へのリンクとして並べる", () => {
-    // 2025年は anno だけ公開、2026年は全員公開
     const members = mergeNavMembersAcrossYears(2025, [
       { financialYear: 2025, members: [card("anno")] },
       { financialYear: 2026, members: [card("anno"), card("mineshima"), card("takayama")] },
@@ -56,7 +55,6 @@ describe("mergeNavMembersAcrossYears", () => {
       ["mineshima", 2026],
       ["takayama", 2026],
     ]);
-    // 切り替える先があるので、前後の切り替えが出る
     expect(buildPoliticianNav(members, "anno")?.next.slug).toBe("mineshima");
   });
 

@@ -23,9 +23,6 @@ export interface GetCounterpartTransactionsResult {
   perPage: number;
 }
 
-/**
- * 特定のカウンターパートに紐づいている取引一覧を取得する
- */
 export class GetCounterpartTransactionsUsecase {
   constructor(private repository: ITransactionWithCounterpartRepository) {}
 

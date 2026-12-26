@@ -7,15 +7,12 @@ import {
   AboutSectionHeading,
 } from "@/client/components/about/AboutParts";
 
-/** 公開時のお知らせ（note） */
 const LAUNCH_NOTE_URL = "https://note.com/team_mirai_jp/n/n58fca6f9e4e8";
 
 interface AboutAimSectionProps {
-  /** 「実際のチームみらいの収支を見る」の行き先。政党のデータが無ければ null（ボタンを出さない） */
   partyHref: string | null;
 }
 
-/** 「目指していること」。まとめの文と、実際のチームみらいの収支（政党ページ）への入口を出す。 */
 export default function AboutAimSection({ partyHref }: AboutAimSectionProps) {
   return (
     <AboutCard labelledBy="about-aim" className="gap-10">

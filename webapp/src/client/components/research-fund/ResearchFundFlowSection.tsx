@@ -9,17 +9,14 @@ import type { SankeyData } from "@/types/sankey";
 
 interface Props {
   data: ResearchFundPageData;
-  /** 見出しの上の小さな行（例: 「峰島侑也の調研費・2026年」） */
   eyebrow: string;
   updatedAt: string;
 }
 
-/** ノードの無い図は「データが無い」として扱う */
 function nonEmpty(sankey: SankeyData): SankeyData | null {
   return sankey.nodes.length > 0 ? sankey : null;
 }
 
-/** 「調研費（調査研究広報滞在費）とは」の頭に付ける「？」のアイコン（v9） */
 function QuestionIcon() {
   return (
     <svg
@@ -44,7 +41,6 @@ function QuestionIcon() {
   );
 }
 
-/** 「チームみらいの調研費の使用方針」の頭に付ける書類のアイコン（v9） */
 function NoteIcon() {
   return (
     <svg
@@ -74,7 +70,6 @@ function NoteIcon() {
   );
 }
 
-/** 収支の流れ。調研費の説明・支給総額と支出総額・区分タブつきのサンキー。ページの h1 は議員カードの上に別に置くので h2 にする。 */
 export default function ResearchFundFlowSection({ data, eyebrow, updatedAt }: Props) {
   return (
     <SectionCard
@@ -85,12 +80,8 @@ export default function ResearchFundFlowSection({ data, eyebrow, updatedAt }: Pr
       title="収支の流れ"
       updatedAt={updatedAt}
       updatedAtNote={data.grantPeriodLabel ?? undefined}
-      // v9 でも議員ページの「収支の流れ」の見出しは動かさない
       revealHeading={false}
     >
-      {/* 「調研費とは」のすぐ下に、チームみらいの調研費の使用方針（v9）。
-          SP は 2 行の文字の中心どうしの間隔をトップと同じ 35px にする。押せる範囲を各 44px 保ったまま重ねないよう、
-          「使用方針」の文字を押せる範囲の上寄せにする（上 1px・下 19px）。開いたときの説明文との間は、説明文の枠の下に 9px 足して今と同じにする */}
       <div className="-mt-4 flex flex-col items-start">
         <details className="w-full">
           <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 py-1 max-[640px]:min-h-11 text-sm font-bold text-[#238778] hover:underline [&::-webkit-details-marker]:hidden">
@@ -130,7 +121,6 @@ export default function ResearchFundFlowSection({ data, eyebrow, updatedAt }: Pr
         </a>
       </div>
 
-      {/* 未使用分は金額欄に出さない（サンキーの末尾ノードとしてのみ出す） */}
       <AmountSummary
         items={[
           { label: "支給総額", color: "#2AA693", amount: data.kpi.granted },

@@ -18,7 +18,7 @@ const DATA: SankeyData = {
 };
 
 describe("SankeyChart", () => {
-  // styled-jsx の <style jsx> は jest では変換されず、属性の警告が出るので黙らせる
+  // why: styled-jsx の <style jsx> は jest では変換されず、属性の警告が出る
   const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
   const document = parse(renderToStaticMarkup(<SankeyChart data={DATA} />));
   consoleError.mockRestore();

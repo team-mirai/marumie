@@ -6,7 +6,7 @@ interface PCPaginatorProps {
   currentPage: number;
   totalPages: number;
   onPageChange: (page: number) => void;
-  maxVisiblePages?: number; // デフォルト7（奇数）
+  maxVisiblePages?: number;
 }
 
 export default function PCPaginator({
@@ -15,21 +15,17 @@ export default function PCPaginator({
   onPageChange,
   maxVisiblePages = 7,
 }: PCPaginatorProps) {
-  // ページ番号の配列を生成する関数
   const generatePageNumbers = (): number[] => {
     if (totalPages <= maxVisiblePages) {
-      // 全ページ数が表示可能数以下の場合は全て表示
       return Array.from({ length: totalPages }, (_, i) => i + 1);
     }
 
     const halfVisible = Math.floor(maxVisiblePages / 2);
 
-    // 先頭の場合：1から maxVisiblePages まで
     if (currentPage <= halfVisible + 1) {
       return Array.from({ length: maxVisiblePages }, (_, i) => i + 1);
     }
 
-    // 末尾の場合：totalPages - maxVisiblePages + 1 から totalPages まで
     if (currentPage >= totalPages - halfVisible) {
       return Array.from(
         { length: maxVisiblePages },
@@ -37,7 +33,6 @@ export default function PCPaginator({
       );
     }
 
-    // 中央の場合：currentPage を中心とした maxVisiblePages 個
     return Array.from({ length: maxVisiblePages }, (_, i) => currentPage - halfVisible + i);
   };
 
@@ -45,7 +40,6 @@ export default function PCPaginator({
 
   return (
     <div className="flex items-center gap-2 px-0.5">
-      {/* 前のページボタン */}
       <button
         type="button"
         onClick={() => onPageChange(Math.max(1, currentPage - 1))}
@@ -62,7 +56,6 @@ export default function PCPaginator({
         />
       </button>
 
-      {/* ページ番号ボタン */}
       {pageNumbers.map((pageNum) => (
         <button
           key={pageNum}
@@ -83,7 +76,6 @@ export default function PCPaginator({
         </button>
       ))}
 
-      {/* 次のページボタン */}
       <button
         type="button"
         onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}

@@ -12,7 +12,6 @@ describe("YearSegment", () => {
     expect(html).toContain("transform:translateX(100%)");
     expect(html).toContain("width:calc((100% - 6px) / 2)");
     expect(html).toContain("transition-transform duration-500 ease-[cubic-bezier(.2,.7,.1,1)]");
-    // 「動きを減らす」設定では滑らせない
     expect(html).toContain("motion-reduce:transition-none");
   });
 

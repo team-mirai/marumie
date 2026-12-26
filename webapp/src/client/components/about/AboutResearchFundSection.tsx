@@ -4,10 +4,6 @@ import { AboutCard, AboutCtaLink, AboutSectionHeading } from "@/client/component
 import ResearchFundSurveyCard from "@/client/components/common/ResearchFundSurveyCard";
 import ResearchFundIntroLinks from "@/client/components/research-fund/ResearchFundIntroLinks";
 
-/**
- * 「議員の調研費についても公開」。調研費の説明と使用方針へのリンク、トップの議員カードの説明動画、
- * 実際の議員の調研費（トップの「所属議員の調研費」）への入口、調研費の公開についてのアンケートを出す。
- */
 export default function AboutResearchFundSection() {
   return (
     <AboutCard labelledBy="about-rf" className="gap-7">

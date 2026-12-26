@@ -7,7 +7,6 @@ export interface DataNote {
   body: ReactNode;
 }
 
-/** 免責事項（全ページ共通） */
 export const DISCLAIMER_NOTE: DataNote = {
   title: "免責事項",
   body: "本サイトで公開するデータは、可能な限り正確かつ最新の情報を反映するよう努めていますが、現時点においてはその正確性・完全性・即時性について保証するものではありません。最終的な収支は、別途公開される「政治資金収支報告書」「選挙運動費用収支報告書」並びに「調査研究広報滞在費に係る使途等報告書」をご確認ください。",
@@ -22,14 +21,7 @@ const NOTES: DataNote[] = [
 ];
 
 interface DataNotesSectionProps {
-  /** 項目を差し替えるページ（議員ページなど）だけ渡す。既定はデータの出典・免責事項 */
   notes?: DataNote[];
-  /**
-   * 見出しの付け方（v9）。
-   * - "page": 下層ページ。項目の見出しと本文だけを縦に並べる
-   * - "home" / "member": トップ・議員ページ。「データについて」の小見出しと「公開の範囲と出典」の見出しを付け、
-   *   項目を 2 段組み（狭い画面では 1 段）にする。見出しの大きさはトップのほうが大きい
-   */
   variant?: "page" | "home" | "member";
 }
 
@@ -38,7 +30,6 @@ const TITLED_HEADING_CLASS = {
   member: "text-[clamp(24px,2.8vw,36px)] leading-[1.22]",
 } as const;
 
-/** 下部の共通ブロックの「データについて」。 */
 export default function DataNotesSection({
   notes = NOTES,
   variant = "page",

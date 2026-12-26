@@ -73,9 +73,8 @@ describe("DonationAssembler", () => {
       const result = await assembler.assemble(defaultInput);
 
       expect(result.personalDonations.totalAmount).toBe(150000);
-      // 同一寄附者から2件 → 2件明細 + 1件小計 = 3行
       expect(result.personalDonations.rows).toHaveLength(3);
-      expect(result.personalDonations.rows[2].rowkbn).toBe("1"); // 小計行
+      expect(result.personalDonations.rows[2].rowkbn).toBe("1");
       expect(result.personalDonations.rows[2].kifusyaNm).toBe("（小計）");
     });
 
@@ -133,9 +132,7 @@ describe("DonationAssembler", () => {
 
       const result = await assembler.assemble(defaultInput);
 
-      // 3件明細 + 1件小計 = 4行
       expect(result.personalDonations.rows).toHaveLength(4);
-      // 日付順にソートされていることを確認
       const detailRows = result.personalDonations.rows.filter((r) => r.rowkbn === "0");
       expect(detailRows[0].dt).toEqual(new Date("2024-04-01"));
       expect(detailRows[1].dt).toEqual(new Date("2024-05-10"));
@@ -159,12 +156,11 @@ describe("DonationAssembler", () => {
 
       const result = await assembler.assemble(defaultInput);
 
-      // 全行が同じseqNoを持つ
       const allRows = result.personalDonations.rows;
-      expect(allRows).toHaveLength(3); // 2明細 + 1小計
+      expect(allRows).toHaveLength(3);
       expect(allRows[0].seqNo).toBe("1");
       expect(allRows[1].seqNo).toBe("1");
-      expect(allRows[2].seqNo).toBe("1"); // 小計行も同じseqNo
+      expect(allRows[2].seqNo).toBe("1");
     });
 
     it("複数グループに連番でseqNoを付与する", async () => {
@@ -192,13 +188,10 @@ describe("DonationAssembler", () => {
 
       const result = await assembler.assemble(defaultInput);
 
-      // donor-A: 2明細 + 1小計, donor-B: 1明細 = 4行
       expect(result.personalDonations.rows).toHaveLength(4);
-      // 最初のグループ（donor-A）はseqNo=1
       expect(result.personalDonations.rows[0].seqNo).toBe("1");
       expect(result.personalDonations.rows[1].seqNo).toBe("1");
-      expect(result.personalDonations.rows[2].seqNo).toBe("1"); // 小計行
-      // 次のグループ（donor-B）はseqNo=2
+      expect(result.personalDonations.rows[2].seqNo).toBe("1");
       expect(result.personalDonations.rows[3].seqNo).toBe("2");
     });
 
@@ -219,23 +212,20 @@ describe("DonationAssembler", () => {
 
       const result = await assembler.assemble(defaultInput);
 
-      // 2明細 + 1小計 = 3行
       expect(result.personalDonations.rows).toHaveLength(3);
       expect(result.personalDonations.rows[0].ichirenNo).toBe("1");
       expect(result.personalDonations.rows[1].ichirenNo).toBe("2");
-      expect(result.personalDonations.rows[2].ichirenNo).toBe("3"); // 小計行にも連番
+      expect(result.personalDonations.rows[2].ichirenNo).toBe("3");
     });
 
     it("グループを最初の取引日付順でソートする", async () => {
       const transactions: PersonalDonationTransaction[] = [
-        // donor-B: 最初の取引が5月
         createDonationTransaction({
           donorId: "donor-B",
           transactionDate: new Date("2024-05-01"),
           debitAmount: 60000,
           donorName: "寄附者B",
         }),
-        // donor-A: 最初の取引が4月
         createDonationTransaction({
           donorId: "donor-A",
           transactionDate: new Date("2024-04-01"),
@@ -253,11 +243,10 @@ describe("DonationAssembler", () => {
 
       const result = await assembler.assemble(defaultInput);
 
-      // donor-A（4月）が先、donor-B（5月）が後
       const rows = result.personalDonations.rows;
       expect(rows[0].kifusyaNm).toBe("寄附者A");
       expect(rows[1].kifusyaNm).toBe("寄附者A");
-      expect(rows[2].kifusyaNm).toBe("（小計）"); // donor-Aの小計
+      expect(rows[2].kifusyaNm).toBe("（小計）");
       expect(rows[3].kifusyaNm).toBe("寄附者B");
     });
 
@@ -273,9 +262,8 @@ describe("DonationAssembler", () => {
 
       const result = await assembler.assemble(defaultInput);
 
-      // 1件のみ → 小計行なし
       expect(result.personalDonations.rows).toHaveLength(1);
-      expect(result.personalDonations.rows[0].rowkbn).toBe("0"); // 明細行
+      expect(result.personalDonations.rows[0].rowkbn).toBe("0");
       expect(result.personalDonations.rows[0].kifusyaNm).toBe("寄附者A");
     });
 
@@ -294,11 +282,9 @@ describe("DonationAssembler", () => {
 
       const result = await assembler.assemble(defaultInput);
 
-      // 小計行を取得
       const subtotalRow = result.personalDonations.rows.find((r) => r.rowkbn === "1");
       expect(subtotalRow).toBeDefined();
       expect(subtotalRow?.dt).toBeNull();
-      // 明細行はdtが設定されている
       const detailRows = result.personalDonations.rows.filter((r) => r.rowkbn === "0");
       detailRows.forEach((row) => {
         expect(row.dt).not.toBeNull();
@@ -343,7 +329,7 @@ describe("DonationAssembler", () => {
 
       const subtotalRow = result.personalDonations.rows.find((r) => r.rowkbn === "1");
       expect(subtotalRow).toBeDefined();
-      expect(subtotalRow?.kingaku).toBe(100000); // 30000 + 45000 + 25000
+      expect(subtotalRow?.kingaku).toBe(100000);
     });
   });
 });

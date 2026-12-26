@@ -26,7 +26,6 @@ describe("toggleOpen", () => {
 
 describe("anchoredSheetMarginTop", () => {
   it("カードが低くなるぶん上の余白を増やし、シートの上端をカードの上端から同じ位置に留める", () => {
-    // 開いたカード 180px・余白 -162px のシートを、畳んだカード 92px のときに同じ位置へ
     expect(anchoredSheetMarginTop(-162, 180, 92)).toBe(-74);
   });
 

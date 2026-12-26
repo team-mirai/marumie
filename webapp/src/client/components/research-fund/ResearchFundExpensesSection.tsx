@@ -25,25 +25,16 @@ import type {
 
 interface Props {
   data: ResearchFundPageData;
-  /** URL の slug の区間（プレビュー URL ならプレビュー用の文字列を含む）。全件ページへのリンクはこれを引き継ぐ */
   pathSlug: string;
-  /** 見出しの上の小さな行（例: 「峰島侑也の調研費・2026年」） */
   eyebrow: string;
   updatedAt: string;
 }
 
-/**
- * SP（≤640px）ではヘッダー行を隠し、1行を縦積みにする（全件ページの表と同じ）。
- * 641〜760px は固定列を詰めて項目列の幅を残す。項目列は minmax(0,1fr) にし、中身が広くてもヘッダーと列がずれないようにする。
- */
 const ROW_GRID =
   "min-[641px]:grid-cols-[128px_160px_minmax(0,1fr)_160px] min-[761px]:grid-cols-[140px_200px_minmax(0,1fr)_180px]";
-/** 固定ヘッダーに隠れないよう、絞り込みの帯へ飛ぶときに上を空ける量（PC / SP） */
 const FILTER_SCROLL_OFFSET = { pc: 110, sp: 96 };
-/** なめらかなスクロールの途中で一覧の高さが変わってずれたときに、位置を合わせ直すまでの時間 */
 const FILTER_SCROLL_SETTLE_MS = 900;
 
-/** 用途の番号の前に置く栞の形（活用方針と主な用途の番号と同じ） */
 function BookmarkIcon() {
   return (
     <svg
@@ -62,7 +53,6 @@ function BookmarkIcon() {
   );
 }
 
-/** 用途のラベル（栞＋「用途」＋2桁の番号）。明細の行と絞り込みの帯で使う */
 const GROUP_LABEL =
   "inline-flex h-[22px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#E2F6F3] pr-[9px] pl-[7px] text-[11px] font-bold text-[#238778]";
 
@@ -78,7 +68,6 @@ function GroupLabelContent({ number }: { number: number }) {
   );
 }
 
-/** 「明細N件を見る」で用途を選んだときに一覧の上に出す帯。読み上げは常に置いておく status 領域が伝える */
 function GroupFilterBand({
   number,
   title,
@@ -126,7 +115,6 @@ function GroupFilterBand({
   );
 }
 
-/** 絞り込みの帯（無ければセクション）が固定ヘッダーに隠れずに見えるスクロール位置 */
 function filterBandScrollTop(): number | null {
   const target = document.getElementById("tx-hlf") ?? document.getElementById("transactions");
   if (!target) return null;
@@ -136,19 +124,9 @@ function filterBandScrollTop(): number | null {
   return target.getBoundingClientRect().top + window.scrollY - offset;
 }
 
-/**
- * すべての出入金。
- *
- * 支給（入金）と支出（出金）を日付の新しい順に混ぜ、先頭6件だけを出し、続きは「もっと見る」から全件ページで見る。
- * SP では表の上のタブで並び順（新しい順・古い順・支出が多い順・収入が多い順）を変えられる（用途で絞り込み中も絞り込んだまま並べ替える）。
- * 用途カードに紐づく行は「用途NN」から該当カードへ飛べ、カードの「明細N件を見る」からはその用途の明細だけに絞り込む
- * （日付が離れていても全件を並べ、一覧の上に絞り込みの帯と解除ボタンを出す）。
- * 領収書を公開している間は、領収書のある行の「領収書」ピルから公開用の版（個人情報を黒塗りした版）をモーダルで見られる。
- */
 export default function ResearchFundExpensesSection({ data, pathSlug, eyebrow, updatedAt }: Props) {
   const { rowsFilter, showCard, clearRowsFilter } = useResearchFundCrossLink();
   const [sort, setSort] = useState<TransactionSort>("new");
-  // 絞り込みを解除したら、絞り込み中に並べ替えていても絞り込む前の並び順に戻す
   const [sortBeforeFilter, setSortBeforeFilter] = useState<TransactionSort | null>(null);
   const filterActive = rowsFilter !== null;
   if (filterActive && sortBeforeFilter === null) {
@@ -159,7 +137,6 @@ export default function ResearchFundExpensesSection({ data, pathSlug, eyebrow, u
   }
   const [receipt, setReceipt] = useState<ResearchFundExpenseView | null>(null);
 
-  // 「用途N」の番号は用途カードの並び順
   const groupNumbers = useMemo(
     () => new Map(data.groups.map((group, index) => [group.id, index + 1])),
     [data.groups],
@@ -175,9 +152,6 @@ export default function ResearchFundExpensesSection({ data, pathSlug, eyebrow, u
     : undefined;
   const filterNumber = filterGroup ? groupNumbers.get(filterGroup.id) : undefined;
 
-  // 「明細N件を見る」を押したら、絞り込んだ描画のあとで帯の位置へ移動する。
-  // 一覧を広げずに絞り込むので、セクションが縦に長くなりすぎてフェードインが始まらない（真っ白のまま）ことはないが、
-  // セクションのフェードイン用のずれを外してから、帯の位置を測る。
   useEffect(() => {
     if (!rowsFilter) return;
     document.getElementById("transactions")?.classList.remove("reveal-armed");
@@ -185,8 +159,6 @@ export default function ResearchFundExpensesSection({ data, pathSlug, eyebrow, u
     if (top === null) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
-    // スクロール中に上の要素の高さが変わって位置がずれたら合わせ直す。
-    // それまでに利用者が操作したら（スクロールや「用途NN」で用途カードへ移動するなど）、その移動を優先して合わせ直さない。
     const userEvents = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
     const cancel = () => {
       clearTimeout(timer);
@@ -203,7 +175,6 @@ export default function ResearchFundExpensesSection({ data, pathSlug, eyebrow, u
     return cancel;
   }, [rowsFilter]);
 
-  // 用途で絞り込み中は、その用途の明細を全件並べる（「もっと見る」で隠さない）
   const filtering = filterGroup !== undefined && filterNumber !== undefined;
   const rows = filtering
     ? filterResearchFundGroupRows(expenses, filterGroup.id)
@@ -226,7 +197,6 @@ export default function ResearchFundExpensesSection({ data, pathSlug, eyebrow, u
     );
   };
 
-  // 項目名の右（SP ではカテゴリーの右）に並べるピル。領収書 → 用途N の順。
   const badges = (row: ResearchFundExpenseView) => {
     const link = groupLink(row);
     if (!row.hasReceipt && !link) return null;
@@ -249,7 +219,6 @@ export default function ResearchFundExpensesSection({ data, pathSlug, eyebrow, u
       title="すべての出入金"
       updatedAt={updatedAt}
     >
-      {/* 絞り込みの開始を確実に読み上げるよう、status 領域は絞り込む前から置いておき中身だけを入れ替える */}
       <p role="status" className="sr-only">
         {filtering ? `${filterGroup.title}の明細${rows.length}件を表示中` : ""}
       </p>
