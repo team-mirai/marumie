@@ -3,9 +3,10 @@ import { formatAmount, formatDate, formatDateTime } from "@/client/lib";
 
 interface CurrentBalanceProps {
   snapshot: BalanceSnapshot | null;
+  loadFailed: boolean;
 }
 
-export default function CurrentBalance({ snapshot }: CurrentBalanceProps) {
+export default function CurrentBalance({ snapshot, loadFailed }: CurrentBalanceProps) {
   return (
     <div className="rounded-lg border border-border bg-card p-6">
       <h2 className="text-[13px] font-bold text-foreground">現在有効な残高</h2>
@@ -30,6 +31,8 @@ export default function CurrentBalance({ snapshot }: CurrentBalanceProps) {
             </dd>
           </div>
         </dl>
+      ) : loadFailed ? (
+        <p className="mt-3 text-sm text-destructive">現在有効な残高を取得できませんでした</p>
       ) : (
         <p className="mt-3 text-sm text-muted-foreground">残高スナップショットがありません</p>
       )}
