@@ -6,27 +6,16 @@ import NewTabMark from "@/client/components/common/NewTabMark";
 import OpenSourceAdoptionSection from "@/client/components/common/OpenSourceAdoptionSection";
 import SiteLinkCards from "@/client/components/common/SiteLinkCards";
 
-/** 調研費の公開開始を説明する note の記事。帯の本文からリンクする */
 const RESEARCH_FUND_LAUNCH_NOTE_URL = "https://note.com/team_mirai_jp/n/na4db4abee5c8";
 
 interface SiteBottomBlockProps {
-  /** データについての項目。議員ページなど差し替えるページだけ渡す */
   dataNotes?: DataNote[];
-  /** データについての見出しの付け方。トップは "home"、議員ページは "member"、ほかは既定の "page" */
   notesVariant?: "page" | "home" | "member";
-  /** 先頭の一言コメントの帯を差し替える（出入金ページなど）。null なら帯を出さない（「まる見え政治資金とは」） */
   band?: ReactNode | null;
-  /** "home" はトップページ（v9）用の詰めた配置 */
   layout?: "default" | "home";
-  /** 表示中のページの URL。カード3枚のうち、このページ自身へのカードを出さない */
   currentHref?: string;
 }
 
-/**
- * 全ページの本文の末尾に置く共通の下部ブロック。
- * 「少しずつ進んでいますが…」の帯 → オープンソースの案内（導入希望のフォーム） → カード3枚 → データについて の順に並べる。
- * layout="home" はトップページ（v9）用で、上のセクションとの間を詰め、カード3枚を 1 枚ずつフェードインさせる。
- */
 export default function SiteBottomBlock({
   dataNotes,
   notesVariant,

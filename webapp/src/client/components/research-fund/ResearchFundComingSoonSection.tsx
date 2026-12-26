@@ -1,13 +1,8 @@
 interface Props {
-  /** 例: 「宇佐美登の調研費・2026年」 */
   eyebrow: string;
-  /** 添え書き。無ければ null */
   note: string | null;
 }
 
-/**
- * 調研費が「準備中」の議員のページで、収支の流れ以下の代わりに出す点線の枠（デザイン v9 の議員ページ・準備中）。
- */
 export default function ResearchFundComingSoonSection({ eyebrow, note }: Props) {
   return (
     <section

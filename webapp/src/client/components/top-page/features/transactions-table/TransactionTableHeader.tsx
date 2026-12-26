@@ -33,7 +33,6 @@ export default function TransactionTableHeader({
   return (
     <thead className="hidden min-[641px]:table-header-group bg-white">
       <tr className="h-12 border-b border-[#D5DBE1]">
-        {/* 日付 - 140px width to match row */}
         <th
           className="text-left px-4 h-12 font-normal w-[140px]"
           scope="col"
@@ -47,7 +46,6 @@ export default function TransactionTableHeader({
           </div>
         </th>
 
-        {/* カテゴリー - 160px width to match row */}
         <th
           className="text-left pl-4 h-12 font-normal w-[160px] relative overflow-visible"
           scope="col"
@@ -84,7 +82,6 @@ export default function TransactionTableHeader({
           )}
         </th>
 
-        {/* 項目項目 - flexible width to match row */}
         <th className="text-left h-12 font-normal" scope="col">
           <div className="flex items-center h-5">
             <span className="text-gray-800 text-sm font-bold leading-[1.286] tracking-[0.071em]">
@@ -93,7 +90,6 @@ export default function TransactionTableHeader({
           </div>
         </th>
 
-        {/* 金額 - 180px width to match row (combined plus/minus + amount) */}
         <th
           className="text-right pr-6 h-12 font-normal w-[180px]"
           scope="col"

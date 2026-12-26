@@ -2,7 +2,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import HomeOrganizationCard from "@/client/components/home/HomeOrganizationCard";
 import { formatAmount } from "@/client/lib/financial-calculator";
 
-// サンキー図の中身はこのテストの対象外なので描かない
 jest.mock("@/client/components/top-page/features/charts/SankeyChart", () => ({
   __esModule: true,
   default: () => null,
@@ -14,7 +13,6 @@ const SANKEY = {
   links: [{ source: "income", target: "total", value: 100 }],
 };
 
-/** 金額欄が読み上げ用に出す文字列 */
 const accessibleAmount = (yen: number) => {
   const a = formatAmount(yen);
   return `${a.main}${a.secondary}${a.tertiary}${a.unit}`;
@@ -95,7 +93,6 @@ describe("HomeOrganizationCard", () => {
   });
 
   it("収入総額・支出総額・現金残高は、サンキー図のノードのラベルに関係なく渡された総額を出す", () => {
-    // 図には「合計」「現金残高」のラベルが無いが、見出しの数字は渡された総額のまま
     const sankey = {
       nodes: [
         { id: "a", label: "収入のノード", nodeType: "income" as const },

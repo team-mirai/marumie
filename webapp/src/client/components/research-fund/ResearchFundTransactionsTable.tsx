@@ -34,23 +34,15 @@ import TransactionSortTabs from "@/client/components/transactions/TransactionSor
 import type { ResearchFundExpenseView } from "@/server/contexts/research-fund/domain/models/research-fund-page";
 
 interface Props {
-  /** URL の slug の区間（プレビュー URL ならプレビュー用の文字列を含む）。リンクはこれを引き継ぐ */
   pathSlug: string;
   financialYear: number;
-  /** 日付の新しい順・同一注文の行が隣り合う並び（buildExpenseViews の出力） */
   expenses: ResearchFundExpenseView[];
-  /** URL で指定された表示状態（parseResearchFundTransactionsQuery の出力） */
   query: ResearchFundTransactionsQuery;
 }
 
-/**
- * SP（≤640px）ではヘッダー行の代わりに並び替えタブ（新しい順・古い順・支出が多い順・収入が多い順）と絞り込みボタンを出し、1行を縦積みにする。
- * 641〜760px は固定列を詰めて項目列の幅を残す。項目列は minmax(0,1fr) にし、中身が広くてもヘッダーと列がずれないようにする。
- */
 const ROW_GRID =
   "min-[641px]:grid-cols-[128px_160px_minmax(0,1fr)_160px] min-[761px]:grid-cols-[140px_200px_minmax(0,1fr)_180px]";
 
-/** カテゴリー絞り込みを開くボタン。絞り込み中は件数を出す。 */
 function CategoryFilterButton({
   count,
   expanded,
@@ -121,15 +113,6 @@ function PagerButton({
   );
 }
 
-/**
- * 調研費の「すべての出入金」全件ページの表。
- *
- * 1議員・1年度の公開中の出入金（支給と支出）は数百件なので、全件をサーバーで読み込んだうえで
- * 並び替え・絞り込み・ページングをクライアントで行う。領収書を公開している間は、領収書のある行の「領収書」ピルからモーダルで公開用の版（個人情報を黒塗りした版）を見られる。
- *
- * 並び順・絞り込み・ページは URL（`categories` / `sort` / `order` / `page`）で持ち、操作のたびに URL を書き換える。
- * 各行のカテゴリーのピルは、そのカテゴリー1つで絞り込んだ URL へのリンクにする。
- */
 export default function ResearchFundTransactionsTable({
   pathSlug,
   financialYear,
@@ -142,7 +125,6 @@ export default function ResearchFundTransactionsTable({
 
   const { sort } = query;
   const options = useMemo(() => researchFundCategoryOptions(expenses), [expenses]);
-  // 存在しないカテゴリーの指定は無視する（件数バッジ・絞り込み中の表示にも数えない）。
   const categories = useMemo(
     () => resolveResearchFundCategories(query.categories, options),
     [query.categories, options],
@@ -180,7 +162,6 @@ export default function ResearchFundTransactionsTable({
   return (
     <div className="flex flex-col gap-5">
       <div>
-        {/* 並び替えの4つのタブで1行を使い切るので、絞り込みボタンはその下の右端に置く */}
         <div className="relative min-[641px]:hidden">
           <TransactionSortTabs current={sort} onChange={changeSort} />
           <div className="flex justify-end pt-2">
@@ -200,7 +181,6 @@ export default function ResearchFundTransactionsTable({
             />
           )}
         </div>
-        {/* SP では1行を縦積みにするため、表の要素の display を grid / block に変えて組む（表の意味はそのまま残る） */}
         <table className="block w-full">
           <thead className="hidden min-[641px]:block">
             <tr
@@ -297,7 +277,6 @@ export default function ResearchFundTransactionsTable({
                   <td className="hidden pr-6 text-right min-[641px]:block">
                     <ResearchFundAmount row={row} className="text-xl" />
                   </td>
-                  {/* SP だけで出す特記事項。PC では項目のセルの中に出すので隠す */}
                   {row.note && (
                     <td className="order-4 text-xs leading-relaxed text-[#6B7280] min-[641px]:hidden">
                       {row.note}
@@ -329,7 +308,6 @@ export default function ResearchFundTransactionsTable({
           {pagerItems.map((item, index) =>
             item === "…" ? (
               <span
-                // 「…」は現在ページの前後に最大1つずつしか出ない
                 key={
                   index < pagerItems.indexOf(current.page) ? "ellipsis-before" : "ellipsis-after"
                 }

@@ -3,24 +3,17 @@ import RevealHeadingText from "@/client/components/common/RevealHeadingText";
 
 interface SectionCardProps {
   id: string;
-  /** 見出しの左に置くアイコン（public 配下の SVG のパス）。アイコンの形だけを使い、色はテーマの緑で塗る */
   iconSrc: string;
   iconLabel: string;
-  /** 見出しの上の小さな行（例: 「チームみらい・2026年」） */
   eyebrow: string;
   title: string;
-  /** 例: 「2026.10.23 更新」。PC・SP ともカードの右下に出す */
   updatedAt: string;
-  /** 更新日に添える補足（例: 「2026年2-8月分」）。更新日の前に並べる */
   updatedAtNote?: string;
-  /** ページの最初の見出しになるカードは h1 にする */
   headingLevel?: "h1" | "h2";
-  /** 見出しを画面に入るときに下からせり上がらせる（v9 の mask）。v9 で動かない見出し（議員ページの「収支の流れ」）だけ false にする */
   revealHeading?: boolean;
   children: ReactNode;
 }
 
-/** 本文の白いセクションのカード。アイコン・小見出し・見出しの行を持ち、更新日を右下に置く。画面に入るときにフェードインする。 */
 export default function SectionCard({
   id,
   iconSrc,

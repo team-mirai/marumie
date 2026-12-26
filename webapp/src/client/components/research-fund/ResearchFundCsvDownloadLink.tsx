@@ -5,19 +5,12 @@ import { useState } from "react";
 import { downloadResearchFundCsv } from "@/server/contexts/research-fund/presentation/loaders/download-research-fund-csv";
 
 interface Props {
-  /** URL の slug の区間（プレビュー URL ならプレビュー用の文字列を含む） */
   pathSlug: string;
   financialYear: number;
   className?: string;
-  /** 全件ページは「出入金履歴をCSVでダウンロード」と出す */
   label?: string;
 }
 
-/**
- * B-4 の支出を CSV でダウンロードする。
- *
- * 画面は月ごとに区切って見せるが、CSV はその年度の公開中の支出を全件出す。
- */
 export default function ResearchFundCsvDownloadLink({
   pathSlug,
   financialYear,
@@ -34,7 +27,7 @@ export default function ResearchFundCsvDownloadLink({
       const result = await downloadResearchFundCsv(pathSlug, financialYear);
 
       if (result.success && result.data) {
-        // Excel が文字化けしないよう UTF-8 BOM を付ける（既存の取引 CSV と同じ）
+        // why: Excel は BOM の無い UTF-8 の CSV を文字化けさせる
         const blob = new Blob([`\uFEFF${result.data}`], {
           type: "text/csv;charset=utf-8;",
         });

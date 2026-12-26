@@ -6,7 +6,6 @@ import PoliticianSnsLinks from "@/client/components/research-fund/PoliticianSnsL
 import type { PoliticianNav } from "@/client/lib/politician-nav";
 import type { ResearchFundPoliticianProfileView } from "@/server/contexts/research-fund/domain/models/research-fund-page";
 
-/** 前後の切り替え・インジケーターのリンク先 */
 interface PoliticianNavLink {
   slug: string;
   name: string;
@@ -15,22 +14,14 @@ interface PoliticianNavLink {
 
 interface Props {
   politician: ResearchFundPoliticianProfileView;
-  /** 顔写真の URL。未登録なら null */
   photoUrl: string | null;
-  /** 調研費を公開している年と、その年のページの URL。年度が 1 つだけなら切り替えではなく年だけのタグにする */
   years: { year: number; href: string }[];
   currentYear: number;
-  /** 例: 「2026年2-8月分」。公開月が無ければ null */
   periodLabel: string | null;
-  /** 前後の議員への切り替え。公開中の議員が 1 人以下なら null（出さない） */
   nav: PoliticianNav<PoliticianNavLink> | null;
-  /** 調研費が「準備中」の議員か。公開範囲・年の代わりに「準備中」のタグを出す */
   comingSoon?: boolean;
 }
 
-/**
- * SP の年の切り替え。最初の年から最後の年までを並べ、途中でデータの無い年は押せないようにして理由を添える。
- */
 function spYearOptions(years: Props["years"]) {
   const hrefByYear = new Map(years.map(({ year, href }) => [year, href]));
   const sorted = years.map(({ year }) => year).sort((a, b) => a - b);
@@ -46,14 +37,6 @@ function spYearOptions(years: Props["years"]) {
   return options;
 }
 
-/**
- * 議員ページ冒頭の議員カード。
- * PC は白いカード（顔写真・「{名前}の調研費」・期間・プロフィールと SNS・年の切り替え）。
- * SP はトップの議員カードと同じ情報設計のミストグラデーションのカード（顔写真・名前・「調研費・期間」・左下に年）にし、
- * カードの中に更新日は置かない。
- * 左右のボタンで前後の議員の調研費ページへ移り、SP はカードの下に何人目かを点（飾り）と「10 / 12」の文字で出す。
- * 切り替えの動き（SP のスワイプ・入ってくる向き）は PoliticianCardSwitcher が受け持つ。
- */
 export default function PoliticianHeadingCard({
   politician,
   photoUrl,
@@ -97,7 +80,6 @@ export default function PoliticianHeadingCard({
     </div>
   );
 
-  // SP はデザイン v9 のとおり、幅は (入れ物の幅 − 40px) × 1.071 × 1.04 で中央に置き、縦横比 1.9825:1
   const spCard = (
     <div className="mist-surface mx-auto mb-1 grid aspect-[1.9825] w-[calc((100%-40px)*1.071*1.04)] grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_1fr_auto] items-center gap-x-[11px] gap-y-0 rounded-[20px] pb-3.5 pl-4 pr-3.5 pt-4 min-[641px]:hidden">
       <PoliticianAvatar
@@ -113,7 +95,6 @@ export default function PoliticianHeadingCard({
           調研費・{comingSoon ? "準備中" : period}
         </span>
       </span>
-      {/* トップの議員カードと同じく左下に年。年が1つだけなら押せる切り替えと見分けがつくよう枠のない文字だけのタグにする */}
       <div className="col-span-full row-start-3 self-end justify-self-start">
         {comingSoon ? null : hasYearSwitch ? (
           <YearSegment years={spYearOptions(years)} currentYear={currentYear} />

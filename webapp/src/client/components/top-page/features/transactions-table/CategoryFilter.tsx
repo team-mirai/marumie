@@ -33,12 +33,6 @@ interface CategoryFilterProps {
   selectedCategories?: string[];
 }
 
-/**
- * カテゴリーの絞り込みパネル。
- *
- * 選択状態は開いたときの `selectedCategories` から作る。開くたびにマウントされる前提なので、
- * 行のカテゴリーのラベルのリンクなど外から絞り込みが変わっても、次に開けば今の絞り込みが出る。
- */
 export default function CategoryFilter({
   onClose,
   onApplyFilter,
@@ -96,9 +90,7 @@ export default function CategoryFilter({
   return (
     <div className="absolute top-full left-0 mt-1 bg-white rounded shadow-[2px_4px_8px_0px_rgba(0,0,0,0.1)] z-[9999] p-4">
       <div className="flex flex-col gap-4">
-        {/* カテゴリーセクション */}
         <div className="flex gap-6">
-          {/* 収入カテゴリー */}
           <div className="flex flex-col gap-6">
             <div className="flex flex-col">
               <div className="flex items-center gap-2 mb-1">
@@ -107,7 +99,6 @@ export default function CategoryFilter({
                 </span>
               </div>
               <div className="flex flex-col">
-                {/* すべて選択オプション */}
                 <button
                   type="button"
                   onClick={handleIncomeSelectAll}
@@ -169,7 +160,6 @@ export default function CategoryFilter({
             </div>
           </div>
 
-          {/* 支出カテゴリー */}
           <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-1">
               <div className="flex items-center">
@@ -179,7 +169,6 @@ export default function CategoryFilter({
               </div>
 
               <div className="flex flex-col">
-                {/* すべて選択オプション */}
                 <button
                   type="button"
                   onClick={handleExpenseSelectAll}
@@ -242,7 +231,6 @@ export default function CategoryFilter({
           </div>
         </div>
 
-        {/* ボタン */}
         <div className="flex justify-center items-center gap-4 w-full">
           <button
             type="button"

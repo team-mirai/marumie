@@ -6,12 +6,6 @@ interface Props {
   className?: string;
 }
 
-/**
- * SP（≤640px）の表の上に出す並び替えタブ。PC では列見出しのボタンで並び替えるので出さない。
- *
- * サンキー図の区分の切り替えと同じ見た目と動き（下に1本の罫線、選んだものは黒字＋横に伸びて現れる黒の太い下線）で、4つを1行に収める。
- * 幅 375px 未満（320px など）では 15px の4つが1行に収まらずページが横にスクロールするので、文字と間隔を少し詰める。
- */
 export default function TransactionSortTabs({ current, onChange, className = "" }: Props) {
   return (
     <fieldset

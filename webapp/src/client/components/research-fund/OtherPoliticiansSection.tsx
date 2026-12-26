@@ -11,14 +11,9 @@ interface OtherPolitician {
 }
 
 interface Props {
-  /** comingSoon の議員は名前の横に「準備中」のタグを添える（リンク先は準備中の表示のページ） */
   politicians: (OtherPolitician & { comingSoon?: boolean })[];
 }
 
-/**
- * ページ下部の「他の議員の調研費を見る」。公開中のほかの議員を 2 列で並べ、押すとその議員のページへ移る。
- * 選挙区は出さず、SP もアイコンの右に名前を並べる。
- */
 export default function OtherPoliticiansSection({ politicians }: Props) {
   if (politicians.length === 0) return null;
 

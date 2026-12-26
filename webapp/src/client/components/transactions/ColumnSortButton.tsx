@@ -5,12 +5,6 @@ interface Props {
   onClick: () => void;
 }
 
-/**
- * PC の表の列見出し（日付・金額）の並び替えボタン。
- *
- * 押せる範囲は 44px 四方にし、負の margin で見た目の位置（見出しの文字のすぐ右の矢印）を保つ。
- * 選択中の列は緑、そうでない列はグレーにする。読み上げ名で今の並び順を伝える。
- */
 export default function ColumnSortButton({ state, onClick }: Props) {
   return (
     <button

@@ -1,17 +1,13 @@
 import { sortPoliticiansByKana } from "@/server/contexts/research-fund/domain/models/politician-order";
 
-/** チームみらいの公式サイト */
 export const OFFICIAL_SITE_URL = "https://team-mir.ai/";
 
 interface FooterSocialLink {
-  /** 読み上げ名に使うサービス名 */
   name: string;
   href: string;
-  /** public/images/social-icons/ のファイル名 */
   icon: string;
 }
 
-/** フッターの SNS アイコン（デザイン v9 の並び） */
 export const FOOTER_SOCIAL_LINKS: readonly FooterSocialLink[] = [
   { name: "YouTube", href: "https://www.youtube.com/@team_mirai_jp", icon: "icon-yt.svg" },
   { name: "X（旧Twitter）", href: "https://x.com/team_mirai_jp", icon: "icon-x.svg" },
@@ -25,16 +21,10 @@ export const FOOTER_SOCIAL_LINKS: readonly FooterSocialLink[] = [
   { name: "TikTok", href: "https://www.tiktok.com/@team_mirai_jp", icon: "icon-tiktok2.svg" },
 ];
 
-/** SNS アイコンの読み上げ名。アイコンだけのリンクなので、だれの何かと別タブで開くことを伝える */
 export function socialLinkLabel(link: FooterSocialLink): string {
   return `チームみらいの${link.name}（別タブで開きます）`;
 }
 
-/**
- * フッターの議員を、年度をまたいでふりがなの五十音順に並べる。
- * 年度ごとの一覧はそれぞれ五十音順だが、メガメニューと同じ組み立てでは前の年度にしかいない議員が後ろに回るため並べ直す。
- * 並べ方はドメインの sortPoliticiansByKana（ふりがな未登録の議員は後ろに回し、その中では名前で並べる）。
- */
 export function sortFooterPoliticiansByKana<T extends { slug: string; name: string }>(
   items: readonly T[],
   politiciansByYear: Readonly<Record<number, readonly { slug: string; nameKana: string | null }[]>>,

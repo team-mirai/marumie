@@ -13,18 +13,12 @@ import {
 
 interface AboutHeroSectionProps {
   summary: AboutPublishedSummary;
-  /** 「2026.11.16時点」と、その読み上げ「2026年11月16日時点」 */
   asOf: { text: string; spoken: string };
 }
 
 const NUMBER_CLASS = "font-num font-bold leading-none tracking-[-0.02em] text-[#30BCA7]";
-// 内訳の丸アイコン。2 つ目からは前のアイコンに重ねる
 const AVATAR_CLASS = "size-[26px] flex-none shadow-[0_0_0_2px_#fff] not-first:-ml-[7px]";
 
-/**
- * 「まる見え政治資金とは」の先頭のカード。見出しと、現時点で公開している収支の数と内訳を出す。
- * SP は数と内訳を左揃えの1行（例: 「14 政党1＋議員の調研費12＋議員の政治団体1」）にし、アイコン付きの一覧は出さない。
- */
 export default function AboutHeroSection({ summary, asOf }: AboutHeroSectionProps) {
   const categories = [summary.parties, summary.politicians, summary.groups].filter(
     (category) => category.items.length > 0,
@@ -65,7 +59,6 @@ export default function AboutHeroSection({ summary, asOf }: AboutHeroSectionProp
             <span className={`${NUMBER_CLASS} text-[48px] min-[641px]:text-[clamp(56px,6vw,80px)]`}>
               {summary.total}
             </span>
-            {/* SP だけ、数の右に内訳を1行で添える */}
             <span className="inline text-[14px] font-bold leading-[1.9] text-black min-[641px]:hidden">
               {categories.map((category, index) => (
                 <span key={category.label}>
@@ -130,7 +123,6 @@ export default function AboutHeroSection({ summary, asOf }: AboutHeroSectionProp
   );
 }
 
-/** PC の内訳の1区分（区分名・数・アイコン） */
 function PublishedCategory<T>({
   category,
   children,

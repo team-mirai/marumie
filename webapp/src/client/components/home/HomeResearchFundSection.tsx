@@ -14,14 +14,9 @@ import { ResearchFundPublication } from "@/server/contexts/research-fund/domain/
 
 interface Props {
   data: ResearchFundHomeSummaryData;
-  /** 「準備中」としてグレーで出す議員（公開中の議員の後ろに並べる） */
   comingSoon?: ResearchFundComingSoonPolitician[];
 }
 
-/**
- * トップページの「所属議員の調研費」（v9）。調研費の説明と使用方針へのリンクの下に、調研費を公開中の議員を並べ、
- * 選んだ議員の調研費（金額と収支の流れ）をその場で出す。2年分以上を公開している議員はその場で年を切り替えられる。
- */
 export default function HomeResearchFundSection({ data, comingSoon = [] }: Props) {
   const members: HomeResearchFundMember[] = data.politicians.map((politician) => ({
     slug: politician.slug,
@@ -37,7 +32,6 @@ export default function HomeResearchFundSection({ data, comingSoon = [] }: Props
     })),
   }));
 
-  // 公開中の議員と重なる準備中の議員は外す（公開中を優先）
   const comingSoonMembers: HomeResearchFundComingSoonMember[] =
     ResearchFundPublication.excludePublished(comingSoon, data.politicians).map((politician) => ({
       slug: politician.slug,
@@ -53,7 +47,6 @@ export default function HomeResearchFundSection({ data, comingSoon = [] }: Props
       aria-labelledby="home-rf-heading"
       className="mt-[7px] flex flex-col gap-[clamp(28px,3.4vw,44px)] py-[clamp(8px,1.5vw,16px)] min-[641px]:-mt-4"
     >
-      {/* 見出しと「調研費とは」の間は詰める（PC 20px・SP 16px） */}
       <div className="flex flex-col gap-[clamp(16px,1.6vw,20px)]">
         <HomeSectionHeading
           id="home-rf-heading"

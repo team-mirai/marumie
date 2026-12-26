@@ -13,7 +13,6 @@ interface TransactionTableProps {
   perPage?: number;
   onApplyFilter?: (selectedKeys: string[]) => void;
   selectedCategories?: string[];
-  /** 渡すと各行のカテゴリーのラベルを、そのカテゴリーで絞り込むリンクにする */
   categoryHref?: (categoryKey: string) => string;
 }
 
@@ -30,7 +29,6 @@ export default function TransactionTable({
     <div className="space-y-6">
       <div className="overflow-visible">
         <table className="min-w-full bg-white" aria-label="政治資金取引一覧表">
-          {/* Show header only on desktop */}
           <TransactionTableHeader
             allowControl={allowControl}
             sort={sort}

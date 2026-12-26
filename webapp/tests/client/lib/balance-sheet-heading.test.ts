@@ -12,7 +12,6 @@ describe("getBalanceSheetAsOf", () => {
   });
 
   it("年の切り替わりは日本時間で判定する", () => {
-    // UTC では 2025-12-31 だが日本時間では 2026-01-01
     const newYearInJapan = new Date("2025-12-31T15:30:00Z");
 
     expect(getBalanceSheetAsOf(2025, "2026.1.1 更新", newYearInJapan)).toBe("2025.12.31時点");

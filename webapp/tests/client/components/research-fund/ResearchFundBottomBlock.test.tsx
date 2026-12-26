@@ -13,7 +13,6 @@ describe("ResearchFundBottomBlock", () => {
     expect(html).toContain("調研費のデータについて");
     expect(html).toContain("2026年2月の当選以降、仕訳が完了した支出を掲載しています。");
     expect(html).toContain("免責事項");
-    // 政党ページ用の項目と、v9 で消えた項目は出さない
     expect(html).not.toContain("データの出典");
     expect(html).not.toContain("まる見え政治資金について");
   });

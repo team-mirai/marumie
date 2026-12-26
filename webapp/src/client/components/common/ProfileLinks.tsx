@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import type { ProfileLink, SnsKind } from "@/client/lib/profile-links";
 
-/** SNS のアイコン（24×24 の図形）。v8 のデザインの図形をそのまま使う */
 const SNS_GLYPHS: Record<SnsKind, ReactNode> = {
   X: <path d="M4.5 4h4l3.6 5 4.3-5h1.8l-5.3 6.2L19.5 20h-4l-3.9-5.4L7 20H5.2l5.6-6.5z" />,
   YouTube: (
@@ -53,12 +52,10 @@ const SNS_GLYPHS: Record<SnsKind, ReactNode> = {
 };
 
 interface ProfileLinksProps {
-  /** 読み上げで「（名前）の X」のように添える持ち主の名前 */
   ownerName: string;
   links: ProfileLink[];
 }
 
-/** 見出しカードの名前の下に並べる、公式サイトのリンクと SNS のアイコン。どれも別タブで開く。 */
 export default function ProfileLinks({ ownerName, links }: ProfileLinksProps) {
   if (links.length === 0) return null;
 

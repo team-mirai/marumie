@@ -8,12 +8,6 @@ import { layoutSankey, type SankeyLayoutOptions } from "@/client/lib/sankey-layo
 import { layoutSankeySp, type SankeySpLayoutOptions } from "@/client/lib/sankey-layout-sp";
 import { type SankeyData, SANKEY_UNUSED_LABEL } from "@/types/sankey";
 
-/**
- * 図の種類。列の見出し・残高の名前・形が変わる。
- * - political-fund：政党・政治団体（収入の内訳 → 収入 → 合計 → 支出 → 支出の内訳 ＋ 現金残高）
- * - research-fund：議員ページの調研費（公費から支給 → 合計 → 支出 → 各費目 ＋ 未使用）
- * - research-fund-summary：トップの所属議員の調研費（支給 → 合計 → 各費目・未使用。項目名と金額を1行に並べ、低めに描く）
- */
 type SankeyVariant = "political-fund" | "research-fund" | "research-fund-summary";
 
 const RESEARCH_FUND_TITLES = { inTitle: "支給", outTitle: "支出・未使用" };
@@ -23,7 +17,6 @@ const VARIANTS: Record<
   {
     flow: Parameters<typeof toSankeyFlow>[1];
     layout: SankeyLayoutOptions;
-    /** SP の3列の図（spLayout="columns"）の見せ方 */
     sp: SankeySpLayoutOptions;
   }
 > = {
@@ -39,21 +32,14 @@ const VARIANTS: Record<
   },
   "research-fund-summary": {
     flow: { balanceLabel: SANKEY_UNUSED_LABEL },
-    // 帯を高く（合計の柱を1.25倍に）し、左の帯を縮めて空いた幅を支出側のラベルに使う
     layout: { ...RESEARCH_FUND_TITLES, inline: true, hubScale: 1.25, narrowIn: true },
-    // トップの調研費はほかの図より背を低く詰める
     sp: { ...RESEARCH_FUND_TITLES, heightScale: 0.75 },
   },
 };
 
-/**
- * SP（≤640px）での見せ方。
- * - tall：PC と同じ5列の図を、文字と間隔を大きくした背の高い版で画面幅いっぱいに出す（トップ・政党・政治団体・議員ページ）
- * - columns：内訳を親にまとめた「収入 → 合計 → 支出・残高」の低めの3列の図を出す（トップの所属議員の調研費）
- */
 type SankeySpLayout = "tall" | "columns";
 
-/** SP の判定。CSS の min-[641px]（width >= 641px）のちょうど裏返しにし、ズームで幅が小数になっても CSS と同じ側を選ぶ */
+// why: ブラウザのズームで幅が 640.5px のような小数になるので、max-width: 640px では CSS の min-[641px] とのすき間ができる
 const SP_QUERY = "(width < 641px)";
 
 function subscribeSp(onChange: () => void) {
@@ -76,10 +62,7 @@ const HALO = {
   paintOrder: "stroke",
 } as const;
 const NUMERIC_STYLE = { fontVariantNumeric: "tabular-nums" } as const;
-/**
- * 図の文字の書体。デザイン（v9）と同じくヒラギノを先に使い、無い環境では Noto Sans JP にする。
- * Noto Sans JP の太字（800）は、ヒラギノの太字（W6）よりかなり太く見えるため。
- */
+// why: Noto Sans JP の太字（800）は、ヒラギノの太字（W6）よりかなり太く見える
 const FONT_STYLE = {
   fontFamily:
     '"Hiragino Kaku Gothic ProN", var(--font-noto-sans-jp), "Noto Sans JP", system-ui, sans-serif',
@@ -88,25 +71,13 @@ const FONT_STYLE = {
 interface SankeyChartProps {
   data: SankeyData;
   variant?: SankeyVariant;
-  /** 図の内容を説明する読み上げ用のラベル。政治資金以外の図でも使えるように差し替えられる。 */
   ariaLabel?: string;
-  /** 図の詳細（何から何へのお金の流れか）を説明する読み上げ用テキスト。ariaLabel と食い違わないよう合わせて差し替える。 */
   ariaDescription?: string;
-  /** SP での見せ方（既定は背の高い版の全体表示） */
   spLayout?: SankeySpLayout;
-  /**
-   * 同じ場所で切り替えて出すほかの図（もう一方の区分、ほかの議員）。いっしょに測って大きいほうに合わせ、
-   * 切り替えても合計の柱の位置と大きさ、図の高さが変わらないようにする
-   */
   alternatives?: SankeyData[];
-  /** 画面に入ったときに描き出しの動きを付けるか。false なら最初から描き終えた形で出す（既定は true） */
   drawIn?: boolean;
 }
 
-/**
- * 収支の流れのサンキー図。列の見出し、各項目の名前と「金額　割合」を常に出す。
- * 項目にホバー（キーボードではフォーカス）すると、その項目につながる帯・ノード・ラベルだけを濃く残す。
- */
 export default function SankeyChart({
   data,
   variant = "political-fund",
@@ -116,11 +87,9 @@ export default function SankeyChart({
   alternatives,
   drawIn = true,
 }: SankeyChartProps) {
-  // 同じページに図を複数並べても読み上げの説明が混ざらないよう、id を図ごとに分ける
   const descriptionId = useId();
   const isSp = useIsSp();
   const { ref, inView } = useInView<HTMLDivElement>();
-  // ホバーが外れても、キーボードのフォーカスがある項目の強調は残す
   const [hovered, setHovered] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
   const hot = hovered ?? focused;
@@ -128,7 +97,6 @@ export default function SankeyChart({
   const layout = useMemo(() => {
     const config = VARIANTS[variant];
     const flow = toSankeyFlow(data, config.flow);
-    // 収入が0円でも支出・残高があれば描く
     if (flow.incomes.length === 0 && flow.expenses.length === 0 && !flow.balance) return null;
     const others = (alternatives ?? []).map((alt) => toSankeyFlow(alt, config.flow));
     if (isSp && spLayout === "columns") return layoutSankeySp(flow, config.sp, others);
@@ -151,7 +119,6 @@ export default function SankeyChart({
   const hotClass = (keys: string[]) => (isHot(keys) ? " is-hot" : "");
 
   return (
-    // 描き出さない図は最初から描き終えた形（is-in）で描くので、伸びる・現れる動きは起きない
     <div ref={ref} className={`sankey-chart${inView || !drawIn ? " is-in" : ""}`}>
       {/* biome-ignore lint/a11y/useSemanticElements: SVG の中では fieldset を使えないので、図全体を role="group" でまとめる */}
       <svg
@@ -208,7 +175,6 @@ export default function SankeyChart({
             {...hover(node.key)}
           />
         ))}
-        {/* ラベルの内容はノードの読み上げに含めるので、重ねて読まない */}
         {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: SVG の g・text はフォーカスを受けない（誤検知） */}
         <g aria-hidden="true">
           {layout.labels.map((label) => (
@@ -266,7 +232,6 @@ export default function SankeyChart({
             rx={layout.hub.rx}
             fill={layout.hub.color}
           />
-          {/* 柱の上に「合計」と金額を2段で置く */}
           {[layout.hub.title, layout.hub.amount].map((text, i) =>
             text ? (
               <text

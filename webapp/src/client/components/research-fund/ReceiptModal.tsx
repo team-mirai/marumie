@@ -17,7 +17,6 @@ interface Props {
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/** 領収書の公開用の版（原本は配信しない）。署名URLはリクエストのたびに発行するので、画像はこのエンドポイント経由で読む。 */
 function receiptUrl(entryId: string): string {
   return `/api/research-fund/receipts/${encodeURIComponent(entryId)}`;
 }
@@ -26,8 +25,6 @@ export default function ReceiptModal({ expense, category, onClose }: Props) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
-  // 開いたら「閉じる」へフォーカスを移し、閉じたら（どの閉じ方でもアンマウントされる）開く前の要素（「領収書」ピル）へ戻す。
-  // onClose は親の再描画のたびに変わるので、フォーカスの移動は Esc の購読とは別にマウント時だけ行う。
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closeButtonRef.current?.focus();
@@ -41,7 +38,6 @@ export default function ReceiptModal({ expense, category, onClose }: Props) {
         return;
       }
       if (event.key !== "Tab" || !dialogRef.current) return;
-      // Tab / Shift+Tab でダイアログの外へ出ないよう、端で反対側へ循環させる
       const focusables = Array.from(
         dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
       );
@@ -111,7 +107,7 @@ export default function ReceiptModal({ expense, category, onClose }: Props) {
         </dl>
 
         {expense.receiptKind === "image" ? (
-          /* 署名URLへのリダイレクトを返すエンドポイントなので、next/image の最適化は使えない */
+          /* why: 署名URLへのリダイレクトを返すエンドポイントなので、next/image の最適化は使えない */
           <img
             src={receiptUrl(expense.entryId)}
             alt={`${expense.description}の領収書`}

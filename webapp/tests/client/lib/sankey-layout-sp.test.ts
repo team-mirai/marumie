@@ -67,7 +67,6 @@ describe("layoutSankeySp", () => {
       "現金残高 400万円（40%）",
     ]);
     expect(layout.headers.map((header) => header.text)).toEqual(["収入", "支出・残高"]);
-    // 合計は細い柱だけで、「合計」と金額の文字は出さない
     expect(layout.hub.title).toBeNull();
     expect(layout.hub.amount).toBeNull();
   });
@@ -141,7 +140,6 @@ describe("layoutSankeySp", () => {
     );
     const band = layout.bands.find((b) => b.key === "ccash");
     if (!band) throw new Error("現金残高の帯が無い");
-    // d = M x1 a1 C m a1 m a2 x2 a2 L x2 b2 C ...
     const nums = (band.d.match(/-?[\d.]+(?:e-?\d+)?/g) ?? []).map(Number);
     expect(nums[9] - nums[7]).toBeGreaterThanOrEqual(3 - 1e-6);
     expect(band.opacity).toBe(0.18);
@@ -181,7 +179,6 @@ describe("layoutSankeySp", () => {
 
   it("支出・残高が収入より多くても、帯が合計の柱に収まる", () => {
     const layout = layoutSankeySp(
-      // ごく小さい項目はノードの高さに下限があるので、大きい項目だけで比べる
       { ...FLOW, expenses: [FLOW.expenses[0]], balance: { label: "現金残高", value: 8_000_000 } },
       TITLES,
     );
@@ -204,7 +201,6 @@ describe("layoutSankeySp", () => {
     const pill = label?.pills[0];
     expect(pill && pill.x + pill.width).toBeLessThanOrEqual(layout.width);
     expect(label?.texts[0].text.endsWith("…")).toBe(true);
-    // 読み上げには全文を含める
     expect(layout.nodes.find((n) => n.key === "o0")?.ariaLabel).toContain("広報・広聴活動費");
   });
 

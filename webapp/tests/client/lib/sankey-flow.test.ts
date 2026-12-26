@@ -1,7 +1,6 @@
 import { toSankeyFlow } from "@/client/lib/sankey-flow";
 import type { SankeyData } from "@/types/sankey";
 
-/** 政党の図：収入の内訳 → 収入 → 合計 → 支出（と現金残高） → 支出の内訳 */
 const POLITICAL: SankeyData = {
   nodes: [
     { id: "is-a", label: "個人からの寄附", nodeType: "income-sub" },
@@ -34,7 +33,6 @@ const POLITICAL: SankeyData = {
   ],
 };
 
-/** 調研費の図：公費から支給 → 合計 → 各費目・未使用 */
 const RESEARCH_FUND: SankeyData = {
   nodes: [
     { id: "income-grant", label: "公費から支給", nodeType: "income" },
@@ -72,7 +70,6 @@ describe("toSankeyFlow", () => {
     const flow = toSankeyFlow(POLITICAL);
 
     expect(flow.expenses.map((item) => item.label)).toEqual(["政治活動費", "経常経費", "(仕訳中)"]);
-    // 「その他」を含む内訳は金額によらず後ろに置く
     expect(flow.expenses[0].subs?.map((sub) => sub.label)).toEqual(["宣伝費", "その他（政治活動費）"]);
     expect(flow.balance).toEqual({ label: "現金残高", value: 900 });
   });

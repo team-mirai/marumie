@@ -29,7 +29,7 @@ export default function CsvDownloadLink({
       const result = await downloadTransactionsCsv(slug, year);
 
       if (result.success && result.data) {
-        // BOMを追加してUTF-8で保存
+        // why: Excel は BOM の無い UTF-8 の CSV を文字化けさせる
         const blob = new Blob([`\uFEFF${result.data}`], {
           type: "text/csv;charset=utf-8;",
         });

@@ -11,23 +11,15 @@ import type {
 
 const RESEARCH_FUND_TRANSACTIONS_PER_PAGE = 50;
 
-/** 「2026-05-08」→「2026.5.8」 */
 export function formatResearchFundDate(date: string): string {
   const [year, month, day] = date.split("-");
   return `${year}.${Number(month)}.${Number(day)}`;
 }
 
-/** 支給（入金）はプラス、支出（出金）はマイナスにした金額 */
 function signedAmount(row: ResearchFundExpenseView): number {
   return row.kind === "grant" ? row.amount : -row.amount;
 }
 
-/**
- * 並び替える。
- *
- * 入力は日付の新しい順で、同一注文の分割行が隣り合うように並んでいる前提。
- * 安定ソートで同順位の並びを保つので、古い順でも分割行は離れない。
- */
 export function sortResearchFundExpenses(
   rows: readonly ResearchFundExpenseView[],
   sort: TransactionSort,
@@ -35,7 +27,6 @@ export function sortResearchFundExpenses(
   return sortTransactionRows(rows, sort, { date: (row) => row.date, signedAmount });
 }
 
-/** 科目のキーで絞り込む。何も選んでいなければ全件を返す。 */
 export function filterResearchFundExpenses(
   rows: readonly ResearchFundExpenseView[],
   categories: readonly string[],
@@ -45,17 +36,11 @@ export function filterResearchFundExpenses(
   return rows.filter((row) => selected.has(row.accountKey));
 }
 
-/** 絞り込みの選択肢1つ。key は URL に載せる科目のキー。 */
 export interface ResearchFundCategoryOption {
   key: string;
   category: ResearchFundCategoryView;
 }
 
-/**
- * 絞り込みの選択肢（詳細の区分）。
- *
- * 公開中の出入金に出てくる区分だけを、支給（入金）を先頭に、支出は法律上の区分（①〜⑨、その他）の順にまとめて並べる。
- */
 export function researchFundCategoryOptions(
   rows: readonly ResearchFundExpenseView[],
 ): ResearchFundCategoryOption[] {
@@ -67,7 +52,6 @@ export function researchFundCategoryOptions(
     if (!options.has(row.accountKey)) {
       options.set(row.accountKey, {
         option: { key: row.accountKey, category: row.detailed },
-        // 仕訳ごとの上書きで科目の並びが変わらないよう、科目の既定の区分で並べる。
         legal: row.accountLegalLabel,
         isGrant: row.kind === "grant",
       });
@@ -77,15 +61,12 @@ export function researchFundCategoryOptions(
     .sort(
       (a, b) =>
         Number(b.isGrant) - Number(a.isGrant) ||
-        // 丸数字（①〜⑨）はコードポイント順に並び、「その他」はその後ろに来る。
         (a.legal < b.legal ? -1 : a.legal > b.legal ? 1 : 0),
     )
     .map((entry) => entry.option);
 }
 
-/** 全件ページの URL で指定する表示状態。パラメーター名は政治団体の全件ページと揃える。 */
 export interface ResearchFundTransactionsQuery {
-  /** 絞り込む科目のキー。空なら絞り込みなし */
   categories: string[];
   sort: TransactionSort;
   page: number;
@@ -97,11 +78,6 @@ function firstParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-/**
- * URL の `categories`（カンマ区切り）・`sort`（date / amount / expense / income）・`order`（asc / desc）・`page` を読む。
- * 不正な値は既定（絞り込みなし・新しい順・1ページ目）に倒す。存在しないカテゴリーの除外と
- * 範囲外のページの丸めは、データを見て行う（resolveResearchFundCategories / paginateResearchFundExpenses）。
- */
 export function parseResearchFundTransactionsQuery(
   params: SearchParams,
 ): ResearchFundTransactionsQuery {
@@ -117,7 +93,6 @@ export function parseResearchFundTransactionsQuery(
   };
 }
 
-/** URL で指定されたカテゴリーのうち、選択肢にあるものだけを選択肢の並びで残す。 */
 export function resolveResearchFundCategories(
   categories: readonly string[],
   options: readonly ResearchFundCategoryOption[],
@@ -126,7 +101,6 @@ export function resolveResearchFundCategories(
   return options.map((option) => option.key).filter((key) => selected.has(key));
 }
 
-/** 表示状態を URL にする。既定の値（絞り込みなし・新しい順・1ページ目）はパラメーターを省く。 */
 export function researchFundTransactionsHref(
   slug: string,
   financialYear: number,
@@ -134,7 +108,6 @@ export function researchFundTransactionsHref(
 ): string {
   const params: string[] = [];
   if (query.categories.length > 0) {
-    // カンマは区切りとしてそのまま残す（政治団体の全件ページの URL と同じ形）。
     params.push(`categories=${query.categories.map(encodeURIComponent).join(",")}`);
   }
   if (query.sort !== "new") {
@@ -148,10 +121,8 @@ export function researchFundTransactionsHref(
 
 interface ResearchFundTransactionsPage {
   rows: ResearchFundExpenseView[];
-  /** 範囲外の指定は 1〜最終ページに丸める */
   page: number;
   totalPages: number;
-  /** 表示中の先頭の通し番号（1始まり）。0件なら 0 */
   from: number;
   to: number;
 }
@@ -174,10 +145,6 @@ export function paginateResearchFundExpenses(
   };
 }
 
-/**
- * ページャーに並べる番号。先頭・末尾・現在±1 以外は「…」1つにまとめる。
- * 例: 現在5／全10 → [1, "…", 4, 5, 6, "…", 10]
- */
 export function researchFundPagerItems(current: number, totalPages: number): (number | "…")[] {
   const items: (number | "…")[] = [];
   for (let page = 1; page <= totalPages; page++) {
@@ -190,7 +157,6 @@ export function researchFundPagerItems(current: number, totalPages: number): (nu
   return items;
 }
 
-/** 入金（支給）と出金（支出）の合計を別々に出す。足し合わせると意味のない数字になるため。 */
 export function sumResearchFundTransactions(rows: readonly ResearchFundExpenseView[]): {
   income: number;
   expense: number;
@@ -204,7 +170,6 @@ export function sumResearchFundTransactions(rows: readonly ResearchFundExpenseVi
   return { income, expense };
 }
 
-/** 表の下の件数表示。「1〜50 / 303件を表示中　入金 7,000,000円・出金 2,212,581円」 */
 export function researchFundTransactionsSummary({
   from,
   to,
@@ -225,15 +190,12 @@ export function researchFundTransactionsSummary({
   }`;
 }
 
-/** 調研費ページの「すべての出入金」に最初に出す件数。続きは全件ページで見る。 */
 export const RESEARCH_FUND_PREVIEW_COUNT = 6;
 
-/** 用途の番号を2桁にする（「用途 03」）。活用方針と主な用途の番号と揃える */
 export function formatResearchFundGroupNumber(number: number): string {
   return String(number).padStart(2, "0");
 }
 
-/** 用途カードの「明細N件を見る」で、その用途に紐づく行だけに絞り込む。並びは入力のまま */
 export function filterResearchFundGroupRows(
   expenses: readonly ResearchFundExpenseView[],
   groupId: string,

@@ -8,7 +8,6 @@ interface Props {
   snsUrls: string[];
 }
 
-/** SNS の記号（v8 の議員カードと同じ、黒い記号） */
 const SNS_GLYPHS: Record<SnsKind, ReactNode> = {
   X: <path d="M4.5 4h4l3.6 5 4.3-5h1.8l-5.3 6.2L19.5 20h-4l-3.9-5.4L7 20H5.2l5.6-6.5z" />,
   YouTube: (
@@ -59,7 +58,6 @@ const SNS_GLYPHS: Record<SnsKind, ReactNode> = {
   ),
 };
 
-/** どの SNS にも当たらない URL に出す、鎖の記号 */
 const LINK_GLYPH = (
   <path
     d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"
@@ -94,7 +92,6 @@ function ExternalArrow() {
   );
 }
 
-/** 議員カードのリンク：プロフィール・公式サイトはラベルつき、SNS は丸いアイコン。どれも別タブで開く。 */
 export default function PoliticianSnsLinks({ name, profileUrl, websiteUrl, snsUrls }: Props) {
   const labeled = [
     profileUrl && { url: profileUrl, label: "プロフィール" },

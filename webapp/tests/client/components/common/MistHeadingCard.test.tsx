@@ -14,7 +14,6 @@ describe("MistHeadingCard", () => {
       <p>本文</p>
     </MistHeadingCard>,
   );
-  // 前半が SP のミストの面、後半が PC の見出しの行と本文
   const pcStart = html.indexOf('class="hidden items-center gap-4 min-[641px]:flex"');
   const sp = html.slice(0, pcStart);
   const rest = html.slice(pcStart);
