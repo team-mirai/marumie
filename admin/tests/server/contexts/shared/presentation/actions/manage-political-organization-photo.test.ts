@@ -16,6 +16,8 @@ jest.mock(
   () => ({ SupabasePoliticianPhotoStorage: { fromEnv: jest.fn() } }),
 );
 
+beforeEach(() => jest.clearAllMocks());
+
 test.each([
   ["登録", UploadPoliticalOrganizationPhotoUsecase, () => uploadPoliticalOrganizationPhoto("2", new FormData())],
   ["削除", DeletePoliticalOrganizationPhotoUsecase, () => deletePoliticalOrganizationPhoto("2")],
