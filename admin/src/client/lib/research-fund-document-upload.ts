@@ -5,8 +5,7 @@ import {
 import { prepareDocumentUploads } from "@/server/contexts/research-fund/presentation/actions/prepare-document-uploads";
 
 type UploadResult =
-  | { success: true; uploads: DocumentUpload[] }
-  | { success: false; error: string };
+  { success: true; uploads: DocumentUpload[] } | { success: false; error: string };
 
 /** 上限を超えるファイルがあれば、アップロードする前に理由を返す。通れば null */
 export function documentFileSizeError(files: File[]): string | null {

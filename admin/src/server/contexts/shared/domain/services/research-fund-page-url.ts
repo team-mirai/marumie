@@ -8,9 +8,7 @@ import { deriveResearchFundPreviewToken } from "@/shared/research-fund/preview-t
  * - unavailable: 「公開しない」議員だが RESEARCH_FUND_PREVIEW_SECRET が未設定で、プレビュー URL を作れない
  */
 export type ResearchFundPageUrl =
-  | { kind: "public"; url: string }
-  | { kind: "preview"; url: string }
-  | { kind: "unavailable" };
+  { kind: "public"; url: string } | { kind: "preview"; url: string } | { kind: "unavailable" };
 
 interface ResearchFundPageUrlInput {
   /** webapp のオリジン（WEBAPP_URL） */

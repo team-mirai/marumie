@@ -12,8 +12,7 @@ import { buildSyncImportFileStorage } from "@/server/contexts/shared/infrastruct
 import { readSyncImportEnvironment } from "@/server/contexts/shared/presentation/loaders/read-sync-import-environment";
 
 export type RunResearchFundSyncImportResponse =
-  | { ok: true; result: ResearchFundSyncImportResult }
-  | { ok: false; error: string };
+  { ok: true; result: ResearchFundSyncImportResult } | { ok: false; error: string };
 
 /**
  * ストレージに置かれた調研費の同期用 JSON を取り込み、ファイルに入っている議員室の調研費データを置き換える。

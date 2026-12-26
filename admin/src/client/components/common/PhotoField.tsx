@@ -11,8 +11,7 @@ import {
 
 /** cacheWarning は保存後に公開サイト（まる見え）のキャッシュを更新できなかったときの理由 */
 type PhotoActionResult =
-  | { success: true; cacheWarning?: string | null }
-  | { success: false; error: string };
+  { success: true; cacheWarning?: string | null } | { success: false; error: string };
 
 /**
  * 顔写真（議員・政治団体の代表者）の登録・差し替え・削除。保存はフォームとは別に、選んだ時点で行う。

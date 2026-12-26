@@ -8,8 +8,7 @@ import { toSyncImportErrorMessage } from "@/server/contexts/shared/presentation/
 import { readSyncImportEnvironment } from "@/server/contexts/shared/presentation/loaders/read-sync-import-environment";
 
 export type PrepareSyncImportUploadResponse =
-  | { ok: true; target: SyncImportUploadTarget }
-  | { ok: false; error: string };
+  { ok: true; target: SyncImportUploadTarget } | { ok: false; error: string };
 
 /**
  * 同期用 JSON をブラウザからストレージへ直接置くための署名付き URL を発行する。

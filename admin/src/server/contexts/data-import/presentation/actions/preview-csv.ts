@@ -21,8 +21,7 @@ export interface PreviewCsvRequest {
  * （サーバーアクションが投げた例外のメッセージは本番では伏せられる）
  */
 export type PreviewCsvResponse =
-  | { ok: true; result: PreviewMfCsvResult }
-  | { ok: false; error: string };
+  { ok: true; result: PreviewMfCsvResult } | { ok: false; error: string };
 
 export async function previewCsv(data: PreviewCsvRequest): Promise<PreviewCsvResponse> {
   "use server";

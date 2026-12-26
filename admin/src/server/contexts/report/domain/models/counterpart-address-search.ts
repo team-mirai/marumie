@@ -18,5 +18,4 @@ export type SearchError =
   | { type: "NO_RESULTS"; message: string };
 
 export type SearchResult =
-  | { success: true; data: CounterpartAddressSearchResult }
-  | { success: false; error: SearchError };
+  { success: true; data: CounterpartAddressSearchResult } | { success: false; error: SearchError };

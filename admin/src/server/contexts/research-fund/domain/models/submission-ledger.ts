@@ -251,10 +251,7 @@ export function submissionLedgerFilename(house: ParliamentHouse, financialYear: 
 }
 
 type SubmissionLedgerIssue =
-  | "payee-missing"
-  | "receipt-missing"
-  | "receipt-absence-reason-missing"
-  | "receipt-number-missing";
+  "payee-missing" | "receipt-missing" | "receipt-absence-reason-missing" | "receipt-number-missing";
 export const SUBMISSION_LEDGER_ISSUE_LABELS: Record<SubmissionLedgerIssue, string> = {
   "payee-missing": "支払先が未設定",
   "receipt-missing": "書類が無く、徴難でもない",

@@ -12,8 +12,7 @@ import { toOrganizationSyncImportErrorMessage } from "@/server/contexts/data-imp
 import { readSyncImportEnvironment } from "@/server/contexts/shared/presentation/loaders/read-sync-import-environment";
 
 export type RunSyncImportResponse =
-  | { ok: true; result: OrganizationSyncImportResult }
-  | { ok: false; error: string };
+  { ok: true; result: OrganizationSyncImportResult } | { ok: false; error: string };
 
 /**
  * ストレージに置かれた同期用 JSON を取り込み、政治団体 1 件分の政治資金データを置き換える。
