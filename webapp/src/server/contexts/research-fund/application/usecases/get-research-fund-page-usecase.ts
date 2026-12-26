@@ -40,7 +40,6 @@ export class GetResearchFundPageUsecase {
     private receiptsPublished: boolean = RESEARCH_FUND_RECEIPTS_PUBLISHED,
   ) {}
 
-  /** 議員ページ（B-1〜B-5）のデータ。帳簿が無ければ null を返し、呼び出し側が 404 にする。 */
   async execute(params: GetResearchFundPageParams): Promise<ResearchFundPageData | null> {
     const published = await this.repository.findPublished(params.slug, params.financialYear);
     if (!published) return null;
@@ -116,7 +115,6 @@ function buildGroupView(
   group: PublishedExpenditureGroup,
   accounts: Readonly<Record<string, PublishedAccount>>,
 ): ResearchFundGroupView {
-  // 金額・件数・期間は紐づいた仕訳から自動集計する（admin の編集画面と同じ値になる）。
   const summary = aggregateLinkedEntries(group.entries);
   const categories = new Map<string, ResearchFundCategoryView>();
   for (const entry of group.entries) {

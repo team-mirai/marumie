@@ -92,7 +92,6 @@ describe("buildResearchFundCsv", () => {
     const csv = buildResearchFundCsv([view({ note: "打ち合わせ, 資料作成" })]);
 
     expect(csv.split("\n")[1]).toContain('"打ち合わせ, 資料作成"');
-    // 区切りのカンマだけで数えると列が増えてしまうので、行は増えない
     expect(csv.split("\n")).toHaveLength(2);
   });
 

@@ -22,11 +22,6 @@ const loadCached = unstable_cache(
   { revalidate: CACHE_REVALIDATE_SECONDS, tags: [RESEARCH_FUND_CACHE_TAG] },
 );
 
-/**
- * URL の slug の区間（/p/{ここ}/{年度}）から、「準備中」の議員のページのデータを引く。準備中でなければ null（404）。
- * プレビュー URL は本来のデータを見るためのものなので、準備中の表示にはしない（null）。
- * 取れなくても 404 にするだけにする
- */
 export async function loadResearchFundComingSoonPageByPath(
   pathSlug: string,
 ): Promise<ResearchFundComingSoonPage | null> {

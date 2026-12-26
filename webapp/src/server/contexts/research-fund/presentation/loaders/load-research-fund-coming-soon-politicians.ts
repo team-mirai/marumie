@@ -21,12 +21,10 @@ const loadCached = unstable_cache(
   { revalidate: CACHE_REVALIDATE_SECONDS, tags: [RESEARCH_FUND_CACHE_TAG] },
 );
 
-/**
- * 「準備中」としてグレーで出す議員。一覧の飾りなので、取れなくても（DB に届かないビルド時など）空にして画面は描く。
- */
 export async function loadResearchFundComingSoonPoliticians(): Promise<
   ResearchFundComingSoonPolitician[]
 > {
+  // why: ビルド時などデータベースに届かない環境でも全ページ共通のメニュー・フッターを描けるよう、空の一覧で続ける
   return await loadCached().catch((error) => {
     console.error("loadResearchFundComingSoonPoliticians error:", error);
     return [];
