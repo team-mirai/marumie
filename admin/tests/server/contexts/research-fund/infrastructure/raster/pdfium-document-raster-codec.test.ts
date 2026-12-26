@@ -11,14 +11,12 @@ import { PdfiumDocumentRasterCodec } from "@/server/contexts/research-fund/infra
 const DATA_DIR = join(process.cwd(), "tests/data/research-fund");
 const codec = new PdfiumDocumentRasterCodec();
 
-/** 単色の画像を作る */
 function solid(width: number, height: number, [r, g, b]: [number, number, number]): RasterImage {
   const rgba = new Uint8Array(width * height * 4);
   for (let i = 0; i < rgba.length; i += 4) rgba.set([r, g, b, 255], i);
   return { width, height, rgba };
 }
 
-/** 書類を開いて全ページを画像にする */
 async function renderAll(bytes: Uint8Array, mime: DocumentMime): Promise<RasterImage[]> {
   const document = await codec.open({ bytes, mime });
   try {
@@ -31,14 +29,12 @@ async function renderAll(bytes: Uint8Array, mime: DocumentMime): Promise<RasterI
   }
 }
 
-/** ページ画像を順に追加して PDF を作る */
 async function toImagePdf(pages: RasterImage[]): Promise<Uint8Array> {
   const pdf = await codec.createImagePdf();
   for (const page of pages) await pdf.addPage(page);
   return await pdf.save();
 }
 
-/** PDF の各ページのテキストとページ数を pdfium で読む */
 async function readPdf(bytes: Uint8Array): Promise<{ pageCount: number; texts: string[] }> {
   const library = await PDFiumLibrary.init();
   const document = await library.loadDocument(bytes);
@@ -73,19 +69,16 @@ describe("PdfiumDocumentRasterCodec", () => {
 
     expect(pages).toHaveLength(2);
     for (const page of pages) {
-      // A4（595 × 842 pt）を 300dpi で描画した大きさ
       expect(page.width).toBeCloseTo((595 * 300) / 72, -1);
       expect(page.height).toBeCloseTo((842 * 300) / 72, -1);
       expect(page.rgba).toHaveLength(page.width * page.height * 4);
     }
-    // 白背景に文字が描かれている（真っ白でも真っ黒でもない）
     const darkPixels = pages[0].rgba.filter((value, i) => i % 4 === 0 && value < 128).length;
     expect(darkPixels).toBeGreaterThan(0);
     expect(darkPixels).toBeLessThan(pages[0].width * pages[0].height * 0.5);
   });
 
   it("PDF を画像にしても色の並びは入れ替わらない", async () => {
-    // 赤一色のページを描画して、R と B が入れ替わって青くならないことを確かめる
     const source = await PDFDocument.create();
     source.addPage([72, 72]).drawRectangle({ x: 0, y: 0, width: 72, height: 72, color: rgb(1, 0, 0) });
     const [page] = await renderAll(await source.save(), "application/pdf");
@@ -107,13 +100,11 @@ describe("PdfiumDocumentRasterCodec", () => {
     const [page] = await renderAll(bytes, "image/jpeg");
 
     expect({ width: page.width, height: page.height }).toEqual({ width: 3600, height: 1800 });
-    // JPEG の圧縮で多少ずれても色は保たれる
     expect(page.rgba[0]).toBeGreaterThan(180);
     expect(page.rgba[1]).toBeLessThan(80);
   });
 
   it("画素数が 100 メガピクセルを超える PNG は展開せずに失敗する", async () => {
-    // IHDR の幅・高さだけ 20000 × 20000 に書き換える（展開する前に止まるので中身は壊れていてよい）
     const bytes = new Uint8Array(await readFile(join(DATA_DIR, "amazon-receipt-01.png")));
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     view.setUint32(16, 20000);
@@ -150,18 +141,14 @@ describe("PdfiumDocumentRasterCodec", () => {
         "TEL 03-1111",
         "No. 42",
       ]);
-      // 300dpi で描画するので 1 pt = 300 / 72 画素。「T」の左端は x = 20 pt、上端は文字の高さぶんベースライン（上から 30 pt）より上
       const scale = 300 / 72;
       const [first] = text.lines[0].chars;
       expect(first.box.x).toBeCloseTo(20 * scale, -1);
       expect(first.box.y + first.box.height).toBeCloseTo(30 * scale, -1);
       expect(first.box.height).toBeGreaterThan(5 * scale);
-      // 「0」は「TEL 」の幅だけ右にある
       const zero = text.lines[0].chars[4];
       expect(zero.box.x).toBeCloseTo((20 + font.widthOfTextAtSize("TEL ", 10)) * scale, -1);
-      // 2 行目は 1 行目より 30 pt 下
       expect(text.lines[1].chars[0].box.y - first.box.y).toBeCloseTo(30 * scale, -1);
-      // 文字の位置はページ画像の中にある
       for (const line of text.lines)
         for (const char of line.chars) expect(char.box.x + char.box.width).toBeLessThanOrEqual(image.width);
     });
@@ -178,7 +165,6 @@ describe("PdfiumDocumentRasterCodec", () => {
       const text = await document.readEmbeddedText(0);
       document.close();
 
-      // 90 度回転したページは縦長に描画され、横書きの文字は上から下へ並ぶ
       expect(image.height).toBeGreaterThan(image.width);
       const [a, b] = text.lines[0].chars;
       expect(b.box.y).toBeGreaterThan(a.box.y);
@@ -201,7 +187,6 @@ describe("PdfiumDocumentRasterCodec", () => {
     });
 
     it("縦横比を保って縮め、色は範囲の平均になる", () => {
-      // 左半分が白、右半分が黒の 4 × 2 画像を 2 × 1 に縮める
       const image = solid(4, 2, [255, 255, 255]);
       for (const x of [2, 3]) for (const y of [0, 1]) image.rgba.set([0, 0, 0, 255], (y * 4 + x) * 4);
 

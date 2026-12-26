@@ -107,7 +107,6 @@ test("当選月は当選日より前の支給日を拒否する", async () => {
     "当選日以降",
   );
   expect(repository.create).not.toHaveBeenCalled();
-  // 当選日以降なら手入力できる
   await usecase.execute("1", "2026-02", "user", "2026-09-10", "2026-02-25");
   expect(repository.create.mock.calls[0][2]).toMatchObject({
     entryDate: "2026-02-25",

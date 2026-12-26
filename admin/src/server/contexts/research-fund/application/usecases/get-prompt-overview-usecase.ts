@@ -10,7 +10,6 @@ import {
   buildAutomaticReceiptPrompt,
 } from "@/server/contexts/research-fund/domain/services/receipt-extraction-prompt";
 
-/** 議員の読み取りプロンプトの版履歴と、エディタに出す本文を返す */
 export class GetPromptOverviewUsecase {
   constructor(private repository: PromptRepository) {}
 

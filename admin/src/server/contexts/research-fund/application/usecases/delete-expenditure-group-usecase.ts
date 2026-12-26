@@ -4,7 +4,6 @@ import { assertValidIds } from "@/server/contexts/research-fund/domain/models/ex
 import type { ExpenditureGroupRepository } from "@/server/contexts/research-fund/domain/repositories/expenditure-group-repository.interface";
 import type { ICacheInvalidator } from "@/server/contexts/shared/domain/services/cache-invalidator.interface";
 
-/** 支出群を削除する */
 export class DeleteExpenditureGroupUsecase {
   constructor(
     private repository: ExpenditureGroupRepository,

@@ -9,16 +9,10 @@ import { submissionLedgerWarnings } from "@/server/contexts/research-fund/domain
 import type { SubmissionLedgerRepository } from "@/server/contexts/research-fund/domain/repositories/submission-ledger-repository.interface";
 
 interface ReceiptPrintCount {
-  /** 印刷用 PDF に入る書類の件数 */
   readonly documentCount: number;
-  /** 範囲内だが未採番で PDF に入らない書類の件数 */
   readonly unnumberedCount: number;
 }
 
-/**
- * 議員課提出用の帳簿の件数、提出前に埋めるべき項目が欠けた仕訳、
- * 領収書の印刷用 PDF に入る書類の件数（範囲ごと）。帳簿が無ければ null
- */
 export class GetSubmissionLedgerUsecase {
   constructor(private repository: SubmissionLedgerRepository) {}
   async execute(bookId: string) {

@@ -87,9 +87,7 @@ describe("ProcessScanJobsUsecase", () => {
       expect(scanRepository.completeJob).toHaveBeenCalledWith(
         expect.objectContaining({
           payeeId: "7",
-          // 発行元の名称は、紐づけた支払先の表記として記録する
           payeeAlias: { name: "東京タクシー（株）", normalizedName: "東京タクシー株式会社" },
-          // 発行元は読み取りの原文（監査用）に残る
           rawJson: expect.objectContaining({ issuer: ISSUER }),
         }),
       );
@@ -120,7 +118,6 @@ describe("ProcessScanJobsUsecase", () => {
     });
 
     it("leaves the entries unlinked without registering when a payee with the same name exists but does not match", async () => {
-      // 番号が食い違う同名の支払先は照合で選ばれない。同じ相手かもしれないので二重に登録しない
       scanRepository.payees.mockResolvedValue([{ ...PAYEE, invoiceRegistrationNumber: "T1111111111111" }]);
       gateway.extract.mockResolvedValue({ status: "valid", value: { ...RECEIPT, issuer: { ...ISSUER, invoice_registration_number: "T2222222222222" }, items: [...RECEIPT.items] } });
 
@@ -138,7 +135,6 @@ describe("ProcessScanJobsUsecase", () => {
     });
 
     it("links the renamed payee through its recorded alias without registering a new one", async () => {
-      // 1 枚目の「Amazon.co.jp」から作った支払先を正式名称に直したあとでも、同じ表記の書類はその支払先に紐づく
       scanRepository.payees.mockResolvedValue([{ ...PAYEE, id: "9", name: "アマゾンジャパン合同会社", aliases: ["amazon.co.jp"] }]);
       gateway.extract.mockResolvedValue({ status: "valid", value: { ...RECEIPT, issuer: { ...ISSUER, name: "Amazon.co.jp" }, items: [...RECEIPT.items] } });
 
@@ -172,7 +168,6 @@ describe("ProcessScanJobsUsecase", () => {
       expect(scanRepository.completeJob).toHaveBeenCalledWith(
         expect.objectContaining({
           bookId: "12",
-          // 通常のスキャンは既存の下書きを置き換えない
           replaceDrafts: false,
           jobId: "11",
           documentId: "42",
@@ -353,7 +348,6 @@ describe("ProcessScanJobsUsecase", () => {
 
         const result = await usecase.execute(input);
 
-        // 置き換え（completeJob）は読み取りに成功したときだけ起きる
         expect(scanRepository.completeJob).not.toHaveBeenCalled();
         expect(scanRepository.failJob).toHaveBeenCalledWith("11", "領収書の読み取りに失敗しました");
         expect(result).toMatchObject({ succeeded: 0, failed: 1 });

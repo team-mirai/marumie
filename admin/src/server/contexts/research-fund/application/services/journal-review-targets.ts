@@ -7,15 +7,8 @@ import {
 } from "@/server/contexts/research-fund/domain/models/journal-review";
 import type { JournalReviewRepository } from "@/server/contexts/research-fund/domain/repositories/journal-review-repository.interface";
 
-/** 画面から送られる操作対象。updatedAt は同時更新の検出に使う */
 export type JournalTarget = { id: string; updatedAt: string };
 
-/**
- * 仕訳の確認画面の操作に共通する段取り（対象の取得・同時更新の検出・ドメインの判定の適用）。
- * 1 件の操作とまとめて操作の usecase が同じ判定を共有するために、ここに置く。
- */
-
-/** 1 件の操作の対象を取得し、同時更新を検出してから、まとめて操作と同じ判定（judge）を適用する */
 export async function acceptJournalEntry(
   repository: JournalReviewRepository,
   bookId: string,
@@ -32,14 +25,6 @@ export async function acceptJournalEntry(
   return entry;
 }
 
-/**
- * まとめて操作する仕訳を重複を畳んで取得し、全件に 1 件の操作と同じ判定（judge）を適用する。
- * 受け付けない仕訳が 1 件でもあれば何も変更せず、理由を利用者に返す（一部だけ変わる中途半端な状態にしない）。
- * 取得できない仕訳（支給・この画面で扱えない形式・別帳簿）は黙って除外せず、missing を理由に拒否する。
- *
- * ただし除外として扱う理由（OperationRejection.bulkExclusion）の仕訳は全体を止めず、その理由を excluded に分けて返す。
- * 呼び出し側は accepted だけを変更し、excluded の件数を利用者に伝える。
- */
 export async function acceptJournalEntries(
   repository: JournalReviewRepository,
   bookId: string,

@@ -19,7 +19,6 @@ function inside(region: LabeledMaskingRegion, x: number, y: number): boolean {
   return x >= region.x && x < region.x + region.width && y >= region.y && y < region.y + region.height;
 }
 
-/** 黒く塗ってから種類の名前を描く（ReceiptMaskingService と同じ順） */
 function mask(image: RasterImage, regions: LabeledMaskingRegion[]): void {
   fillRegions(image, regions);
   paintMaskingLabels(image, regions);
@@ -34,7 +33,6 @@ describe("paintMaskingLabels", () => {
   });
 
   it("黒く塗った矩形の中に、種類の名前を明るい文字で描き、矩形の外には触れない", () => {
-    // 文字の高さの上限はページ画像の長辺の 2%（ここでは 40 画素）
     const image = white(2000, 120);
     const region: LabeledMaskingRegion = { x: 50, y: 30, width: 300, height: 60, label: "電話番号" };
 
@@ -48,12 +46,10 @@ describe("paintMaskingLabels", () => {
           expect(value).toBe(255);
           continue;
         }
-        // 塗った下の白地より暗い（下が透けない）
         expect(value).toBeLessThanOrEqual(LABEL_BRIGHTNESS);
         if (value >= 128) lit += 1;
       }
     expect(lit).toBeGreaterThan(0);
-    // 余白（矩形の高さの 15%）には描かない
     for (let x = region.x; x < region.x + region.width; x += 1) {
       expect(brightness(image, x, region.y)).toBe(0);
       expect(brightness(image, x, region.y + region.height - 1)).toBe(0);
@@ -80,7 +76,6 @@ describe("paintMaskingLabels", () => {
 
     mask(image, [region]);
 
-    // 文字は余白を除いた幅（120 - 2 × 30 = 60）に収まる
     let lit = 0;
     for (let y = 0; y < region.height; y += 1)
       for (let x = 30; x < region.width - 30; x += 1) if (brightness(image, x, y) >= 128) lit += 1;

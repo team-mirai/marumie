@@ -16,19 +16,11 @@ import {
 } from "@/server/contexts/shared/domain/services/sync-import-availability";
 
 interface ImportResearchFundSyncInput {
-  /** ブラウザがストレージに置いた同期用 JSON のキー（PrepareSyncImportUploadUsecase が発行）。 */
   storageKey: string;
-  /** 画面で入力させる議員 slug（ファイルの全議員分）。一致しなければ実行しない。 */
   confirmation: string;
   environment: SyncImportEnvironment;
 }
 
-/**
- * 同期用 JSON を取り込み、ファイルに入っている議員室の調研費データを丸ごと置き換える。
- *
- * ステージングの議員室を本番の写しにするのが目的なので、マージではなく
- * 「その議員室の調研費データを全削除してから入れ直す」置換方式にしている。
- */
 export class ImportResearchFundSyncUsecase {
   constructor(
     private readonly repository: IResearchFundSyncImportRepository,
@@ -54,11 +46,8 @@ export class ImportResearchFundSyncUsecase {
 
     const politicians = await this.repository.replaceResearchFundSyncData(file);
 
-    // ここまで来れば DB は置き換わっている。キャッシュ無効化の失敗で
-    // 取り込み全体を失敗扱いにはせず、警告として返す。
     const cacheInvalidationError = await invalidateWebappCache(this.cacheInvalidator);
 
-    // 取り込み済みのファイルは不要なので消す。消せなくても取り込みは成功しているので失敗扱いにしない。
     try {
       await this.fileStorage.remove(input.storageKey);
     } catch (error) {

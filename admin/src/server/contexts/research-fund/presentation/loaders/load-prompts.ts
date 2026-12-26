@@ -23,7 +23,6 @@ export function buildTestPromptUsecase(): TestPromptUsecase {
 export async function loadPrompts(politicianId: string, bookId: string) {
   const target = await requireJournalTarget(politicianId, bookId);
   if (!target) notFound();
-  // プロンプトは議員室（議員）ごと。年度帳簿をまたいで同じ版を使う
   const [receipt, addressSearch, testDocuments] = await Promise.all([
     new GetPromptOverviewUsecase(new PrismaPromptRepository(prisma)).execute(target.politicianId),
     new GetAddressSearchPromptOverviewUsecase(

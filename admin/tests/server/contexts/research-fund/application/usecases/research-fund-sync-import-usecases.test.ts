@@ -119,7 +119,6 @@ function buildRepository(
   overrides: Partial<IResearchFundSyncImportRepository> = {},
 ): IResearchFundSyncImportRepository {
   return {
-    // taro だけがこの環境にいる
     findPoliticiansBySlugs: jest.fn(async () => [{ id: "3", slug: "taro", name: "未来太郎" }]),
     countPoliticianData: jest.fn(async () => DELETING_COUNTS),
     findExistingOrganizationSlugs: jest.fn(async () => ["team-mirai"]),
@@ -322,5 +321,30 @@ describe("ImportResearchFundSyncUsecase", () => {
     });
 
     expect(result.cacheInvalidationError).toBe("webapp unreachable");
+  });
+
+  it("取り込み後にファイルを消せなくても取り込みは成功として返す", async () => {
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    const fileStorage = {
+      ...buildFileStorage(),
+      remove: jest.fn(async () => {
+        throw new Error("storage unreachable");
+      }),
+    };
+    const usecase = new ImportResearchFundSyncUsecase(
+      buildRepository(),
+      buildCacheInvalidator(),
+      fileStorage,
+    );
+
+    const result = await usecase.execute({
+      storageKey: STORAGE_KEY,
+      confirmation: "taro hanako",
+      environment: ALLOWED_ENVIRONMENT,
+    });
+
+    expect(result.politicians.map((p) => p.slug)).toEqual(["taro", "hanako"]);
+    expect(fileStorage.remove).toHaveBeenCalledWith(STORAGE_KEY);
+    consoleError.mockRestore();
   });
 });

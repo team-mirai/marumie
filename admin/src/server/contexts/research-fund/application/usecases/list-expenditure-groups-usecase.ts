@@ -7,7 +7,6 @@ import {
 import type { ExpenditureGroupRepository } from "@/server/contexts/research-fund/domain/repositories/expenditure-group-repository.interface";
 import { aggregateLinkedEntries } from "@/shared/research-fund/expenditure-group";
 
-/** 一覧画面。金額・件数・期間は紐づけた仕訳から自動集計する */
 export class ListExpenditureGroupsUsecase {
   constructor(private repository: ExpenditureGroupRepository) {}
 
@@ -28,7 +27,6 @@ export class ListExpenditureGroupsUsecase {
       return {
         ...record,
         ...aggregateLinkedEntries(linked),
-        // 公開ページは公開済みの仕訳が 1 件も無い支出群を出さない（webapp の findPublished と同じ判定）
         shownOnPublicPage: linked.some((entry) => entry.published),
       };
     });

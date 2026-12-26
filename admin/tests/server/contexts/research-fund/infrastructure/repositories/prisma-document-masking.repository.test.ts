@@ -39,7 +39,6 @@ describe("PrismaDocumentMaskingRepository", () => {
     expect(await repository.listByBook("12")).toEqual([
       { documentId: "1", status: "succeeded", error: null, regionCount: 2, hasMaskedVersion: true, instruction: "氏名も塗る" },
       { documentId: "2", status: "failed", error: "理由", regionCount: null, hasMaskedVersion: false, instruction: null },
-      // 作り直しの印は失敗の理由ではないので画面に出さない
       { documentId: "3", status: "pending", error: null, regionCount: null, hasMaskedVersion: false, instruction: null },
     ]);
     expect(delegate.findMany.mock.calls[0][0].where).toEqual({ bookId: BigInt(12) });
@@ -106,7 +105,6 @@ describe("PrismaDocumentMaskingRepository", () => {
 
     const result = await repository.claimNext();
 
-    // 保存した追加の指示を、キュー・定期実行から作るときにも使えるよう書類から読む
     expect(result).toEqual({
       documentId: "2",
       storageKey: "k2",
@@ -118,8 +116,6 @@ describe("PrismaDocumentMaskingRepository", () => {
       where: { maskingStatus: "pending" },
       orderBy: { id: "asc" },
     });
-    // 作り直しの印（masking_error）は消さずに残す。
-    // 候補を読んだ後に原本が差し替えられていたら着手しないよう、読んだ原本のキーも照合する（#1827）
     expect(delegate.updateMany).toHaveBeenLastCalledWith({
       where: { id: BigInt(2), storageKey: "k2", maskingStatus: "pending" },
       data: { maskingStatus: "running", maskingStartedAt: result?.startedAt },
@@ -225,7 +221,6 @@ describe("PrismaDocumentMaskingRepository", () => {
 
     expect(await repository.requestAll(["succeeded", "failed"])).toBe(12);
     const args = delegate.updateMany.mock.calls[0][0];
-    // 帳簿で絞らず、作成中の書類は条件から外れるので戻さない
     expect(args.where).toEqual({ maskingStatus: { in: ["succeeded", "failed"] } });
     expect(args.data).toEqual({
       maskingStatus: "pending",

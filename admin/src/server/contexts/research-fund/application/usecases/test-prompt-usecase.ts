@@ -12,12 +12,6 @@ import {
   type ResearchFundResult,
 } from "@/server/contexts/research-fund/domain/types/validation";
 
-/**
- * 編集中のプロンプトで既存の書類 1 枚を読み取り、抽出 JSON だけを返す。
- *
- * スキャンジョブと同じゲートウェイを呼ぶが、**何も保存しない**（ジョブ・下書き仕訳・raw_json を作らない）。
- * プロンプトを直したときに本番の帳簿を汚さず結果を確かめるための経路。
- */
 export class TestPromptUsecase {
   constructor(
     private documentRepository: DocumentRepository,
@@ -28,7 +22,6 @@ export class TestPromptUsecase {
   async execute(input: {
     bookId: string;
     documentId: string;
-    /** エディタの本文。未保存でよい（版は作らない） */
     officePrompt: unknown;
   }): Promise<ResearchFundResult<ExtractedReceipt>> {
     for (const result of [
@@ -37,7 +30,6 @@ export class TestPromptUsecase {
     ]) {
       if (result.status === "invalid") return result;
     }
-    // 保存はしないが、空・長すぎる本文は保存時と同じ基準で弾く（PromptError を投げる）
     const officePrompt = normalizePromptBody(input.officePrompt);
 
     const document = await this.documentRepository.findById(input.bookId, input.documentId);

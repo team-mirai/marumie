@@ -10,7 +10,6 @@ import { UpdateBookUsecase } from "@/server/contexts/research-fund/application/u
 import { PrismaBookRepository } from "@/server/contexts/research-fund/infrastructure/repositories/prisma-book.repository";
 import { prisma } from "@/server/contexts/shared/infrastructure/prisma";
 import { WebappCacheInvalidator } from "@/server/contexts/shared/infrastructure/services/webapp-cache-invalidator";
-/** 却下理由はドメイン（BookError）が持つのでそのまま返す。想定外の例外は内部の詳細を出さない */
 function publicErrorMessage(error: unknown, fallback: string): string {
   return error instanceof BookError ? error.message : fallback;
 }
@@ -45,10 +44,6 @@ export async function updateBook(politicianId: string, bookId: string, input: Bo
   }
 }
 
-/**
- * 帳簿の法定区分の上書きを許可・取り消しする（#1880）。管理者（admin）だけが使える。
- * 調査研究費の書き込みのガードを先に通したうえで、admin ロールを求める（担当の議員室の担当者でも admin でなければ拒否する）。
- */
 export async function setLegalCategoryOverrideAllowed(
   politicianId: string,
   bookId: string,

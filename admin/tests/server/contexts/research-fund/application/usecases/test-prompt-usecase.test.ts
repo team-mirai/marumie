@@ -67,7 +67,6 @@ describe("TestPromptUsecase", () => {
     it("saves nothing: no journal entries, no job, no raw_json", async () => {
       await usecase.execute(input);
 
-      // 書き込み系の口はこの usecase には渡っていない。読み取りに使う口だけが呼ばれる
       expect(documentRepository.create).not.toHaveBeenCalled();
       expect(storage.upload).not.toHaveBeenCalled();
       expect(storage.remove).not.toHaveBeenCalled();

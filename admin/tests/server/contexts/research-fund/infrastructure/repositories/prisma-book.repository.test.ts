@@ -122,7 +122,6 @@ describe("法定区分の上書き（#1880）", () => {
     const { table, repository } = setup();
     table.findMany.mockResolvedValue([book([expense("approved", "research"), expense("draft", "research"), expense("approved", null)])]);
     const [result] = await repository.list("1");
-    // 下書きの上書きも件数には数える（許可を取り消せるかの判断に使う）
     expect(result.legalCategoryOverride).toEqual({ allowed: true, count: 2 });
     expect(result.rows).toEqual([
       { date: "2025-12-01", accountKey: "ai-tools", amount: 3000, type: "expense", legalCategoryOverride: { key: "research", label: "⑦ 調査研究費" } },
@@ -140,7 +139,6 @@ describe("法定区分の上書き（#1880）", () => {
   test("許可の取り消しは、帳簿の行に排他ロックを取ってから、上書き中の仕訳が残っていないことを条件に更新する", async () => {
     const { table, queryRaw, repository } = setup();
     await repository.setLegalCategoryOverrideAllowed("1", "2", false);
-    // 上書きの処理（共有ロック）と直列化し、コミット前の上書きを見落とさない
     expect(queryRaw.mock.calls[0][0].join("?")).toContain("FOR UPDATE");
     expect(queryRaw.mock.invocationCallOrder[0]).toBeLessThan(table.updateMany.mock.invocationCallOrder[0]);
     expect(table.updateMany).toHaveBeenCalledWith({

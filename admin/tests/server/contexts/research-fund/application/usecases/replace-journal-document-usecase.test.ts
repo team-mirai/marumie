@@ -1,7 +1,6 @@
 import { ReplaceJournalDocumentUsecase } from "@/server/contexts/research-fund/application/usecases/replace-journal-document-usecase";
 import { entry, grant, setup, target } from "./journal-review-test-helpers";
 
-// 書類のある支出（スキャンで作った仕訳）
 const owner = { politicianId: "2", userId: "user-1" };
 const file = { uploadKey: "uploads/2/user-1/11111111-1111-4111-8111-111111111111", originalFilename: "正式な領収書.pdf" };
 const PDF = new TextEncoder().encode("%PDF-1.4\n");

@@ -20,10 +20,6 @@ export interface ClaimedDocument {
   originalFilename: string;
 }
 
-/**
- * ストレージを触る前に、登録しようとしている書類のキーと元ファイル名を確かめる。
- * キーが owner に発行された形でなければ（他の議員室の原本・別のユーザーのアップロードなど）通さない。
- */
 export function validateDocumentUpload(
   upload: DocumentUpload,
   owner: DocumentUploadOwner,
@@ -37,11 +33,6 @@ export function validateDocumentUpload(
   return ResearchFundDocument.validateFilename(upload.originalFilename);
 }
 
-/**
- * ブラウザが置いた書類を正式なキーへ移し、中身（形式・サイズ）を確かめる（#1824）。
- * 呼び出し前に validateDocumentUpload を通しておくこと。
- * 中身が対応していなければ、移した原本を消して invalid を返す。
- */
 export async function claimUploadedDocument(
   storage: DocumentStorage & DocumentUploadStorage,
   upload: DocumentUpload,

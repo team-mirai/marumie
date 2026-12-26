@@ -6,7 +6,6 @@ import {
 import { JournalOperation } from "@/server/contexts/research-fund/domain/models/journal-operation";
 import type { JournalReviewRepository } from "@/server/contexts/research-fund/domain/repositories/journal-review-repository.interface";
 
-/** 選んだ精算済の立替をまとめて未精算に戻す（誤操作の取り消し）。全件か無しで扱う。 */
 export class UnsettleJournalEntriesUsecase {
   constructor(private repository: JournalReviewRepository) {}
   async execute(bookId: string, targets: readonly JournalTarget[]) {

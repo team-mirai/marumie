@@ -8,10 +8,6 @@ import { PrismaAddressSearchPromptRepository } from "@/server/contexts/research-
 import { requireJournalTarget } from "@/server/contexts/research-fund/presentation/loaders/load-journal-review";
 import { prisma } from "@/server/contexts/shared/infrastructure/prisma";
 
-/**
- * 支払先フォームの住所検索。帳簿の議員の住所検索プロンプトを使う。
- * 検索だけで保存は伴わないため再検証はしない（ユーザー操作に即応する検索としてクライアントから呼ぶ）。
- */
 export async function searchPayeeAddress(
   politicianId: string,
   bookId: string,
@@ -55,7 +51,6 @@ export async function searchPayeeAddress(
       success: false,
       error: {
         type: "API_ERROR",
-        // API の生のエラーメッセージは画面に出さない（詳細は上のサーバーログに残す）
         message: "住所検索に失敗しました。時間をおいて再度お試しください。",
         retryable: true,
       },

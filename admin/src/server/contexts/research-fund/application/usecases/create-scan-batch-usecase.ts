@@ -17,11 +17,6 @@ import type { PromptRepository } from "@/server/contexts/research-fund/domain/re
 import type { ScanRepository } from "@/server/contexts/research-fund/domain/repositories/scan-repository.interface";
 import type { ResearchFundResult } from "@/server/contexts/research-fund/domain/types/validation";
 
-/**
- * ブラウザがストレージに置いた書類を登録し、バッチと queued ジョブ（1書類=1ジョブ）を作る。
- * 書類は正式なキーへ移してから中身（形式・サイズ）を確かめる（#1824）。
- * ジョブの実行（LLM 呼び出し）はここでは行わない。
- */
 export class CreateScanBatchUsecase {
   constructor(
     private scanRepository: ScanRepository,
@@ -52,7 +47,6 @@ export class CreateScanBatchUsecase {
       const documents: ClaimedDocument[] = [];
       for (const document of input.documents) {
         const result = await claimUploadedDocument(this.storage, document);
-        // 置かれていない・中身が対応していない書類があれば、残りを登録せず片付ける
         if (result.status === "invalid") {
           cleanedUp = true;
           await this.discard(claimed, new ScanBatchError(result.errors[0].message));
@@ -70,7 +64,6 @@ export class CreateScanBatchUsecase {
       });
       return { status: "valid", value: { batchId } };
     } catch (error) {
-      // 保存に失敗したら、先に登録した原本を残さない（片付け済みなら再実行しない）
       if (!cleanedUp) await this.discard(claimed, error);
       throw error;
     }

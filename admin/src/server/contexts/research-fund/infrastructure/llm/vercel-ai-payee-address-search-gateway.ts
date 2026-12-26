@@ -7,7 +7,6 @@ import type {
 } from "@/server/contexts/research-fund/domain/models/payee-address-search";
 import type { PayeeAddressSearchGateway } from "@/server/contexts/research-fund/domain/repositories/payee-address-search-gateway.interface";
 
-/** 住所検索に使うモデル。政治資金の取引先の住所検索と同じ環境変数で差し替える */
 function addressSearchModel(): string {
   return process.env.COUNTERPART_ADDRESS_SEARCH_MODEL?.trim() || "claude-opus-5-5";
 }
@@ -33,7 +32,6 @@ type RawCandidate = {
   source?: unknown;
 };
 
-/** 応答から JSON を取り出して候補一覧にする。解析できない応答は候補なしとして扱う */
 function parseResponse(text: string, searchQuery: string): PayeeAddressSearchData {
   const jsonMatch = text.match(/\{[\s\S]*\}/);
   if (!jsonMatch) return { candidates: [], searchQuery };

@@ -21,7 +21,6 @@ const targetsSchema = z.object({
   ),
 });
 
-/** 塗る文字列を LLM に選ばせる（#2234）。位置は読み取った文字から決めるので、座標は答えさせない */
 export class VercelAIPersonalInfoTextSelector implements PersonalInfoTextSelector {
   async select(page: {
     jpeg: Uint8Array;
@@ -43,7 +42,6 @@ export class VercelAIPersonalInfoTextSelector implements PersonalInfoTextSelecto
       output: Output.object({ schema: targetsSchema }),
       abortSignal: AbortSignal.timeout(120_000),
     });
-    // プロンプトの行番号は 1 始まり。示していない番号は、読み取った行に無いものとして扱う
     return output.targets.map(({ line, text, label }) => ({
       lineIndex: line === null || line < 1 || line > page.lines.length ? null : line - 1,
       text,

@@ -13,50 +13,39 @@ import type {
 } from "@/server/contexts/research-fund/domain/models/page-text";
 import type { PageTextReader } from "@/server/contexts/research-fund/domain/repositories/page-text-reader.interface";
 
-/**
- * PaddleOCR の PP-OCRv5 mobile（日本語・中国語・英語を読める多言語のモデル）の置き場所。
- * Vercel の関数にも含まれるよう、next.config.ts の outputFileTracingIncludes に同じパスを書いている
- */
+// why: Vercel の関数には import をたどれるファイルしか含まれないので、next.config.ts の outputFileTracingIncludes にも同じパスを書く
 const MODEL_DIR = join(process.cwd(), "node_modules/pdfmarkdown-ppocrv5-models");
 const DETECTION_MODEL = "detection/PP-OCRv5_mobile_det_infer.ort";
 const RECOGNITION_MODEL = "recognition/PP-OCRv5_mobile_rec_infer.onnx";
 const RECOGNITION_DICT = "recognition/ppocrv5_dict.txt";
 
-/**
- * 文字の検出に渡す画像の長辺の上限（32 の倍数）。A4 を 300dpi で描画したページ（長辺 3508 画素）なら約 160dpi に縮めて渡す。
- * 検出のメモリと時間は画素数に比例する（2560 では WASM のメモリが約 800MB 増えた）。6pt の文字の行も検出できる範囲で抑えている。
- * 文字の認識は縮める前のページ画像から切り出すので、小さい文字も 300dpi のまま読む
- */
+// why: 検出のメモリと時間は画素数に比例する（2560 では WASM のメモリが約 800MB 増えた）。6pt の文字の行も検出できる範囲で抑えている。モデルの入力の都合で 32 の倍数にする
 const DETECTION_MAX_SIDE = 1920;
-/** 文字らしさがこれを超える画素を文字の領域とみなす（PaddleOCR の既定の det_db_thresh） */
+// why: PaddleOCR の既定値（det_db_thresh）に合わせる
 const DETECTION_PIXEL_THRESHOLD = 0.3;
-/** 領域の文字らしさの平均がこれ未満なら捨てる（PaddleOCR の既定の det_db_box_thresh） */
+// why: PaddleOCR の既定値（det_db_box_thresh）に合わせる
 const DETECTION_BOX_THRESHOLD = 0.6;
-/** 検出した領域を広げる割合（PaddleOCR の既定の det_db_unclip_ratio）。検出は文字の芯だけを拾うので広げて文字全体を囲む */
+// why: PaddleOCR の既定値（det_db_unclip_ratio）に合わせる。モデルは文字の芯だけを検出するので、広げて文字全体を囲む
 const DETECTION_UNCLIP_RATIO = 1.5;
-/** 短い辺がこれ未満の領域は文字とみなさない（検出に渡した画像の画素単位） */
 const DETECTION_MIN_SIZE = 3;
-/** 認識に渡す行の画像の高さ（PP-OCRv5 の認識モデルの入力） */
+// why: PP-OCRv5 の認識モデルの入力の高さ
 const RECOGNITION_HEIGHT = 48;
-/** 認識に渡す行の画像の幅の上限 */
 const RECOGNITION_MAX_WIDTH = 3200;
-/** 認識の確からしさの平均がこれ未満の行は捨てる（PaddleOCR の既定の drop_score） */
+// why: PaddleOCR の既定値（drop_score）に合わせる
 const RECOGNITION_MIN_SCORE = 0.5;
 
 interface Models {
   detection: ort.InferenceSession;
   recognition: ort.InferenceSession;
-  /** 認識モデルの出力の各クラス（0 は空白を表す blank）に対応する文字。dict[i] がクラス i + 1 */
   dict: string[];
 }
 
 let models: Promise<Models> | null = null;
 
-/** モデルは最初の読み取りで読み込み、同じ関数のインスタンスの中では使い回す */
 function loadModels(): Promise<Models> {
   if (models === null) {
     models = (async () => {
-      // Vercel の関数でも動くよう、WASM 版のランタイムをスレッド無しで使う
+      // why: Vercel の関数で動かすため、WASM 版のランタイムをスレッド無しで使う
       ort.env.wasm.numThreads = 1;
       const [detection, recognition, dict] = await Promise.all([
         readFile(join(MODEL_DIR, DETECTION_MODEL)).then((bytes) =>
@@ -67,10 +56,9 @@ function loadModels(): Promise<Models> {
         ),
         readFile(join(MODEL_DIR, RECOGNITION_DICT), "utf8"),
       ]);
-      // 辞書の空行は、モデルの出力のクラスに対応しない
+      // why: 辞書のファイルには、モデルの出力のクラスに対応しない空行がある
       return { detection, recognition, dict: dict.split("\n").filter((line) => line.length > 0) };
     })();
-    // 読み込みに失敗したら、次の呼び出しで読み込み直す
     models.catch(() => {
       models = null;
     });
@@ -78,11 +66,6 @@ function loadModels(): Promise<Models> {
   return models;
 }
 
-/**
- * サーバーの中で動く OCR（#2234）。外部の API には送らない。
- * PaddleOCR の文字の検出（DB）と認識（CTC）を ONNX Runtime の WASM 版で動かし、
- * 認識の各時刻の位置から 1 文字ずつの位置を推定する。
- */
 export class PaddleOcrPageTextReader implements PageTextReader {
   async read(image: RasterImage): Promise<PageText> {
     const { detection, recognition, dict } = await loadModels();
@@ -96,7 +79,6 @@ export class PaddleOcrPageTextReader implements PageTextReader {
   }
 }
 
-/** ページ画像から文字の行の矩形を探し、上から下・左から右の順に並べて返す（ページ画像の画素座標） */
 async function detectTextBoxes(
   session: ort.InferenceSession,
   image: RasterImage,
@@ -110,7 +92,7 @@ async function detectTextBoxes(
     width,
     height,
     {
-      // PaddleOCR の検出の前処理と同じ値を、同じく BGR の順の画像にかける
+      // why: PaddleOCR の検出の前処理と同じ値にする
       mean: [0.485, 0.456, 0.406],
       std: [0.229, 0.224, 0.225],
     },
@@ -134,7 +116,6 @@ async function detectTextBoxes(
     .sort((a, b) => sortKey(a, b));
 }
 
-/** 行の中心が重なる高さにあれば同じ段とみなして左から、そうでなければ上から並べる */
 function sortKey(a: MaskingRegion, b: MaskingRegion): number {
   const centerA = a.y + a.height / 2;
   const centerB = b.y + b.height / 2;
@@ -142,10 +123,6 @@ function sortKey(a: MaskingRegion, b: MaskingRegion): number {
   return sameRow ? a.x - b.x : centerA - centerB;
 }
 
-/**
- * 文字らしさの画像を 2 値にしてつながった領域ごとに外接矩形をとり、
- * 文字らしさの平均が低いもの・小さすぎるものを捨て、PaddleOCR と同じ割合で広げる（検出に渡した画像の座標）
- */
 export function findRegions(
   probability: Float32Array,
   width: number,
@@ -189,7 +166,7 @@ export function findRegions(
     const boxHeight = bottom - top + 1;
     if (Math.min(boxWidth, boxHeight) < DETECTION_MIN_SIZE) continue;
     if (sum / count < DETECTION_BOX_THRESHOLD) continue;
-    // PaddleOCR の unclip と同じく、面積 × 割合 ÷ 周長 だけ四方に広げる
+    // why: PaddleOCR の unclip と同じ計算（面積 × 割合 ÷ 周長）で広げる
     const distance = (boxWidth * boxHeight * DETECTION_UNCLIP_RATIO) / (2 * (boxWidth + boxHeight));
     regions.push({
       x: left - distance,
@@ -201,7 +178,6 @@ export function findRegions(
   return regions;
 }
 
-/** 行の画像を認識し、1 文字ずつの位置を付けて返す。確からしさが低い行・文字が無い行は null */
 async function recognizeLine(
   session: ort.InferenceSession,
   dict: string[],
@@ -229,7 +205,6 @@ async function recognizeLine(
   if (decoded.length === 0) return null;
   const score = decoded.reduce((total, char) => total + char.score, 0) / decoded.length;
   if (score < RECOGNITION_MIN_SCORE) return null;
-  // 認識の時刻 t は、縮めた行の画像の t / steps 〜 (t + 1) / steps の幅に当たる
   const centers = decoded.map((char) => box.x + ((char.center + 0.5) / steps) * box.width);
   const chars: TextChar[] = decoded.map((char, index) => {
     const left =
@@ -248,17 +223,13 @@ async function recognizeLine(
   return { chars };
 }
 
-/** 両端の文字の幅の半分の目安（隣の文字との間隔の半分）。1 文字だけの行は行の幅の半分 */
 function halfGap(centers: number[], index: number): number {
   if (centers.length < 2) return Number.POSITIVE_INFINITY;
   const neighbor = index === 0 ? centers[1] : centers[index - 1];
   return Math.abs(centers[index] - neighbor) / 2;
 }
 
-/**
- * CTC の出力を貪欲法で文字に直す。同じクラスが続く時刻は 1 文字にまとめ、blank（0）は捨てる。
- * center はその文字が続いた時刻の中央、score はその間の確率の最大値
- */
+// why: CTC の出力では、続く同じクラスが 1 文字を、クラス 0（blank）が文字の無い時刻を表す
 export function decodeCtc(
   probabilities: Float32Array,
   steps: number,
@@ -298,10 +269,6 @@ export function decodeCtc(
   return chars;
 }
 
-/**
- * 画像の矩形の範囲を width × height に双線形補間で拡大・縮小し、BGR の順で正規化した NCHW のテンソルにする
- * （PaddleOCR は OpenCV で読んだ BGR の画像を入力にしている）
- */
 function toTensorData(
   image: RasterImage,
   region: MaskingRegion,
@@ -324,7 +291,7 @@ function toTensorData(
       const x1 = Math.min(image.width - 1, x0 + 1);
       const fx = sourceX - x0;
       for (let c = 0; c < 3; c += 1) {
-        // BGR の順にする（c = 0 が B）
+        // why: PaddleOCR のモデルは、OpenCV で読んだ BGR の順の画像を入力にしている
         const channel = 2 - c;
         const top =
           image.rgba[(y0 * image.width + x0) * 4 + channel] * (1 - fx) +

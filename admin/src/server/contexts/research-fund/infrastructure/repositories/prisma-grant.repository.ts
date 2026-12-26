@@ -52,8 +52,7 @@ export class PrismaGrantRepository implements GrantRepository {
     try {
       return await this.prisma.$transaction(
         async (tx) => {
-          // 同月の二重生成を拒否する。月初から翌月初の半開区間で判定する。
-          // READ COMMITTED だと同月の同時登録が両方 0 件を読んでしまうため直列化する。
+          // why: READ COMMITTED では、同月の同時登録が両方とも 0 件を読んで通ってしまうので、直列化する
           const duplicates = await tx.researchFundJournalEntry.count({
             where: { bookId: BigInt(bookId), source: "grant", entryDate: monthRange(month) },
           });
@@ -77,10 +76,8 @@ export class PrismaGrantRepository implements GrantRepository {
       );
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
-        // 同月の判定をすり抜けて同時に登録された（(book_id, hash) の一意制約）
         if (error.code === "P2002")
           throw new GrantRegistrationError("この月の支給はすでに登録されています");
-        // 直列化の衝突。もう一度実行すれば同月の判定で弾かれる
         if (error.code === "P2034")
           throw new GrantRegistrationError("他の操作と競合しました。もう一度お試しください");
       }

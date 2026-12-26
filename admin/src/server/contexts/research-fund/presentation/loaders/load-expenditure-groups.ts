@@ -19,7 +19,6 @@ export async function loadExpenditureGroups(politicianId: string, bookId: string
   return { ...(await new ListExpenditureGroupsUsecase(repository()).execute(bookId)), target };
 }
 
-/** groupId が null なら新規フォーム。見つからない支出群は 404 にする */
 export async function loadExpenditureGroupForm(
   politicianId: string,
   bookId: string,
@@ -29,13 +28,11 @@ export async function loadExpenditureGroupForm(
   if (!target) notFound();
   try {
     const form = await new GetExpenditureGroupFormUsecase(repository()).execute(bookId, groupId);
-    // 候補の領収書を「仕訳の確認・編集」と同じ見え方（公開用の版の状態つき）で出すため
     const maskings = await new ListDocumentMaskingsUsecase(
       new PrismaDocumentMaskingRepository(prisma),
     ).execute(bookId);
     return { ...form, maskings, target };
   } catch (error) {
-    // DB 障害やプログラムエラーを 404 に化けさせず、監視に届かせる。
     if (error instanceof ExpenditureGroupError) notFound();
     throw error;
   }
