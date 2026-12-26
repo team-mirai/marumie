@@ -96,4 +96,35 @@ test.describe("報告書プロフィール", () => {
 			await expect(officialNameInput).toHaveValue(yearBName);
 		});
 	});
+
+	test.describe("報告年セレクト", () => {
+		test("URL で範囲外の年を指定してもセレクトにその年が選択された状態で表示される", async ({ page }) => {
+			const uniqueSlug = `report-profile-out-of-range-${Date.now()}`;
+			const orgName = `範囲外年度テスト団体 ${Date.now()}`;
+
+			await page.goto("/political-organizations/new");
+			await page.getByLabel(/表示名/).fill(orgName);
+			await page.getByLabel(/スラッグ/).fill(uniqueSlug);
+			await page.getByRole("button", { name: "作成" }).click();
+			await expect(page).toHaveURL("/political-organizations");
+
+			const orgCard = page
+				.locator("h3")
+				.filter({ hasText: orgName })
+				.locator("xpath=ancestor::div[contains(@class, 'border')]");
+			await orgCard.getByRole("link", { name: "編集" }).click();
+			await page.getByRole("link", { name: "報告書プロフィール" }).click();
+			await expect(page).toHaveURL(/\/report-profile/);
+
+			const reportProfilePath = new URL(page.url()).pathname;
+			const yearSelect = page.getByLabel("報告年");
+			const currentYear = Number(await yearSelect.locator("option").first().getAttribute("value"));
+
+			for (const year of [String(currentYear - 15), String(currentYear + 2)]) {
+				await page.goto(`${reportProfilePath}?year=${year}`);
+				await expectFormForYear(page, year);
+				await expect(yearSelect).toHaveValue(year);
+			}
+		});
+	});
 });
