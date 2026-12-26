@@ -57,8 +57,8 @@ test.describe("取引一覧ページ", () => {
 		).toBeVisible();
 		await expect(section.getByText(/^\d{4}\.\d{1,2}\.\d{1,2} 更新$/).first()).toBeVisible();
 
-		// 件数と CSV のダウンロード
-		await expect(section.getByText(/\d+件中 \d+-\d+件を表示/).first()).toBeVisible();
+		// 取引が0件の年の案内と CSV のダウンロード
+		await expect(section.getByText("該当する取引はありません").first()).toBeVisible();
 		await expect(section.getByText("出入金履歴をCSVでダウンロード").first()).toBeVisible();
 
 		// 共通の下部ブロック
