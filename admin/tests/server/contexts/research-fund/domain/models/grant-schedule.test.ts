@@ -10,7 +10,6 @@ const base: GrantSchedule = {
   registeredGrants: [],
 };
 
-/** 登録済みの月を、自動計算と同額で登録したものとして表す */
 function registered(...months: string[]) {
   return months.map((month) => ({ month, amount: 1_000_000 }));
 }

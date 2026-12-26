@@ -1,13 +1,3 @@
-/**
- * 調研費の環境間同期用エクスポートの入力（DB から読み出したままの形）。
- *
- * 日付は Date、金額・確信度は Decimal のまま受け取り、文字列化はドメインサービス
- * （research-fund-sync-export-builder）が行う。Prisma に依存しないよう、
- * Decimal は必要な最小のインターフェースだけを要求する。
- * DB の ID・ユーザーへの参照・書類はこの時点で含めない。
- */
-
-/** Prisma の Decimal のように、桁を落とさず固定小数の文字列へ変換できる値。 */
 interface DecimalLike {
   toFixed(decimalPlaces: number): string;
 }
@@ -79,7 +69,6 @@ interface ResearchFundSyncSourceExpenditureGroup extends Timestamps {
   title: string;
   description: string;
   displayOrder: number;
-  /** 対象の仕訳の hash */
   entryHashes: string[];
   outcomes: (Timestamps & { label: string; url: string | null; displayOrder: number })[];
 }
@@ -107,11 +96,6 @@ export interface ResearchFundSyncSourcePolitician {
 }
 
 export interface IResearchFundSyncExportRepository {
-  /**
-   * 指定した議員室の同期対象データをまとめて取得する。
-   * 1 件でも見つからない議員があれば null（呼び出し元は 404 にする）。
-   * 並びは議員の slug 順。
-   */
   findSourcesByPoliticianIds(
     politicianIds: string[],
   ): Promise<ResearchFundSyncSourcePolitician[] | null>;

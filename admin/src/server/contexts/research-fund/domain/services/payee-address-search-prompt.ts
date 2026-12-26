@@ -1,7 +1,3 @@
-/**
- * 支払先の住所検索で、版がまだ無い議員に使う議員室プロンプト（エディタの初期値）。
- * 政治資金の取引先の住所検索と同じ指示から、検索対象と出力形式（自動付加する部分）を除いたもの。
- */
 export const DEFAULT_ADDRESS_SEARCH_PROMPT = `あなたは日本の企業・団体の住所を調査する専門家です。
 
 以下の会社・団体名から、本社または主たる事務所の住所を特定してください。
@@ -21,14 +17,9 @@ export const DEFAULT_ADDRESS_SEARCH_PROMPT = `あなたは日本の企業・団�
 - 自信度が高い順に並べる
 - 住所が特定できない場合は空の配列を返す`;
 
-/** プロンプトの画面で、自動付加される部分の差し込み位置を示す見本 */
 const NAME_PLACEHOLDER = "（検索する名称）";
 const HINT_PLACEHOLDER = "（検索ヒント。入力したときだけ付加）";
 
-/**
- * システムが自動で付加する部分。検索対象の差し込みと、候補一覧として解析できる出力形式を指定する。
- * 議員室プロンプトをどう編集しても解析できる形で返るよう、出力形式は編集欄に置かない。
- */
 export function buildAutomaticAddressSearchPrompt(
   name: string = NAME_PLACEHOLDER,
   hint: string | undefined = HINT_PLACEHOLDER,
@@ -58,7 +49,6 @@ ${hintPart}
 - 同名の会社を見分けるための情報（法人番号・事業内容など）は source に書いてください`;
 }
 
-/** 議員室プロンプトの後ろに、検索対象と出力形式を付加して検索に使うプロンプトにする */
 export function buildPayeeAddressSearchPrompt(
   officePrompt: string,
   name: string,

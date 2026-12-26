@@ -65,7 +65,6 @@ describe("buildExpenseJournalWrite", () => {
     expect(withDocument.value.hash).not.toBe(withoutDocument.value.hash);
   });
 
-  // hash は重複検知で保存済みの仕訳と突き合わせるので、組み立てを動かしても値が変わってはいけない。
   it.each([
     [null, "5495c90e11307c8847c3ef02bb32d4d1637a7d03b9ba56fa556b0c0774657263"],
     ["3", "88fa8d179950be742ba83d248d08f6bd86dd89db2ec0bf06dc527c7c900a7f06"],

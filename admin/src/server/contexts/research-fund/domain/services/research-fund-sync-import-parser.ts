@@ -18,15 +18,6 @@ import type {
 import { RESEARCH_FUND_SYNC_IMPORT_SUPPORTED_FORMAT_VERSIONS } from "@/server/contexts/research-fund/domain/models/research-fund-sync-import";
 import { SyncImportValidationError } from "@/server/contexts/shared/domain/models/sync-import-file";
 
-/**
- * 調研費の環境間同期用 JSON を読み、現在のスキーマで取り込める形に検証する。
- *
- * - 現在のスキーマが知らないカラムがあれば、取りこぼしに気づけないので拒否する
- * - meta の議員室ごとの件数と中身の件数がずれていれば、ファイルが欠けているので拒否する
- * - 支払先と仕訳の議員の一致・支出群と仕訳の帳簿の一致などは DB ではなくアプリ側で保証しているので、
- *   ファイルの中の参照（支払先・支出群の仕訳）がファイルの同じ議員室・帳簿の中で解決できることを確かめる
- */
-
 type JournalEntry = ResearchFundSyncBook["journalEntries"][number];
 type JournalLine = JournalEntry["lines"][number];
 type LegalCategoryOverride = NonNullable<JournalEntry["legalCategoryOverride"]>;
@@ -43,11 +34,8 @@ const ENTRY_SOURCES: readonly string[] = Object.values(ResearchFundEntrySource);
 const JOURNAL_SIDES: readonly string[] = Object.values(ResearchFundJournalSide);
 const PAYEE_LINK_SOURCES: readonly string[] = Object.values(ResearchFundPayeeLinkSource);
 
-/** `@db.Date` のカラムの表記。 */
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-/** 仕訳の行の金額 Decimal(12, 0)（円・整数）。 */
 const AMOUNT_PATTERN = /^-?\d{1,12}$/;
-/** 支払先の紐づけの確信度 Decimal(4, 3)（0.000〜1.000）。 */
 const CONFIDENCE_PATTERN = /^(0(\.\d{1,3})?|1(\.0{1,3})?)$/;
 
 function fail(message: string): never {
@@ -68,7 +56,6 @@ function readArray(value: unknown, path: string): unknown[] {
   return value;
 }
 
-/** 現在のスキーマが知らないカラムを検出する（取りこぼしに気づけないので拒否する）。 */
 function readRecord(value: unknown, path: string, knownKeys: readonly string[]): Fields {
   const record = readObject(value, path);
   const unknownKeys = Object.keys(record).filter((key) => !knownKeys.includes(key));
@@ -146,11 +133,7 @@ function matchPattern(value: string, pattern: RegExp, message: string): string {
   return value;
 }
 
-/**
- * 実在する日付かを確かめる。
- * `Date.parse` は 2026-02-30 のような実在しない日付を別の日付へ正規化してしまうので、
- * 解析結果を `YYYY-MM-DD` に戻して入力と一致することまで見る。
- */
+// why: Date は存在しない日（2026-02-30 など）を翌月に繰り上げて解釈するので、解析した日付が入力と一致することまで確かめる
 function isRealDateOnly(value: string): boolean {
   if (!DATE_ONLY_PATTERN.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00.000Z`);
@@ -197,7 +180,6 @@ function parseList<T>(
   return readArray(value, path).map((item, index) => parse(item, `${path}[${index}]`));
 }
 
-/** 自然キーの重複を検出する（取り込むと一意制約に当たるか、どちらかが黙って失われる）。 */
 function assertUnique<T>(items: readonly T[], keyOf: (item: T) => string, label: string): void {
   const seen = new Set<string>();
   for (const item of items) {
@@ -470,7 +452,6 @@ function parseBook(value: unknown, path: string): ResearchFundSyncBook {
     parseGroup,
   );
 
-  // 支出群の仕訳は同じ帳簿の仕訳で、1 仕訳は 1 つの支出群にしか属せない。
   assertUnique(journalEntries, (entry) => entry.hash, `${path}.journalEntries の hash`);
   const hashes = new Set(journalEntries.map((entry) => entry.hash));
   const groupedHashes = expenditureGroups.flatMap((group) => group.entryHashes);
@@ -504,7 +485,6 @@ const POLITICIAN_KEYS = [
   "books",
 ] as const;
 
-/** 支払先の自然キー（議員の中で一意）。 */
 function payeeKey(payee: { name: string; address: string }): string {
   return JSON.stringify([payee.name, payee.address]);
 }
@@ -537,7 +517,6 @@ function parsePolitician(value: unknown, path: string): ResearchFundSyncPolitici
     `${path}.addressSearchPrompts の version`,
   );
 
-  // 仕訳の支払先は同じ議員の支払先でなければならない。
   const payeeKeys = new Set(politician.payees.map(payeeKey));
   for (const book of politician.books) {
     for (const entry of book.journalEntries) {
@@ -605,7 +584,6 @@ function parseMeta(value: unknown): Meta {
   };
 }
 
-/** 中身から数えた件数（書き出し側の meta と同じ数え方）。 */
 function countPolitician(politician: ResearchFundSyncPolitician): Counts {
   const entries = politician.books.flatMap((book) => book.journalEntries);
   const groups = politician.books.flatMap((book) => book.expenditureGroups);
@@ -626,7 +604,6 @@ function countPolitician(politician: ResearchFundSyncPolitician): Counts {
   };
 }
 
-/** meta の議員室・件数と中身がずれていたら、ファイルが途中で欠けている。 */
 function assertMetaMatches(file: ResearchFundSyncExport): void {
   const metaSlugs = file.meta.politicians.map((politician) => politician.slug);
   const slugs = file.politicians.map((politician) => politician.profile.slug);
@@ -651,7 +628,6 @@ function assertMetaMatches(file: ResearchFundSyncExport): void {
 
 const ROOT_KEYS = ["meta", "politicians"] as const;
 
-/** 同期用 JSON の文字列を検証済みの構造にする。受け付けられなければ {@link SyncImportValidationError}。 */
 export function parseResearchFundSyncImportFile(text: string): ResearchFundSyncExport {
   let raw: unknown;
   try {
