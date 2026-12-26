@@ -13,7 +13,6 @@ interface SectionWrapperProps {
   children: ReactNode;
 }
 
-/** 合計金額付きの明細セクション枠 */
 export function SectionWrapper({
   title,
   formId,

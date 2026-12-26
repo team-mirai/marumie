@@ -12,7 +12,6 @@ type AuthShellProps = {
   logoutAction: (formData: FormData) => Promise<void>;
   userRoles: UserRole[];
   userEmail: string;
-  /** 同期用インポートが利用できる環境か（サーバー側で判定した結果） */
   syncImportEnabled: boolean;
   children: React.ReactNode;
   targets: AdminTarget[];
@@ -20,11 +19,6 @@ type AuthShellProps = {
   syncKey: string;
 };
 
-/**
- * 認証済み画面の共通シェル（サイドバー + 本文領域）。
- * サイドバーの折りたたみ状態をローカル state で持ち、grid の列幅を追従させる。
- * 本文領域は背景 #F8F8F8 でサイドバーとは独立してスクロールする。
- */
 export default function AuthShell({
   logoutAction,
   userRoles,

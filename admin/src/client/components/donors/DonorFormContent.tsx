@@ -30,19 +30,13 @@ interface DonorFormContentProps {
     occupation: string | null;
     usageCount?: number;
   };
-  /** 新規作成時の名前の初期値（紐付けダイアログで取引の摘要を流し込む用途）。initialData があればそちらを優先する */
   defaultName?: string;
   onSubmit: (data: DonorFormSubmitData) => Promise<void>;
   disabled?: boolean;
   submitLabel?: string;
-  /** 選択可能な種別を制限する（紐付け対象のカテゴリによる制約）。未指定・空配列なら全種別 */
   allowedDonorTypes?: DonorType[];
 }
 
-/**
- * 寄付者フォーム本体。寄付者マスタの作成・編集ダイアログと、寄付者紐付けダイアログの「新規作成」タブの両方から使う。
- * 種別が許可外になった場合は許可リストの先頭に自動補正して表示・送信する。
- */
 export function DonorFormContent({
   mode,
   initialData,

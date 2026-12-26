@@ -3,7 +3,6 @@ import type {
   BalanceSnapshotOverview,
 } from "@/server/contexts/shared/domain/models/balance-snapshot";
 
-/** JSON で受け取った残高スナップショット（日付は ISO 8601 の文字列） */
 type BalanceSnapshotJson = Omit<BalanceSnapshot, "snapshot_date" | "created_at" | "updated_at"> & {
   snapshot_date: string;
   created_at: string;
@@ -75,7 +74,6 @@ class ApiClient {
     return this.downloadFile(`/api/export-report?${searchParams.toString()}`);
   }
 
-  /** 政治団体 1 件分の環境間同期用 JSON をダウンロードする（admin ロールのみ） */
   async downloadOrganizationSync(
     politicalOrganizationId: string,
   ): Promise<{ blob: Blob; filename: string | null }> {
@@ -84,7 +82,6 @@ class ApiClient {
     return this.downloadFile(`/api/export-organization-sync?${searchParams.toString()}`);
   }
 
-  /** 選んだ議員室の調研費データをまとめた環境間同期用 JSON をダウンロードする（admin ロールのみ） */
   async downloadResearchFundSync(
     politicianIds: string[],
   ): Promise<{ blob: Blob; filename: string | null }> {
@@ -118,7 +115,7 @@ class ApiClient {
       try {
         return decodeURIComponent(filenameStarMatch[1]);
       } catch {
-        // ignore decoding errors and continue to fallback
+        // why: decodeURIComponent は不正な % の並びで例外を投げる
       }
     }
 

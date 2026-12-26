@@ -11,7 +11,6 @@ import type { PayeeFormInput } from "@/server/contexts/research-fund/domain/mode
 import { savePayee } from "@/server/contexts/research-fund/presentation/actions/manage-payees";
 import type { AdminTarget } from "@/server/contexts/shared/domain/models/admin-target";
 
-/** 支払先を作成するページ。作成すると、作成した支払先の詳細ページに移動する */
 export function PayeeCreateForm({
   target,
 }: {

@@ -25,13 +25,10 @@ export function ReportDataPreview({ reportData, summaryData }: ReportDataPreview
       </div>
 
       <div className="space-y-8">
-        {/* プロフィール */}
         <ProfileSection profile={profile} />
 
-        {/* 収支総括表 */}
         <SummarySection summaryData={summaryData} />
 
-        {/* 収入の部 */}
         <DonationSection personalDonations={donations.personalDonations} />
 
         <IncomeSection
@@ -41,7 +38,6 @@ export function ReportDataPreview({ reportData, summaryData }: ReportDataPreview
           otherIncome={income.otherIncome}
         />
 
-        {/* 支出の部 */}
         <RegularExpenseSection
           utilityExpenses={expenses.utilityExpenses}
           suppliesExpenses={expenses.suppliesExpenses}

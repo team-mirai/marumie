@@ -12,10 +12,6 @@ interface SetupFormProps {
   ) => Promise<{ ok: boolean; error?: string; redirectTo?: string }>;
 }
 
-/**
- * パスワード設定フォーム（初期セットアップ・パスワード再設定で共用）。
- * カード・見出しは呼び出し側の PublicAuthCard が持ち、ここはフォーム本体のみを描く。
- */
 export default function SetupForm({ userEmail, setupPasswordAction }: SetupFormProps) {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");

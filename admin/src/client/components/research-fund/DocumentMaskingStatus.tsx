@@ -38,7 +38,6 @@ const STATUS_STYLES: Record<MaskingStatus, string> = {
   failed: "border-destructive bg-destructive text-white",
 };
 
-/** 書類の公開用の版の状態のバッジ（未作成・作成中・作成済み・失敗） */
 export function DocumentMaskingBadge({
   status,
   className,
@@ -59,7 +58,6 @@ export function DocumentMaskingBadge({
   );
 }
 
-/** バッジと同じ色の点。幅の狭い一覧で、表記の代わりに出す（表記は title と読み上げに回す） */
 export function DocumentMaskingDot({
   status,
   className,
@@ -81,19 +79,11 @@ export function DocumentMaskingDot({
   );
 }
 
-/**
- * 公開用の版を作り直せるか。未作成は自動で作られるので、作り直しの依頼は作成済み・失敗の書類だけで受ける
- */
 export function canRerequestDocumentMasking(masking: DocumentMasking | undefined): boolean {
   const status = masking?.status ?? "pending";
   return status !== "pending" && DocumentMaskingPolicy.canRequest(status);
 }
 
-/**
- * 公開用の版の作り直しの依頼ダイアログ。読み取り画面の一覧と仕訳の詳細カードで共有する。
- * この書類に向けた黒塗りへの追加の指示を任意で添えられる（#1867）。前回付けた指示が最初から入っていて、
- * 書き換え・消去してから依頼できる。空欄のまま依頼すると共通のプロンプトだけで作り直す
- */
 export function DocumentMaskingRequestDialog({
   target,
   documentId,
@@ -116,7 +106,6 @@ export function DocumentMaskingRequestDialog({
       }}
     >
       <DialogContent>
-        {/* 開くたびに作り直し、入力欄を前回付けた指示に戻す */}
         <DocumentMaskingRequestForm
           target={target}
           documentId={documentId}
@@ -231,11 +220,6 @@ function DocumentMaskingRequestForm({
   );
 }
 
-/**
- * 書類の公開用の版（個人情報を黒塗りし、メタデータを消した版）の状態と操作（#1802）。読み取り画面の一覧で使う。
- * 状態・黒塗りした箇所の数・失敗の理由を出し、版を開く（原本と見比べる）・作る・作り直すことができる。
- * 未作成の版はサーバー側で自動で作られるので（#1812）、未作成・作成中のあいだは作るボタンを出さない。
- */
 export function DocumentMaskingStatus({
   target,
   documentId,
@@ -244,7 +228,6 @@ export function DocumentMaskingStatus({
 }: {
   target: { politicianId: string; bookId: string };
   documentId: string;
-  /** 読み込んだ時点の状態。読み込んだあとに登録された書類では無い（未作成として扱う） */
   masking: DocumentMasking | undefined;
   className?: string;
 }) {

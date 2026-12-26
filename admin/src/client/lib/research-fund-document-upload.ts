@@ -7,7 +7,6 @@ import { prepareDocumentUploads } from "@/server/contexts/research-fund/presenta
 type UploadResult =
   { success: true; uploads: DocumentUpload[] } | { success: false; error: string };
 
-/** 上限を超えるファイルがあれば、アップロードする前に理由を返す。通れば null */
 export function documentFileSizeError(files: File[]): string | null {
   for (const file of files) {
     const error = documentUploadSizeError(file.size, file.name);
@@ -16,11 +15,7 @@ export function documentFileSizeError(files: File[]): string | null {
   return null;
 }
 
-/**
- * 調研費の書類を、署名付き URL で原本のバケットへ直接置く（#1824）。
- * ファイル本体は Vercel の関数（リクエストボディ 4.5MB 上限）を通さず、
- * 登録のサーバーアクションにはここで返すキーと元ファイル名だけを渡す。
- */
+// why: Vercel の関数はリクエストボディが 4.5MB までなので、署名付き URL でストレージへ直接置く（#1824）
 export async function uploadResearchFundDocuments(
   target: { politicianId: string; bookId: string },
   files: File[],

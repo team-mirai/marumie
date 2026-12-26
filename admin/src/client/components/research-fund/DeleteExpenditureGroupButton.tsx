@@ -15,7 +15,6 @@ import {
 import { deleteExpenditureGroup } from "@/server/contexts/research-fund/presentation/actions/manage-expenditure-groups";
 import type { AdminTarget } from "@/server/contexts/shared/domain/models/admin-target";
 
-/** 編集ページから支出群を消す。確認ダイアログを挟み、消したら一覧へ戻る */
 export function DeleteExpenditureGroupButton({
   groupId,
   title,

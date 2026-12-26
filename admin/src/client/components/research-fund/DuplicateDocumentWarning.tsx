@@ -2,10 +2,6 @@ import { Warning } from "@phosphor-icons/react/dist/ssr";
 import { cn, researchFundDocumentUrl } from "@/client/lib";
 import type { DuplicateDocument } from "@/server/contexts/research-fund/domain/models/duplicate-document";
 
-/**
- * 同じ領収書を二重にスキャンした可能性があることを知らせる。相手の書類を別タブで開ける。
- * 警告のみで、読み取り・確認済にする操作は止めない。
- */
 export function DuplicateDocumentWarning({
   duplicates,
   bookId,

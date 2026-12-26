@@ -15,15 +15,6 @@ import type { ReviewEntry } from "@/server/contexts/research-fund/domain/models/
 
 const dotted = (isoDate: string) => isoDate.replaceAll("-", ".");
 
-/**
- * 詳細カードの「事務所内の管理」の立替者の行。立替者を入力・変更・解除し、精算済にする。
- *
- * 立替は事務所内の管理情報なので、公開中の仕訳でも変更できる。
- * 下書き・確認済の編集ビューでは最初から入力欄を出し、フッターの保存で仕訳と一緒に送る（onSave なし）。
- * 公開中の閲覧では鉛筆で行を編集モードにし、行ごとに保存する（onSave あり）。
- * 精算済の仕訳は精算した額と記録が合わなくなるので変更できず、未精算に戻してから直す。
- * 精算の可否と精算日の制限は、一覧の「まとめて精算」と同じ業務ルール（domain/models/advance）に従う。
- */
 export function JournalAdvanceField({
   entry,
   advancers,
@@ -38,30 +29,24 @@ export function JournalAdvanceField({
   onUnsettle,
 }: {
   entry: ReviewEntry;
-  /** 同じ議員室で過去に入力された立替者（表記ゆれを防ぐ入力候補） */
   advancers: readonly string[];
   pending: boolean;
-  /** 入力欄を出しているか（編集ビューでは常に true） */
   editing: boolean;
   value: string;
   onChange: (value: string) => void;
-  /** 閲覧時に鉛筆で編集を始める（編集ビューでは渡さない） */
   onEdit?: () => void;
   onCancel?: () => void;
-  /** 閲覧時の行ごとの保存（編集ビューではフッターの保存で送るので渡さない） */
   onSave?: (advancedBy: string) => void;
   onSettle: (settledAt: string) => void;
   onUnsettle: () => void;
 }) {
   const fieldId = useId();
-  // 精算日の入力欄（「精算済にする」を押してから出す）。日本時間の今日は、サーバーの時計と
-  // ずれて hydration が食い違わないよう、押した時点のブラウザの時計から決める。
+  // why: 描画中に今日の日付を求めると、サーバーとブラウザの時計のずれで React の hydration が食い違う
   const [settling, setSettling] = useState<{
     today: string;
     settledAt: string;
   } | null>(null);
   const unchanged = !editing || normalizeAdvancedBy(value) === entry.advancedBy;
-  // 精算できない理由。立替者の変更を保存しないまま精算すると、入力中の名前が消えてしまうので止める。
   const rejection =
     settlementHint(entry) ?? (unchanged ? null : "立替者の変更を保存してから精算してください");
   if (entry.settledAt !== null)

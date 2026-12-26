@@ -17,7 +17,6 @@ import { saveExpenditureGroup } from "@/server/contexts/research-fund/presentati
 import type { AdminTarget } from "@/server/contexts/shared/domain/models/admin-target";
 
 interface OutcomeDraft {
-  /** 行の並べ替え・削除で入力欄が入れ替わらないようにする描画専用のキー */
   key: string;
   label: string;
   url: string;
@@ -46,7 +45,6 @@ export function ExpenditureGroupForm({
 }: {
   group: ExpenditureGroupRecord | null;
   entries: readonly LinkCandidate[];
-  /** 書類 ID → 公開用の版の状態 */
   maskings: Record<string, DocumentMasking>;
   target: Extract<AdminTarget, { kind: "research-fund" }>;
 }) {
@@ -200,7 +198,6 @@ export function ExpenditureGroupForm({
           target={target}
           pending={pending}
         />
-        {/* 紐づけの一覧が長くても保存できるよう、画面の下に留めておく */}
         <div className="sticky bottom-0 z-10 flex gap-2.5 border-t border-border-soft bg-background py-3">
           <Button
             disabled={pending || title.trim() === "" || description.trim() === ""}

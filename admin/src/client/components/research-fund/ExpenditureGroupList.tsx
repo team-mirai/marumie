@@ -51,7 +51,6 @@ export function ExpenditureGroupList({
     });
   }
 
-  /** index の支出群を offset だけ動かした並びを保存する。表示順は左上から右下へ数える */
   function move(index: number, offset: number) {
     const moved = [...groups];
     const [group] = moved.splice(index, 1);
@@ -192,7 +191,6 @@ export function ExpenditureGroupList({
   );
 }
 
-/** URL があれば teal のリンクチップ、無ければグレーで「報告は準備中」を添える */
 function OutcomeChip({ label, url }: { label: string; url: string | null }) {
   const className = cn(
     "inline-flex items-center rounded-full px-3 py-1 text-[11px] font-bold",

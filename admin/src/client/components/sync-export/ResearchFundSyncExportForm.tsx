@@ -32,7 +32,6 @@ export function ResearchFundSyncExportForm({ politicians }: ResearchFundSyncExpo
   }
 
   function handleDownload() {
-    // 一覧の並びのまま送る（Set の追加順に左右されないようにする）
     const politicianIds = politicians.map((p) => p.id).filter((id) => selectedIds.has(id));
 
     startDownloadTransition(async () => {

@@ -21,10 +21,6 @@ interface AssignWithDonorContentProps {
   onCancel: () => void;
 }
 
-/**
- * 寄付者紐付けダイアログの本体。左に選択中の取引（と種別制約の注記）、右に「既存から選択 / 新規作成」タブ。
- * 確定は teal 塗り、キャンセルは黒枠白のピル。
- */
 export function AssignWithDonorContent({
   transactions,
   allDonors,

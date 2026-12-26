@@ -27,9 +27,6 @@ interface DonorAssignmentFiltersProps {
   onChange: (changes: Partial<DonorAssignmentFilterValues>) => void;
 }
 
-/**
- * 寄付者紐付け一覧の絞り込み。取引先紐付けと同じ語彙（ピル select / input・黒 1.5px 枠・13px）。
- */
 export function DonorAssignmentFilters({
   values,
   categoryOptions,

@@ -19,8 +19,6 @@ import { cn, isEmphasizedJournalAmount, journalAccountLabel } from "@/client/lib
 
 const statusLabels = { draft: "下書き", approved: "確認済", published: "公開中" };
 
-// ヘッダーと行で共通の列。1280〜1439px は詳細カードが狭まる分、科目・項目・支払先・領収書等番号を詰め、
-// 公開用の版は表記の代わりに色の点で出す（列幅と pr-3 の合計 584px が、1280px 幅での一覧の幅に収まるようにする）。
 const columns =
   "grid grid-cols-[36px_52px_116px_minmax(0,1fr)_130px_84px_84px_60px_64px] items-center pr-3 xl:max-[1440px]:grid-cols-[36px_52px_96px_minmax(92px,1fr)_88px_40px_84px_20px_64px]";
 
@@ -37,7 +35,6 @@ const chipTones: Record<Chip["tone"], string> = {
   accent: "border-primary bg-accent text-accent-foreground",
 };
 
-/** 項目名の右に並べる補助チップ（分割以外は 1440px 未満で省略し、項目名の title に回す） */
 function chipsOf(
   entry: ReviewEntry,
   entries: readonly ReviewEntry[],
@@ -63,7 +60,6 @@ function chipsOf(
     });
   if (duplicated)
     others.push({ label: "同じ内容の書類あり", title: "同じ内容の書類あり", tone: "destructive" });
-  // 徴難は書類の有無とは別に出す（振込明細などの書類があっても徴難のことがある）
   if (isReceiptMissing(entry))
     others.push({
       label: "書類なし・徴難なし",
@@ -104,10 +100,6 @@ function ChipView({ chip, className }: { chip: Chip; className?: string }) {
   );
 }
 
-/**
- * 仕訳に付いた書類の公開用の版の状態。書類の無い仕訳（手動作成・支給）は版が要らないので「—」を出し、未作成と見分ける。
- * 状態が読み込まれていない書類（読み込んだあとに登録された書類）は未作成として扱う。
- */
 function MaskingCell({
   entry,
   masking,
@@ -134,7 +126,6 @@ function MaskingCell({
   );
 }
 
-/** 仕訳の状態ピル（一覧の行と詳細カードのヘッダーで共通） */
 export function JournalStatusPill({ status }: { status: ReviewEntry["status"] }) {
   return (
     <span
@@ -172,10 +163,6 @@ function AccountPill({ entry }: { entry: ReviewEntry }) {
   );
 }
 
-/**
- * 仕訳の確認・編集画面の一覧カード。ヘッダーとフッターを固定し、行のリストだけをスクロールさせる。
- * 選択行が見えなくなったら、一覧の本文だけをスクロールして見える位置に戻す。
- */
 export function JournalList({
   visible,
   entries,
@@ -192,21 +179,17 @@ export function JournalList({
   overlay,
 }: {
   visible: readonly ReviewEntry[];
-  /** 帳簿の全件（分割の通し番号を数える） */
   entries: readonly ReviewEntry[];
   selectedId: string | null;
   checked: readonly string[];
-  /** チェックできる仕訳（支給以外） */
   checkable: readonly ReviewEntry[];
   pending: boolean;
   payeeNames: ReadonlyMap<string, string>;
-  /** 書類ごとの公開用の版の状態（書類 ID がキー） */
   maskings: Readonly<Record<string, DocumentMasking>>;
   isDuplicated: (entry: ReviewEntry) => boolean;
   onSelect: (id: string) => void;
   onToggle: (id: string) => void;
   onToggleAll: () => void;
-  /** 一覧カードの下部に重ねて出す要素（まとめて操作バー） */
   overlay?: ReactNode;
 }) {
   const bodyRef = useRef<HTMLTableSectionElement>(null);
@@ -216,8 +199,7 @@ export function JournalList({
     if (!body || selectedId === null) return;
     const row = body.querySelector<HTMLElement>(`[data-entry-id="${CSS.escape(selectedId)}"]`);
     if (!row) return;
-    // scrollIntoView はページ全体も動かすので使わず、本文の scrollTop だけを変える
-    // まとめて操作バーが重なっている間は、その分（本文の下の余白）を見えない範囲として扱う
+    // why: scrollIntoView は一覧の本文だけでなくページ全体も動かす
     const hidden = Number.parseFloat(getComputedStyle(body).paddingBottom) || 0;
     const top = row.offsetTop;
     const bottom = top + row.offsetHeight;
@@ -272,7 +254,6 @@ export function JournalList({
         </thead>
         <tbody
           ref={bodyRef}
-          // まとめて操作バーが重なっても最後の行まで見えるよう、下に余白を足す
           className={cn(
             "relative block max-h-[60vh] min-h-0 flex-1 overflow-y-auto xl:max-h-none",
             overlay && "pb-14",
@@ -283,7 +264,6 @@ export function JournalList({
             const selected = entry.id === selectedId;
             const { split, others } = chipsOf(entry, entries, isDuplicated(entry));
             const masking = entry.documentId === null ? undefined : maskings[entry.documentId];
-            // 公開用の版の作成に失敗した書類の行は、公開できないので行ごと目立たせる（理由は詳細カードに出る）
             const maskingFailed = entry.documentId !== null && masking?.status === "failed";
             return (
               <tr

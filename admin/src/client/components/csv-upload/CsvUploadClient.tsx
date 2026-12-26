@@ -19,16 +19,14 @@ import type {
 } from "@/server/contexts/data-import/presentation/actions/preview-csv";
 
 interface CsvUploadClientProps {
-  /** グローバル対象（サイドバー上部）で選択中の政治団体 */
   politicalOrganizationId: string;
   uploadAction: (data: UploadCsvRequest) => Promise<UploadCsvResponse>;
   previewAction: (data: PreviewCsvRequest) => Promise<PreviewCsvResponse>;
 }
 
-/** 現在サポートしているデータソース。取り込みロジックは MF クラウド会計のみ */
 const DATA_SOURCES = [{ value: "mf", label: "MFクラウド会計" }] as const;
 
-/** 対応形式と上限サイズ（上限は next.config.ts の serverActions.bodySizeLimit に合わせる） */
+// why: Next.js は next.config.ts の serverActions.bodySizeLimit を超える本文を Server Action で受け付けない
 const FILE_NOTE = "UTF-8 / Shift-JIS ・ 最大 100MB";
 
 export default function CsvUploadClient({
@@ -47,7 +45,6 @@ export default function CsvUploadClient({
   const [uploading, setUploading] = useState(false);
   const [previewResult, setPreviewResult] = useState<PreviewMfCsvResult | null>(null);
 
-  // ファイルが変わったら、古いプレビューは破棄する
   const resetPreview = () => {
     setPreviewResult(null);
     setPreviewError(null);
@@ -129,7 +126,6 @@ export default function CsvUploadClient({
       console.error("Upload error:", err);
       setMessage(`Error: ${err instanceof Error ? err.message : String(err)}`);
       setHasError(true);
-      // For admin interface, show stack trace
       if (err instanceof Error && err.stack) {
         setErrors([err.stack]);
       }

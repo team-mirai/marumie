@@ -14,15 +14,13 @@ import DonorCsvPreview from "@/client/components/donor-csv-import/DonorCsvPrevie
 import { FileDropzone } from "@/client/components/common/FileDropzone";
 
 interface DonorCsvImportClientProps {
-  /** グローバル対象（サイドバー上部）で選択中の政治団体 */
   politicalOrganizationId: string;
-  /** グローバル対象で選択中の年度。取引No はこの年度の取引から探す */
   financialYear: number;
   previewAction: (data: PreviewDonorCsvRequest) => Promise<PreviewDonorCsvResult>;
   importAction: (data: ImportDonorCsvRequest) => Promise<ImportDonorCsvResult>;
 }
 
-/** 対応形式と上限サイズ（上限は next.config.ts の serverActions.bodySizeLimit に合わせる） */
+// why: Next.js は next.config.ts の serverActions.bodySizeLimit を超える本文を Server Action で受け付けない
 const FILE_NOTE = "UTF-8 ・ 最大 100MB";
 
 export default function DonorCsvImportClient({
@@ -52,7 +50,6 @@ export default function DonorCsvImportClient({
     [],
   );
 
-  // ファイルと政治団体が揃ったら自動でプレビューを取得する
   useEffect(() => {
     if (!file || !politicalOrganizationId) {
       setPreviewResult(null);

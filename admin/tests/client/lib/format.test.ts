@@ -72,7 +72,6 @@ describe("formatAmount", () => {
   });
 
   it("handles decimal values", () => {
-    // toLocaleString may include decimals depending on locale
     const result = formatAmount(1234.56);
     expect(result).toMatch(/^¥1,234/);
   });
@@ -105,7 +104,6 @@ describe("formatCurrency", () => {
   });
 
   it("handles decimal values", () => {
-    // ja-JP locale typically rounds to integer for currency
     const result = formatCurrency(1234.56);
     expect(result).toMatch(/^¥1,234/);
   });
@@ -116,14 +114,12 @@ describe("formatCurrency", () => {
   });
 
   it("produces consistent output regardless of system locale", () => {
-    // formatCurrency explicitly uses ja-JP locale for consistency
     expect(formatCurrency(12345)).toBe("¥12,345");
   });
 });
 
 describe("formatAmount vs formatCurrency", () => {
   it("both format basic amounts the same way", () => {
-    // For basic integer amounts, both should produce similar results
     expect(formatAmount(1000)).toBe(formatCurrency(1000));
     expect(formatAmount(0)).toBe(formatCurrency(0));
   });

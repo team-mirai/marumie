@@ -4,7 +4,6 @@ interface SelectedCandidateCardProps {
   children: ReactNode;
 }
 
-/** 候補一覧の上に置く「選択中」の確認カード（teal 枠・accent 背景）。 */
 export function SelectedCandidateCard({ children }: SelectedCandidateCardProps) {
   return (
     <div className="rounded-lg border border-primary bg-accent p-3">

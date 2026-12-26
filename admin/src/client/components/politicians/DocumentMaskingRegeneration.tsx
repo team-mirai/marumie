@@ -19,10 +19,6 @@ import {
 import type { DocumentMaskingRegenerationProgress } from "@/server/contexts/research-fund/domain/models/document-masking";
 import { regenerateAllDocumentMaskings } from "@/server/contexts/research-fund/presentation/actions/regenerate-all-document-maskings";
 
-/**
- * 全議員室・全帳簿の書類の公開用の版を一括で作り直す操作（#2254）。管理者にだけ出す。
- * 件数はサーバーで数えたものを表示し、「最新の状態にする」で数え直す
- */
 export function DocumentMaskingRegeneration({
   progress,
 }: {
@@ -32,7 +28,7 @@ export function DocumentMaskingRegeneration({
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // ダイアログに DialogTrigger が無いので、閉じたときのフォーカスを自分で起動ボタンへ戻す
+  // why: Radix の Dialog は DialogTrigger が無いと、閉じたときにフォーカスを起動ボタンへ戻さない
   const triggerRef = useRef<HTMLButtonElement>(null);
   const refreshRef = useRef<HTMLButtonElement>(null);
 
@@ -87,7 +83,6 @@ export function DocumentMaskingRegeneration({
         <DialogContent
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            // 受付後に対象が無くなり起動ボタンが無効になっていれば「最新の状態にする」へ戻す
             const target = triggerRef.current?.disabled ? refreshRef.current : triggerRef.current;
             target?.focus();
           }}

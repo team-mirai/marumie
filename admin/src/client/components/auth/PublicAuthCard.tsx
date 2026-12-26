@@ -4,19 +4,12 @@ import { BrandWordmark } from "@/client/components/layout/BrandWordmark";
 import { cn } from "@/client/lib";
 
 interface PublicAuthCardProps {
-  /** カードの見出し。例: "ログイン" */
   title: string;
-  /** 見出し下の補足文 */
   description?: ReactNode;
   children: ReactNode;
   className?: string;
 }
 
-/**
- * サイドバーなしの公開画面（ログイン・パスワード再設定・初期セットアップ）で使う白カード。
- * 黒1px枠・角丸8pxのカード上部に文字ヘッダー（BrandWordmark）を置き、
- * その下に teal-soft 下線付きの見出しと本文を並べる。
- */
 export function PublicAuthCard({ title, description, children, className }: PublicAuthCardProps) {
   return (
     <Card className={cn("w-full max-w-md gap-0 py-8", className)}>

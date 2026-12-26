@@ -1,6 +1,5 @@
 import { Eye } from "@phosphor-icons/react/dist/ssr";
 
-/** 担当外の議員室を開いたときに出す「閲覧のみ」の表示（#1773） */
 export function ReadOnlyNotice() {
   return (
     <p

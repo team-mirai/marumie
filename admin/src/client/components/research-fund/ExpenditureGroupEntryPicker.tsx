@@ -35,11 +35,6 @@ function formatEntryDate(date: string): string {
   return date.replaceAll("-", ".");
 }
 
-/**
- * 支出群に紐づける仕訳を選ぶ欄（#1875）。
- * 候補を絞り込み、行を押すと右に仕訳の中身（支払先・特記事項・領収書）を出して確かめながら選べる。
- * 選択は親のフォームが持ち、絞り込みを変えても保たれる。保存は親のフォームの保存で行う。
- */
 export function ExpenditureGroupEntryPicker({
   entries,
   groupId,
@@ -50,11 +45,9 @@ export function ExpenditureGroupEntryPicker({
   pending,
 }: {
   entries: readonly LinkCandidate[];
-  /** 編集中の支出群。新規なら null */
   groupId: string | null;
   selectedIds: readonly string[];
   onSelectedIdsChange: (update: (current: readonly string[]) => readonly string[]) => void;
-  /** 書類 ID → 公開用の版の状態 */
   maskings: Record<string, DocumentMasking>;
   target: { politicianId: string; bookId: string };
   pending: boolean;
@@ -319,7 +312,6 @@ function CandidateRow({
         className="mt-0.5"
         aria-label={`${entry.description}を紐づける`}
         checked={checked}
-        // 1 仕訳は 1 つの支出群にしか属せない。他で使われている仕訳は選ばせない
         disabled={pending || takenByOther}
         onCheckedChange={(value) => onCheckedChange(value === true)}
       />

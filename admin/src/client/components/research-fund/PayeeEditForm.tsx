@@ -8,14 +8,12 @@ import type { Payee, PayeeFormInput } from "@/server/contexts/research-fund/doma
 import { savePayee } from "@/server/contexts/research-fund/presentation/actions/manage-payees";
 import type { AdminTarget } from "@/server/contexts/shared/domain/models/admin-target";
 
-/** 支払先の詳細ページで、ページ上のフォームから支払先を編集する */
 export function PayeeEditForm({
   payee,
   usageCount,
   target,
 }: {
   payee: Payee;
-  /** 選択中の帳簿でこの支払先に紐づいた仕訳の件数 */
   usageCount: number;
   target: Extract<AdminTarget, { kind: "research-fund" }>;
 }) {
@@ -44,7 +42,6 @@ export function PayeeEditForm({
             ? `この帳簿でこの支払先に紐づいた${usageCount}件の仕訳を含め、紐づけたすべての仕訳に反映されます。`
             : "保存すると、紐づけたすべての仕訳に反映されます。"}
         </p>
-        {/* 保存後にサーバーで正規化された値（郵便番号・インボイス登録番号の表記など）でフォームを初期化し直す */}
         <PayeeForm
           key={`${payee.id}:${payee.name}:${payee.postalCode}:${payee.address}:${payee.invoiceRegistrationNumber}`}
           initial={payee}

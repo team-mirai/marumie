@@ -16,7 +16,6 @@ import {
 import { deleteBalanceSnapshot } from "@/server/contexts/shared/presentation/actions/delete-balance-snapshot";
 
 interface BalanceSnapshotsClientProps {
-  /** グローバル対象（サイドバー上部）で選択中の政治団体 */
   politicalOrganizationId: string;
 }
 

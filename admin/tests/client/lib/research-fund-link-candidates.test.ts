@@ -100,9 +100,15 @@ test("この支出群のみは保存済みの紐づけと選択中の仕訳を�
     candidate("2", { groupId: "5" }),
     candidate("3", { groupId: "9" }),
   ];
-  // 2 は外したが保存前なので残る。1 は選んだので出る
   expect(ids(entries, { state: "this-group" }, "5", ["1"])).toEqual(["1", "2"]);
-  // 新規の支出群は選択中の仕訳だけ
+});
+
+test("新規の支出群では、この支出群のみは選択中の仕訳だけを出す", () => {
+  const entries = [
+    candidate("1"),
+    candidate("2", { groupId: "5" }),
+    candidate("3", { groupId: "9" }),
+  ];
   expect(ids(entries, { state: "this-group" }, null, ["1"])).toEqual(["1"]);
 });
 

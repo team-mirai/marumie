@@ -19,7 +19,6 @@ interface BalanceSnapshotListProps {
   onDelete: (id: string) => Promise<void>;
 }
 
-/** 残高スナップショットの履歴一覧（テーブル罫線ルールは取引一覧と同一、日付は YYYY.MM.DD、金額は Poppins 右寄せ） */
 export default function BalanceSnapshotList({ snapshots, onDelete }: BalanceSnapshotListProps) {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 

@@ -9,9 +9,6 @@ interface AssignmentSelectionBarProps {
   onClear: () => void;
 }
 
-/**
- * 紐付け一覧の選択件数と一括操作（一括紐付け = teal 塗り / 選択解除 = 黒枠白）を並べるバー。
- */
 export function AssignmentSelectionBar({
   selectedCount,
   onBulkAssign,

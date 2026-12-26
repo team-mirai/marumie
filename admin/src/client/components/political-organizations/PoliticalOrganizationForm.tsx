@@ -14,7 +14,6 @@ interface PoliticalOrganizationFormData {
   orgName: string;
   slug: string;
   description: string;
-  /** 公式サイト・SNS（#1917）。withLinks のときだけ送る */
   websiteUrl: string;
   snsUrls: string[];
 }
@@ -26,7 +25,6 @@ interface PoliticalOrganizationFormProps {
       Pick<PoliticalOrganizationFormData, "displayName" | "slug">,
   ) => Promise<{ success: boolean; error?: string; cacheWarning?: string | null }>;
   submitButtonText: string;
-  /** 公式サイト・SNS の欄を出す（編集画面だけ） */
   withLinks?: boolean;
 }
 

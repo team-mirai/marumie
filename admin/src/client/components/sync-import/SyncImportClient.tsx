@@ -16,7 +16,6 @@ import type { PrepareSyncImportUploadResponse } from "@/server/contexts/shared/p
 import type { PreviewSyncImportResponse } from "@/server/contexts/data-import/presentation/actions/preview-sync-import";
 import type { RunSyncImportResponse } from "@/server/contexts/data-import/presentation/actions/run-sync-import";
 
-/** 上限はストレージのバケット（supabase/config.toml の sync-imports）の上限と同じ */
 const FILE_NOTE = `同期用エクスポートのJSON ・ 最大 ${SYNC_IMPORT_MAX_FILE_SIZE_LABEL}`;
 
 interface SyncImportClientProps {
@@ -35,7 +34,6 @@ export function SyncImportClient({
 }: SyncImportClientProps) {
   const confirmationInputId = useId();
   const [file, setFile] = useState<File | null>(null);
-  /** ストレージに置いたファイルのキー。確認と取り込みで同じファイルを指す。 */
   const [storageKey, setStorageKey] = useState<string | null>(null);
   const [plan, setPlan] = useState<OrganizationSyncImportPlan | null>(null);
   const [confirmationSlug, setConfirmationSlug] = useState("");

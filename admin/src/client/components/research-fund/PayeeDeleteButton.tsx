@@ -20,17 +20,12 @@ import {
 import { deletePayee } from "@/server/contexts/research-fund/presentation/actions/manage-payees";
 import type { AdminTarget } from "@/server/contexts/shared/domain/models/admin-target";
 
-/**
- * 支払先の詳細ページから支払先を消す。確認ダイアログで未設定に戻る仕訳の件数を見せ、消したら一覧へ戻る。
- * 公開中の仕訳が紐づく支払先は、ダイアログで理由を見せて削除させない
- */
 export function PayeeDeleteButton({
   payee,
   deletion,
   target,
 }: {
   payee: Payee;
-  /** 議員のすべての帳簿で数えた、削除の影響 */
   deletion: PayeeDeletionImpact;
   target: Extract<AdminTarget, { kind: "research-fund" }>;
 }) {
