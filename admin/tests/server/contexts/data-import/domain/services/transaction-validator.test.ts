@@ -177,7 +177,7 @@ describe("TransactionValidator", () => {
       const transactions = [
         createMockTransaction({
           transaction_no: "DUP001",
-          hash: "test-hash", // 同じハッシュに設定
+          hash: "test-hash",
         }),
       ];
 
@@ -197,7 +197,7 @@ describe("TransactionValidator", () => {
         memo: "",
         category_key: "personnel",
         label: "",
-        hash: "test-hash", // 同じハッシュに設定
+        hash: "test-hash",
         created_at: new Date(),
         updated_at: new Date(),
       }];
@@ -514,7 +514,6 @@ describe("TransactionValidator", () => {
 
       expect(result[0].status).toBe("invalid");
       expect(result[0].errors).toContain('無効な借方科目: "無効な借方科目"');
-      // Should not contain duplicate messages since validation takes priority
       expect(result[0].errors).not.toContain("重複のためスキップされます");
     });
   });

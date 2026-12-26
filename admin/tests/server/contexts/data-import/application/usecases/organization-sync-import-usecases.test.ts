@@ -36,7 +36,6 @@ function buildTransaction(
   };
 }
 
-/** 書き出し側と同じく、取引にネストした値を自然キーで重複排除して数える。 */
 function countDistinct(transactions: unknown[], toKey: (t: Transaction) => string | null): number {
   const keys = new Set<string>();
   for (const transaction of transactions) {
@@ -97,7 +96,6 @@ function buildRepository(
   };
 }
 
-/** ストレージに fileText が置かれている状態を作る。 */
 function buildFileStorage(fileText: string = buildFileText()): ISyncImportFileStorage {
   return {
     createUploadTarget: jest.fn(async () => ({
@@ -195,9 +193,8 @@ describe("PrepareSyncImportUploadUsecase", () => {
 });
 
 describe("PreviewOrganizationSyncImportUsecase", () => {
-  it("削除される件数・取り込まれる件数・新規作成される件数を返す", async () => {
+  it("削除される件数・取り込まれる件数と、この環境に既にあるものと自然キーの重複を除いた新規作成の件数を返す", async () => {
     const repository = buildRepository({
-      // 「株式会社A」だけ既にこの環境にある
       findExistingCounterpartKeys: jest.fn(async () => [{ name: "株式会社A", address: null }]),
     });
     const usecase = new PreviewOrganizationSyncImportUsecase(
@@ -206,7 +203,6 @@ describe("PreviewOrganizationSyncImportUsecase", () => {
         buildFileText([
           buildTransaction("1", "株式会社A", "山田太郎"),
           buildTransaction("2", "株式会社B", "山田太郎"),
-          // 同じ取引先・寄付者は自然キーで重複排除される
           buildTransaction("3", "株式会社B", "山田太郎"),
         ]),
       ),
@@ -324,7 +320,6 @@ describe("ImportOrganizationSyncUsecase", () => {
       expect.objectContaining({ politicalOrganizationId: "7" }),
     );
     expect(cacheInvalidator.invalidateWebappCache).toHaveBeenCalled();
-    // 取り込み済みのファイルはストレージから消す
     expect(fileStorage.remove).toHaveBeenCalledWith(STORAGE_KEY);
     expect(result).toMatchObject({
       organizationSlug: "team-mirai",

@@ -42,18 +42,15 @@ describe("SavePreviewTransactionsUsecase", () => {
 
   describe("execute with sample data", () => {
     it("should process sample CSV and calculate correct expense/income/other totals", async () => {
-      // テスト用サンプルデータを読み込み
       const sampleCsvPath = join(__dirname, "../../../../../data/sampledata.csv");
       const csvContent = readFileSync(sampleCsvPath, "utf-8");
 
-      // PreviewUsecaseでvalidTransactionsを取得
       const previewInput: PreviewMfCsvInput = {
         csvContent,
         politicalOrganizationId: "test-org-id",
       };
       const previewResult = await previewUsecase.execute(previewInput);
 
-      // Repositoryのモック設定
       const capturedTransactions: CreateTransactionInput[] = [];
       mockRepository.createMany.mockImplementation(
         async (transactions) => {
@@ -67,15 +64,12 @@ describe("SavePreviewTransactionsUsecase", () => {
         politicalOrganizationId: "test-org-id",
       };
 
-      // Usecase実行
       const result = await usecase.execute(input);
 
-      // 基本的な結果検証
       expect(result.errors).toEqual([]);
       expect(result.processedCount).toBeGreaterThan(0);
       expect(result.savedCount).toBe(result.processedCount);
 
-      // 取引種別ごとの金額集計
       const expenseTotal = capturedTransactions
         .filter((t) => t.transaction_type === "expense")
         .reduce((sum, t) => sum + t.debit_amount, 0);
@@ -84,13 +78,11 @@ describe("SavePreviewTransactionsUsecase", () => {
         .filter((t) => t.transaction_type === "income")
         .reduce((sum, t) => sum + t.credit_amount, 0);
 
-      // サンプルデータから期待値を計算
-      // income: 普通預金が借方（寄附収入）= 12,252,423円
-      // expense: 普通預金が貸方（支出）= 10,058,725円
-      expect(incomeTotal).toBe(12252423);
-      expect(expenseTotal).toBe(10058725);
+      const sampleDataIncomeTotalWithBankOnDebit = 12252423;
+      const sampleDataExpenseTotalWithBankOnCredit = 10058725;
+      expect(incomeTotal).toBe(sampleDataIncomeTotalWithBankOnDebit);
+      expect(expenseTotal).toBe(sampleDataExpenseTotalWithBankOnCredit);
 
-      // Repository呼び出し検証
       expect(mockRepository.createMany).toHaveBeenCalledTimes(1);
       expect(mockRepository.createMany).toHaveBeenCalledWith(
         expect.arrayContaining([
@@ -121,7 +113,6 @@ describe("SavePreviewTransactionsUsecase", () => {
       const sampleCsvPath = join(__dirname, "../../../../../data/sampledata.csv");
       const csvContent = readFileSync(sampleCsvPath, "utf-8");
 
-      // PreviewUsecaseでvalidTransactionsを取得
       const previewInput: PreviewMfCsvInput = {
         csvContent,
         politicalOrganizationId: "test-org-id",
@@ -187,12 +178,10 @@ describe("SavePreviewTransactionsUsecase", () => {
     });
 
     it("should reject invalid account labels and not call repository", async () => {
-      // 有効と無効のアカウントラベルを含む2行のCSV
       const csvContent = `取引No,取引日,借方勘定科目,借方補助科目,借方部門,借方取引先,借方税区分,借方インボイス,借方金額,貸方勘定科目,貸方補助科目,貸方部門,貸方取引先,貸方税区分,貸方インボイス,貸方金額,摘要,仕訳メモ,タグ
 1,2025/6/1,人件費,,,,,,1000,普通預金,,,,,,1000,給与支払,,人件費
 2,2025/6/2,無効な科目,,,,,,2000,普通預金,,,,,,2000,無効な取引,,その他`;
 
-      // PreviewUsecaseでvalidTransactionsを取得（エラーを含む）
       const previewInput: PreviewMfCsvInput = {
         csvContent,
         politicalOrganizationId: "test-org-id",
@@ -204,7 +193,6 @@ describe("SavePreviewTransactionsUsecase", () => {
         politicalOrganizationId: "test-org-id",
       };
 
-      // createManyのモック設定を追加
       mockRepository.createMany.mockResolvedValue(
         previewResult.transactions
           .filter(t => t.status === 'insert')
@@ -240,12 +228,10 @@ describe("SavePreviewTransactionsUsecase", () => {
 
       const result = await usecase.execute(input);
 
-      // 無効な取引があるため有効な取引のみ処理される
       const validTransactionCount = previewResult.transactions.filter(t => t.status === 'insert').length;
       expect(result.processedCount).toBe(previewResult.transactions.length);
       expect(result.savedCount).toBe(validTransactionCount);
 
-      // Repositoryは有効な取引がある場合のみ呼び出される
       if (validTransactionCount > 0) {
         expect(mockRepository.createMany).toHaveBeenCalled();
       } else {
@@ -254,12 +240,10 @@ describe("SavePreviewTransactionsUsecase", () => {
     });
 
     it("should handle duplicate transaction_no within same political organization", async () => {
-      // 同じtransaction_noを持つが内容が異なるCSVデータ（updateとinsertの組み合わせ）
       const csvContent = `取引No,取引日,借方勘定科目,借方補助科目,借方部門,借方取引先,借方税区分,借方インボイス,借方金額,貸方勘定科目,貸方補助科目,貸方部門,貸方取引先,貸方税区分,貸方インボイス,貸方金額,摘要,仕訳メモ,タグ
 TXN-001,2025/6/1,人件費,,,,,,1000,普通預金,,,,,,1000,給与支払1,,人件費
 TXN-001,2025/6/2,人件費,,,,,,2000,普通預金,,,,,,2000,給与支払2,,人件費`;
 
-      // 既存データとして同じtransaction_noが存在することをモック
       mockRepository.findByTransactionNos.mockResolvedValue([{
         id: 'existing-id',
         political_organization_id: '1',
@@ -284,12 +268,11 @@ TXN-001,2025/6/2,人件費,,,,,,2000,普通預金,,,,,,2000,給与支払2,,人�
         memo: '',
         category_key: '人件費',
         label: '',
-        hash: 'different-hash', // 異なるハッシュを設定してupdateになるようにする
+        hash: 'different-hash',
         created_at: new Date(),
         updated_at: new Date()
       }]);
 
-      // Mock repository methods
       mockRepository.createMany.mockImplementation(
         async (transactions) => {
           return transactions.map((t, index) => ({
@@ -343,17 +326,13 @@ TXN-001,2025/6/2,人件費,,,,,,2000,普通預金,,,,,,2000,給与支払2,,人�
 
       const result = await usecase.execute(input);
 
-
-      // 両方ともupdateステータス（同じtransaction_noに対して複数のupdateが発生）
       expect(result.processedCount).toBe(2);
       expect(result.savedCount).toBe(2);
       expect(result.skippedCount).toBe(0);
 
-      // 両方ともupdateなので、updateManyのみが呼ばれる
       expect(mockRepository.updateMany).toHaveBeenCalled();
       expect(mockRepository.createMany).not.toHaveBeenCalled();
       
-      // findByTransactionNosが正しい引数で呼ばれることを確認
       expect(mockRepository.findByTransactionNos).toHaveBeenCalledWith(
         ["TXN-001", "TXN-001"],
         ["1"]
@@ -364,10 +343,8 @@ TXN-001,2025/6/2,人件費,,,,,,2000,普通預金,,,,,,2000,給与支払2,,人�
       const csvContent = `取引No,取引日,借方勘定科目,借方補助科目,借方部門,借方取引先,借方税区分,借方インボイス,借方金額,貸方勘定科目,貸方補助科目,貸方部門,貸方取引先,貸方税区分,貸方インボイス,貸方金額,摘要,仕訳メモ,タグ
 TXN-001,2025/6/1,人件費,,,,,,1000,普通預金,,,,,,1000,給与支払,,人件費`;
 
-      // 異なる政治団体では重複なし
       mockRepository.findByTransactionNos.mockResolvedValue([]);
       
-      // createManyのモック設定
       mockRepository.createMany.mockResolvedValue([
         {
           id: 'test-id',
@@ -412,13 +389,11 @@ TXN-001,2025/6/1,人件費,,,,,,1000,普通預金,,,,,,1000,給与支払,,人件
 
       const result = await usecase.execute(input);
 
-      // 異なる政治団体では正常に保存されるはず
       expect(result.processedCount).toBe(1);
       expect(result.savedCount).toBe(1);
       expect(result.skippedCount).toBe(0);
       expect(result.errors).toEqual([]);
       
-      // repositoryが呼ばれることを確認
       expect(mockRepository.createMany).toHaveBeenCalledTimes(1);
       expect(mockRepository.findByTransactionNos).toHaveBeenCalledWith(
         ["TXN-001"],
@@ -431,7 +406,6 @@ TXN-001,2025/6/1,人件費,,,,,,1000,普通預金,,,,,,1000,給与支払,,人件
 1,2025/6/1,人件費,,,,,,1000,普通預金,,,,,,1000,給与支払（2025）,,人件費
 1,2026/1/5,人件費,,,,,,2000,普通預金,,,,,,2000,給与支払（2026）,,人件費`;
 
-      // 2025 年度に取引No 1 が既にあり、内容が CSV と異なる
       mockRepository.findByTransactionNos.mockResolvedValue([{
         id: 'existing-2025-1',
         political_organization_id: '1',
@@ -468,13 +442,11 @@ TXN-001,2025/6/1,人件費,,,,,,1000,普通預金,,,,,,1000,給与支払,,人件
       });
 
       expect(result.savedCount).toBe(2);
-      // 2025 年度の取引No 1 だけを更新対象にする
       expect(mockRepository.updateMany).toHaveBeenCalledWith([
         expect.objectContaining({
           where: { politicalOrganizationId: BigInt(1), financialYear: 2025, transactionNo: "1" },
         }),
       ]);
-      // 2026 年度の取引No 1 は新規として作る
       expect(mockRepository.createMany).toHaveBeenCalledWith([
         expect.objectContaining({ transaction_no: "1", financial_year: 2026 }),
       ]);

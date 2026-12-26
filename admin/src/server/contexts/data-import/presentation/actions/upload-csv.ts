@@ -22,11 +22,9 @@ export interface UploadCsvResponse {
   processedCount: number;
   savedCount: number;
   skippedCount: number;
-  /** タグが外されたため削除した取引の件数 */
   deletedCount: number;
   message: string;
   errors?: string[];
-  /** 保存はできたが webapp のキャッシュを無効化できなかったときの理由 */
   cacheWarning?: string | null;
 }
 
@@ -50,7 +48,6 @@ export async function uploadCsv(data: UploadCsvRequest): Promise<UploadCsvRespon
       politicalOrganizationId,
     });
 
-    // 途中で失敗しても、保存・削除が確定した分があれば一覧のキャッシュを無効化する
     if (result.savedCount > 0 || result.deletedCount > 0) {
       updateTag("transactions-data");
       updateTag("transactions-for-csv");

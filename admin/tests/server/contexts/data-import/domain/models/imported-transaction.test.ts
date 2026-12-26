@@ -1,6 +1,5 @@
 import { ImportedTransaction } from "@/server/contexts/data-import/domain/models/imported-transaction";
 
-// モックデータの作成用ヘルパー
 const createMockTransaction = (overrides: Partial<ImportedTransaction> = {}): ImportedTransaction => ({
   political_organization_id: "org-1",
   transaction_no: "T001",
@@ -279,9 +278,7 @@ describe("ImportedTransaction.findExisting", () => {
   });
 });
 
-describe("ImportedTransaction.generateHash の値の固定", () => {
-  // 値は ImportedTransaction に移す前の PreviewTransaction.generateHash で計算したもの。
-  // 1 文字でも変わると、次回の取り込みで既存の取引がすべて「変更なし」ではなく「更新」と判定される
+describe("ImportedTransaction.generateHash の値は、保存済みの取引のハッシュと比べるので変わらない", () => {
   it("任意項目が空の取引のハッシュ値が変わらない", () => {
     const transaction = createMockTransaction({
       political_organization_id: "1",

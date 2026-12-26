@@ -84,7 +84,6 @@ test("同時に別の取り込みが同じ取引先・寄付者を作ってい�
     organizationReportProfiles: [],
   } as unknown as OrganizationSyncExport;
 
-  // 最初の照合ではどちらも無いが、取引先A は別の取り込みが先に作っていたので 1 件しか挿入されない。
   tx.counterpart.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([
     { id: BigInt(1), name: "取引先A", address: null },
     { id: BigInt(2), name: "取引先B", address: null },
@@ -130,7 +129,6 @@ test("年度違いで同じ取引No の取引があっても、取引先・寄�
     organizationReportProfiles: [],
   } as unknown as OrganizationSyncExport;
 
-  // 引き直しの結果は年度の新しい順に返ってきても、年度で突き合わせる。
   tx.transaction.findMany.mockResolvedValue([
     { id: BigInt(202), financialYear: 2026, transactionNo: "1" },
     { id: BigInt(201), financialYear: 2025, transactionNo: "1" },

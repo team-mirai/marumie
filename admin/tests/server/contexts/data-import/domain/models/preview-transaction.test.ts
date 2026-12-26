@@ -1,6 +1,5 @@
 import { PreviewTransaction } from "@/server/contexts/data-import/domain/models/preview-transaction";
 
-// モックデータの作成用ヘルパー
 const createMockPreviewTransaction = (overrides: Partial<PreviewTransaction> = {}): PreviewTransaction => ({
   political_organization_id: "org-1",
   transaction_no: "T001",

@@ -3,44 +3,29 @@ import { BS_CATEGORIES, CASH_ACCOUNTS, PL_CATEGORIES } from "@/shared/accounting
 import type { TransactionType } from "@/shared/models/transaction";
 import type { PreviewTransaction } from "@/server/contexts/data-import/domain/models/preview-transaction";
 
-/** 仕訳の片側（借方または貸方） */
 export interface JournalEntrySide {
   account: string;
   subAccount: string | undefined;
-  /** 解釈できなかった場合は null */
   amount: number | null;
-  /** 取り込み元に書かれていたままの金額（却下理由に使う） */
   rawAmount: string;
 }
 
-/**
- * 取り込み元（会計ソフトの CSV など）から読み取り、日付と金額を解釈した後の仕訳。
- * 取り込み元に固有の形式からこの形への変換は Infrastructure 層の取り込み元の実装が行う
- */
 export interface JournalEntry {
   transactionNo: string;
-  /** 解釈できなかった場合は null */
   transactionDate: Date | null;
-  /** 取り込み元に書かれていたままの取引日（却下理由に使う） */
   rawTransactionDate: string;
   debit: JournalEntrySide;
   credit: JournalEntrySide;
   description: string | undefined;
-  /** 公開するラベル。摘要を公開するかは取り込み元ごとの書き方に依存するため、取り込み元の実装が決める */
   label: string | undefined;
   friendlyCategory: string;
 }
 
-/** 仕訳の借方・貸方の科目から決まる取引種別とカテゴリ */
 interface JournalEntryClassification {
-  /** 収支として扱えない科目の組み合わせなら null */
   transactionType: TransactionType | null;
   categoryKey: string;
 }
 
-/**
- * 解釈できない日付・金額の行の保持値。無効な行は保存されないので、プレビューの表示とハッシュのためだけに使う
- */
 const UNPARSED_DATE_PLACEHOLDER = "1970-01-01";
 const UNPARSED_AMOUNT_PLACEHOLDER = 0;
 
@@ -67,50 +52,39 @@ function determineTransactionType(
   const isDebitPL = isPL(debitAccount);
   const isCreditPL = isPL(creditAccount);
 
-  // 現金収入: 現金類(借方) + PL科目(貸方)
-  if (isDebitBS && isCreditPL && isCashEquivalent(debitAccount)) {
+  const isCashIncome = isDebitBS && isCreditPL && isCashEquivalent(debitAccount);
+  const isCashExpense = isDebitPL && isCreditBS && isCashEquivalent(creditAccount);
+  const isAccrualExpense = isDebitPL && isCreditBS;
+  const isAccrualWithPLOnCreditSide = isDebitBS && isCreditPL;
+  const isBetweenBalanceSheetAccounts = isDebitBS && isCreditBS;
+
+  if (isCashIncome) {
     return "income";
   }
-  // 現金支出: PL科目(借方) + 現金類(貸方)
-  if (isDebitPL && isCreditBS && isCashEquivalent(creditAccount)) {
+  if (isCashExpense) {
     return "expense";
   }
-  // 発生主義: PL科目が登場した仕訳タイミングで収支を認識（現金を含まない場合）
-  if (isDebitPL && isCreditBS) {
+  if (isAccrualExpense) {
     return "expense";
   }
-  if (isDebitBS && isCreditPL) {
+  if (isAccrualWithPLOnCreditSide) {
     return PL_CATEGORIES[creditAccount]?.type === "expense" ? "expense" : "income";
   }
-  // BS科目同士の仕訳（未収入金の回収、未払金・未払費用の支払など）は収支ではないが、
-  // 貸借対照表の債権・負債残高の集計に必要なため、非現金仕訳として取り込む
-  if (isDebitBS && isCreditBS) {
+  if (isBetweenBalanceSheetAccounts) {
     return "non_cash_journal";
   }
 
   return null;
 }
 
-/**
- * 仕訳を政治資金の取引として分類する会計上のルール（取り込み元に依存しない）
- */
 export const JournalEntry = {
-  /**
-   * 借方・貸方の科目から取引種別とカテゴリを決める
-   */
   classify: (debitAccount: string, creditAccount: string): JournalEntryClassification => ({
     transactionType: determineTransactionType(debitAccount, creditAccount),
     categoryKey: determineCategoryKey(debitAccount, creditAccount),
   }),
 
-  /**
-   * 取り込める科目か（PL科目・BS科目のいずれか）
-   */
   isKnownAccount: (account: string): boolean => isPL(account) || isBS(account),
 
-  /**
-   * 仕訳をプレビュー用の取引にする。分類できない科目の組み合わせや、解釈できない日付・金額の行は理由つきで無効にする
-   */
   toPreviewTransaction: (
     input: JournalEntry,
     politicalOrganizationId: string,
@@ -160,11 +134,6 @@ export const JournalEntry = {
     return transaction;
   },
 
-  /**
-   * ブラウザから送り返されたプレビューの行を、仕訳の内容だけから組み立て直す。
-   * 状態・取引種別・カテゴリ・ハッシュ・団体は送られてきた値を信じず、科目から分類し直して計算し直す。
-   * 新規・更新・変更なしの判定は、既存の取引と照合する TransactionValidator で行い直す
-   */
   fromReturnedPreview: (
     returned: PreviewTransaction,
     politicalOrganizationId: string,

@@ -16,10 +16,7 @@ export interface PreviewCsvRequest {
   politicalOrganizationId: string;
 }
 
-/**
- * 形式の誤りは本番ビルドでも利用者にメッセージを届けるため、例外ではなく ok: false で返す
- * （サーバーアクションが投げた例外のメッセージは本番では伏せられる）
- */
+// why: Next.js は本番ビルドでサーバーアクションが投げた例外のメッセージを伏せるので、形式の誤りは例外ではなく ok: false で返す
 export type PreviewCsvResponse =
   { ok: true; result: PreviewMfCsvResult } | { ok: false; error: string };
 
@@ -38,7 +35,6 @@ export async function previewCsv(data: PreviewCsvRequest): Promise<PreviewCsvRes
       throw new Error("政治団体IDが指定されていません");
     }
 
-    // Convert file to buffer and then to properly encoded string
     const csvBuffer = Buffer.from(await file.arrayBuffer());
     const csvContent = bufferToString(csvBuffer);
 

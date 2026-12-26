@@ -5,7 +5,6 @@ import {
 } from "@/server/contexts/data-import/domain/services/preview-stats-calculator";
 import type { PreviewTransaction } from "@/server/contexts/data-import/domain/models/preview-transaction";
 
-// モックデータの作成用ヘルパー
 const createMockTransaction = (overrides: Partial<PreviewTransaction> = {}): PreviewTransaction => ({
   political_organization_id: "org-1",
   transaction_no: "T001",

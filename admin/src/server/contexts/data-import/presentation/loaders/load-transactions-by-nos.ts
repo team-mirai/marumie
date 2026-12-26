@@ -11,14 +11,12 @@ export type BulkDeleteSearchResult = {
     description: string;
     debitAmount: number;
     creditAmount: number;
-    /** ISO 8601 文字列。表示側で YYYY.MM.DD に整形する */
     transactionDate: string;
   }>;
   notFoundNos?: string[];
   error?: string;
 };
 
-/** 取引No は年度ごとに振り直されるので、団体と年度で絞って検索する。 */
 export async function loadTransactionsByNos(
   organizationId: string,
   financialYear: number,

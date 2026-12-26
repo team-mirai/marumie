@@ -44,7 +44,6 @@ export class PreviewMfCsvUsecase {
         };
       }
 
-      // Get existing transactions first
       const transactionNos = entries.map((entry) => entry.transactionNo).filter(Boolean);
 
       const existingTransactions = await this.transactionRepository.findByTransactionNos(
@@ -52,12 +51,10 @@ export class PreviewMfCsvUsecase {
         [input.politicalOrganizationId],
       );
 
-      // Convert journal entries to preview transactions
       const convertedTransactions: PreviewTransaction[] = entries.map((entry) =>
         JournalEntry.toPreviewTransaction(entry, input.politicalOrganizationId),
       );
 
-      // Validate converted transactions including duplicate check
       const previews = this.validator.validatePreviewTransactions(
         convertedTransactions,
         existingTransactions,
@@ -72,7 +69,6 @@ export class PreviewMfCsvUsecase {
         statistics,
       };
     } catch (error) {
-      // 形式の誤りは利用者が直せるので、取引 0 件として扱わずに呼び出し元へ伝える
       if (error instanceof ImportFormatError) {
         throw error;
       }
