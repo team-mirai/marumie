@@ -110,6 +110,10 @@ jobs:
       - name: Check timezone-dependent dates
         run: pnpm check:timezone
 
+      # admin のサーバーアクション・ページ・API の、認可のガード（requireRole など）の呼び忘れの検出
+      - name: Check auth guards
+        run: pnpm check:auth-guard
+
       # 本番デプロイ時の依存パッケージ一覧（Deploy Production で使うスクリプト）のテスト
       - name: Test dependency diff script
         run: pnpm test:dependency-diff

@@ -6,14 +6,13 @@ import { PrismaTransactionRepository } from "@/server/contexts/shared/infrastruc
 import { DeleteAllTransactionsUsecase } from "@/server/contexts/data-import/application/usecases/delete-all-transactions-usecase";
 import { WebappCacheInvalidator } from "@/server/contexts/shared/infrastructure/services/webapp-cache-invalidator";
 import { requirePoliticalFundWriter } from "@/server/contexts/auth/presentation/loaders/require-political-fund-writer";
-import { requireRole } from "@/server/contexts/auth/presentation/loaders/require-role";
 
 export async function deleteAllTransactionsAction(organizationId?: string): Promise<{
   success: boolean;
   deletedCount?: number;
   error?: string;
 }> {
-  await (organizationId ? requirePoliticalFundWriter(organizationId) : requireRole("admin"));
+  await requirePoliticalFundWriter(organizationId ?? "");
 
   try {
     const repository = new PrismaTransactionRepository(prisma);

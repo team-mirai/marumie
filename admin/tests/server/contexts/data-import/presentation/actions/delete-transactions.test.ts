@@ -4,16 +4,12 @@ import {
   requirePoliticalFundWriter,
   requirePoliticalFundWriterOfTransactions,
 } from "@/server/contexts/auth/presentation/loaders/require-political-fund-writer";
-import { requireRole } from "@/server/contexts/auth/presentation/loaders/require-role";
 import { prisma } from "@/server/contexts/shared/infrastructure/prisma";
 
 jest.mock("next/cache", () => ({ updateTag: jest.fn() }));
 jest.mock("@/server/contexts/auth/presentation/loaders/require-political-fund-writer", () => ({
   requirePoliticalFundWriter: jest.fn(),
   requirePoliticalFundWriterOfTransactions: jest.fn(),
-}));
-jest.mock("@/server/contexts/auth/presentation/loaders/require-role", () => ({
-  requireRole: jest.fn(),
 }));
 jest.mock("@/server/contexts/shared/infrastructure/prisma", () => ({
   prisma: { transaction: { deleteMany: jest.fn().mockResolvedValue({ count: 2 }) } },
@@ -42,10 +38,10 @@ test("団体を指定した全件削除は、その団体の担当であるこ�
   expect(prisma.transaction.deleteMany).not.toHaveBeenCalled();
 });
 
-test.each([undefined, ""])("団体を指定しない全件削除（%p）は admin だけができる", async (id) => {
-  jest.mocked(requireRole).mockRejectedValueOnce(denied);
+test.each([undefined, ""])("団体を指定しない全件削除（%p）は、誰の担当にもならない空の ID で確かめる", async (id) => {
+  jest.mocked(requirePoliticalFundWriter).mockRejectedValueOnce(denied);
 
   await expect(deleteAllTransactionsAction(id)).rejects.toBe(denied);
-  expect(requireRole).toHaveBeenCalledWith("admin");
+  expect(requirePoliticalFundWriter).toHaveBeenCalledWith("");
   expect(prisma.transaction.deleteMany).not.toHaveBeenCalled();
 });

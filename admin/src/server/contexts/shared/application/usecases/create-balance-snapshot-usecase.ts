@@ -1,6 +1,7 @@
 import "server-only";
 
 import { BalanceSnapshot } from "@/server/contexts/shared/domain/models/balance-snapshot";
+import { BalanceSnapshotInputError } from "@/server/contexts/shared/domain/errors/balance-snapshot-input-error";
 import type {
   CreateBalanceSnapshotInput,
   IBalanceSnapshotRepository,
@@ -25,11 +26,12 @@ export class CreateBalanceSnapshotUsecase {
 
       const dateError = BalanceSnapshot.validateSnapshotDate(input.snapshot_date);
       if (dateError) {
-        throw new Error(dateError);
+        throw new BalanceSnapshotInputError(dateError);
       }
 
       return await this.repository.create(input);
     } catch (error) {
+      if (error instanceof BalanceSnapshotInputError) throw error;
       throw new Error(
         `Failed to create balance snapshot: ${error instanceof Error ? error.message : "Unknown error"}`,
       );

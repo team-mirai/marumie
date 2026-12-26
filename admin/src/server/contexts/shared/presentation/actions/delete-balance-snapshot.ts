@@ -20,12 +20,10 @@ export async function deleteBalanceSnapshot(id: string) {
     await usecase.execute(id);
 
     revalidatePath("/balance-snapshots");
-    return { success: true };
+    return { success: true as const };
   } catch (error) {
     console.error("Error deleting balance snapshot:", error);
-
-    throw new Error(
-      error instanceof Error ? error.message : "残高スナップショットの削除に失敗しました",
-    );
+    // why: Next.js は本番でサーバーアクションが投げた例外のメッセージを伏せるので、失敗を画面に出すには結果で返す
+    return { success: false as const, error: "残高スナップショットの削除に失敗しました" };
   }
 }
