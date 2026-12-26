@@ -13,7 +13,6 @@ export class PrismaBalanceSnapshotRepository implements IBalanceSnapshotReposito
       return 0;
     }
 
-    // 各org_idごとに最新のスナップショットの残高の合計を取得
     const result = await this.prisma.$queryRaw<
       Array<{
         total_balance: string;
@@ -42,7 +41,6 @@ export class PrismaBalanceSnapshotRepository implements IBalanceSnapshotReposito
 
     const previousYear = currentYear - 1;
 
-    // 今年と昨年の最新残高を一度に取得
     const result = await this.prisma.$queryRaw<
       Array<{
         year: number;

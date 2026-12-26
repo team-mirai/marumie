@@ -16,7 +16,6 @@ import {
 } from "@/server/contexts/public-finance/domain/models/transaction-csv-row";
 import { CACHE_REVALIDATE_SECONDS } from "./constants";
 
-/** ダブルクォートで囲み、中のダブルクォートを二重にする */
 const quoteCsvField = (value: string) => `"${value.replace(/"/g, '""')}"`;
 
 const loadTransactionsForCsv = (params: GetTransactionsForCsvParams) => {
@@ -40,13 +39,11 @@ const loadTransactionsForCsv = (params: GetTransactionsForCsvParams) => {
 
 export async function downloadTransactionsCsv(slug: string, year: number) {
   try {
-    // すべてのトランザクションを取得
     const data = await loadTransactionsForCsv({
       slugs: [slug],
       financialYear: year,
     });
 
-    // CSVデータを作成
     const csvRows = [
       TRANSACTION_CSV_HEADERS.join(","),
       ...data.transactions.map((transaction) => {
@@ -65,7 +62,6 @@ export async function downloadTransactionsCsv(slug: string, year: number) {
 
     const csvContent = csvRows.join("\n");
 
-    // ダウンロード用のレスポンスを返す
     const now = new Date();
     const timestamp = now.toISOString().split("T")[0];
     const filename = `transactions_${slug}_${timestamp}.csv`;

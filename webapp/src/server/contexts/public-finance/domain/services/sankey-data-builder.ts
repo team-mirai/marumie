@@ -1,13 +1,3 @@
-/**
- * CategoryAggregationからSankeyDataを構築するドメインサービス
- *
- * 責務:
- * - ノード生成（収入サブカテゴリ、収入カテゴリ、合計、支出カテゴリ、支出サブカテゴリ）
- * - リンク生成（サブカテゴリ→カテゴリ、カテゴリ→合計、合計→カテゴリ、カテゴリ→サブカテゴリ）
- * - 収支バランス調整（差額を「(仕訳中)」ノードとして追加）
- * - Safari互換ID生成
- */
-
 import { CategoryAggregation } from "@/server/contexts/public-finance/domain/models/category-aggregation";
 import type {
   SankeyData,
@@ -15,13 +5,7 @@ import type {
   SankeyNode,
 } from "@/server/contexts/shared/domain/models/sankey-data";
 
-/**
- * SankeyDataを構築するビルダークラス
- */
 export class SankeyDataBuilder {
-  /**
-   * CategoryAggregationからSankeyDataを構築
-   */
   build(rawAggregation: CategoryAggregation): SankeyData {
     const aggregation = CategoryAggregation.dropNonPositiveItems(rawAggregation);
 
@@ -29,7 +13,6 @@ export class SankeyDataBuilder {
     const links: SankeyLink[] = [];
     const nodeIds = new Set<string>();
 
-    // 収入サブカテゴリノードを生成し、カテゴリ別合計を計算
     const incomeByCategory = new Map<string, number>();
 
     for (const item of aggregation.income) {
@@ -49,7 +32,6 @@ export class SankeyDataBuilder {
       incomeByCategory.set(item.category, current + item.totalAmount);
     }
 
-    // 収入カテゴリノードを生成
     for (const category of incomeByCategory.keys()) {
       const nodeId = createSafariCompatibleId(`income-${category}`);
       if (!nodeIds.has(nodeId)) {
@@ -62,14 +44,12 @@ export class SankeyDataBuilder {
       }
     }
 
-    // 中央の「合計」ノードを生成
     nodes.push({
       id: createSafariCompatibleId("合計"),
       label: "合計",
       nodeType: "total",
     });
 
-    // 支出カテゴリ別合計を計算
     const expenseByCategory = new Map<string, number>();
 
     for (const item of aggregation.expense) {
@@ -77,7 +57,6 @@ export class SankeyDataBuilder {
       expenseByCategory.set(item.category, current + item.totalAmount);
     }
 
-    // 収支バランスを確認し、収入 > 支出なら「(仕訳中)」を追加
     const totalIncome = Array.from(incomeByCategory.values()).reduce(
       (sum, amount) => sum + amount,
       0,
@@ -87,7 +66,6 @@ export class SankeyDataBuilder {
       0,
     );
 
-    // expense配列を変更可能なコピーに変換
     const expenseItems = [...aggregation.expense];
 
     if (totalIncome > totalExpense) {
@@ -100,7 +78,6 @@ export class SankeyDataBuilder {
       });
     }
 
-    // 支出カテゴリノードを生成
     for (const category of expenseByCategory.keys()) {
       const nodeId = createSafariCompatibleId(`expense-${category}`);
       if (!nodeIds.has(nodeId)) {
@@ -113,7 +90,6 @@ export class SankeyDataBuilder {
       }
     }
 
-    // 支出サブカテゴリノードを生成
     for (const item of expenseItems) {
       if (item.subcategory) {
         const nodeId = createSafariCompatibleId(`expense-sub-${item.subcategory}`);
@@ -128,7 +104,6 @@ export class SankeyDataBuilder {
       }
     }
 
-    // リンク生成: 収入サブカテゴリ → カテゴリ
     for (const item of aggregation.income) {
       if (item.subcategory) {
         links.push({
@@ -139,7 +114,6 @@ export class SankeyDataBuilder {
       }
     }
 
-    // リンク生成: 収入カテゴリ → 合計
     for (const [category, amount] of incomeByCategory) {
       links.push({
         source: createSafariCompatibleId(`income-${category}`),
@@ -148,7 +122,6 @@ export class SankeyDataBuilder {
       });
     }
 
-    // リンク生成: 合計 → 支出カテゴリ
     for (const [category, amount] of expenseByCategory) {
       links.push({
         source: createSafariCompatibleId("合計"),
@@ -157,7 +130,6 @@ export class SankeyDataBuilder {
       });
     }
 
-    // リンク生成: 支出カテゴリ → サブカテゴリ
     for (const item of expenseItems) {
       if (item.subcategory) {
         links.push({
@@ -172,24 +144,17 @@ export class SankeyDataBuilder {
   }
 }
 
-/**
- * 文字列をシンプルなハッシュに変換
- * Safari互換性のため、英数字のみを生成
- */
 function generateHash(input: string): string {
   let hash = 0;
   for (let i = 0; i < input.length; i++) {
     const char = input.charCodeAt(i);
     hash = (hash << 5) - hash + char;
-    hash = hash & hash; // 32bit整数に変換
+    // why: JS の数値は倍精度なので、ビット演算で 32bit 整数に丸めて桁あふれを防ぐ
+    hash = hash & hash;
   }
   return Math.abs(hash).toString(36);
 }
 
-/**
- * ノードIDをSafari互換IDに変換
- * 英数字・ハイフン・アンダースコア以外の文字をハッシュに置換
- */
 function createSafariCompatibleId(originalId: string): string {
   return originalId.replace(/[^a-zA-Z0-9\-_]/g, (match) => {
     return `_${generateHash(match)}`;

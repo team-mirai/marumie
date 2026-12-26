@@ -8,10 +8,6 @@ import {
 } from "@/shared/accounting/account-category";
 import type { IBalanceSheetRepository } from "@/server/contexts/public-finance/domain/repositories/balance-sheet-repository.interface";
 
-/**
- * 勘定科目名定数（PL_CATEGORIESのキーから取得）
- * creditAccount / debitAccount でのクエリに使用
- */
 const ACCOUNT_NAMES = {
   LOAN: (() => {
     const loan = Object.keys(PL_CATEGORIES).find((key) => PL_CATEGORIES[key].key === "loans");
@@ -22,24 +18,12 @@ const ACCOUNT_NAMES = {
   })(),
 } as const;
 
-/**
- * 負債勘定リスト（BS_CATEGORIESから抽出）
- */
 const LIABILITY_ACCOUNTS = Object.keys(BS_CATEGORIES).filter(
   (account) => BS_CATEGORIES[account].type === "liability",
 );
 
-/**
- * 債権勘定リスト（未収入金など）
- */
 const RECEIVABLE_ACCOUNT_LIST = Array.from(RECEIVABLE_ACCOUNTS);
 
-/**
- * Prisma を使用した貸借対照表リポジトリ実装
- *
- * SQLでの SUM() による集計のみを行い、
- * 貸借対照表の計算ロジックはドメイン層に委譲する。
- */
 export class PrismaBalanceSheetRepository implements IBalanceSheetRepository {
   constructor(private prisma: PrismaClient) {}
 
@@ -148,9 +132,6 @@ export class PrismaBalanceSheetRepository implements IBalanceSheetRepository {
     return creditTotal - debitTotal;
   }
 
-  /**
-   * 対象年度（単年度 or 年度末までの累積）の取引について、対象科目の借方合計と貸方合計をそれぞれ集計する
-   */
   private async sumDebitAndCredit(
     organizationIds: string[],
     accounts: string[],

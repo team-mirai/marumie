@@ -6,9 +6,6 @@ type GroupByArgs = {
   where: Record<string, unknown>;
 };
 
-/**
- * groupBy の呼び出しを by（グループ化キー）で判別して結果を返す簡易モック
- */
 const createPrismaMock = (rows: {
   credit: Array<Record<string, unknown>>;
   debit: Array<Record<string, unknown>>;
@@ -143,7 +140,6 @@ describe("PrismaTransactionRepository#findWithPagination（収入をプラス・
     debitAmount: amount,
     creditAmount: amount,
   });
-  // 収入 3件（10万・5万・1千）と支出 3件（8万・2万・500）
   const rows: Row[] = [
     row(1, "income", 1_000),
     row(2, "expense", 80_000),
@@ -153,7 +149,6 @@ describe("PrismaTransactionRepository#findWithPagination（収入をプラス・
     row(6, "expense", 20_000),
   ];
 
-  /** where の transactionType で絞り、orderBy の先頭のキーで並べてから skip / take する簡易モック */
   const createPrismaMock = () => {
     const ofType = (where: FindManyArgs["where"]) =>
       where.AND ? rows.filter((r) => r.transactionType === where.AND?.[1].transactionType) : rows;
@@ -207,7 +202,6 @@ describe("PrismaTransactionRepository#findWithPagination（収入をプラス・
     expect(idsOf((await page(1)).items)).toEqual(["2", "6", "4", "1"]);
     expect(idsOf((await page(2)).items)).toEqual(["5", "3"]);
 
-    // 2ページ目は収入だけで足りるので、支出は取りにいかない
     const lastCalls = findMany.mock.calls.slice(-1);
     expect(lastCalls[0][0].where.AND?.[1].transactionType).toBe("income");
   });

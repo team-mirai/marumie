@@ -14,12 +14,6 @@ interface GetMonthlyAggregationResult {
   monthlyData: MonthlyAggregation[];
 }
 
-/**
- * 月別収支集計を取得するユースケース
- *
- * リポジトリから月・勘定科目ごとの借方・貸方の合計を取得し、
- * ドメインサービスで収入・支出への分類とマージ・ソートを行う。
- */
 export class GetMonthlyAggregationUsecase {
   constructor(
     private monthlyAggregationRepository: IMonthlyAggregationRepository,

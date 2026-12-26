@@ -30,9 +30,6 @@ const matchesAccount = (filter: AccountFilter | undefined, account: string) =>
 const matchesYear = (filter: YearFilter | undefined, year: number) =>
   filter === undefined || (typeof filter === "number" ? filter === year : year <= filter.lte);
 
-/**
- * aggregate の where を取引行に当てはめて合計を返す簡易フェイク
- */
 const createPrismaMock = (transactions: FakeTransaction[]) => {
   const aggregate = jest.fn(async (args: AggregateArgs) => {
     const rows = transactions.filter(
@@ -82,7 +79,6 @@ describe("PrismaBalanceSheetRepository", () => {
         tx(2026, "事務所費", "未払金", 300_000),
         tx(2026, "事務所費", "未払費用", 500_000),
         tx(2026, "普通預金", "仮受金", 50_000),
-        // 前年度の未払金は年度内の増減に含めない
         tx(2025, "事務所費", "未払金", 700_000),
       ]);
       const repository = new PrismaBalanceSheetRepository(prisma);

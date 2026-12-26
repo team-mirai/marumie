@@ -104,7 +104,6 @@ describe("aggregateFromAccountTotals", () => {
     const monthlyExpense = monthly.reduce((acc, m) => acc + m.expense, 0);
     expect(monthlyIncome).toBe(sum(yearly.income));
     expect(monthlyExpense).toBe(sum(yearly.expense));
-    // 科目マスタに無い科目も数えている（落とすと合計がずれる）
     expect(monthlyIncome).toBe(1000 + 300 - 100 + 2000 + 10);
     expect(monthlyExpense).toBe(400 - 80 + 120 + 500);
   });

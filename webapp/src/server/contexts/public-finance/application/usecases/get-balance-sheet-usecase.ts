@@ -14,13 +14,6 @@ interface GetBalanceSheetResult {
   balanceSheetData: BalanceSheetData;
 }
 
-/**
- * 貸借対照表を取得するユースケース
- *
- * 指定年度末（12/31）時点の累積残高をリポジトリから取得し、
- * ドメインモデルで貸借対照表を生成する。
- * 現在年度では翌年度以降のデータが存在しないため、結果として最新時点の残高になる。
- */
 export class GetBalanceSheetUsecase {
   constructor(
     private balanceSheetRepository: IBalanceSheetRepository,

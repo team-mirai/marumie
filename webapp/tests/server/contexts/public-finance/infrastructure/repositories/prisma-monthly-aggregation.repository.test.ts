@@ -1,9 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { PrismaMonthlyAggregationRepository } from "@/server/contexts/public-finance/infrastructure/repositories/prisma-monthly-aggregation.repository";
 
-/**
- * $queryRaw の呼び出しを記録し、組み立てられた SQL を検査できるようにする簡易モック
- */
 const createPrismaMock = (
   rows: Array<{ year: bigint; month: bigint; account: string | null; total_amount: number | null }> = [
     { year: BigInt(2026), month: BigInt(8), account: "個人からの寄附", total_amount: 1000 },
@@ -17,9 +14,6 @@ const createPrismaMock = (
   };
 };
 
-/**
- * $queryRaw に渡されたタグ付きテンプレートを Prisma.Sql に組み立て直す
- */
 const toSql = (args: unknown[]): Prisma.Sql => {
   const [strings, ...values] = args as [TemplateStringsArray, ...unknown[]];
   return Prisma.sql(strings, ...values);
