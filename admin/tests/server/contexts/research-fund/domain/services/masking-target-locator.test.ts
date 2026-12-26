@@ -27,6 +27,46 @@ describe("locateMaskingTargets", () => {
     });
   });
 
+  it("同じ矩形になる塗る対象（LLM と規則が同じ文字列を選んだときなど）は 1 つにまとめる", () => {
+    const text: PageText = { lines: [line("携帯 090-1234-5678", 100)] };
+
+    const result = locateMaskingTargets(
+      text,
+      [
+        { lineIndex: 0, text: "090-1234-5678", label: "議員の電話番号" },
+        { lineIndex: null, text: "09012345678", label: "携帯電話の番号" },
+      ],
+      PAGE,
+    );
+
+    expect(result.regions).toHaveLength(1);
+  });
+
+  it("位置（start）を持つ対象は、その位置の箇所だけを塗る", () => {
+    const text: PageText = { lines: [line("末尾1234 残高1234円", 100)] };
+
+    const result = locateMaskingTargets(text, [{ lineIndex: 0, text: "1234", label: "カード番号", start: 2 }], PAGE);
+
+    expect(result.regions).toEqual([{ x: 100 + 2 * 20 - 6, y: 94, width: 4 * 20 + 12, height: 42 }]);
+  });
+
+  it("位置（start）に文字列が無ければ、行の中で一致する全ての箇所を塗る", () => {
+    const text: PageText = { lines: [line("末尾1234 残高1234円", 100)] };
+
+    const result = locateMaskingTargets(text, [{ lineIndex: 0, text: "1234", label: "カード番号", start: 5 }], PAGE);
+
+    expect(result.regions).toHaveLength(2);
+  });
+
+  it("半角カナの濁点は前の文字と合わせて探す（行全体を正規化した文字列と同じに扱う）", () => {
+    const text: PageText = { lines: [line("名義 ﾔﾏﾀﾞ", 100)] };
+
+    const result = locateMaskingTargets(text, [{ lineIndex: 0, text: "ヤマダ", label: "カード名義" }], PAGE);
+
+    // 「名義 」の 3 文字の後ろから、濁点（ﾞ）まで
+    expect(result.regions).toEqual([{ x: 100 + 3 * 20 - 6, y: 94, width: 4 * 20 + 12, height: 42 }]);
+  });
+
   it("全角・半角、空白、大文字・小文字、ダッシュの種類の違いは無視して探す", () => {
     const text: PageText = { lines: [line("ＴＥＬ ０９０−１２３４ ５６７８", 100)] };
 

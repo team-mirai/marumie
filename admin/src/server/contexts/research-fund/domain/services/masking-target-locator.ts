@@ -9,6 +9,12 @@ export interface MaskingTarget {
   lineIndex: number | null;
   text: string;
   label: string;
+  /**
+   * lineIndex の行を normalizeForMatching でそろえた文字列の中で、text が始まる位置。
+   * 規則（#2235）が選んだ箇所だけを塗るために持つ（同じ行の同じ文字列、たとえば残高の数字を巻き込まない）。
+   * 無ければ（LLM の答えなど）、行の中で一致する全ての箇所を塗る
+   */
+  start?: number;
 }
 
 /** 塗る文字列を、ページ画像上の矩形に直した結果 */
@@ -29,7 +35,7 @@ interface LocatedMaskingTargets {
 const PADDING_RATIO = 0.2;
 
 /** 一致を探すときにそろえる、ダッシュの類の文字 */
-const DASHES = /[‐‑‒–—―−]/g;
+export const DASHES = /[‐‑‒–—―−]/g;
 
 /**
  * 塗る文字列を、読み取った文字の位置から矩形に直す（#2234）。
@@ -39,6 +45,8 @@ const DASHES = /[‐‑‒–—―−]/g;
  * 2. 見つからなければ全ての行で探す（LLM が行を取り違えても、文字列が合っていればその位置を塗る）
  * 3. それでも見つからなければ、漏らさない側に倒して LLM が示した行を丸ごと塗る
  * 4. 示した行も無ければ unresolved として返す
+ *
+ * LLM と規則（#2235）が同じ文字列を選ぶと同じ矩形になるので、同じ矩形は 1 つにまとめる（塗った箇所の数を水増ししない）。
  */
 export function locateMaskingTargets(
   text: PageText,
@@ -50,14 +58,14 @@ export function locateMaskingTargets(
   const unresolved: MaskingTarget[] = [];
 
   for (const target of targets) {
-    const needle = normalize(target.text);
+    const needle = normalizeForMatching(target.text);
     if (needle === "") continue;
     const hinted =
       target.lineIndex !== null && target.lineIndex >= 0 && target.lineIndex < lines.length
         ? target.lineIndex
         : null;
 
-    let spans = hinted === null ? [] : findSpans(lines[hinted], needle);
+    let spans = hinted === null ? [] : findHintedSpans(lines[hinted], needle, target.start);
     if (spans.length === 0) spans = lines.flatMap((line) => findSpans(line, needle));
     if (spans.length === 0 && hinted !== null) {
       const chars = text.lines[hinted].chars;
@@ -73,32 +81,83 @@ export function locateMaskingTargets(
       return region === null ? [] : [region];
     });
     if (located.length === 0) unresolved.push(target);
-    else regions.push(...located);
+    else
+      regions.push(
+        ...located.filter((region) => !regions.some((other) => sameRegion(region, other))),
+      );
   }
   return { regions, unresolved };
 }
 
-/** 一致を探すために正規化した行。normalized の各文字が、元の何文字目から来たかを sources に持つ */
+function sameRegion(a: MaskingRegion, b: MaskingRegion): boolean {
+  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+}
+
+/**
+ * 一致を探すために正規化した行。
+ * normalized の各文字（UTF-16 の単位）が、元の何文字目から何文字目までから来たかを firsts / lasts に持つ
+ */
 interface NormalizedLine {
   chars: TextChar[];
   normalized: string;
-  sources: number[];
+  firsts: number[];
+  lasts: number[];
 }
 
+/**
+ * 文字ごとに正規化して行を作る。半角カナの濁点・半濁点のように前の文字と合わせて 1 文字になる記号は、
+ * 行全体を正規化したとき（LLM や規則が見る行）と同じになるよう、前の文字と合わせる
+ */
 function normalizeLine(chars: TextChar[]): NormalizedLine {
-  let normalized = "";
-  const sources: number[] = [];
+  const pieces: { text: string; first: number; last: number }[] = [];
   chars.forEach((char, index) => {
-    for (const piece of normalize(char.text)) {
-      normalized += piece;
-      sources.push(index);
+    for (const piece of normalizeForMatching(char.text)) {
+      const previous = pieces.at(-1);
+      if (previous !== undefined && /^\p{M}$/u.test(piece)) {
+        const composed = (previous.text + piece).normalize("NFC");
+        if (Array.from(composed).length === 1) {
+          previous.text = composed;
+          previous.last = index;
+          continue;
+        }
+      }
+      pieces.push({ text: piece, first: index, last: index });
     }
   });
-  return { chars, normalized, sources };
+  let normalized = "";
+  const firsts: number[] = [];
+  const lasts: number[] = [];
+  for (const piece of pieces) {
+    normalized += piece.text;
+    for (let unit = 0; unit < piece.text.length; unit += 1) {
+      firsts.push(piece.first);
+      lasts.push(piece.last);
+    }
+  }
+  return { chars, normalized, firsts, lasts };
 }
 
-function normalize(value: string): string {
+/** 一致を探すときのそろえ方（全角・半角、ダッシュの種類、空白の有無、大文字・小文字の違いを無視する） */
+export function normalizeForMatching(value: string): string {
   return value.normalize("NFKC").replace(DASHES, "-").replace(/\s/g, "").toUpperCase();
+}
+
+/**
+ * 示した行で needle を探す。位置（start）を持ち、そこに needle があればその箇所だけを返す。
+ * 位置が無いか合わなければ、行の中で一致する全ての箇所を返す（漏らさない側に倒す）
+ */
+function findHintedSpans(
+  line: NormalizedLine,
+  needle: string,
+  start: number | undefined,
+): TextChar[][] {
+  if (start !== undefined && line.normalized.startsWith(needle, start))
+    return [spanAt(line, start, needle.length)];
+  return findSpans(line, needle);
+}
+
+function spanAt(line: NormalizedLine, from: number, length: number): TextChar[] {
+  return line.chars.slice(line.firsts[from], line.lasts[from + length - 1] + 1);
 }
 
 /** 行の中で needle に一致する範囲の文字を、一致するたびに返す */
@@ -106,9 +165,7 @@ function findSpans(line: NormalizedLine, needle: string): TextChar[][] {
   const spans: TextChar[][] = [];
   let from = line.normalized.indexOf(needle);
   while (from !== -1) {
-    const first = line.sources[from];
-    const last = line.sources[from + needle.length - 1];
-    spans.push(line.chars.slice(first, last + 1));
+    spans.push(spanAt(line, from, needle.length));
     from = line.normalized.indexOf(needle, from + needle.length);
   }
   return spans;

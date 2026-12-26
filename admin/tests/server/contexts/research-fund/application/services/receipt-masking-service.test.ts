@@ -348,10 +348,32 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
     // LLM には長辺 1568 画素以下・画像トークン 1568 以下の JPEG を渡す
     expect(Math.max(call.width, call.height)).toBeLessThanOrEqual(1568);
     expect(Math.ceil(call.width / 28) * Math.ceil(call.height / 28)).toBeLessThanOrEqual(1568);
-    expect(result.regionCount).toBe(1);
+    // 座標で塗った 1 箇所と、規則で塗った両ページの携帯電話の番号（#2235）
+    expect(result.regionCount).toBe(3);
     const center = pixel(pages[0], Math.floor(pages[0].width / 2), Math.floor(pages[0].height / 2));
     expect(center.slice(0, 3)).toEqual([0, 0, 0]);
     expect(pixel(pages[1], Math.floor(pages[1].width / 2), Math.floor(pages[1].height / 2))[0]).toBeGreaterThan(0);
+  }, RASTER_TIMEOUT_MS);
+
+  it("LLM が塗ると答えなくても、形で決まる個人情報（携帯電話の番号）は規則で塗る", async () => {
+    const bytes = new Uint8Array(await readFile(join(DATA_DIR, "masking-dummy-receipts.pdf")));
+    const detect = jest.fn().mockResolvedValue([]);
+
+    const result = await buildService(codec, { detector: { detect } }).mask({ bytes, mime: "application/pdf" });
+
+    // 両ページの携帯電話の番号を 1 箇所ずつ。規則で選んだ文字列は必ず読み取った文字に見つかるので、座標では尋ねない
+    expect(result.regionCount).toBe(2);
+    expect(detect).not.toHaveBeenCalled();
+  }, RASTER_TIMEOUT_MS);
+
+  it("LLM と規則が同じ文字列を塗るとしたら、1 箇所として数える", async () => {
+    const bytes = new Uint8Array(await readFile(join(DATA_DIR, "masking-dummy-receipts.pdf")));
+    const { selector } = selectorFor(["090-9876-5432", "〒176-0099"]);
+
+    const result = await buildService(codec, { selector }).mask({ bytes, mime: "application/pdf" });
+
+    // 1 ページ目は LLM の郵便番号と（LLM と規則が重なった）携帯電話の番号、2 ページ目は規則の携帯電話の番号
+    expect(result.regionCount).toBe(3);
   }, RASTER_TIMEOUT_MS);
 
   it("画像を渡すと 1 ページの PDF を返す", async () => {
