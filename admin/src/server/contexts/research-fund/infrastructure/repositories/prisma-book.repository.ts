@@ -36,7 +36,6 @@ export class PrismaBookRepository implements IBookRepository {
       const rows: BookWithActivity["rows"] = [];
       const accounts: BookWithActivity["accounts"] = {};
       for (const entry of book.journalEntries) {
-        // 累計は未公開分も含む確認済み仕訳。下書きは確認待ち件数にのみ含める。
         if (entry.status === "draft") continue;
         const lines = researchFundRowsOf({
           date: entry.entryDate.toISOString().slice(0, 10),
@@ -83,9 +82,7 @@ export class PrismaBookRepository implements IBookRepository {
     }
   }
   async setLegalCategoryOverrideAllowed(politicianId: string, bookId: string, allowed: boolean) {
-    // 取り消しは、上書き中の仕訳が残っていないことを条件に含める。条件の副問い合わせは実行中の上書き（コミット前）を
-    // 見ないので、先に帳簿の行に排他ロックを取る。上書き（PrismaJournalReviewRepository）は同じ行に共有ロックを取るので、
-    // 実行中の上書きのコミットを待ってから、新しい文で上書きの有無を確かめられる。
+    // why: PostgreSQL の更新の条件からは、実行中（コミット前）の上書きが見えない。上書き側（PrismaJournalReviewRepository）が同じ行に取る共有ロックを待ってから確かめる
     const result = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM research_fund_books WHERE id = ${BigInt(bookId)} FOR UPDATE`;
       return tx.researchFundBook.updateMany({

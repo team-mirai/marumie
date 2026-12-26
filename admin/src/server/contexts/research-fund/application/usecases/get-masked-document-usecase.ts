@@ -8,7 +8,6 @@ import {
   type ResearchFundResult,
 } from "@/server/contexts/research-fund/domain/types/validation";
 
-/** 書類の公開用の版を開く署名 URL を返す（admin で原本と見比べるため。#1802） */
 export class GetMaskedDocumentUsecase {
   constructor(
     private repository: DocumentMaskingRepository,

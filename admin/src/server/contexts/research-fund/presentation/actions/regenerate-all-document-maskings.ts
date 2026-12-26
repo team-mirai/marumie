@@ -4,10 +4,6 @@ import { revalidatePath } from "next/cache";
 import { requireRole } from "@/server/contexts/auth/presentation/loaders/require-role";
 import { buildRequestAllDocumentMaskingsUsecase } from "@/server/contexts/research-fund/presentation/loaders/load-document-masking";
 
-/**
- * 全議員室・全帳簿の書類の公開用の版を、まとめて作り直す（#2254）。管理者だけが使える。
- * 作成済み・失敗の書類を作り直しの対象に戻し、作成はキューから呼ばれたサーバー側の処理が順に進める
- */
 export async function regenerateAllDocumentMaskings() {
   await requireRole("admin");
   try {

@@ -7,10 +7,6 @@ import { JournalOperation } from "@/server/contexts/research-fund/domain/models/
 import { JournalReviewError } from "@/server/contexts/research-fund/domain/models/journal-review";
 import type { JournalReviewRepository } from "@/server/contexts/research-fund/domain/repositories/journal-review-repository.interface";
 
-/**
- * 支払先を紐づける仕訳を受け付け、帳簿の議員（紐づけてよい支払先の持ち主）とあわせて返す。
- * 既存の支払先を紐づける usecase と、支払先を作成して紐づける usecase が同じ判定を共有するために置く。
- */
 export async function acceptPayeeLinkTargets(
   repository: JournalReviewRepository,
   bookId: string,

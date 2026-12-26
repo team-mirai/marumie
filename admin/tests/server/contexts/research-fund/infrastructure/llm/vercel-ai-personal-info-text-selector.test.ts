@@ -49,7 +49,6 @@ describe("VercelAIPersonalInfoTextSelector（LLM のみモック、SDK の構造
 
     const targets = await selector.select(page);
 
-    // 塗る理由（「議員の電話番号」）は、表示する種類の名前に直す
     expect(targets).toEqual([{ lineIndex: 1, text: "090-1234-5678", label: "電話番号" }]);
     expect(anthropic).toHaveBeenCalledWith("claude-opus-5-5");
     const [call] = model.doGenerateCalls;

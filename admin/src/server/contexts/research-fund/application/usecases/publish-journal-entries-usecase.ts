@@ -21,7 +21,6 @@ export class PublishJournalEntriesUsecase {
     if (!target) throw new PublicationError("帳簿が見つかりません");
     if (target.entries.length !== unique.length)
       throw new PublicationError("選んだ仕訳が見つかりません。画面を再読み込みしてください");
-    // どの仕訳がなぜ公開できないかを、まとめて利用者に示す（1 件ずつ直して出し直させない）
     const rejections = target.entries.flatMap((entry) => {
       const rejection = Publication.entryRejection(entry);
       return rejection ? [`「${entry.description}」${rejection}`] : [];

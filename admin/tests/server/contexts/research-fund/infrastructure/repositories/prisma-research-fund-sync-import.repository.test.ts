@@ -111,7 +111,6 @@ function buildFile(slugs: string[]): ResearchFundSyncExport {
   };
 }
 
-/** 呼び出し順を記録するトランザクションのモック。taro だけがこの環境にいる。 */
 function setup() {
   const calls: string[] = [];
   const record =
@@ -123,7 +122,6 @@ function setup() {
 
   let nextId = 100;
   const tx = {
-    // 議員の行を slug で引いてロックする（SELECT ... FOR UPDATE）。
     $queryRaw: jest.fn(async (strings: TemplateStringsArray, slug: string) => {
       calls.push(`lock:${slug}`);
       expect(strings.join("?")).toMatch(/FOR UPDATE/);
@@ -252,7 +250,6 @@ describe("PrismaResearchFundSyncImportRepository.replaceResearchFundSyncData", (
   it("プレビューと同じ状態なら、ドメインが決めた計画（置換か新規か・作る所属履歴）どおりに実行する", async () => {
     const { tx, repository } = setup();
     const importFile = buildFile(["taro", "hanako"]);
-    // setup() の状態: taro だけがいて、政治団体は team-mirai だけがある。プレビューも同じ状態で判定する。
     const plan = decideResearchFundSyncImport(
       importFile,
       new Map([["taro", { id: "3", slug: "taro", name: "議員 taro" }]]),

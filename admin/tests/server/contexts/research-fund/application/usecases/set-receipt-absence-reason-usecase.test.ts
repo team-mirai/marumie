@@ -1,7 +1,6 @@
 import { SetReceiptAbsenceReasonUsecase } from "@/server/contexts/research-fund/application/usecases/set-receipt-absence-reason-usecase";
 import { entry, grant, setup, target } from "./journal-review-test-helpers";
 
-// 徴難の支出（手動で作った書類の無い仕訳）
 const noDocument = { source: "manual" as const, documentId: null, receiptAbsent: true };
 
 describe("徴し難かった事情を書く", () => {

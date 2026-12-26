@@ -17,7 +17,6 @@ jest.mock("@/server/contexts/auth/presentation/loaders/require-role", () => ({ r
 jest.mock("@/server/contexts/shared/infrastructure/prisma", () => ({ prisma: {} }));
 
 const metadata = { asOfDate: "", nextUpdateNote: "", policyComment: "" };
-/** 作成・更新で引数の異なる execute を、同じテーブルで差し替えられるようにそろえる */
 const executable = (prototype: object) =>
   prototype as { execute: (...args: unknown[]) => Promise<unknown> };
 beforeEach(() => jest.clearAllMocks());

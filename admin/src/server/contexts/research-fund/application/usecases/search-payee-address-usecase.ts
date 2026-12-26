@@ -8,7 +8,6 @@ import {
   buildPayeeAddressSearchPrompt,
 } from "@/server/contexts/research-fund/domain/services/payee-address-search-prompt";
 
-/** 議員の有効な住所検索プロンプト（版が無ければデフォルト）で、支払先の住所を検索する */
 export class SearchPayeeAddressUsecase {
   constructor(
     private promptRepository: PromptRepository,

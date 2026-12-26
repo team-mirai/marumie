@@ -16,7 +16,6 @@ describe("GetPoliticianDocumentUsecase", () => {
     remove: jest.fn(),
   };
   const usecase = new GetPoliticianDocumentUsecase(repository, storage);
-  // 選択中の帳簿（12）とは別の帳簿の書類
   const document = {
     id: "3",
     bookId: "13",

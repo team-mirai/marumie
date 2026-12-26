@@ -68,18 +68,11 @@ async function main(): Promise<void> {
   library.destroy();
 
   const data = Buffer.from(deflateSync(Buffer.concat(alphas), { level: 9 })).toString("base64");
-  const source = `// このファイルは scripts/generate-masking-label-glyphs.ts が作る。手で書き換えない（#2236）。
-// 字形は Noto Sans JP Bold（SIL Open Font License 1.1。https://openfontlicense.org）から作った。
-
-/** 黒塗りした箇所に描く種類の名前の字形 */
+  const source = `/** @license 字形は Noto Sans JP Bold（SIL Open Font License 1.1。https://openfontlicense.org）から作った */
 export const MASKING_LABEL_GLYPHS = {
-  /** 字形の高さ（画素） */
   height: ${GLYPH_HEIGHT},
-  /** 字形のある文字 */
   characters: ${JSON.stringify(characters.join(""))},
-  /** characters の各文字の幅（画素） */
   widths: [${widths.join(", ")}],
-  /** characters の順に、各文字の幅 × 高さの不透明度（0〜255。左上から行順）を並べ、deflate して base64 にしたもの */
   data: ${JSON.stringify(data)},
 } as const;
 `;

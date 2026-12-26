@@ -41,7 +41,6 @@ type Mutation =
   | { type: "revert-many-to-draft"; targets: readonly { id: string; updatedAt: string }[] }
   | { type: "unpublish"; id: string; updatedAt: string }
   | { type: "revert-to-draft"; id: string; updatedAt: string }
-  // 立替情報は事務所内の管理情報なので、公開中の仕訳でも変更でき、公開ページのキャッシュも無効化しない。
   | {
       type: "set-advanced-by";
       targets: readonly { id: string; updatedAt: string }[];
@@ -53,7 +52,6 @@ type Mutation =
       settledAt: string;
     }
   | { type: "unsettle-many"; targets: readonly { id: string; updatedAt: string }[] }
-  // 支払先も議員課提出用の帳簿の情報で公開内容を変えないので、公開中の仕訳でも変更でき、キャッシュも無効化しない。
   | {
       type: "set-payee";
       targets: readonly { id: string; updatedAt: string }[];
@@ -64,18 +62,14 @@ type Mutation =
       targets: readonly { id: string; updatedAt: string }[];
       payee: PayeeFormInput;
     }
-  // 徴難と徴し難かった事情も議員課提出用の帳簿の情報なので、公開中の仕訳でも変更でき、キャッシュも無効化しない。
   | { type: "set-receipt-absent"; id: string; updatedAt: string; receiptAbsent: boolean }
   | { type: "set-receipt-absence-reason"; id: string; updatedAt: string; reason: string }
-  // 法定区分の上書き（#1880）。公開内容を変えるので公開中の仕訳では変更できず、キャッシュも無効化しない。
-  // override が null なら上書きを外す。
   | {
       type: "set-legal-category-override";
       id: string;
       updatedAt: string;
       override: LegalCategoryOverrideInput | null;
     }
-  // 領収書等番号も議員課提出用の帳簿の情報なので、キャッシュは無効化しない。
   | { type: "assign-receipt-numbers" };
 export async function mutateJournalReview(
   politicianId: string,
@@ -88,7 +82,6 @@ export async function mutateJournalReview(
   try {
     const repository = new PrismaJournalReviewRepository(prisma);
     let id: string | undefined;
-    // 保存後の更新時刻。画面が続けて同じ仕訳に立替者の変更などを送るときの照合に使う
     let saved: { updatedAt: string } | undefined;
     let approved: { approved: number; skipped: number } | undefined;
     let discarded: number | undefined;

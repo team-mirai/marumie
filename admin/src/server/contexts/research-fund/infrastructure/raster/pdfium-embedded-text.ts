@@ -6,10 +6,7 @@ import type {
   TextLine,
 } from "@/server/contexts/research-fund/domain/models/page-text";
 
-/**
- * @hyzyla/pdfium が公開していない、PDFium の文字の位置を読む関数（WASM の export）。
- * PDFiumPage.getText は文字列しか返さないので、同じ module から直接呼ぶ
- */
+// why: @hyzyla/pdfium の getText は文字列しか返さないので、公開されていない WASM の関数を直接呼んで文字の位置を読む
 interface PdfiumTextModule {
   _FPDFText_LoadPage(page: number): number;
   _FPDFText_ClosePage(textPage: number): void;
@@ -41,17 +38,12 @@ interface PdfiumTextModule {
   wasmExports: { malloc(size: number): number; free(pointer: number): void };
 }
 
-/** PDFiumPage が private に持つ、WASM の module とページのハンドル */
+// why: @hyzyla/pdfium は WASM の module とページのハンドルを private にしている
 interface PdfiumPageInternals {
   module: PdfiumTextModule;
   pageIdx: number;
 }
 
-/**
- * PDF のページに埋め込まれた文字を、行ごとに位置付きで読む（#2234）。
- * 文字の矩形は、ページを width × height 画素に描画したときの画素座標（ページの回転も描画と同じに扱う）。
- * 読み終えたらページを閉じる（渡したページはもう使えない）。
- */
 export function readPdfiumPageText(
   page: PDFiumPage,
   size: { width: number; height: number },
@@ -62,7 +54,7 @@ export function readPdfiumPageText(
     module._FPDF_ClosePage(pageIdx);
     return { lines: [] };
   }
-  // GetCharBox の 4 つの double と、PageToDevice の 2 つの int を受け取る領域
+  // why: GetCharBox は double 4 つ、PageToDevice は int 2 つをポインタの先に書き込む
   const buffer = module.wasmExports.malloc(8 * 4 + 4 * 2);
   try {
     const toDevice = (x: number, y: number): [number, number] => {
@@ -90,7 +82,7 @@ export function readPdfiumPageText(
         current = [];
         continue;
       }
-      // 文字を持たない領域（PDFium が補った空白など）は矩形を取れないので、大きさの無い矩形にする
+      // why: PDFium が補った空白などには、GetCharBox が矩形を返さない
       if (
         !module._FPDFText_GetCharBox(textPage, index, buffer, buffer + 8, buffer + 16, buffer + 24)
       ) {

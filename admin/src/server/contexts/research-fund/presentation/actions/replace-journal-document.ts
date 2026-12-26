@@ -11,11 +11,6 @@ import { notifyDocumentMasking } from "@/server/contexts/research-fund/presentat
 import { requireJournalTarget } from "@/server/contexts/research-fund/presentation/loaders/load-journal-review";
 import { prisma } from "@/server/contexts/shared/infrastructure/prisma";
 
-/**
- * 仕訳に紐づいた書類のファイルを差し替える（#1827）。
- * 書類はブラウザがストレージに置いたもの（prepareDocumentUploads で発行したキー）を受け取る（#1824）。
- * 公開中の仕訳は対象にしないので、公開ページのキャッシュは無効化しない。
- */
 export async function replaceJournalDocument(
   politicianId: string,
   bookId: string,
@@ -39,7 +34,6 @@ export async function replaceJournalDocument(
       { uploadKey: String(upload.uploadKey), originalFilename: String(upload.originalFilename) },
       { politicianId, userId: user.id },
     );
-    // 差し替えた原本から公開用の版を、画面を開いていなくても作り始める（#1812）
     await notifyDocumentMasking();
     revalidatePath("/(auth)", "layout");
     return { success: true as const };

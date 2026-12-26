@@ -7,17 +7,12 @@ import {
   type ResearchFundLegalCategory,
 } from "@/shared/research-fund/legal-category";
 
-/** 仕訳ごとの法定区分の上書き（#1880）を読み出すときの select */
 export const legalCategoryOverrideSelect = {
   select: { legalCategoryKey: true, reason: true },
 } satisfies Prisma.ResearchFundLegalCategoryOverrideDefaultArgs;
 
 type OverridableRow = { legalCategoryOverride?: { legalCategoryKey: string } | null };
 
-/**
- * 法定区分の上書きを引き当てる区分の一覧（科目マスタから作る）。
- * 上書きのある仕訳が無ければ科目マスタを読まない（上書きを使わない帳簿の読み出しを導入前と同じにする）。
- */
 export async function loadLegalCategoryCatalog(
   prisma: PrismaClient | Prisma.TransactionClient,
   rows: readonly OverridableRow[],
@@ -31,7 +26,6 @@ export async function loadLegalCategoryCatalog(
   );
 }
 
-/** 仕訳の上書きを区分に引き当てる。上書きの無い仕訳は null（科目の既定に従う） */
 export function overrideOf(
   row: OverridableRow,
   catalog: LegalCategoryCatalog,

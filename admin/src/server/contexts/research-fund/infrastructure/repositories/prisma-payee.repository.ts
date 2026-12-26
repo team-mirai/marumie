@@ -27,7 +27,6 @@ function model(row: ResearchFundPayee): Payee {
     invoiceRegistrationNumber: row.invoiceRegistrationNumber,
   };
 }
-// 支払先は (議員, 名称, 住所) で一意。同じ相手を二重に作らせない。
 async function unique<T>(run: () => Promise<T>): Promise<T> {
   try {
     return await run();
@@ -37,7 +36,6 @@ async function unique<T>(run: () => Promise<T>): Promise<T> {
     throw error;
   }
 }
-// 公開中の仕訳が見つかったときに、削除のトランザクションを巻き戻すための目印
 class PublishedEntriesFound extends Error {
   constructor(readonly publishedCount: number) {
     super("published entries found");
@@ -53,7 +51,6 @@ export class PrismaPayeeRepository implements PayeeRepository {
     });
     return rows.map((row) => ({ ...model(row), usageCount: row._count.journalEntries }));
   }
-  // 件数は list と同じ条件（帳簿・支払先）で数えるので、一覧の件数とここで返す件数は一致する。
   async listJournalEntries(politicianId: string, id: string, bookId: string) {
     const rows = await this.prisma.researchFundJournalEntry.findMany({
       where: {
@@ -89,7 +86,6 @@ export class PrismaPayeeRepository implements PayeeRepository {
       ),
     );
   }
-  // 議員で絞り込んで更新し、別の議員の支払先は id を知っていても変更できないようにする。
   async update(politicianId: string, id: string, input: PayeeInput) {
     return unique(() =>
       this.prisma.$transaction(async (tx) => {
@@ -109,7 +105,6 @@ export class PrismaPayeeRepository implements PayeeRepository {
       orderBy: { id: "asc" },
     });
     if (rows.length === 0) return [];
-    // 照合は議員の支払先すべてを相手にするので、同じ表記を持つ別の支払先も同じ議員の中で探す
     const shared = await this.prisma.researchFundPayeeAlias.findMany({
       where: {
         normalizedName: { in: rows.map((row) => row.normalizedName) },
@@ -132,7 +127,6 @@ export class PrismaPayeeRepository implements PayeeRepository {
         .map((other) => ({ id: String(other.payee.id), name: other.payee.name })),
     }));
   }
-  // 支払先と議員で絞り込んで消し、別の議員・別の支払先の表記は id を知っていても消せないようにする。
   async deleteAlias(politicianId: string, id: string, aliasId: string) {
     const result = await this.prisma.researchFundPayeeAlias.deleteMany({
       where: {
@@ -143,7 +137,6 @@ export class PrismaPayeeRepository implements PayeeRepository {
     });
     return result.count === 1;
   }
-  // 支払先が議員のものかを確かめてから、議員のすべての帳簿の仕訳を状態で分けて数える。
   async deletionImpact(politicianId: string, id: string) {
     if (!(await this.find(politicianId, id))) return null;
     const [publishedCount, unlinkedCount] = await Promise.all([
@@ -156,9 +149,7 @@ export class PrismaPayeeRepository implements PayeeRepository {
     ]);
     return { publishedCount, unlinkedCount };
   }
-  // 公開中でない仕訳の紐づけを外してから、残った仕訳（公開中のもの）を数える。
-  // 外す更新は対象の行をロックし、並行して公開された仕訳は条件の再評価で外さない。
-  // 公開中の仕訳が残っていれば、外した紐づけも含めて巻き戻す。表記は外部キーのカスケードで一緒に消える。
+  // why: PostgreSQL の更新は、並行して公開された仕訳の条件を評価し直して対象から外す。先に紐づけを外してから残りを数えれば、公開中の仕訳を見落とさない
   async delete(politicianId: string, id: string): Promise<PayeeDeletionResult> {
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -167,7 +158,6 @@ export class PrismaPayeeRepository implements PayeeRepository {
           select: { id: true },
         });
         if (!payee) return { status: "not-found" as const };
-        // 支払先が無い仕訳は紐づけの経路・確信度・根拠を持てない（DB の CHECK 制約）ので一緒に消す
         const unlinked = await tx.researchFundJournalEntry.updateMany({
           where: { payeeId: payee.id, status: { not: "published" } },
           data: {
@@ -187,7 +177,6 @@ export class PrismaPayeeRepository implements PayeeRepository {
     } catch (error) {
       if (error instanceof PublishedEntriesFound)
         return { status: "published", publishedCount: error.publishedCount };
-      // 確認のあとに別の仕訳が紐づけられると、外部キーで削除が止まる
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003")
         throw new PayeeError(
           "削除中に仕訳が紐づけられたため削除できませんでした。もう一度お試しください",
@@ -210,9 +199,6 @@ export class PrismaPayeeRepository implements PayeeRepository {
       aliases: row.aliases,
     }));
   }
-  // 両方の支払先が議員のものかと統合できるかを同じトランザクションで確かめてから、
-  // 仕訳を紐づけ直し（紐づけの経路・確信度・根拠はそのまま）、表記を移し、統合元を消す。
-  // 統合先にすでにある表記は移さず（最初の書類は統合先に無ければ引き継ぐ）、統合元と一緒に外部キーのカスケードで消える。
   async merge(politicianId: string, targetId: string, sourceId: string): Promise<PayeeMergeResult> {
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -236,10 +222,8 @@ export class PrismaPayeeRepository implements PayeeRepository {
           where: { payeeId: source.id },
           data: { payeeId: target.id },
         });
-        // 統合元の表記は記録の経路・最初の書類・記録日時ごと移す。統合元の名称は表記に無ければ人の操作として新しく記録する
         const added = payeeMergeAddedAliases(source, target.aliases);
         const moving = source.aliases.filter((alias) => added.includes(alias));
-        // 統合先にすでにある表記は統合元と一緒に消えるので、統合先に最初の書類が無ければ統合元のものを引き継ぐ
         for (const alias of source.aliases) {
           if (moving.includes(alias) || alias.documentId === null) continue;
           const existing = target.aliases.find(
@@ -270,7 +254,6 @@ export class PrismaPayeeRepository implements PayeeRepository {
         return { status: "merged" as const, movedEntryCount: moved.count };
       });
     } catch (error) {
-      // 確認のあとに統合元へ仕訳が紐づけられる・統合先に同じ表記が記録されると、外部キー・一意制約で止まる
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
         (error.code === "P2003" || error.code === "P2002")

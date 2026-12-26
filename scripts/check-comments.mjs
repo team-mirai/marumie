@@ -10,7 +10,6 @@ const WHY_PREFIX = "why:";
 // why: 既存のコメントは後続の Issue で場所ごとに消す（#2269）。消し終えた場所はこの一覧から外す
 export const UNCLEANED_AREAS = [
   "admin/app",
-  "admin/contexts/research-fund（domain 以外）",
   "admin/e2e",
   "admin/prisma",
   "admin/server",

@@ -20,7 +20,7 @@ const params: ReceiptExtractionParams = {
 };
 const gateway = new VercelAIReceiptExtractionGateway();
 
-/** openrouter() の戻り値の型は OpenRouter 固有のクラスなので、SDK のモックモデルを渡せるよう型を緩める */
+// why: openrouter() の戻り値は OpenRouter 固有のクラスなので、AI SDK のモックモデルをそのままでは渡せない
 function useModel(model: MockLanguageModelV3) {
   (openrouter as unknown as jest.Mock).mockReturnValue(model);
 }

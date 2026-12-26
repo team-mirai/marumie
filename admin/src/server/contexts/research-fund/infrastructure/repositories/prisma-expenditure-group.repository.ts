@@ -15,7 +15,6 @@ const include = {
 } satisfies Prisma.ResearchFundExpenditureGroupInclude;
 type Row = Prisma.ResearchFundExpenditureGroupGetPayload<{ include: typeof include }>;
 
-// 成果カードの対象は費用仕訳のみ。支給（収入）は含めない。
 const expenseWhere = {
   source: { in: ["manual", "scan"] },
   lines: { some: EXPENSE_LINE },
@@ -31,8 +30,7 @@ function model(row: Row): ExpenditureGroupRecord {
   };
 }
 
-// 「1 仕訳は 1 つの支出群だけ」は research_fund_group_items.entry_id の一意制約で守る。
-// 直列化は、表示順の採番（create）と並べ替えの検証（reorder）が読んだ値のまま書き込むために残す。
+// why: READ COMMITTED では、読んだ後に別のトランザクションが追加・削除しても気づけず、表示順の採番と並べ替えの検証が古い値のまま通る
 const serializableOptions = {
   isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
 };
@@ -42,7 +40,6 @@ async function serializable<T>(run: () => Promise<T>): Promise<T> {
     return await run();
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      // 事前チェックをすり抜けて同じ仕訳が別の支出群へ同時に紐づけられた（entry_id の一意制約）
       if (error.code === "P2002")
         throw new ExpenditureGroupError("他の支出群に紐づいている仕訳は選べません");
       if (error.code === "P2034")
@@ -61,9 +58,7 @@ interface EntryRow {
   groupItems: readonly { groupId: bigint }[];
 }
 
-/** 費用の借方を持つ仕訳を紐づけ候補にする。費用の借方が無ければ null */
 function linkableEntry(row: EntryRow): LinkableEntry | null {
-  // 1 仕訳に費用の借方が複数あることがある。全部足す。
   if (expenseLinesOf(row.lines).length === 0) return null;
   return {
     id: String(row.id),
@@ -190,7 +185,6 @@ export class PrismaExpenditureGroupRepository implements ExpenditureGroupReposit
   }
 
   async remove(bookId: string, groupId: string) {
-    // 紐づけ（research_fund_group_items）と成果物は onDelete: Cascade で一緒に消える。
     const result = await this.prisma.researchFundExpenditureGroup.deleteMany({
       where: { id: BigInt(groupId), bookId: BigInt(bookId) },
     });
@@ -198,15 +192,12 @@ export class PrismaExpenditureGroupRepository implements ExpenditureGroupReposit
   }
 
   async reorder(bookId: string, groupIds: readonly string[]) {
-    // READ COMMITTED だと findMany の後に別トランザクションが追加・削除しても
-    // 古い current の検証を通ってしまうため、create / update と同じく直列化する。
     await serializable(() =>
       this.prisma.$transaction(async (tx) => {
         const rows = await tx.researchFundExpenditureGroup.findMany({
           where: { bookId: BigInt(bookId) },
           select: { id: true },
         });
-        // 一覧を開いたまま他所で追加・削除されていたら、歯抜けの順序を書き込まずに諦めてもらう。
         const current = new Set(rows.map((row) => String(row.id)));
         if (current.size !== groupIds.length || groupIds.some((groupId) => !current.has(groupId)))
           throw new ExpenditureGroupError(
@@ -221,10 +212,6 @@ export class PrismaExpenditureGroupRepository implements ExpenditureGroupReposit
     );
   }
 
-  /**
-   * 紐づけと成果物を作り直す。トランザクション内で呼ぶ前提で、
-   * 帳簿外・他の支出群の仕訳が混ざっていれば投げて丸ごと巻き戻す。
-   */
   private async replaceLinks(
     tx: Prisma.TransactionClient,
     bookId: string,
@@ -238,7 +225,6 @@ export class PrismaExpenditureGroupRepository implements ExpenditureGroupReposit
       });
       if (belonging !== ids.length)
         throw new ExpenditureGroupError("この帳簿にない仕訳は紐づけられません");
-      // 一意制約に当たる前に同じ文言で断る。同時保存ですり抜けた分は P2002 で同じエラーになる。
       const taken = await tx.researchFundGroupItem.count({
         where: { entryId: { in: ids }, groupId: { not: groupId } },
       });

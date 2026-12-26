@@ -10,7 +10,6 @@ import {
   buildAutomaticAddressSearchPrompt,
 } from "@/server/contexts/research-fund/domain/services/payee-address-search-prompt";
 
-/** 議員の住所検索プロンプトの版履歴と、エディタに出す本文を返す */
 export class GetAddressSearchPromptOverviewUsecase {
   constructor(private repository: PromptRepository) {}
 

@@ -84,7 +84,6 @@ export async function deleteExpenditureGroup(
   }
 }
 
-/** 一覧に出ている支出群の ID を、表示したい順に過不足なく渡す */
 export async function reorderExpenditureGroups(
   politicianId: string,
   bookId: string,

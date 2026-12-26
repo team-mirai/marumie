@@ -10,11 +10,6 @@ import type { PromptRepository } from "@/server/contexts/research-fund/domain/re
 import type { ScanRepository } from "@/server/contexts/research-fund/domain/repositories/scan-repository.interface";
 import type { ResearchFundResult } from "@/server/contexts/research-fund/domain/types/validation";
 
-/**
- * 選んだ下書きが紐づく書類を、指示つきで読み直すバッチと queued ジョブを作る。
- * 読み直しは書類単位で、成功したジョブがその書類の下書きをすべて置き換える（ProcessScanJobsUsecase）。
- * 確認済・公開中の仕訳を含む書類と、書類の紐づかない下書きは対象にしない。
- */
 export class CreateRereadBatchUsecase {
   constructor(
     private scanRepository: ScanRepository,

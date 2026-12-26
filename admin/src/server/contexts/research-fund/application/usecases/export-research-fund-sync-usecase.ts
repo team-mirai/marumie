@@ -10,12 +10,10 @@ import type { IDatabaseMigrationRepository } from "@/server/contexts/shared/doma
 
 interface ExportResearchFundSyncInput {
   politicianIds: string[];
-  /** 書き出し元の環境識別（VERCEL_ENV 相当）。 */
   sourceEnvironment: string;
   exportedAt: Date;
 }
 
-/** 選んだ議員室の調研費データを、環境間同期用の構造に書き出す。 */
 export class ExportResearchFundSyncUsecase {
   constructor(
     private readonly syncExportRepository: IResearchFundSyncExportRepository,

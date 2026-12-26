@@ -10,22 +10,12 @@ import type { DocumentStorage } from "@/server/contexts/research-fund/domain/rep
 import type { ReceiptMaskingService } from "@/server/contexts/research-fund/application/services/receipt-masking-service";
 
 interface ProcessDocumentMaskingResult {
-  /** この呼び出しで着手した書類の数（0 か 1） */
   processed: number;
   succeeded: number;
   failed: number;
-  /** 呼び出しの後に残っている pending / running の書類の数 */
   remaining: number;
 }
 
-/**
- * 未作成の書類（どの帳簿でもよい）の公開用の版（個人情報を黒塗りし、メタデータを含まない画像だけの PDF）を
- * 1 件作る（#1802 / #1812）。キューからメッセージが届くたびに呼ばれる。
- *
- * - 着手は DB で取り合うので、同じメッセージが 2 回届いても同じ書類を二重に作らない
- * - running が上限に達していれば着手しない。作成中の処理が終わったときに次を依頼するので取りこぼさない
- * - 作り終えて pending が残っていれば次を依頼し、書類が尽きるまで順に作り進める
- */
 export class ProcessDocumentMaskingUsecase {
   constructor(
     private repository: DocumentMaskingRepository,
@@ -54,7 +44,6 @@ export class ProcessDocumentMaskingUsecase {
     };
   }
 
-  /** 1 書類の公開用の版を作って記録する。成功したら true。失敗は理由を記録して飲み込む */
   private async maskDocument(document: ClaimedMaskingDocument): Promise<boolean> {
     try {
       const mime = DocumentFormat.validate(document.mime, "masking");
@@ -83,15 +72,12 @@ export class ProcessDocumentMaskingUsecase {
         regionCount: masked.regionCount,
       });
       if (!recorded.recorded) {
-        // 失効して別の実行が着手し直していた。こちらで作った版は使われないので消す
         await this.removeQuietly(uploaded.value);
         return false;
       }
-      // 作り直した場合は前の版を消す（記録は新しい版に置き換わっている）
       if (recorded.replacedKey !== null) await this.removeQuietly(recorded.replacedKey);
       return true;
     } catch (error) {
-      // 1 件の失敗で残りの書類を巻き込まない。原因は書類に残す
       await this.fail(document, failureMessage(error));
       return false;
     }
@@ -101,17 +87,13 @@ export class ProcessDocumentMaskingUsecase {
     await this.repository.fail(document, DocumentMaskingPolicy.errorMessage(message));
   }
 
-  /** 使われなくなった版のファイルを消す。消せなくても作成の結果は変えない */
   private async removeQuietly(storageKey: string): Promise<void> {
     try {
       await this.storage.remove(storageKey);
-    } catch {
-      // 参照されないファイルが残るだけで、公開用の版の状態には影響しない
-    }
+    } catch {}
   }
 }
 
-/** ページ数の上限を超えたときは、ドメインが返した却下理由がそのまま message に入っている */
 function failureMessage(error: unknown): string {
   return error instanceof Error && error.message
     ? error.message
