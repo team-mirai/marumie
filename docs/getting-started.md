@@ -117,7 +117,7 @@ Supabase、webapp（ポート 3000）、admin（ポート 3001）が同時に起
 | ロール | Email | Password |
 |--------|-------|----------|
 | Admin（全機能） | foo@example.com | foo@example.com |
-| 政治資金（political_fund） | bar@example.com | bar@example.com |
+| 政治資金（political_fund。担当は「サンプル党」） | bar@example.com | bar@example.com |
 | 調査研究費（research_fund） | baz@example.com | baz@example.com |
 
 ## データベースのマイグレーション

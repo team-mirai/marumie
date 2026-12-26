@@ -113,7 +113,7 @@ export const ORGANIZATION_REPORT_PROFILE_LIMITS = {
   officeAddressBuilding: 60,
   personName: 30,
   tel: 20,
-  publicPositionName: 60,
+  publicPositionName: 50,
   date: 20,
   organizationType: 2,
   // why: 様式その1 には TANTOU1〜TANTOU3 の 3 人分の欄しか無い

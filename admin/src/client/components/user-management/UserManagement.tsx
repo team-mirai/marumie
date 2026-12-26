@@ -13,10 +13,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/client/components/ui";
+import { AssignedNames } from "@/client/components/user-management/AssignedNames";
+import type { AssignmentOption } from "@/client/components/user-management/AssignmentCheckboxes";
 import { AssignmentDialog } from "@/client/components/user-management/AssignmentDialog";
 import { RoleCheckboxes } from "@/client/components/user-management/RoleCheckboxes";
 import { UserRoleBadge } from "@/client/components/user-management/UserRoleBadge";
-import { assignedPoliticianNames, formatDate, toggleUserRole } from "@/client/lib";
+import { formatDate, toggleUserRole } from "@/client/lib";
 import type { UserRole } from "@/server/contexts/auth/domain/models/user-role";
 import type { User } from "@/server/contexts/shared/domain/repositories/user-repository.interface";
 
@@ -25,13 +27,17 @@ interface UserDisplayData {
   email: string;
   roles: UserRole[];
   assignedPoliticianIds: string[];
+  assignedPoliticalOrganizationIds: string[];
   createdAt: Date;
 }
+
+type AssignmentTarget = "politician" | "political-organization";
 
 interface UserManagementProps {
   users: UserDisplayData[];
   availableRoles: readonly UserRole[];
-  politicians: readonly { id: string; name: string }[];
+  politicians: readonly AssignmentOption[];
+  politicalOrganizations: readonly AssignmentOption[];
   updateUserRolesAction: (
     userId: string,
     roles: UserRole[],
@@ -40,27 +46,23 @@ interface UserManagementProps {
     userId: string,
     politicianIds: string[],
   ) => Promise<{ ok: true; assignedPoliticianIds: string[] } | { ok: false; error: string }>;
+  updateUserPoliticalOrganizationAssignmentsAction: (
+    userId: string,
+    politicalOrganizationIds: string[],
+  ) => Promise<
+    { ok: true; assignedPoliticalOrganizationIds: string[] } | { ok: false; error: string }
+  >;
   inviteUserAction: (email: string, roles: UserRole[]) => Promise<{ ok: boolean; error?: string }>;
-}
-
-function AssignedPoliticianNames({
-  assignedPoliticianIds,
-  politicians,
-}: {
-  assignedPoliticianIds: readonly string[];
-  politicians: readonly { id: string; name: string }[];
-}) {
-  const names = assignedPoliticianNames(assignedPoliticianIds, politicians);
-  if (names.length === 0) return <span className="text-xs text-muted-foreground">なし</span>;
-  return <span className="text-[13px] text-foreground">{names.join("、")}</span>;
 }
 
 export default function UserManagement({
   users: initialUsers,
   availableRoles,
   politicians,
+  politicalOrganizations,
   updateUserRolesAction,
   updateUserAssignmentsAction,
+  updateUserPoliticalOrganizationAssignmentsAction,
   inviteUserAction,
 }: UserManagementProps) {
   const router = useRouter();
@@ -69,7 +71,10 @@ export default function UserManagement({
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRoles, setInviteRoles] = useState<UserRole[]>([]);
   const [isInviting, setIsInviting] = useState(false);
-  const [editingAssignmentUser, setEditingAssignmentUser] = useState<UserDisplayData | null>(null);
+  const [editingAssignment, setEditingAssignment] = useState<{
+    user: UserDisplayData;
+    target: AssignmentTarget;
+  } | null>(null);
 
   const handleRolesChange = async (userId: string, newRoles: UserRole[]) => {
     setIsLoading(true);
@@ -104,16 +109,16 @@ export default function UserManagement({
   };
 
   const handleAssignmentSave = async (
-    userId: string,
-    politicianIds: string[],
+    { user, target }: { user: UserDisplayData; target: AssignmentTarget },
+    assignedIds: string[],
   ): Promise<{ ok: true } | { ok: false; error: string }> => {
-    const result = await updateUserAssignmentsAction(userId, politicianIds);
+    const result =
+      target === "politician"
+        ? await updateUserAssignmentsAction(user.id, assignedIds)
+        : await updateUserPoliticalOrganizationAssignmentsAction(user.id, assignedIds);
     if (!result.ok) return result;
-    setUsers((prev) =>
-      prev.map((u) =>
-        u.id === userId ? { ...u, assignedPoliticianIds: result.assignedPoliticianIds } : u,
-      ),
-    );
+    const { ok: _, ...assigned } = result;
+    setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, ...assigned } : u)));
     return { ok: true };
   };
 
@@ -185,6 +190,7 @@ export default function UserManagement({
               <TableHead>作成日</TableHead>
               <TableHead>ロールの変更</TableHead>
               <TableHead>担当議員（調査研究費）</TableHead>
+              <TableHead>担当政治団体（政治資金）</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -221,16 +227,33 @@ export default function UserManagement({
                 </TableCell>
                 <TableCell>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <AssignedPoliticianNames
-                      assignedPoliticianIds={user.assignedPoliticianIds}
-                      politicians={politicians}
-                    />
+                    <AssignedNames assignedIds={user.assignedPoliticianIds} options={politicians} />
                     <Button
                       type="button"
                       variant="outline"
                       size="xs"
                       aria-label={`${user.email} の担当議員を変更`}
-                      onClick={() => setEditingAssignmentUser(user)}
+                      onClick={() => setEditingAssignment({ user, target: "politician" })}
+                      disabled={isLoading}
+                    >
+                      変更
+                    </Button>
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <AssignedNames
+                      assignedIds={user.assignedPoliticalOrganizationIds}
+                      options={politicalOrganizations}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      aria-label={`${user.email} の担当政治団体を変更`}
+                      onClick={() =>
+                        setEditingAssignment({ user, target: "political-organization" })
+                      }
                       disabled={isLoading}
                     >
                       変更
@@ -249,12 +272,22 @@ export default function UserManagement({
         )}
       </div>
 
-      {editingAssignmentUser && (
+      {editingAssignment && (
         <AssignmentDialog
-          user={editingAssignmentUser}
-          politicians={politicians}
-          onSave={(politicianIds) => handleAssignmentSave(editingAssignmentUser.id, politicianIds)}
-          onClose={() => setEditingAssignmentUser(null)}
+          email={editingAssignment.user.email}
+          {...(editingAssignment.target === "politician"
+            ? {
+                targetName: "議員",
+                options: politicians,
+                assignedIds: editingAssignment.user.assignedPoliticianIds,
+              }
+            : {
+                targetName: "政治団体",
+                options: politicalOrganizations,
+                assignedIds: editingAssignment.user.assignedPoliticalOrganizationIds,
+              })}
+          onSave={(assignedIds) => handleAssignmentSave(editingAssignment, assignedIds)}
+          onClose={() => setEditingAssignment(null)}
         />
       )}
     </div>

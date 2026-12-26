@@ -26,6 +26,7 @@ const ALL_CATEGORIES_VALUE = "__all__";
 type SortField = "transactionDate" | "debitAmount" | "categoryKey";
 
 interface DonorAssignmentClientProps {
+  readOnly: boolean;
   target: OrganizationTarget;
   initialTransactions: TransactionWithDonor[];
   total: number;
@@ -43,6 +44,7 @@ interface DonorAssignmentClientProps {
 }
 
 export function DonorAssignmentClient({
+  readOnly,
   target,
   initialTransactions,
   total,
@@ -226,12 +228,14 @@ export function DonorAssignmentClient({
         </div>
 
         <AssignmentSelectionBar
+          readOnly={readOnly}
           selectedCount={selectedTransactions.length}
           onBulkAssign={handleBulkAssignClick}
           onClear={() => setRowSelection({})}
         />
 
         <TransactionWithDonorTable
+          readOnly={readOnly}
           transactions={initialTransactions}
           sortField={sortField}
           sortOrder={sortOrder}

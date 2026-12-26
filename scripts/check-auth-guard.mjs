@@ -12,6 +12,26 @@ const GUARDS = {
     isAsync: true,
     returnsRejection: false,
   },
+  requirePoliticalFundWriter: {
+    module: `${GUARD_MODULE_DIR}/require-political-fund-writer`,
+    isAsync: true,
+    returnsRejection: false,
+  },
+  requirePoliticalFundWriterOfTransactions: {
+    module: `${GUARD_MODULE_DIR}/require-political-fund-writer`,
+    isAsync: true,
+    returnsRejection: false,
+  },
+  requirePoliticalFundWriterOfBalanceSnapshot: {
+    module: `${GUARD_MODULE_DIR}/require-political-fund-writer`,
+    isAsync: true,
+    returnsRejection: false,
+  },
+  requirePoliticalFundWriterOfReportProfile: {
+    module: `${GUARD_MODULE_DIR}/require-political-fund-writer`,
+    isAsync: true,
+    returnsRejection: false,
+  },
   requireRolePage: {
     module: `${GUARD_MODULE_DIR}/require-role-page`,
     isAsync: true,

@@ -30,6 +30,7 @@ import { SortableColumnHeader } from "@/client/components/assignment/SortableCol
 type SortField = "transactionDate" | "debitAmount" | "categoryKey";
 
 interface TransactionWithDonorTableProps {
+  readOnly: boolean;
   transactions: TransactionWithDonor[];
   sortField: SortField;
   sortOrder: "asc" | "desc";
@@ -42,6 +43,7 @@ interface TransactionWithDonorTableProps {
 const columnHelper = createColumnHelper<TransactionWithDonor>();
 
 export function TransactionWithDonorTable({
+  readOnly,
   transactions,
   sortField,
   sortOrder,
@@ -152,6 +154,7 @@ export function TransactionWithDonorTable({
                 variant={donor ? "outline" : "default"}
                 size="xs"
                 onClick={() => onAssignClick(transaction)}
+                disabled={readOnly}
               >
                 {donor ? "変更" : "紐付け"}
               </Button>
@@ -160,7 +163,7 @@ export function TransactionWithDonorTable({
         },
       }),
     ],
-    [sortField, sortOrder, onSortChange, onAssignClick],
+    [readOnly, sortField, sortOrder, onSortChange, onAssignClick],
   );
 
   const table = useReactTable({

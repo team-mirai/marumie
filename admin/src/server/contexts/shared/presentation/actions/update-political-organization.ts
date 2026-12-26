@@ -5,7 +5,7 @@ import { prisma } from "@/server/contexts/shared/infrastructure/prisma";
 import { PrismaPoliticalOrganizationRepository } from "@/server/contexts/shared/infrastructure/repositories/prisma-political-organization.repository";
 import { UpdatePoliticalOrganizationUsecase } from "@/server/contexts/shared/application/usecases/update-political-organization-usecase";
 import { WebappCacheInvalidator } from "@/server/contexts/shared/infrastructure/services/webapp-cache-invalidator";
-import { requireRole } from "@/server/contexts/auth/presentation/loaders/require-role";
+import { requirePoliticalFundWriter } from "@/server/contexts/auth/presentation/loaders/require-political-fund-writer";
 import { PoliticalOrganizationInputError } from "@/server/contexts/shared/domain/errors/political-organization-input-error";
 
 export interface UpdatePoliticalOrganizationData {
@@ -21,7 +21,7 @@ export async function updatePoliticalOrganization(
   id: string,
   data: UpdatePoliticalOrganizationData,
 ) {
-  await requireRole("political_fund");
+  await requirePoliticalFundWriter(id);
 
   try {
     const organizationId = parseInt(id, 10);

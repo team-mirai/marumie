@@ -168,6 +168,7 @@ export const ExpenseData = {
     for (const section of data.otherPoliticalExpenses) {
       errors.push(...OtherPoliticalExpenseSectionModel.validate(section));
     }
+    errors.push(...GrantExpenditureSectionModel.validate(data.grantExpenditures));
     return errors;
   },
 };

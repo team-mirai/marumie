@@ -36,7 +36,7 @@ const empty = { snapshots: [], current: null };
 
 const renderClient = async () => {
   await act(async () => {
-    render(<BalanceSnapshotsClient politicalOrganizationId="10" />);
+    render(<BalanceSnapshotsClient readOnly={false} politicalOrganizationId="10" />);
   });
 };
 
@@ -60,6 +60,69 @@ beforeEach(() => {
   window.confirm = jest.fn(() => true);
 });
 afterEach(() => jest.restoreAllMocks());
+
+const expectLoadFailure = () => {
+  expect(screen.getByRole("alert").textContent).toContain(
+    "残高スナップショットの一覧を取得できませんでした",
+  );
+  expect(screen.getByText("現在有効な残高を取得できませんでした")).toBeTruthy();
+  expect(screen.queryByText(/残高スナップショット[はが]ありません/)).toBeNull();
+};
+
+describe("残高スナップショット一覧の取得", () => {
+  it("失敗したら失敗を表示し、0 件とは表示しない", async () => {
+    getSnapshots.mockRejectedValue(new Error("Failed to fetch"));
+    await renderClient();
+
+    expectLoadFailure();
+  });
+
+  it("0 件なら 0 件と表示し、失敗は表示しない", async () => {
+    getSnapshots.mockResolvedValue(empty);
+    await renderClient();
+
+    expect(screen.getByText("残高スナップショットはありません")).toBeTruthy();
+    expect(screen.getByText("残高スナップショットがありません")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("登録に成功したあとの再取得に失敗したら、登録の成功と取得の失敗を両方表示する", async () => {
+    getSnapshots.mockResolvedValueOnce(withSnapshot).mockRejectedValueOnce(new Error("timeout"));
+    create.mockResolvedValue({ success: true });
+    await renderClient();
+
+    await submit();
+
+    expect(screen.getByRole("status").textContent).toBe(
+      "残高スナップショットが正常に登録されました",
+    );
+    expectLoadFailure();
+  });
+
+  it("削除に成功したあとの再取得に失敗したら、削除の成功と取得の失敗を両方表示する", async () => {
+    getSnapshots.mockResolvedValueOnce(withSnapshot).mockRejectedValueOnce(new Error("timeout"));
+    remove.mockResolvedValue({ success: true });
+    await renderClient();
+
+    await clickDelete();
+
+    expect(toast.success).toHaveBeenCalledWith("残高スナップショットを削除しました");
+    expect(toast.error).not.toHaveBeenCalled();
+    expectLoadFailure();
+  });
+
+  it("失敗したあとの再取得に成功したら、失敗の表示を消して一覧を表示する", async () => {
+    getSnapshots.mockRejectedValueOnce(new Error("timeout")).mockResolvedValueOnce(withSnapshot);
+    create.mockResolvedValue({ success: true });
+    await renderClient();
+
+    await submit();
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText("現在有効な残高を取得できませんでした")).toBeNull();
+    expect(screen.getByRole("table").textContent).toContain("1,234,567");
+  });
+});
 
 describe("残高スナップショットの登録", () => {
   it("成功したら成功を表示し、入力欄を空にして一覧に反映する", async () => {

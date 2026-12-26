@@ -4,13 +4,13 @@ import { updateTag } from "next/cache";
 import { prisma } from "@/server/contexts/shared/infrastructure/prisma";
 import { PrismaTransactionRepository } from "@/server/contexts/shared/infrastructure/repositories/prisma-transaction.repository";
 import { WebappCacheInvalidator } from "@/server/contexts/shared/infrastructure/services/webapp-cache-invalidator";
-import { requireRole } from "@/server/contexts/auth/presentation/loaders/require-role";
+import { requirePoliticalFundWriterOfTransactions } from "@/server/contexts/auth/presentation/loaders/require-political-fund-writer";
 
 export async function deleteTransactionAction(id: string): Promise<{
   success: boolean;
   error?: string;
 }> {
-  await requireRole("political_fund");
+  await requirePoliticalFundWriterOfTransactions([id]);
 
   try {
     const repository = new PrismaTransactionRepository(prisma);

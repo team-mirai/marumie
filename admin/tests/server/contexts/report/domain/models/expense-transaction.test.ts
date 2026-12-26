@@ -911,7 +911,7 @@ describe("明細行の判定と紐付け画面の「要取引先」の判定", (
     );
     const requiresCounterpartNos = transactions
       .filter((tx) =>
-        requiresCounterpartDetail("expense", categoryKey, tx.debitAmount, tx.creditAmount),
+        requiresCounterpartDetail("expense", categoryKey, tx.debitAmount, tx.creditAmount, false),
       )
       .map((tx) => tx.transactionNo);
 

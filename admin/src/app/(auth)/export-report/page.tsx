@@ -1,5 +1,6 @@
 import "server-only";
 
+import { ReadOnlyNotice } from "@/client/components/common/ReadOnlyNotice";
 import Link from "next/link";
 import { loadCurrentOrganizationTarget } from "@/server/contexts/shared/presentation/loaders/load-current-organization-target";
 import { loadReportPreviewData } from "@/server/contexts/report/presentation/loaders/report-preview-loader";
@@ -9,6 +10,7 @@ import { DownloadButton } from "@/client/components/export-report/DownloadButton
 import { PageHeader } from "@/client/components/layout/PageHeader";
 import { CurrentTargetBar } from "@/client/components/layout/CurrentTargetBar";
 import { TargetRequiredNotice } from "@/client/components/layout/TargetRequiredNotice";
+import { loadPoliticalFundWritePermission } from "@/server/contexts/auth/presentation/loaders/require-political-fund-writer";
 import { requireRolePage } from "@/server/contexts/auth/presentation/loaders/require-role-page";
 
 export default async function ExportReportPage() {
@@ -18,6 +20,7 @@ export default async function ExportReportPage() {
   if (!target) {
     return <TargetRequiredNotice label="Report Export" title="報告書エクスポート" />;
   }
+  const readOnly = !(await loadPoliticalFundWritePermission())(target.organizationId);
 
   const { organizationId, year: financialYear } = target;
 
@@ -38,6 +41,7 @@ export default async function ExportReportPage() {
 
   return (
     <div>
+      {readOnly && <ReadOnlyNotice scope="政治団体" />}
       <PageHeader
         label="Report Export"
         title="報告書エクスポート"

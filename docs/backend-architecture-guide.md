@@ -153,7 +153,7 @@ admin のサーバーアクション・ログイン後のページ・API の Rou
 
 | 入口 | ガード |
 |---|---|
-| サーバーアクション | `await requireRole(...)`。調研費の議員室ごとの書き込みは `await requireResearchFundWriter(politicianId)` |
+| サーバーアクション | `await requireRole(...)`。調研費の議員室ごとの書き込みは `await requireResearchFundWriter(politicianId)`、政治団体ごとの書き込みは `await requirePoliticalFundWriter(organizationId)`（取引などの ID だけを取る操作は、同じファイルの `requirePoliticalFundWriterOf...`） |
 | ページ | `await requireRolePage(...)` |
 | Route Handler | `await requireRoleResponse(...)`。Vercel Cron が呼ぶものは `requireCronResponse(...)`。どちらも戻り値があればそのまま返す |
 

@@ -1,6 +1,6 @@
 import { Eye } from "@phosphor-icons/react/dist/ssr";
 
-export function ReadOnlyNotice() {
+export function ReadOnlyNotice({ scope }: { scope: "議員室" | "政治団体" }) {
   return (
     <p
       role="status"
@@ -10,7 +10,7 @@ export function ReadOnlyNotice() {
       <span>
         <span className="font-bold">担当外のため閲覧のみ</span>
         <span className="text-muted-foreground">
-          ：この議員室のデータは変更できません。担当の付け替えは管理者に依頼してください。
+          ：この{scope}のデータは変更できません。担当の付け替えは管理者に依頼してください。
         </span>
       </span>
     </p>

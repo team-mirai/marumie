@@ -3,26 +3,36 @@ import "client-only";
 import { useState } from "react";
 import {
   Button,
-  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Label,
 } from "@/client/components/ui";
-import { togglePoliticianAssignment } from "@/client/lib";
+import {
+  AssignmentCheckboxes,
+  type AssignmentOption,
+} from "@/client/components/user-management/AssignmentCheckboxes";
 
 interface AssignmentDialogProps {
-  user: { id: string; email: string; assignedPoliticianIds: string[] };
-  politicians: readonly { id: string; name: string }[];
-  onSave: (politicianIds: string[]) => Promise<{ ok: true } | { ok: false; error: string }>;
+  email: string;
+  targetName: string;
+  options: readonly AssignmentOption[];
+  assignedIds: string[];
+  onSave: (assignedIds: string[]) => Promise<{ ok: true } | { ok: false; error: string }>;
   onClose: () => void;
 }
 
-export function AssignmentDialog({ user, politicians, onSave, onClose }: AssignmentDialogProps) {
-  const [selected, setSelected] = useState<string[]>(user.assignedPoliticianIds);
+export function AssignmentDialog({
+  email,
+  targetName,
+  options,
+  assignedIds,
+  onSave,
+  onClose,
+}: AssignmentDialogProps) {
+  const [selected, setSelected] = useState<string[]>(assignedIds);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,41 +62,22 @@ export function AssignmentDialog({ user, politicians, onSave, onClose }: Assignm
     <Dialog open={true} onOpenChange={handleOpenChange}>
       <DialogContent className="max-h-[85vh] w-[calc(100vw-2rem)] max-w-md overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>担当議員の変更</DialogTitle>
-          <DialogDescription className="font-latin">{user.email}</DialogDescription>
+          <DialogTitle>担当{targetName}の変更</DialogTitle>
+          <DialogDescription className="font-latin">{email}</DialogDescription>
         </DialogHeader>
 
-        {politicians.length === 0 ? (
-          <p className="text-sm text-muted-foreground">議員が登録されていません</p>
+        {options.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{targetName}が登録されていません</p>
         ) : (
-          <div className="flex flex-col gap-2">
-            {politicians.map((politician) => {
-              const id = `assignment-dialog-politician-${politician.id}`;
-              return (
-                <div key={politician.id} className="flex items-center gap-1.5">
-                  <Checkbox
-                    id={id}
-                    aria-label={`${user.email} の担当議員: ${politician.name}`}
-                    checked={selected.includes(politician.id)}
-                    onCheckedChange={(checked) =>
-                      setSelected((prev) =>
-                        togglePoliticianAssignment(
-                          prev,
-                          politician.id,
-                          checked === true,
-                          politicians,
-                        ),
-                      )
-                    }
-                    disabled={isSaving}
-                  />
-                  <Label htmlFor={id} className="font-normal">
-                    {politician.name}
-                  </Label>
-                </div>
-              );
-            })}
-          </div>
+          <AssignmentCheckboxes
+            idPrefix="assignment-dialog"
+            ariaLabelPrefix={`${email} の担当${targetName}: `}
+            options={options}
+            selectedIds={selected}
+            disabled={isSaving}
+            onChange={setSelected}
+            className="flex-col items-start gap-2"
+          />
         )}
 
         {error && (
@@ -99,11 +90,7 @@ export function AssignmentDialog({ user, politicians, onSave, onClose }: Assignm
           <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
             キャンセル
           </Button>
-          <Button
-            type="button"
-            onClick={handleSave}
-            disabled={isSaving || politicians.length === 0}
-          >
+          <Button type="button" onClick={handleSave} disabled={isSaving || options.length === 0}>
             {isSaving ? "保存中..." : "保存"}
           </Button>
         </DialogFooter>

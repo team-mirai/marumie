@@ -5,6 +5,8 @@ import { registerUserInvitation } from "@/server/contexts/auth/presentation/acti
 import { cancelUserInvitation } from "@/server/contexts/auth/presentation/actions/cancel-user-invitation";
 import { updateUserRoles } from "@/server/contexts/auth/presentation/actions/update-user-roles";
 import { updateUserAssignments } from "@/server/contexts/auth/presentation/actions/update-user-assignments";
+import { updateUserPoliticalOrganizationAssignments } from "@/server/contexts/auth/presentation/actions/update-user-political-organization-assignments";
+import { loadPoliticalOrganizationsData } from "@/server/contexts/shared/presentation/loaders/load-political-organizations-data";
 import { loadPoliticians } from "@/server/contexts/shared/presentation/loaders/load-politicians";
 import { inviteUser } from "@/server/contexts/auth/presentation/actions/invite-user";
 import { USER_ROLES } from "@/server/contexts/auth/domain/models/user-role";
@@ -15,16 +17,18 @@ import { requireRolePage } from "@/server/contexts/auth/presentation/loaders/req
 
 export default async function UsersPage() {
   await requireRolePage("admin");
-  const [rawUsers, rawInvitations, politicians] = await Promise.all([
+  const [rawUsers, rawInvitations, politicians, politicalOrganizations] = await Promise.all([
     loadAllUsers(),
     loadUserInvitations(),
     loadPoliticians(),
+    loadPoliticalOrganizationsData(),
   ]);
   const usersWithoutAuthId = rawUsers.map((u) => ({
     id: u.id,
     email: u.email,
     roles: u.roles,
     assignedPoliticianIds: u.assignedPoliticianIds,
+    assignedPoliticalOrganizationIds: u.assignedPoliticalOrganizationIds,
     createdAt: u.createdAt,
   }));
   const invitations = rawInvitations.map((i) => ({
@@ -32,9 +36,14 @@ export default async function UsersPage() {
     email: i.email,
     roles: i.roles,
     politicianIds: i.politicianIds,
+    politicalOrganizationIds: i.politicalOrganizationIds,
     createdAt: i.createdAt,
   }));
   const politicianOptions = politicians.map((p) => ({ id: p.id, name: p.name }));
+  const politicalOrganizationOptions = politicalOrganizations.map((o) => ({
+    id: o.id,
+    name: o.displayName,
+  }));
 
   return (
     <div>
@@ -44,6 +53,7 @@ export default async function UsersPage() {
           invitations={invitations}
           availableRoles={USER_ROLES}
           politicians={politicianOptions}
+          politicalOrganizations={politicalOrganizationOptions}
           registerInvitationAction={registerUserInvitation}
           cancelInvitationAction={cancelUserInvitation}
         />
@@ -52,8 +62,12 @@ export default async function UsersPage() {
         users={usersWithoutAuthId}
         availableRoles={USER_ROLES}
         politicians={politicianOptions}
+        politicalOrganizations={politicalOrganizationOptions}
         updateUserRolesAction={updateUserRoles}
         updateUserAssignmentsAction={updateUserAssignments}
+        updateUserPoliticalOrganizationAssignmentsAction={
+          updateUserPoliticalOrganizationAssignments
+        }
         inviteUserAction={inviteUser}
       />
     </div>

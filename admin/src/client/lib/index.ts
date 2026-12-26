@@ -29,7 +29,4 @@ export { layoutResearchFundSankey } from "@/client/lib/research-fund-sankey";
 export { formatLinkedPeriod } from "@/client/lib/research-fund-groups";
 export { saveBlobAsFile } from "@/client/lib/download-blob";
 export { researchFundDocumentUrl } from "@/client/lib/research-fund-document-url";
-export {
-  assignedPoliticianNames,
-  togglePoliticianAssignment,
-} from "@/client/lib/politician-assignment";
+export { assignedNames, toggleAssignment } from "@/client/lib/assignment-selection";

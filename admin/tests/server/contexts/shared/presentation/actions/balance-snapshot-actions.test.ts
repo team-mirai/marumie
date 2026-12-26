@@ -1,11 +1,15 @@
 import { revalidatePath } from "next/cache";
-import { requireRole } from "@/server/contexts/auth/presentation/loaders/require-role";
+import {
+  requirePoliticalFundWriter,
+  requirePoliticalFundWriterOfBalanceSnapshot,
+} from "@/server/contexts/auth/presentation/loaders/require-political-fund-writer";
 import { PrismaBalanceSnapshotRepository } from "@/server/contexts/shared/infrastructure/repositories/prisma-balance-snapshot.repository";
 import { createBalanceSnapshot } from "@/server/contexts/shared/presentation/actions/create-balance-snapshot";
 import { deleteBalanceSnapshot } from "@/server/contexts/shared/presentation/actions/delete-balance-snapshot";
 
-jest.mock("@/server/contexts/auth/presentation/loaders/require-role", () => ({
-  requireRole: jest.fn(),
+jest.mock("@/server/contexts/auth/presentation/loaders/require-political-fund-writer", () => ({
+  requirePoliticalFundWriter: jest.fn(),
+  requirePoliticalFundWriterOfBalanceSnapshot: jest.fn(),
 }));
 jest.mock("@/server/contexts/shared/infrastructure/prisma", () => ({ prisma: {} }));
 jest.mock("next/cache", () => ({ revalidatePath: jest.fn() }));
@@ -53,7 +57,9 @@ describe("createBalanceSnapshot", () => {
   });
 
   it("権限が無ければ登録しない", async () => {
-    (requireRole as jest.Mock).mockRejectedValueOnce(new Error("この機能を使う権限がありません"));
+    (requirePoliticalFundWriter as jest.Mock).mockRejectedValueOnce(
+      new Error("この機能を使う権限がありません"),
+    );
 
     await expect(createBalanceSnapshot(input)).rejects.toThrow("この機能を使う権限がありません");
     expect(create).not.toHaveBeenCalled();
@@ -75,5 +81,14 @@ describe("deleteBalanceSnapshot", () => {
       error: "残高スナップショットの削除に失敗しました",
     });
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("権限が無ければ削除しない", async () => {
+    (requirePoliticalFundWriterOfBalanceSnapshot as jest.Mock).mockRejectedValueOnce(
+      new Error("担当外の政治団体のため閲覧のみです"),
+    );
+
+    await expect(deleteBalanceSnapshot("1")).rejects.toThrow("担当外の政治団体のため閲覧のみです");
+    expect(remove).not.toHaveBeenCalled();
   });
 });

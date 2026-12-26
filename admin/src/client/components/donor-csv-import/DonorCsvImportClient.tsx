@@ -14,6 +14,7 @@ import DonorCsvPreview from "@/client/components/donor-csv-import/DonorCsvPrevie
 import { FileDropzone } from "@/client/components/common/FileDropzone";
 
 interface DonorCsvImportClientProps {
+  readOnly: boolean;
   politicalOrganizationId: string;
   financialYear: number;
   previewAction: (data: PreviewDonorCsvRequest) => Promise<PreviewDonorCsvResult>;
@@ -24,6 +25,7 @@ interface DonorCsvImportClientProps {
 const FILE_NOTE = "UTF-8 ・ 最大 100MB";
 
 export default function DonorCsvImportClient({
+  readOnly,
   politicalOrganizationId,
   financialYear,
   previewAction,
@@ -122,7 +124,7 @@ export default function DonorCsvImportClient({
           <FileDropzone
             file={file}
             onFileChange={setFile}
-            disabled={loading || isImporting}
+            disabled={readOnly || loading || isImporting}
             note={FILE_NOTE}
           />
         </div>

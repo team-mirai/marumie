@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { requireRole } from "@/server/contexts/auth/presentation/loaders/require-role";
+import { requirePoliticalFundWriter } from "@/server/contexts/auth/presentation/loaders/require-political-fund-writer";
 import { UploadPoliticalOrganizationPhotoUsecase } from "@/server/contexts/shared/application/usecases/upload-political-organization-photo-usecase";
 import { DeletePoliticalOrganizationPhotoUsecase } from "@/server/contexts/shared/application/usecases/delete-political-organization-photo-usecase";
 import { PrismaPoliticalOrganizationRepository } from "@/server/contexts/shared/infrastructure/repositories/prisma-political-organization.repository";
@@ -9,8 +9,8 @@ import { WebappCacheInvalidator } from "@/server/contexts/shared/infrastructure/
 import { SupabasePoliticianPhotoStorage } from "@/server/contexts/shared/infrastructure/storage/supabase-politician-photo-storage";
 
 export async function uploadPoliticalOrganizationPhoto(id: string, formData: FormData) {
-  await requireRole("political_fund");
   try {
+    await requirePoliticalFundWriter(id);
     const file = formData.get("photo");
     if (!(file instanceof File)) throw new Error("画像ファイルを選択してください");
     const { cacheWarning } = await new UploadPoliticalOrganizationPhotoUsecase(
@@ -29,8 +29,8 @@ export async function uploadPoliticalOrganizationPhoto(id: string, formData: For
 }
 
 export async function deletePoliticalOrganizationPhoto(id: string) {
-  await requireRole("political_fund");
   try {
+    await requirePoliticalFundWriter(id);
     const { cacheWarning } = await new DeletePoliticalOrganizationPhotoUsecase(
       new PrismaPoliticalOrganizationRepository(prisma),
       SupabasePoliticianPhotoStorage.fromEnv(),

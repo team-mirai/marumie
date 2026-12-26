@@ -277,7 +277,7 @@ describe("OrganizationReportProfile.validate の上限", () => {
     const profile = createValidProfile();
     profile.officeAddressBuilding = "あ".repeat(61);
     profile.details.organizationType = "123";
-    profile.details.fundManagement = { publicPositionName: "あ".repeat(61) };
+    profile.details.fundManagement = { publicPositionName: "あ".repeat(51) };
     const errors = OrganizationReportProfile.validate(profile);
 
     expect(errors.map((e) => e.path)).toEqual([
@@ -382,7 +382,7 @@ describe("OrganizationReportProfile.validateForSave", () => {
       officeAddressBuilding: null,
       details: {
         fundManagement: {
-          publicPositionName: "あ".repeat(61),
+          publicPositionName: "あ".repeat(51),
           applicant: { lastName: "あ".repeat(31), firstName: "太郎" },
           periods: [period("1"), { id: "2", from: "0".repeat(21), to: "R6/12/31" }],
         },
@@ -394,6 +394,14 @@ describe("OrganizationReportProfile.validateForSave", () => {
       "profile.details.fundManagement.applicant.lastName",
       "profile.details.fundManagement.periods[1].from",
     ]);
+  });
+
+  it("資金管理団体の公職の名称は様式の項目長と同じ50文字まで保存できる", () => {
+    const errors = OrganizationReportProfile.validateForSave({
+      details: { fundManagement: { publicPositionName: "あ".repeat(50) } },
+    });
+
+    expect(errors).toEqual([]);
   });
 
   it("国会議員関係政治団体の議員・指定期間の上限を検証する", () => {

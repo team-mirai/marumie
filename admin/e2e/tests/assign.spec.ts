@@ -1,4 +1,5 @@
-import { test, expect, type Locator, type Page } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+import { assignFromDialog } from "../helpers/assignment";
 import { clickUntil } from "../helpers/interactions";
 import {
 	deleteTransactions,
@@ -19,6 +20,11 @@ const COUNTERPART_TRANSACTION = {
 	description: "E2E紐付け 事務所家賃",
 	row: `8002,${YEAR_USED_ONLY_BY_THIS_SPEC}/05/20,事務所費,,,,対象外,,60000,普通預金,,,,対象外,,60000,E2E紐付け 事務所家賃,家賃,`,
 };
+const UNDER_THRESHOLD_GRANT_TRANSACTION = {
+	no: "8003",
+	description: "E2E紐付け 少額交付金",
+	row: `8003,${YEAR_USED_ONLY_BY_THIS_SPEC}/06/15,事務所費,,,,対象外,,30000,普通預金,,,,対象外,,30000,E2E紐付け 少額交付金,家賃,`,
+};
 
 async function importUnassignedTransaction(page: Page, transaction: { no: string; row: string }) {
 	await deleteTransactions(page, YEAR_USED_ONLY_BY_THIS_SPEC, [transaction.no]);
@@ -31,29 +37,6 @@ async function searchTransactions(page: Page, query: string) {
 	await clickUntil(page.getByRole("button", { name: "検索" }), (options) =>
 		expect(page).toHaveURL(/search=/, options),
 	);
-}
-
-async function assignFromDialog(
-	page: Page,
-	row: Locator,
-	{
-		button,
-		searchLabel,
-		candidate,
-		submit,
-	}: { button: string; searchLabel: string; candidate: string; submit: RegExp },
-) {
-	const dialog = page.getByRole("dialog");
-	await clickUntil(row.getByRole("button", { name: button, exact: true }), (options) =>
-		expect(dialog).toBeVisible(options),
-	);
-	await dialog.getByLabel(searchLabel).fill(candidate);
-	// why: Playwright はアクセシブルネームの全角スペースを半角に正規化する
-	await dialog
-		.getByRole("option", { name: new RegExp(candidate.replace(/\s/g, "\\s")) })
-		.click();
-	await dialog.getByRole("button", { name: submit }).click();
-	await expect(dialog).toBeHidden();
 }
 
 test.describe("寄付者・取引先の紐付け", () => {
@@ -143,5 +126,32 @@ test.describe("寄付者・取引先の紐付け", () => {
 		await page.reload();
 		await expect(row).toContainText("紐付け済み");
 		await expect(row).toContainText("NTT東日本");
+	});
+
+	test("5万円未満の支出も、交付金をONにすると取引先必須として表示される", async ({ page }) => {
+		await importUnassignedTransaction(page, UNDER_THRESHOLD_GRANT_TRANSACTION);
+
+		await page.goto("/assign/counterparts");
+		await searchTransactions(page, UNDER_THRESHOLD_GRANT_TRANSACTION.description);
+		const row = page.getByRole("row", {
+			name: new RegExp(UNDER_THRESHOLD_GRANT_TRANSACTION.description),
+		});
+		const requiredOnly = page.locator("#counterpart-required-only");
+		await expect(requiredOnly).toBeChecked();
+		await expect(row).toBeHidden();
+
+		await clickUntil(requiredOnly, (options) =>
+			expect(page).toHaveURL(/counterpartRequired=false/, options),
+		);
+		await expect(row).toContainText("未紐付け");
+		await expect(row).not.toContainText("取引先必須");
+
+		await row.getByRole("switch", { name: "交付金フラグ" }).click();
+		await expect(row).toContainText("取引先必須");
+
+		await requiredOnly.click();
+		await expect(page).not.toHaveURL(/counterpartRequired=false/);
+		await expect(requiredOnly).toBeChecked();
+		await expect(row).toContainText("取引先必須");
 	});
 });

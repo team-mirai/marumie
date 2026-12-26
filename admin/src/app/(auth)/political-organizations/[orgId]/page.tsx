@@ -1,5 +1,6 @@
 import "server-only";
 
+import { ReadOnlyNotice } from "@/client/components/common/ReadOnlyNotice";
 import Link from "next/link";
 import { PoliticalOrganizationForm } from "@/client/components/political-organizations/PoliticalOrganizationForm";
 import { PhotoField } from "@/client/components/common/PhotoField";
@@ -16,7 +17,10 @@ import {
 } from "@/server/contexts/shared/presentation/actions/manage-political-organization-photo";
 import { updatePoliticalOrganization } from "@/server/contexts/shared/presentation/actions/update-political-organization";
 import type { UpdatePoliticalOrganizationData } from "@/server/contexts/shared/presentation/actions/update-political-organization";
-import { requireRole } from "@/server/contexts/auth/presentation/loaders/require-role";
+import {
+  loadPoliticalFundWritePermission,
+  requirePoliticalFundWriter,
+} from "@/server/contexts/auth/presentation/loaders/require-political-fund-writer";
 import { requireRolePage } from "@/server/contexts/auth/presentation/loaders/require-role-page";
 
 interface EditPoliticalOrganizationPageProps {
@@ -40,11 +44,12 @@ export default async function EditPoliticalOrganizationPage({
     );
   }
 
+  const readOnly = !(await loadPoliticalFundWritePermission())(orgId);
   const photoUrl = await loadPoliticalOrganizationPhotoUrl(organization.photoPath);
 
   const handleSubmit = async (formData: UpdatePoliticalOrganizationData) => {
     "use server";
-    await requireRole("political_fund");
+    await requirePoliticalFundWriter(orgId);
     return await updatePoliticalOrganization(orgId, formData);
   };
 
@@ -52,30 +57,36 @@ export default async function EditPoliticalOrganizationPage({
     <div>
       <BackLink href="/political-organizations">政治団体一覧に戻る</BackLink>
 
+      {readOnly && <ReadOnlyNotice scope="政治団体" />}
+
       <PageHeader label="Organizations" title={`「${organization.displayName}」を編集`} />
 
-      <PhotoField
-        label="代表者の顔写真（任意・公開サイトに表示）"
-        photoUrl={photoUrl}
-        hasPhoto={organization.photoPath !== null}
-        upload={uploadPoliticalOrganizationPhoto.bind(null, orgId)}
-        remove={deletePoliticalOrganizationPhoto.bind(null, orgId)}
-      />
+      <fieldset disabled={readOnly} className="contents">
+        <PhotoField
+          label="代表者の顔写真（任意・公開サイトに表示）"
+          photoUrl={photoUrl}
+          hasPhoto={organization.photoPath !== null}
+          upload={uploadPoliticalOrganizationPhoto.bind(null, orgId)}
+          remove={deletePoliticalOrganizationPhoto.bind(null, orgId)}
+        />
+      </fieldset>
 
       <div className="space-y-4">
-        <PoliticalOrganizationForm
-          initialData={{
-            displayName: organization.displayName,
-            orgName: organization.orgName || "",
-            slug: organization.slug,
-            description: organization.description || "",
-            websiteUrl: organization.websiteUrl || "",
-            snsUrls: organization.snsUrls,
-          }}
-          onSubmit={handleSubmit}
-          submitButtonText="更新"
-          withLinks
-        />
+        <fieldset disabled={readOnly} className="contents">
+          <PoliticalOrganizationForm
+            initialData={{
+              displayName: organization.displayName,
+              orgName: organization.orgName || "",
+              slug: organization.slug,
+              description: organization.description || "",
+              websiteUrl: organization.websiteUrl || "",
+              snsUrls: organization.snsUrls,
+            }}
+            onSubmit={handleSubmit}
+            submitButtonText="更新"
+            withLinks
+          />
+        </fieldset>
 
         <div className="rounded-lg border border-border bg-card p-6">
           <h2 className="mb-3 text-base font-bold text-foreground">関連機能</h2>

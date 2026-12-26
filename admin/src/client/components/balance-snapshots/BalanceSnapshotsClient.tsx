@@ -16,15 +16,18 @@ import {
 import { deleteBalanceSnapshot } from "@/server/contexts/shared/presentation/actions/delete-balance-snapshot";
 
 interface BalanceSnapshotsClientProps {
+  readOnly: boolean;
   politicalOrganizationId: string;
 }
 
 export default function BalanceSnapshotsClient({
+  readOnly,
   politicalOrganizationId,
 }: BalanceSnapshotsClientProps) {
   const [snapshots, setSnapshots] = useState<BalanceSnapshot[]>([]);
   const [currentBalance, setCurrentBalance] = useState<BalanceSnapshot | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const latestRequestId = useRef(0);
 
@@ -35,6 +38,7 @@ export default function BalanceSnapshotsClient({
     if (!orgId) {
       setSnapshots([]);
       setCurrentBalance(null);
+      setLoadFailed(false);
       setLoading(false);
       return;
     }
@@ -45,11 +49,13 @@ export default function BalanceSnapshotsClient({
       if (!isLatest()) return;
       setSnapshots(data.snapshots);
       setCurrentBalance(data.current);
+      setLoadFailed(false);
     } catch (error) {
       console.error("Failed to load balance snapshots:", error);
       if (!isLatest()) return;
       setSnapshots([]);
       setCurrentBalance(null);
+      setLoadFailed(true);
     } finally {
       if (isLatest()) setLoading(false);
     }
@@ -85,15 +91,15 @@ export default function BalanceSnapshotsClient({
       <div className="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-6">
         <div className="rounded-lg border border-border bg-card p-6">
           <h2 className="text-[13px] font-bold text-foreground">残高を登録</h2>
-          <div className="mt-3">
+          <fieldset disabled={readOnly} className="mt-3">
             <BalanceSnapshotForm
               politicalOrganizationId={politicalOrganizationId}
               onSubmit={handleFormSubmit}
             />
-          </div>
+          </fieldset>
         </div>
 
-        <CurrentBalance snapshot={currentBalance} />
+        <CurrentBalance snapshot={currentBalance} loadFailed={loadFailed} />
       </div>
 
       <div className="rounded-lg border border-border bg-card p-6">
@@ -104,8 +110,16 @@ export default function BalanceSnapshotsClient({
               <CircleNotch aria-hidden className="size-4 animate-spin text-primary" />
               読み込み中...
             </div>
+          ) : loadFailed ? (
+            <p role="alert" className="py-8 text-center text-sm text-destructive">
+              残高スナップショットの一覧を取得できませんでした。ページを再読み込みしてください
+            </p>
           ) : (
-            <BalanceSnapshotList snapshots={snapshots} onDelete={handleDelete} />
+            <BalanceSnapshotList
+              readOnly={readOnly}
+              snapshots={snapshots}
+              onDelete={handleDelete}
+            />
           )}
         </div>
       </div>

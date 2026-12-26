@@ -6,9 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   Button,
-  Checkbox,
   Input,
-  Label,
   Table,
   TableBody,
   TableCell,
@@ -16,14 +14,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/client/components/ui";
+import { AssignedNames } from "@/client/components/user-management/AssignedNames";
+import {
+  AssignmentCheckboxes,
+  type AssignmentOption,
+} from "@/client/components/user-management/AssignmentCheckboxes";
 import { RoleCheckboxes } from "@/client/components/user-management/RoleCheckboxes";
 import { UserRoleBadge } from "@/client/components/user-management/UserRoleBadge";
-import {
-  assignedPoliticianNames,
-  formatDate,
-  togglePoliticianAssignment,
-  toggleUserRole,
-} from "@/client/lib";
+import { formatDate, toggleUserRole } from "@/client/lib";
 import type { UserRole } from "@/server/contexts/auth/domain/models/user-role";
 
 interface InvitationDisplayData {
@@ -31,6 +29,7 @@ interface InvitationDisplayData {
   email: string;
   roles: UserRole[];
   politicianIds: string[];
+  politicalOrganizationIds: string[];
   createdAt: Date;
 }
 
@@ -39,11 +38,13 @@ type ActionResult = { ok: true } | { ok: false; error: string };
 interface UserInvitationsProps {
   invitations: InvitationDisplayData[];
   availableRoles: readonly UserRole[];
-  politicians: readonly { id: string; name: string }[];
+  politicians: readonly AssignmentOption[];
+  politicalOrganizations: readonly AssignmentOption[];
   registerInvitationAction: (
     email: string,
     roles: UserRole[],
     politicianIds: string[],
+    politicalOrganizationIds: string[],
   ) => Promise<ActionResult>;
   cancelInvitationAction: (invitationId: string) => Promise<ActionResult>;
 }
@@ -52,6 +53,7 @@ export default function UserInvitations({
   invitations,
   availableRoles,
   politicians,
+  politicalOrganizations,
   registerInvitationAction,
   cancelInvitationAction,
 }: UserInvitationsProps) {
@@ -59,6 +61,7 @@ export default function UserInvitations({
   const [email, setEmail] = useState("");
   const [roles, setRoles] = useState<UserRole[]>([]);
   const [politicianIds, setPoliticianIds] = useState<string[]>([]);
+  const [politicalOrganizationIds, setPoliticalOrganizationIds] = useState<string[]>([]);
   const [isRegistering, setIsRegistering] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cancelingId, setCancelingId] = useState<string | null>(null);
@@ -70,12 +73,18 @@ export default function UserInvitations({
     setIsRegistering(true);
     setError(null);
     try {
-      const result = await registerInvitationAction(email.trim(), roles, politicianIds);
+      const result = await registerInvitationAction(
+        email.trim(),
+        roles,
+        politicianIds,
+        politicalOrganizationIds,
+      );
       if (result.ok) {
         toast.success(`${email.trim()} への招待を登録しました`);
         setEmail("");
         setRoles([]);
         setPoliticianIds([]);
+        setPoliticalOrganizationIds([]);
         router.refresh();
       } else {
         setError(result.error);
@@ -115,7 +124,7 @@ export default function UserInvitations({
       <h2 className="mb-1 text-base font-bold text-foreground">ログイン前の招待（予約）</h2>
       <p className="mb-4 text-xs text-muted-foreground">
         招待メールは送りません。このメールアドレスの人が許可ドメインの Google
-        アカウントで初めてログインすると、ここで選んだロールと担当議員が付きます。
+        アカウントで初めてログインすると、ここで選んだロールと担当（議員・政治団体）が付きます。
       </p>
 
       <form onSubmit={handleRegister} className="space-y-3">
@@ -151,35 +160,33 @@ export default function UserInvitations({
         {politicians.length > 0 && (
           <div className="space-y-1.5">
             <p className="text-xs text-muted-foreground">担当議員（調査研究費）</p>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              {politicians.map((politician) => {
-                const id = `reservation-politician-${politician.id}`;
-                return (
-                  <div key={politician.id} className="flex items-center gap-1.5">
-                    <Checkbox
-                      id={id}
-                      aria-label={`招待（予約）の担当議員: ${politician.name}`}
-                      checked={politicianIds.includes(politician.id)}
-                      onCheckedChange={(checked) => {
-                        setError(null);
-                        setPoliticianIds((prev) =>
-                          togglePoliticianAssignment(
-                            prev,
-                            politician.id,
-                            checked === true,
-                            politicians,
-                          ),
-                        );
-                      }}
-                      disabled={isRegistering}
-                    />
-                    <Label htmlFor={id} className="font-normal">
-                      {politician.name}
-                    </Label>
-                  </div>
-                );
-              })}
-            </div>
+            <AssignmentCheckboxes
+              idPrefix="reservation-politician"
+              ariaLabelPrefix="招待（予約）の担当議員: "
+              options={politicians}
+              selectedIds={politicianIds}
+              disabled={isRegistering}
+              onChange={(ids) => {
+                setError(null);
+                setPoliticianIds(ids);
+              }}
+            />
+          </div>
+        )}
+        {politicalOrganizations.length > 0 && (
+          <div className="space-y-1.5">
+            <p className="text-xs text-muted-foreground">担当政治団体（政治資金）</p>
+            <AssignmentCheckboxes
+              idPrefix="reservation-political-organization"
+              ariaLabelPrefix="招待（予約）の担当政治団体: "
+              options={politicalOrganizations}
+              selectedIds={politicalOrganizationIds}
+              disabled={isRegistering}
+              onChange={(ids) => {
+                setError(null);
+                setPoliticalOrganizationIds(ids);
+              }}
+            />
           </div>
         )}
         {error && (
@@ -199,13 +206,13 @@ export default function UserInvitations({
               <TableHead>メール</TableHead>
               <TableHead>ロール</TableHead>
               <TableHead>担当議員（調査研究費）</TableHead>
+              <TableHead>担当政治団体（政治資金）</TableHead>
               <TableHead>登録日</TableHead>
               <TableHead />
             </TableRow>
           </TableHeader>
           <TableBody>
             {invitations.map((invitation) => {
-              const names = assignedPoliticianNames(invitation.politicianIds, politicians);
               return (
                 <TableRow key={invitation.id}>
                   <TableCell className="font-latin text-[13px] text-foreground">
@@ -223,11 +230,13 @@ export default function UserInvitations({
                     )}
                   </TableCell>
                   <TableCell>
-                    {names.length === 0 ? (
-                      <span className="text-xs text-muted-foreground">なし</span>
-                    ) : (
-                      <span className="text-[13px] text-foreground">{names.join("、")}</span>
-                    )}
+                    <AssignedNames assignedIds={invitation.politicianIds} options={politicians} />
+                  </TableCell>
+                  <TableCell>
+                    <AssignedNames
+                      assignedIds={invitation.politicalOrganizationIds}
+                      options={politicalOrganizations}
+                    />
                   </TableCell>
                   <TableCell className="font-latin text-[13px] text-muted-foreground">
                     {formatDate(invitation.createdAt)}
