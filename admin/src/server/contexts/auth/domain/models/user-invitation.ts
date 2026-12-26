@@ -6,6 +6,7 @@ export interface UserInvitation {
   email: string;
   roles: UserRole[];
   politicianIds: string[];
+  politicalOrganizationIds: string[];
   createdAt: Date;
 }
 

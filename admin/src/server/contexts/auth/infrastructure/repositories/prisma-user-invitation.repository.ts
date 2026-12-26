@@ -8,6 +8,10 @@ import type { User } from "@/server/contexts/shared/domain/repositories/user-rep
 
 const invitationInclude = {
   politicians: { select: { politicianId: true }, orderBy: { politicianId: "asc" } },
+  politicalOrganizations: {
+    select: { politicalOrganizationId: true },
+    orderBy: { politicalOrganizationId: "asc" },
+  },
 } satisfies Prisma.UserInvitationInclude;
 
 type InvitationRow = Prisma.UserInvitationGetPayload<{ include: typeof invitationInclude }>;
@@ -18,6 +22,9 @@ function toDomain(row: InvitationRow): UserInvitation {
     email: row.email,
     roles: row.roles,
     politicianIds: row.politicians.map((p) => String(p.politicianId)),
+    politicalOrganizationIds: row.politicalOrganizations.map((o) =>
+      String(o.politicalOrganizationId),
+    ),
     createdAt: row.createdAt,
   };
 }
@@ -45,6 +52,7 @@ export class PrismaUserInvitationRepository implements UserInvitationRepository 
     email: string;
     roles: UserRole[];
     politicianIds: string[];
+    politicalOrganizationIds: string[];
     createdById: string;
   }): Promise<UserInvitation | null> {
     try {
@@ -55,6 +63,11 @@ export class PrismaUserInvitationRepository implements UserInvitationRepository 
           createdById: data.createdById,
           politicians: {
             create: data.politicianIds.map((id) => ({ politicianId: BigInt(id) })),
+          },
+          politicalOrganizations: {
+            create: data.politicalOrganizationIds.map((id) => ({
+              politicalOrganizationId: BigInt(id),
+            })),
           },
         },
         include: invitationInclude,
@@ -95,6 +108,14 @@ export class PrismaUserInvitationRepository implements UserInvitationRepository 
           data: accepted.politicians.map((p) => ({
             userId: user.id,
             politicianId: p.politicianId,
+          })),
+        });
+      }
+      if (accepted && accepted.politicalOrganizations.length > 0) {
+        await tx.userPoliticalOrganizationAssignment.createMany({
+          data: accepted.politicalOrganizations.map((o) => ({
+            userId: user.id,
+            politicalOrganizationId: o.politicalOrganizationId,
           })),
         });
       }

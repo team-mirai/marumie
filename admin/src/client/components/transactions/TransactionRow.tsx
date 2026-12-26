@@ -9,11 +9,12 @@ import { TransactionTypeBadge } from "@/client/components/transactions/Transacti
 import { DeleteTransactionButton } from "@/client/components/transactions/DeleteTransactionButton";
 
 interface TransactionRowProps {
+  readOnly: boolean;
   transaction: TransactionWithOrganization;
   onDeleted?: () => void;
 }
 
-export function TransactionRow({ transaction, onDeleted }: TransactionRowProps) {
+export function TransactionRow({ readOnly, transaction, onDeleted }: TransactionRowProps) {
   return (
     <TableRow>
       <TableCell className="font-latin text-xs text-muted-foreground">
@@ -60,7 +61,11 @@ export function TransactionRow({ transaction, onDeleted }: TransactionRowProps) 
         )}
       </TableCell>
       <TableCell className="text-center">
-        <DeleteTransactionButton transaction={transaction} onDeleted={onDeleted} />
+        <DeleteTransactionButton
+          disabled={readOnly}
+          transaction={transaction}
+          onDeleted={onDeleted}
+        />
       </TableCell>
     </TableRow>
   );

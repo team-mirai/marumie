@@ -27,6 +27,7 @@ const ALL_CATEGORIES_VALUE = "__all__";
 type SortField = "transactionDate" | "debitAmount" | "categoryKey";
 
 interface CounterpartAssignmentClientProps {
+  readOnly: boolean;
   target: OrganizationTarget;
   initialTransactions: TransactionWithCounterpart[];
   total: number;
@@ -45,6 +46,7 @@ interface CounterpartAssignmentClientProps {
 }
 
 export function CounterpartAssignmentClient({
+  readOnly,
   target,
   initialTransactions,
   total,
@@ -231,12 +233,14 @@ export function CounterpartAssignmentClient({
         </div>
 
         <AssignmentSelectionBar
+          readOnly={readOnly}
           selectedCount={selectedTransactions.length}
           onBulkAssign={handleBulkAssignClick}
           onClear={() => setRowSelection({})}
         />
 
         <TransactionWithCounterpartTable
+          readOnly={readOnly}
           transactions={initialTransactions}
           sortField={sortField}
           sortOrder={sortOrder}

@@ -15,11 +15,16 @@ import {
 import { formatAmount, formatDate, formatDateTime } from "@/client/lib";
 
 interface BalanceSnapshotListProps {
+  readOnly: boolean;
   snapshots: BalanceSnapshot[];
   onDelete: (id: string) => Promise<void>;
 }
 
-export default function BalanceSnapshotList({ snapshots, onDelete }: BalanceSnapshotListProps) {
+export default function BalanceSnapshotList({
+  readOnly,
+  snapshots,
+  onDelete,
+}: BalanceSnapshotListProps) {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const handleDelete = async (id: string) => {
@@ -71,7 +76,7 @@ export default function BalanceSnapshotList({ snapshots, onDelete }: BalanceSnap
                 variant="destructive"
                 size="xs"
                 onClick={() => handleDelete(snapshot.id)}
-                disabled={deletingId === snapshot.id}
+                disabled={readOnly || deletingId === snapshot.id}
                 title="削除"
               >
                 {deletingId === snapshot.id ? "削除中..." : "削除"}

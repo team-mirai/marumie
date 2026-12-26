@@ -65,6 +65,9 @@ export const createMockUserRepository = (): jest.Mocked<UserRepository> => ({
   findAssignedPoliticianIds: jest.fn(),
   findAllAssignedPoliticianIds: jest.fn(),
   replaceAssignedPoliticians: jest.fn(),
+  findAssignedPoliticalOrganizationIds: jest.fn(),
+  findAllAssignedPoliticalOrganizationIds: jest.fn(),
+  replaceAssignedPoliticalOrganizations: jest.fn(),
 });
 
 export const createMockUserInvitationRepository =

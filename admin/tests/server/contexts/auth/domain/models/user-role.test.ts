@@ -1,6 +1,27 @@
 import { UserRoleModel } from "@/server/contexts/auth/domain/models/user-role";
 
 describe("UserRoleModel", () => {
+  describe("canWritePoliticalFund", () => {
+    it("political_fund は担当の政治団体にだけ書き込める", () => {
+      expect(UserRoleModel.canWritePoliticalFund(["political_fund"], ["1", "3"], ["1"])).toBe(true);
+      expect(UserRoleModel.canWritePoliticalFund(["political_fund"], ["1", "3"], ["2"])).toBe(false);
+      expect(UserRoleModel.canWritePoliticalFund(["political_fund"], [], ["1"])).toBe(false);
+    });
+
+    it("担当外の団体が 1 つでも含まれていれば書き込めない", () => {
+      expect(UserRoleModel.canWritePoliticalFund(["political_fund"], ["1", "3"], ["1", "3"])).toBe(true);
+      expect(UserRoleModel.canWritePoliticalFund(["political_fund"], ["1", "3"], ["1", "2"])).toBe(false);
+    });
+
+    it("admin は担当に関係なく書き込める", () => {
+      expect(UserRoleModel.canWritePoliticalFund(["admin"], [], ["1", "2"])).toBe(true);
+    });
+
+    it("political_fund を持たなければ、担当が付いていても書き込めない", () => {
+      expect(UserRoleModel.canWritePoliticalFund(["research_fund"], ["1"], ["1"])).toBe(false);
+    });
+  });
+
   describe("canWriteResearchFund", () => {
     it("research_fund のユーザーは担当の議員にだけ書き込める", () => {
       expect(UserRoleModel.canWriteResearchFund(["research_fund"], ["1", "3"], "1")).toBe(true);

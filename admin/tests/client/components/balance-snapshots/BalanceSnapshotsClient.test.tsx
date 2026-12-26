@@ -36,7 +36,7 @@ const empty = { snapshots: [], current: null };
 
 const renderClient = async () => {
   await act(async () => {
-    render(<BalanceSnapshotsClient politicalOrganizationId="10" />);
+    render(<BalanceSnapshotsClient readOnly={false} politicalOrganizationId="10" />);
   });
 };
 

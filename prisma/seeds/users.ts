@@ -7,6 +7,7 @@ interface UserSeedData {
   email: string;
   password: string;
   roles: ('admin' | 'political_fund' | 'research_fund')[];
+  assignedOrganizationSlugs?: string[];
 }
 
 const data: UserSeedData[] = [
@@ -19,6 +20,7 @@ const data: UserSeedData[] = [
     email: 'bar@example.com',
     password: 'bar@example.com',
     roles: ['political_fund'],
+    assignedOrganizationSlugs: ['sample-party'],
   },
   {
     email: 'baz@example.com',
@@ -74,6 +76,21 @@ async function ensureDbUser(
   }
 }
 
+async function ensurePoliticalOrganizationAssignments(
+  prisma: PrismaClient,
+  authId: string,
+  slugs: string[]
+): Promise<void> {
+  const user = await prisma.user.findUniqueOrThrow({ where: { authId } });
+  const organizations = await prisma.politicalOrganization.findMany({
+    where: { slug: { in: slugs } },
+  });
+  await prisma.userPoliticalOrganizationAssignment.createMany({
+    data: organizations.map((org) => ({ userId: user.id, politicalOrganizationId: org.id })),
+    skipDuplicates: true,
+  });
+}
+
 function printLoginCredentials(): void {
   console.log('');
   console.log('📋 Login credentials:');
@@ -108,6 +125,11 @@ export const usersSeeder: Seeder = {
       for (const userData of data) {
         const authId = await ensureSupabaseUser(supabase, userData, existingUsers.users ?? []);
         await ensureDbUser(prisma, authId, userData);
+        await ensurePoliticalOrganizationAssignments(
+          prisma,
+          authId,
+          userData.assignedOrganizationSlugs ?? []
+        );
       }
 
       printLoginCredentials();

@@ -6,7 +6,7 @@ import { PrismaTransactionRepository } from "@/server/contexts/shared/infrastruc
 import { WebappCacheInvalidator } from "@/server/contexts/shared/infrastructure/services/webapp-cache-invalidator";
 import { SavePreviewTransactionsUsecase } from "@/server/contexts/data-import/application/usecases/save-preview-transactions-usecase";
 import type { PreviewTransaction } from "@/server/contexts/data-import/domain/models/preview-transaction";
-import { requireRole } from "@/server/contexts/auth/presentation/loaders/require-role";
+import { requirePoliticalFundWriter } from "@/server/contexts/auth/presentation/loaders/require-political-fund-writer";
 
 const transactionRepository = new PrismaTransactionRepository(prisma);
 const cacheInvalidator = new WebappCacheInvalidator();
@@ -30,7 +30,7 @@ export interface UploadCsvResponse {
 
 export async function uploadCsv(data: UploadCsvRequest): Promise<UploadCsvResponse> {
   "use server";
-  await requireRole("political_fund");
+  await requirePoliticalFundWriter(data.politicalOrganizationId);
 
   try {
     const { validTransactions, politicalOrganizationId } = data;

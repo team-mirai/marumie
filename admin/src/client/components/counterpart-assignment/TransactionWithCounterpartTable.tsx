@@ -37,6 +37,7 @@ import { updateGrantExpenditureFlagAction } from "@/server/contexts/report/prese
 type SortField = "transactionDate" | "debitAmount" | "categoryKey";
 
 interface TransactionWithCounterpartTableProps {
+  readOnly: boolean;
   transactions: TransactionWithCounterpart[];
   sortField: SortField;
   sortOrder: "asc" | "desc";
@@ -49,6 +50,7 @@ interface TransactionWithCounterpartTableProps {
 const columnHelper = createColumnHelper<TransactionWithCounterpart>();
 
 export function TransactionWithCounterpartTable({
+  readOnly,
   transactions,
   sortField,
   sortOrder,
@@ -176,6 +178,7 @@ export function TransactionWithCounterpartTable({
             <Switch
               aria-label="交付金フラグ"
               checked={currentValue}
+              disabled={readOnly}
               onCheckedChange={(checked) =>
                 handleGrantExpenditureFlagChange(transaction.id, checked)
               }
@@ -235,6 +238,7 @@ export function TransactionWithCounterpartTable({
                 variant={counterpart ? "outline" : "default"}
                 size="xs"
                 onClick={() => onAssignClick(transaction)}
+                disabled={readOnly}
               >
                 {counterpart ? "変更" : "紐付け"}
               </Button>
@@ -244,6 +248,7 @@ export function TransactionWithCounterpartTable({
       }),
     ],
     [
+      readOnly,
       sortField,
       sortOrder,
       onSortChange,

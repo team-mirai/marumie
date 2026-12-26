@@ -6,9 +6,15 @@ import type { PoliticalOrganization } from "@/shared/models/political-organizati
 
 interface PoliticalOrganizationCardProps {
   organization: PoliticalOrganization;
+  canEdit: boolean;
+  canDelete: boolean;
 }
 
-export function PoliticalOrganizationCard({ organization }: PoliticalOrganizationCardProps) {
+export function PoliticalOrganizationCard({
+  organization,
+  canEdit,
+  canDelete,
+}: PoliticalOrganizationCardProps) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-5 rounded-lg border border-border bg-card px-[26px] py-[22px]">
       <div className="min-w-0 flex-1">
@@ -29,12 +35,16 @@ export function PoliticalOrganizationCard({ organization }: PoliticalOrganizatio
       </div>
       <div className="flex shrink-0 gap-2">
         <Button variant="outline" size="sm" className="text-xs" asChild>
-          <Link href={`/political-organizations/${organization.id}`}>編集</Link>
+          <Link href={`/political-organizations/${organization.id}`}>
+            {canEdit ? "編集" : "閲覧"}
+          </Link>
         </Button>
-        <DeletePoliticalOrganizationButton
-          orgId={BigInt(organization.id)}
-          orgName={organization.displayName}
-        />
+        {canDelete && (
+          <DeletePoliticalOrganizationButton
+            orgId={BigInt(organization.id)}
+            orgName={organization.displayName}
+          />
+        )}
       </div>
     </div>
   );

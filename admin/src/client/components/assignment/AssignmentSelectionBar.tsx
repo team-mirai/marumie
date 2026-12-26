@@ -4,12 +4,14 @@ import "client-only";
 import { Button } from "@/client/components/ui";
 
 interface AssignmentSelectionBarProps {
+  readOnly: boolean;
   selectedCount: number;
   onBulkAssign: () => void;
   onClear: () => void;
 }
 
 export function AssignmentSelectionBar({
+  readOnly,
   selectedCount,
   onBulkAssign,
   onClear,
@@ -20,7 +22,7 @@ export function AssignmentSelectionBar({
       <span className="text-[13px] text-muted-foreground">
         選択中: <span className="font-latin font-semibold text-foreground">{selectedCount}</span>件
       </span>
-      <Button type="button" size="sm" onClick={onBulkAssign} disabled={!hasSelection}>
+      <Button type="button" size="sm" onClick={onBulkAssign} disabled={readOnly || !hasSelection}>
         一括紐付け
       </Button>
       <Button type="button" variant="outline" size="sm" onClick={onClear} disabled={!hasSelection}>

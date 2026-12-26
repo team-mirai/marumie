@@ -9,6 +9,7 @@ export interface UserInvitationRepository {
     email: string;
     roles: UserRole[];
     politicianIds: string[];
+    politicalOrganizationIds: string[];
     createdById: string;
   }): Promise<UserInvitation | null>;
   delete(id: string): Promise<boolean>;

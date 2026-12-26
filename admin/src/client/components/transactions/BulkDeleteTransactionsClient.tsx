@@ -28,7 +28,13 @@ import { formatAmount, formatDate } from "@/client/lib";
 import { bulkDeleteTransactionsAction } from "@/server/contexts/data-import/presentation/actions/bulk-delete-transactions";
 import type { BulkDeleteSearchResult } from "@/server/contexts/data-import/presentation/types";
 
-export function BulkDeleteTransactionsClient({ target }: { target: OrganizationTarget }) {
+export function BulkDeleteTransactionsClient({
+  readOnly,
+  target,
+}: {
+  readOnly: boolean;
+  target: OrganizationTarget;
+}) {
   const transactionNosInputId = useId();
   const [transactionNosInput, setTransactionNosInput] = useState("");
   const [searchResult, setSearchResult] = useState<BulkDeleteSearchResult | null>(null);
@@ -165,6 +171,7 @@ export function BulkDeleteTransactionsClient({ target }: { target: OrganizationT
                     variant="destructive"
                     className="text-[13px]"
                     onClick={() => setShowConfirmDialog(true)}
+                    disabled={readOnly}
                   >
                     <Trash aria-hidden />
                     削除

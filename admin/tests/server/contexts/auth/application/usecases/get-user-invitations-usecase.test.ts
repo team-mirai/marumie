@@ -31,6 +31,7 @@ describe("GetUserInvitationsUsecase", () => {
         email: "staff@team-mir.ai",
         roles: ["research_fund"],
         politicianIds: ["1"],
+        politicalOrganizationIds: ["2"],
         createdAt: new Date("2026-11-01"),
       },
     ];

@@ -16,10 +16,12 @@ import {
 import { deleteBalanceSnapshot } from "@/server/contexts/shared/presentation/actions/delete-balance-snapshot";
 
 interface BalanceSnapshotsClientProps {
+  readOnly: boolean;
   politicalOrganizationId: string;
 }
 
 export default function BalanceSnapshotsClient({
+  readOnly,
   politicalOrganizationId,
 }: BalanceSnapshotsClientProps) {
   const [snapshots, setSnapshots] = useState<BalanceSnapshot[]>([]);
@@ -89,12 +91,12 @@ export default function BalanceSnapshotsClient({
       <div className="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-6">
         <div className="rounded-lg border border-border bg-card p-6">
           <h2 className="text-[13px] font-bold text-foreground">残高を登録</h2>
-          <div className="mt-3">
+          <fieldset disabled={readOnly} className="mt-3">
             <BalanceSnapshotForm
               politicalOrganizationId={politicalOrganizationId}
               onSubmit={handleFormSubmit}
             />
-          </div>
+          </fieldset>
         </div>
 
         <CurrentBalance snapshot={currentBalance} loadFailed={loadFailed} />
@@ -113,7 +115,11 @@ export default function BalanceSnapshotsClient({
               残高スナップショットの一覧を取得できませんでした。ページを再読み込みしてください
             </p>
           ) : (
-            <BalanceSnapshotList snapshots={snapshots} onDelete={handleDelete} />
+            <BalanceSnapshotList
+              readOnly={readOnly}
+              snapshots={snapshots}
+              onDelete={handleDelete}
+            />
           )}
         </div>
       </div>

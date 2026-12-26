@@ -38,6 +38,7 @@ const GUIDE = [
   "それぞれの先頭で、認可のガードを呼ぶこと（admin/src/server/contexts/auth/presentation/loaders/）。",
   '  - サーバーアクション: await requireRole("political_fund" など使ってよいロール)',
   "    調研費の議員室ごとの書き込みなら await requireResearchFundWriter(politicianId)",
+  "    政治団体ごとの書き込みなら await requirePoliticalFundWriter(organizationId)（取引などの ID だけを取るなら requirePoliticalFundWriterOf...）",
   "  - ページ: await requireRolePage(...)",
   "  - API の Route Handler: const rejected = await requireRoleResponse(...); if (rejected) return rejected;",
   "    Vercel Cron が呼ぶものは requireCronResponse(...)（戻り値の扱いは同じ）",

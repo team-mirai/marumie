@@ -1,5 +1,6 @@
 import "server-only";
 
+import { ReadOnlyNotice } from "@/client/components/common/ReadOnlyNotice";
 import { loadCurrentOrganizationTarget } from "@/server/contexts/shared/presentation/loaders/load-current-organization-target";
 import { loadTransactionsWithCounterpartsData } from "@/server/contexts/report/presentation/loaders/transactions-with-counterparts-loader";
 import { loadAllCounterpartsData } from "@/server/contexts/report/presentation/loaders/counterparts-loader";
@@ -10,6 +11,7 @@ import {
   COUNTERPART_REQUIRED_EXPENSE_CATEGORIES,
 } from "@/server/contexts/report/domain/models/counterpart-assignment-rules";
 import { PL_CATEGORIES } from "@/shared/accounting/account-category";
+import { loadPoliticalFundWritePermission } from "@/server/contexts/auth/presentation/loaders/require-political-fund-writer";
 import { requireRolePage } from "@/server/contexts/auth/presentation/loaders/require-role-page";
 
 function buildCategoryOptions(): { value: string; label: string }[] {
@@ -47,6 +49,7 @@ export default async function CounterpartAssignmentPage({
   if (!target) {
     return <TargetRequiredNotice label="Counterpart Assignment" title="取引先紐付け管理" />;
   }
+  const readOnly = !(await loadPoliticalFundWritePermission())(target.organizationId);
 
   const params = await searchParams;
   const allCounterparts = await loadAllCounterpartsData();
@@ -77,23 +80,27 @@ export default async function CounterpartAssignmentPage({
   });
 
   return (
-    <CounterpartAssignmentClient
-      key={`${target.organizationId}:${target.year}`}
-      target={target}
-      initialTransactions={data.transactions}
-      total={data.total}
-      page={data.page}
-      perPage={data.perPage}
-      initialFilters={{
-        unassignedOnly,
-        counterpartRequiredOnly,
-        categoryKey,
-        searchQuery,
-        sortField,
-        sortOrder,
-      }}
-      categoryOptions={categoryOptions}
-      allCounterparts={allCounterparts}
-    />
+    <>
+      {readOnly && <ReadOnlyNotice scope="政治団体" />}
+      <CounterpartAssignmentClient
+        readOnly={readOnly}
+        key={`${target.organizationId}:${target.year}`}
+        target={target}
+        initialTransactions={data.transactions}
+        total={data.total}
+        page={data.page}
+        perPage={data.perPage}
+        initialFilters={{
+          unassignedOnly,
+          counterpartRequiredOnly,
+          categoryKey,
+          searchQuery,
+          sortField,
+          sortOrder,
+        }}
+        categoryOptions={categoryOptions}
+        allCounterparts={allCounterparts}
+      />
+    </>
   );
 }

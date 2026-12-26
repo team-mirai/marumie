@@ -49,6 +49,9 @@ describe("GetCurrentUserUsecase", () => {
       findAssignedPoliticianIds: jest.fn(),
       findAllAssignedPoliticianIds: jest.fn(),
       replaceAssignedPoliticians: jest.fn(),
+      findAssignedPoliticalOrganizationIds: jest.fn(),
+      findAllAssignedPoliticalOrganizationIds: jest.fn(),
+      replaceAssignedPoliticalOrganizations: jest.fn(),
     };
     usecase = new GetCurrentUserUsecase(mockAuthProvider, mockUserRepository);
   });

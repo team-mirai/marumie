@@ -1,5 +1,6 @@
 import "server-only";
 
+import { ReadOnlyNotice } from "@/client/components/common/ReadOnlyNotice";
 import { loadCurrentOrganizationTarget } from "@/server/contexts/shared/presentation/loaders/load-current-organization-target";
 import { loadTransactionsWithDonorsData } from "@/server/contexts/report/presentation/loaders/transactions-with-donors-loader";
 import { loadAllDonorsData } from "@/server/contexts/report/presentation/loaders/donors-loader";
@@ -7,6 +8,7 @@ import { DonorAssignmentClient } from "@/client/components/donor-assignment/Dono
 import { TargetRequiredNotice } from "@/client/components/layout/TargetRequiredNotice";
 import { DONOR_REQUIRED_CATEGORIES } from "@/server/contexts/report/domain/models/donor-assignment-rules";
 import { PL_CATEGORIES } from "@/shared/accounting/account-category";
+import { loadPoliticalFundWritePermission } from "@/server/contexts/auth/presentation/loaders/require-political-fund-writer";
 import { requireRolePage } from "@/server/contexts/auth/presentation/loaders/require-role-page";
 
 function buildCategoryOptions(): { value: string; label: string }[] {
@@ -38,6 +40,7 @@ export default async function DonorAssignmentPage({ searchParams }: DonorAssignm
   if (!target) {
     return <TargetRequiredNotice label="Donor Assignment" title="寄付者紐付け管理" />;
   }
+  const readOnly = !(await loadPoliticalFundWritePermission())(target.organizationId);
 
   const params = await searchParams;
   const allDonors = await loadAllDonorsData();
@@ -66,22 +69,26 @@ export default async function DonorAssignmentPage({ searchParams }: DonorAssignm
   });
 
   return (
-    <DonorAssignmentClient
-      key={`${target.organizationId}:${target.year}`}
-      target={target}
-      initialTransactions={data.transactions}
-      total={data.total}
-      page={data.page}
-      perPage={data.perPage}
-      initialFilters={{
-        unassignedOnly,
-        categoryKey,
-        searchQuery,
-        sortField,
-        sortOrder,
-      }}
-      categoryOptions={categoryOptions}
-      allDonors={allDonors}
-    />
+    <>
+      {readOnly && <ReadOnlyNotice scope="政治団体" />}
+      <DonorAssignmentClient
+        readOnly={readOnly}
+        key={`${target.organizationId}:${target.year}`}
+        target={target}
+        initialTransactions={data.transactions}
+        total={data.total}
+        page={data.page}
+        perPage={data.perPage}
+        initialFilters={{
+          unassignedOnly,
+          categoryKey,
+          searchQuery,
+          sortField,
+          sortOrder,
+        }}
+        categoryOptions={categoryOptions}
+        allDonors={allDonors}
+      />
+    </>
   );
 }

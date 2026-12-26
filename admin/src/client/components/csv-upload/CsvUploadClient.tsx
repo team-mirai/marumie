@@ -19,6 +19,7 @@ import type {
 } from "@/server/contexts/data-import/presentation/actions/preview-csv";
 
 interface CsvUploadClientProps {
+  readOnly: boolean;
   politicalOrganizationId: string;
   uploadAction: (data: UploadCsvRequest) => Promise<UploadCsvResponse>;
   previewAction: (data: PreviewCsvRequest) => Promise<PreviewCsvResponse>;
@@ -30,6 +31,7 @@ const DATA_SOURCES = [{ value: "mf", label: "MFクラウド会計" }] as const;
 const FILE_NOTE = "UTF-8 / Shift-JIS ・ 最大 100MB";
 
 export default function CsvUploadClient({
+  readOnly,
   politicalOrganizationId,
   uploadAction,
   previewAction,
@@ -134,8 +136,10 @@ export default function CsvUploadClient({
     }
   }
 
-  const canPreview = Boolean(file) && Boolean(politicalOrganizationId) && !previewing && !uploading;
+  const canPreview =
+    !readOnly && Boolean(file) && Boolean(politicalOrganizationId) && !previewing && !uploading;
   const canSave =
+    !readOnly &&
     Boolean(previewResult) &&
     (previewResult?.summary.insertCount ?? 0) +
       (previewResult?.summary.updateCount ?? 0) +
@@ -176,7 +180,7 @@ export default function CsvUploadClient({
           <FileDropzone
             file={file}
             onFileChange={handleFileChange}
-            disabled={previewing || uploading}
+            disabled={readOnly || previewing || uploading}
             note={FILE_NOTE}
           />
         </div>

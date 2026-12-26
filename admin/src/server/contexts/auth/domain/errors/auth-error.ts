@@ -51,7 +51,7 @@ export const AUTH_ERROR_MESSAGES: Record<AuthErrorCode, string> = {
   NETWORK_ERROR: "認証サービスに接続できませんでした。しばらく待ってから再試行してください",
   INSUFFICIENT_PERMISSION: "この操作を行う権限がありません",
   INVALID_ROLE: "不明なロールが指定されました",
-  INVALID_ASSIGNMENT: "担当の議員の指定が不正です",
+  INVALID_ASSIGNMENT: "担当の指定が不正です",
   USER_NOT_FOUND: "ユーザーが見つかりません",
   INVALID_EMAIL: "有効なメールアドレスを入力してください",
   WEAK_PASSWORD: "パスワードが要件を満たしていません",
@@ -60,7 +60,7 @@ export const AUTH_ERROR_MESSAGES: Record<AuthErrorCode, string> = {
   DOMAIN_NOT_ALLOWED: "このメールアドレスのドメインではログインできません",
   PROVIDER_DISABLED: "この認証方式は現在利用できません",
   USER_ALREADY_EXISTS:
-    "このメールアドレスのユーザーは既にいます。ロールと担当議員はユーザー一覧で変更してください",
+    "このメールアドレスのユーザーは既にいます。ロールと担当はユーザー一覧で変更してください",
   INVITATION_ALREADY_EXISTS:
     "このメールアドレスには未使用の招待が既にあります。内容を変えるときは取り消してから登録し直してください",
   INVITATION_NOT_FOUND: "招待が見つかりません。既に使われたか、取り消されています",

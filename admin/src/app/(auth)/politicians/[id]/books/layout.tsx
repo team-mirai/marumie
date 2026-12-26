@@ -1,5 +1,5 @@
 import "server-only";
-import { ReadOnlyNotice } from "@/client/components/research-fund/ReadOnlyNotice";
+import { ReadOnlyNotice } from "@/client/components/common/ReadOnlyNotice";
 import { ResearchFundWriteAccessProvider } from "@/client/components/research-fund/ResearchFundWriteAccess";
 import { loadResearchFundWritePermission } from "@/server/contexts/auth/presentation/loaders/require-research-fund-writer";
 
@@ -15,7 +15,7 @@ export default async function PoliticianBooksLayout({
   const canWrite = canWriteFor(id);
   return (
     <ResearchFundWriteAccessProvider canWrite={canWrite}>
-      {!canWrite && <ReadOnlyNotice />}
+      {!canWrite && <ReadOnlyNotice scope="議員室" />}
       {children}
     </ResearchFundWriteAccessProvider>
   );
