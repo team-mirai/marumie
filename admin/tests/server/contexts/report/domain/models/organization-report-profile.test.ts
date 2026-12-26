@@ -461,3 +461,27 @@ describe("OrganizationReportProfile.validateForSave", () => {
     expect(errors.every((e) => e.code === ValidationErrorCode.MAX_COUNT_EXCEEDED)).toBe(true);
   });
 });
+
+describe("前年繰越額 (previousYearCarryover)", () => {
+  const validateCarryover = (previousYearCarryover: number | undefined) =>
+    OrganizationReportProfile.validateForSave({ details: { previousYearCarryover } });
+
+  it.each([undefined, 0, 1234567, 999_999_999_999])("%s は保存できる", (value) => {
+    expect(validateCarryover(value)).toEqual([]);
+  });
+
+  it.each([-1, 0.5, Number.NaN, 1_000_000_000_000])("%s はエラーを返す", (value) => {
+    expect(validateCarryover(value)).toEqual([
+      {
+        path: "profile.details.previousYearCarryover",
+        code: ValidationErrorCode.INVALID_VALUE,
+        message: "前年繰越額は0以上12桁以内の整数で入力してください",
+        severity: "error",
+      },
+    ]);
+  });
+
+  it("未入力の場合は 0 として扱う", () => {
+    expect(OrganizationReportProfile.previousYearCarryover(createValidProfile())).toBe(0);
+  });
+});

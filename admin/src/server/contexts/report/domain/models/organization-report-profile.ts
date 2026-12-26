@@ -71,6 +71,7 @@ export interface OrganizationReportProfileDetails {
   fundManagement?: FundManagement;
   dietMemberRelation?: DietMemberRelation;
   specificPartyDate?: WarekiDateText;
+  previousYearCarryover?: number;
 }
 
 export interface OrganizationReportProfile {
@@ -120,6 +121,8 @@ export const ORGANIZATION_REPORT_PROFILE_LIMITS = {
   // why: 様式その1 には GIIN1〜GIIN3 の 3 人分の欄しか無い
   dietMembers: 3,
   dietMemberPeriods: 3,
+  // why: 様式その2 の ZENNEN_KKS_GK は 12 桁まで（docs/reference/report-format.md）
+  previousYearCarryover: 999_999_999_999,
 } as const;
 
 const LIMITS = ORGANIZATION_REPORT_PROFILE_LIMITS;
@@ -189,6 +192,19 @@ function periodErrors(
       `${label}（${i + 1}件目）の終了日`,
     ),
   ]);
+}
+
+function previousYearCarryoverErrors(value: number | undefined): ValidationError[] {
+  if (value === undefined) return [];
+  if (Number.isInteger(value) && value >= 0 && value <= LIMITS.previousYearCarryover) return [];
+  return [
+    {
+      path: "profile.details.previousYearCarryover",
+      code: ValidationErrorCode.INVALID_VALUE,
+      message: "前年繰越額は0以上12桁以内の整数で入力してください",
+      severity: "error",
+    },
+  ];
 }
 
 function validateLimits(profile: UpdateOrganizationReportProfileInput): ValidationError[] {
@@ -301,6 +317,7 @@ function validateLimits(profile: UpdateOrganizationReportProfileInput): Validati
       LIMITS.date,
       "特定パーティーの開催日",
     ),
+    ...previousYearCarryoverErrors(details.previousYearCarryover),
   ];
 }
 
@@ -386,6 +403,9 @@ function validateRequired(profile: OrganizationReportProfile): ValidationError[]
 }
 
 export const OrganizationReportProfile = {
+  previousYearCarryover: (profile: OrganizationReportProfile): number =>
+    profile.details.previousYearCarryover ?? 0,
+
   validate: (profile: OrganizationReportProfile): ValidationError[] => [
     ...validateRequired(profile),
     ...validateLimits(profile),

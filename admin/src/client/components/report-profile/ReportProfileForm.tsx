@@ -5,6 +5,7 @@ import { useState } from "react";
 import { saveOrganizationProfile } from "@/server/contexts/report/presentation/actions/save-organization-profile";
 import type { OrganizationReportProfile } from "@/server/contexts/report/domain/models/organization-report-profile";
 import { BasicInfoSection } from "@/client/components/report-profile/BasicInfoSection";
+import { CarryoverSection } from "@/client/components/report-profile/CarryoverSection";
 import { RepresentativeSection } from "@/client/components/report-profile/RepresentativeSection";
 import { ContactPersonsSection } from "@/client/components/report-profile/ContactPersonsSection";
 import { OrganizationTypeSection } from "@/client/components/report-profile/OrganizationTypeSection";
@@ -119,6 +120,8 @@ export function ReportProfileForm({
       )}
 
       <BasicInfoSection formData={formData} updateFormData={updateFormData} />
+
+      <CarryoverSection details={formData.details} updateDetails={updateDetails} />
 
       <RepresentativeSection details={formData.details} updateDetails={updateDetails} />
 

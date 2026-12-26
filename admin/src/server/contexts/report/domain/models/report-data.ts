@@ -316,7 +316,7 @@ export const ReportData = {
     return flags.map(({ hasData }) => (hasData ? "1" : "0")).join("");
   },
 
-  getSummary(data: ReportData, previousYearCarryover: number = 0): SummaryData {
+  getSummary(data: ReportData): SummaryData {
     const kojinKifuGk = Math.round(data.donations.personalDonations.totalAmount);
 
     const hojinKifuGk: number | null = null;
@@ -339,7 +339,7 @@ export const ReportData = {
     const honnenSyunyuGk =
       kifuGkeiGk + businessIncomeAmount + loanIncomeAmount + grantIncomeAmount + otherIncomeAmount;
 
-    const zennenKksGk = Math.round(previousYearCarryover);
+    const zennenKksGk = OrganizationReportProfileModel.previousYearCarryover(data.profile);
 
     const syunyuSgk = zennenKksGk + honnenSyunyuGk;
 
