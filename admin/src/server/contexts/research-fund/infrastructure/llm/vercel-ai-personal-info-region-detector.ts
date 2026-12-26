@@ -2,7 +2,8 @@ import "server-only";
 import { anthropic } from "@ai-sdk/anthropic";
 import { generateText, Output } from "ai";
 import { z } from "zod";
-import type { MaskingRegion } from "@/server/contexts/research-fund/domain/models/masking-region";
+import { MaskingLabelPolicy } from "@/server/contexts/research-fund/domain/models/masking-label";
+import type { LabeledMaskingRegion } from "@/server/contexts/research-fund/domain/models/masking-region";
 import type { PersonalInfoRegionDetector } from "@/server/contexts/research-fund/domain/repositories/personal-info-region-detector.interface";
 import { buildPersonalInfoMaskingPrompt } from "@/server/contexts/research-fund/domain/services/personal-info-masking-prompt";
 
@@ -33,7 +34,7 @@ export class VercelAIPersonalInfoRegionDetector implements PersonalInfoRegionDet
     width: number;
     height: number;
     instruction: string | null;
-  }): Promise<MaskingRegion[]> {
+  }): Promise<LabeledMaskingRegion[]> {
     const { output } = await generateText({
       model: anthropic(maskingModel()),
       system: buildPersonalInfoMaskingPrompt(page.width, page.height, page.instruction),
@@ -46,6 +47,12 @@ export class VercelAIPersonalInfoRegionDetector implements PersonalInfoRegionDet
       output: Output.object({ schema: regionsSchema }),
       abortSignal: AbortSignal.timeout(120_000),
     });
-    return output.regions.map(({ x, y, width, height }) => ({ x, y, width, height }));
+    return output.regions.map(({ label, x, y, width, height }) => ({
+      x,
+      y,
+      width,
+      height,
+      label: MaskingLabelPolicy.fromAnswer(label),
+    }));
   }
 }

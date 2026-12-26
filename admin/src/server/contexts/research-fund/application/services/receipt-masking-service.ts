@@ -1,4 +1,5 @@
 import "server-only";
+import { paintMaskingLabels } from "@/server/contexts/research-fund/application/services/masking-label-painter";
 import type { DocumentMime } from "@/server/contexts/research-fund/domain/models/document-format";
 import { DocumentMaskingPolicy } from "@/server/contexts/research-fund/domain/models/document-masking";
 import type {
@@ -45,6 +46,8 @@ export class MaskingPageLimitError extends Error {
 /**
  * 書類（PDF・JPEG・PNG）の個人情報を黒塗りした PDF を作る。
  * 下の文字が残らないよう、全ページを画像にしてから塗り、画像だけの PDF に組み直す。
+ *
+ * 塗った箇所には、塗った情報の種類の名前（「電話番号」など）を描く（#2236）。
  *
  * 何を塗るかは LLM と規則（形や見出しで決まる個人情報。#2235）が決め、どこを塗るかは書類から読み取った文字の位置で決める（#2234）。
  * 文字情報を持つ PDF はその文字を、画像とスキャンした PDF はサーバー内の OCR で読み取った文字を使う。
@@ -119,6 +122,7 @@ export class ReceiptMaskingService {
       ];
     });
     fillRegions(page, pageRegions);
+    paintMaskingLabels(page, pageRegions);
     return pageRegions.length;
   }
 
@@ -172,14 +176,14 @@ export function detectionMaxEdge(page: { width: number; height: number }): numbe
 
 /**
  * 縮小画像の座標で返った矩形を元のページ画像の座標に直し、余白（ページ画像の長辺に対する paddingRatio の割合）を足してページ内に収める。
- * 幅・高さが 0 以下になるものは捨てる。
+ * 幅・高さが 0 以下になるものは捨てる。矩形が持つ座標以外の値（表示する種類の名前など）はそのまま残す。
  */
-export function toPageRegions(
-  regions: MaskingRegion[],
+export function toPageRegions<T extends MaskingRegion>(
+  regions: T[],
   from: { width: number; height: number },
   to: { width: number; height: number },
   paddingRatio: number,
-): MaskingRegion[] {
+): T[] {
   const scaleX = to.width / from.width;
   const scaleY = to.height / from.height;
   const padding = Math.ceil(Math.max(to.width, to.height) * paddingRatio);
@@ -189,7 +193,7 @@ export function toPageRegions(
     const right = Math.min(to.width, Math.ceil((region.x + region.width) * scaleX) + padding);
     const bottom = Math.min(to.height, Math.ceil((region.y + region.height) * scaleY) + padding);
     if (right <= left || bottom <= top) return [];
-    return [{ x: left, y: top, width: right - left, height: bottom - top }];
+    return [{ ...region, x: left, y: top, width: right - left, height: bottom - top }];
   });
 }
 

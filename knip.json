@@ -24,7 +24,8 @@
       "entry": [
         "src/app/**/page.tsx",
         "src/app/**/layout.tsx",
-        "src/app/**/route.ts"
+        "src/app/**/route.ts",
+        "scripts/generate-masking-label-glyphs.ts"
       ],
       "project": ["src/**/*.{ts,tsx}"],
       "ignore": [
