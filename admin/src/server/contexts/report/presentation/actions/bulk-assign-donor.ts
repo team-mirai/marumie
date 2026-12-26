@@ -18,9 +18,8 @@ export async function bulkAssignDonorAction(
   transactionIds: string[],
   donorId: string,
 ): Promise<BulkAssignDonorActionResult> {
-  await requirePoliticalFundWriterOfTransactions(transactionIds);
-
   try {
+    await requirePoliticalFundWriterOfTransactions(transactionIds);
     const transactionRepository = new PrismaTransactionWithDonorRepository(prisma);
     const donorRepository = new PrismaDonorRepository(prisma);
     const transactionDonorRepository = new PrismaTransactionDonorRepository(prisma);

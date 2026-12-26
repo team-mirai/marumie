@@ -120,15 +120,17 @@ export class PrismaUserRepository implements UserRepository {
     userId: string,
     politicalOrganizationIds: readonly string[],
   ): Promise<string[]> {
-    await this.prisma.$transaction([
-      this.prisma.userPoliticalOrganizationAssignment.deleteMany({ where: { userId } }),
-      this.prisma.userPoliticalOrganizationAssignment.createMany({
+    await this.prisma.$transaction(async (tx) => {
+      // why: PostgreSQL の Read Committed では、同時に走る置き換えの追加分が互いの削除から見えず、両方の担当が残る
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+      await tx.userPoliticalOrganizationAssignment.deleteMany({ where: { userId } });
+      await tx.userPoliticalOrganizationAssignment.createMany({
         data: politicalOrganizationIds.map((politicalOrganizationId) => ({
           userId,
           politicalOrganizationId: BigInt(politicalOrganizationId),
         })),
-      }),
-    ]);
+      });
+    });
     return await this.findAssignedPoliticalOrganizationIds(userId);
   }
 }

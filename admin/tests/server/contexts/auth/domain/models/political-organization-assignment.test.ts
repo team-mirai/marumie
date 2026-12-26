@@ -9,7 +9,11 @@ describe("PoliticalOrganizationAssignmentModel.normalize", () => {
     expect(PoliticalOrganizationAssignmentModel.normalize([])).toEqual([]);
   });
 
-  it.each(["0", "-1", "abc", "1.5", "", "01", "12345678901234567890"])(
+  it("DB の BIGINT の上限までの ID を受け付ける", () => {
+    expect(PoliticalOrganizationAssignmentModel.normalize(["9223372036854775807"])).toEqual(["9223372036854775807"]);
+  });
+
+  it.each(["0", "-1", "abc", "1.5", "", "01", "9223372036854775808", "12345678901234567890"])(
     "政治団体の ID として不正な値 %p を拒否する",
     (id) => {
       expect(() => PoliticalOrganizationAssignmentModel.normalize(["1", id])).toThrow("政治団体の ID が不正です");

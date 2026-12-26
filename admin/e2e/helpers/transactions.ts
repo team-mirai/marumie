@@ -22,15 +22,29 @@ export async function switchTargetYear(context: BrowserContext, year: number) {
 	]);
 }
 
-export async function deleteTransactions(page: Page, year: number, transactionNos: string[]) {
+export async function searchTransactionsToDelete(
+	page: Page,
+	year: number,
+	transactionNos: string[],
+	organizationName = "サンプル党",
+) {
 	await page.goto("/bulk-delete-transactions");
-	await expect(page.getByRole("main")).toContainText(`サンプル党／${year}年度`);
+	await expect(page.getByRole("main")).toContainText(`${organizationName}／${year}年度`);
 
 	await page.getByLabel(/取引番号/).fill(transactionNos.join(","));
 	const result = page.getByRole("heading", { name: /該当なし|削除対象/ }).first();
 	await clickUntil(page.getByRole("button", { name: "検索" }), (options) =>
 		expect(result).toBeVisible(options),
 	);
+}
+
+export async function deleteTransactions(
+	page: Page,
+	year: number,
+	transactionNos: string[],
+	organizationName = "サンプル党",
+) {
+	await searchTransactionsToDelete(page, year, transactionNos, organizationName);
 
 	const found = page.getByRole("heading", { name: /削除対象/ });
 	if (await found.isVisible()) {
@@ -44,9 +58,15 @@ export async function deleteTransactions(page: Page, year: number, transactionNo
 	}
 }
 
-export async function previewCsv(page: Page, year: number, name: string, content: string) {
+export async function previewCsv(
+	page: Page,
+	year: number,
+	name: string,
+	content: string,
+	organizationName = "サンプル党",
+) {
 	await page.goto("/upload-csv");
-	await expect(page.getByRole("main")).toContainText(`サンプル党／${year}年度`);
+	await expect(page.getByRole("main")).toContainText(`${organizationName}／${year}年度`);
 
 	// why: ハイドレーションが終わる前に選んだファイルは握り潰されるので、ファイルの選択からやり直す
 	await expect(async () => {

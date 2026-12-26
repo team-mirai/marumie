@@ -11,9 +11,8 @@ export async function bulkDeleteTransactionsAction(ids: string[]): Promise<{
   deletedCount?: number;
   error?: string;
 }> {
-  await requirePoliticalFundWriterOfTransactions(ids);
-
   try {
+    await requirePoliticalFundWriterOfTransactions(ids);
     const deletedCount = await prisma.transaction.deleteMany({
       where: {
         id: {

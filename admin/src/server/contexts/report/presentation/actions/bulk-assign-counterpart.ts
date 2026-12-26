@@ -19,9 +19,8 @@ export async function bulkAssignCounterpartAction(
   transactionIds: string[],
   counterpartId: string,
 ): Promise<BulkAssignCounterpartActionResult> {
-  await requirePoliticalFundWriterOfTransactions(transactionIds);
-
   try {
+    await requirePoliticalFundWriterOfTransactions(transactionIds);
     const transactionRepository = new PrismaReportTransactionRepository(prisma);
     const counterpartRepository = new PrismaCounterpartRepository(prisma);
     const transactionCounterpartRepository = new PrismaTransactionCounterpartRepository(prisma);

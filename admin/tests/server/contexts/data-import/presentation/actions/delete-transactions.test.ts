@@ -25,7 +25,10 @@ beforeEach(() => jest.clearAllMocks());
 test("担当外の取引を含む一括削除は、1 件も消さずに拒否する", async () => {
   jest.mocked(requirePoliticalFundWriterOfTransactions).mockRejectedValueOnce(denied);
 
-  await expect(bulkDeleteTransactionsAction(["1", "2"])).rejects.toBe(denied);
+  await expect(bulkDeleteTransactionsAction(["1", "2"])).resolves.toEqual({
+    success: false,
+    error: "denied",
+  });
   expect(requirePoliticalFundWriterOfTransactions).toHaveBeenCalledWith(["1", "2"]);
   expect(prisma.transaction.deleteMany).not.toHaveBeenCalled();
 });

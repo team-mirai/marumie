@@ -17,9 +17,8 @@ export async function updateGrantExpenditureFlagAction(
   transactionId: string,
   isGrantExpenditure: boolean,
 ): Promise<UpdateGrantExpenditureFlagActionResult> {
-  await requirePoliticalFundWriterOfTransactions([transactionId]);
-
   try {
+    await requirePoliticalFundWriterOfTransactions([transactionId]);
     const transactionRepository = new PrismaReportTransactionRepository(prisma);
     const usecase = new UpdateGrantExpenditureFlagUsecase(transactionRepository);
     const result = await usecase.execute({ transactionId, isGrantExpenditure });

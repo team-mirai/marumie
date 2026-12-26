@@ -6,8 +6,13 @@ function setup() {
   const client = {
     userPoliticianAssignment: table,
     userPoliticalOrganizationAssignment: table,
-    $transaction: jest.fn(async (operations: Promise<unknown>[]) => Promise.all(operations)),
+    $queryRaw: jest.fn(),
+    $transaction: jest.fn(),
   };
+  client.$transaction.mockImplementation(
+    async (work: Promise<unknown>[] | ((tx: typeof client) => Promise<unknown>)) =>
+      typeof work === "function" ? work(client) : Promise.all(work),
+  );
   return { table, client, repository: new PrismaUserRepository(client as unknown as PrismaClient) };
 }
 
@@ -93,6 +98,12 @@ describe("担当の政治団体（#2249）", () => {
       "5",
     ]);
     expect(client.$transaction).toHaveBeenCalledTimes(1);
+    const [lockSql, lockedUserId] = client.$queryRaw.mock.calls[0];
+    expect(lockSql.join("?")).toContain("FROM users WHERE id = ? FOR UPDATE");
+    expect(lockedUserId).toBe("user-1");
+    expect(client.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+      table.deleteMany.mock.invocationCallOrder[0],
+    );
     expect(table.deleteMany).toHaveBeenCalledWith({ where: { userId: "user-1" } });
     expect(table.createMany).toHaveBeenCalledWith({
       data: [
