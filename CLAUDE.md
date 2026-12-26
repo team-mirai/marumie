@@ -84,6 +84,20 @@ contexts/{コンテキスト名}/
 - 詳細（どこまで直すか、画面とサーバーの関係、貧血の 7 つの形、層ごとの自己点検、`pnpm check:domain-anemia`）は
   [docs/backend-architecture-guide.md の 4.5 ドメインモデル貧血](docs/backend-architecture-guide.md#45-ドメインモデル貧血) を参照
 
+### コメント
+
+- コメントは原則書かない。書きたくなったら、まず名前・型・関数の抽出・テストで伝える
+- 残してよいコメントは `why:` で始め、次のどちらかに当たるものだけにする
+  1. 外部（ライブラリ・API・ブラウザ・法令や様式など）に強いられた、コードから読み取れない挙動
+     （良い例: `// why: Vercel の関数は本文 4.5MB が上限なので、Storage に直接送る`）
+  2. 今のコードを縛っている歴史的経緯（1〜2 行。あれば Issue 番号を添える）
+- 自分たちの仕様の説明は残す理由にならない（悪い例: `// why: 一覧に表示するため`）。検査を通すためだけに `why:` を付けない
+- ツールへの指示（`biome-ignore`、`@ts-expect-error`、`@jest-environment`、JS の型注釈 `@type` など）とライセンス表記は `why:` なしで書ける
+- `pnpm check:comments`（`pnpm verify` と CI に含まれる）が、`admin/`・`webapp/`・`shared/`・`prisma/`・`scripts/` の
+  TypeScript / JavaScript（テスト・E2E を含む）から `why:` で始まらないコメントを検出して落とす。連続した行コメントは先頭だけを見る
+- まだ掃除していない場所は `scripts/check-comments.mjs` の `UNCLEANED_AREAS` で免除している。消し終えたら該当行を外す
+  （外し忘れると検査が落ちる）。一覧に場所を足してはいけない
+
 ### import
 
 - TypeScript の import は `@/` から始まる絶対パスを使用する（相対パス禁止）

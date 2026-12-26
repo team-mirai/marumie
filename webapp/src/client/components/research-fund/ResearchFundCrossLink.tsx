@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 
 /** 用途カードを枠で目立たせておく時間 */
@@ -109,6 +110,8 @@ export function ResearchFundHighlightRow({
   );
 }
 
+const noopSubscribe = () => () => {};
+
 /** 用途カードの「明細N件を見る」。押すとすべての出入金をその用途の明細だけに絞り込み、一覧へ飛ぶ。 */
 export function ResearchFundGroupRowsLink({
   groupId,
@@ -120,11 +123,18 @@ export function ResearchFundGroupRowsLink({
   children: React.ReactNode;
 }) {
   const { showRows } = useResearchFundCrossLink();
+  // SSR のボタンは、ハイドレーションでクリックを処理できるようになるまで無効にする。
+  const hydrated = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
   return (
     <button
       type="button"
+      disabled={!hydrated}
       onClick={() => showRows(groupId)}
-      className={`cursor-pointer ${className}`}
+      className={`enabled:cursor-pointer ${className}`}
     >
       {children}
     </button>
