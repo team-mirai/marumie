@@ -6,10 +6,6 @@ import { ScanBatchError } from "@/server/contexts/research-fund/domain/models/sc
 import { requireJournalTarget } from "@/server/contexts/research-fund/presentation/loaders/load-journal-review";
 import { buildCreateRereadBatchUsecase } from "@/server/contexts/research-fund/presentation/loaders/load-scan";
 
-/**
- * 選んだ下書きが紐づく書類を、指示つきで読み直す queued ジョブにする。
- * 実行（LLM 呼び出しと下書きの置き換え）はスキャン画面の processScanJobs が拾う。
- */
 export async function rereadScanDocuments(
   politicianId: string,
   bookId: string,

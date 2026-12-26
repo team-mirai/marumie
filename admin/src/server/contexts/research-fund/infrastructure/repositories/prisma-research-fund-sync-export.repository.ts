@@ -15,9 +15,6 @@ const promptVersionSelect = {
   ...timestampsSelect,
 } as const;
 
-// 書類・ユーザーへの参照（documentId / createdById / updatedById）と DB の ID は読み出さない。
-// 環境間で差分を取りやすいよう、どの環境でも同じ並びになる自然キー順で読む
-// （自然キーを持たない行の行・支出群・成果は表示順のあと作成順で並べる）。
 const politicianSelect = {
   slug: true,
   name: true,
@@ -97,7 +94,6 @@ const politicianSelect = {
             select: { legalCategoryKey: true, reason: true, ...timestampsSelect },
           },
         },
-        // hash は帳簿の中で一意
         orderBy: { hash: "asc" },
       },
       expenditureGroups: {
@@ -154,9 +150,7 @@ export class PrismaResearchFundSyncExportRepository implements IResearchFundSync
   ): Promise<ResearchFundSyncSourcePolitician[] | null> {
     const ids = [...new Set(politicianIds)].map((id) => BigInt(id));
 
-    // 仕訳だけ更新前・支出群だけ更新後、のような不整合な写しを作らないよう、
-    // 読み取りは 1 つのスナップショット（REPEATABLE READ）に揃える。
-    // 議員室まるごとの読み出しは既定の 5 秒に収まらないことがあるので timeout を広げる。
+    // why: READ COMMITTED では文ごとに見える状態が変わり、仕訳だけ更新前のような不整合な写しになりうる。制限時間は、Prisma の既定の 5 秒では議員室まるごとの読み出しに足りないことがある
     const rows = await this.prisma.$transaction(
       (tx) =>
         tx.politician.findMany({

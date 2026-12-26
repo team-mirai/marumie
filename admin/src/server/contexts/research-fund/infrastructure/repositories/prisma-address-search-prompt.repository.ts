@@ -6,7 +6,6 @@ import {
 } from "@/server/contexts/research-fund/domain/models/prompt";
 import type { PromptRepository } from "@/server/contexts/research-fund/domain/repositories/prompt-repository.interface";
 
-/** 支払先の住所検索プロンプトの版。保存・巻き戻しの振る舞いは読み取りプロンプトと同じ */
 export class PrismaAddressSearchPromptRepository implements PromptRepository {
   constructor(private prisma: PrismaClient) {}
 
@@ -44,7 +43,6 @@ export class PrismaAddressSearchPromptRepository implements PromptRepository {
         return version;
       });
     } catch (error) {
-      // (politician_id, version) の一意制約。別の操作が先に同じ版を採番している
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")
         throw new PromptError("別の操作で新しい版が保存されました。画面を再読み込みしてください");
       throw error;

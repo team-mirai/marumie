@@ -94,7 +94,6 @@ test("バッチ・書類・1書類1ジョブを1トランザクションで作�
       originalFilename: "IMG_1.jpg",
     },
   });
-  // ジョブは queued（schema の既定値）で作り、使ったプロンプト版とモデルを記録する
   expect(job.create).toHaveBeenNthCalledWith(2, {
     data: {
       batchId: BigInt(99),
@@ -232,7 +231,6 @@ test("待機中のジョブを古い順に処理中へ移し、読み取りに�
   expect(job.findMany).toHaveBeenCalledWith(
     expect.objectContaining({ orderBy: { id: "asc" }, take: 2 }),
   );
-  // 他の実行に先を越されていないか、状態を条件に入れて更新する
   expect(job.updateMany).toHaveBeenCalledWith({
     where: { id: BigInt(11), status: "queued" },
     data: expect.objectContaining({ status: "running", error: null }),
@@ -296,7 +294,6 @@ test("下書き仕訳と原文JSONを保存してジョブを完了にする", a
   entry.createManyAndReturn.mockResolvedValue([{ id: BigInt(101), hash: "hash-a" }]);
   await repository.completeJob(COMPLETE_INPUT);
   expect(client.$transaction).toHaveBeenCalled();
-  // 既にある hash は (book_id, hash) の一意制約に任せて読み飛ばす
   expect(entry.createManyAndReturn).toHaveBeenCalledWith({
     data: [
       expect.objectContaining({
@@ -313,7 +310,6 @@ test("下書き仕訳と原文JSONを保存してジョブを完了にする", a
     skipDuplicates: true,
     select: { id: true, hash: true },
   });
-  // 明細は作れた仕訳の id に付ける
   expect(line.createMany).toHaveBeenCalledWith({
     data: COMPLETE_INPUT.entries[0].lines.map((l) => ({ ...l, entryId: BigInt(101) })),
   });
@@ -340,7 +336,6 @@ test("同じhashの仕訳が既にあれば明細を作らずジョブだけ完�
   entry.createManyAndReturn.mockResolvedValue([]);
   await repository.completeJob(COMPLETE_INPUT);
   expect(line.createMany).not.toHaveBeenCalled();
-  // 仕訳を作らなくてもジョブ自体は完了させる
   expect(job.update).toHaveBeenCalledWith(
     expect.objectContaining({ data: expect.objectContaining({ status: "succeeded" }) }),
   );
@@ -387,7 +382,6 @@ test("発行元の照合で決まった支払先を、作った仕訳すべて�
     entries: [COMPLETE_INPUT.entries[0], second],
     payeeId: "7",
   });
-  // 支払先が帳簿と同じ議員のものかを同じトランザクションで確かめる（#1674）
   expect(payee.count).toHaveBeenCalledWith({
     where: { id: BigInt(7), politician: { books: { some: { id: BigInt(12) } } } },
   });
@@ -482,7 +476,6 @@ test("照合で決まらず新しい支払先があれば、帳簿の議員の�
     where: { id: BigInt(12) },
     select: { politicianId: true },
   });
-  // 並行して同じ支払先を登録しても一意制約のエラーにしない
   expect(payee.createMany).toHaveBeenCalledWith({
     data: [{ ...NEW_PAYEE, politicianId: BigInt(5) }],
     skipDuplicates: true,
@@ -555,18 +548,15 @@ test("読み直しでは書類の下書きを消してから新しい下書き�
   expect(entry.deleteMany).toHaveBeenCalledWith({
     where: { bookId: BigInt(12), documentId: BigInt(42), status: "draft" },
   });
-  // 同じ書類の読み直しと直列化するため、消す前に書類の行をロックする
   const [sql, ...values] = tx.$queryRaw.mock.calls[0];
   expect(sql.join("?")).toContain("FOR UPDATE");
   expect(values).toEqual([BigInt(42)]);
   expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
     entry.deleteMany.mock.invocationCallOrder[0],
   );
-  // 消して行ロックを取ってから数えるので、並行して確認済にされた仕訳を見落とさない
   expect(entry.deleteMany.mock.invocationCallOrder[0]).toBeLessThan(
     entry.count.mock.invocationCallOrder[0],
   );
-  // 消したあとに作るので、元の下書きと同じ hash でも読み飛ばされず二重にもならない
   expect(entry.deleteMany.mock.invocationCallOrder[0]).toBeLessThan(
     entry.createManyAndReturn.mock.invocationCallOrder[0],
   );
@@ -583,7 +573,6 @@ test("読み直しは、元の下書きの立替者が1種類だけなら作り�
   entry.createManyAndReturn.mockResolvedValue([{ id: BigInt(101), hash: "hash-a" }]);
   entry.findMany.mockResolvedValue([{ advancedBy: "秘書A", payeeId: null, payeeLinkSource: null }, { advancedBy: "秘書A", payeeId: null, payeeLinkSource: null }]);
   await repository.completeJob({ ...COMPLETE_INPUT, replaceDrafts: true });
-  // 立替者は消す前に読む（消したあとでは引き継ぐ値が分からない）
   expect(entry.findMany.mock.invocationCallOrder[0]).toBeLessThan(
     entry.deleteMany.mock.invocationCallOrder[0],
   );
@@ -616,7 +605,6 @@ test("読み直しは、元の下書きで人が選んだ支払先を引き継�
     { advancedBy: null, payeeId: BigInt(7), payeeLinkSource: "manual" },
   ]);
   payee.count.mockResolvedValue(1);
-  // 発行元の照合で別の支払先が決まっても、人が選んだ支払先を優先する
   await repository.completeJob({ ...COMPLETE_INPUT, replaceDrafts: true, payeeId: "8" });
   expect(payee.count).toHaveBeenCalledWith({
     where: { id: BigInt(7), politician: { books: { some: { id: BigInt(12) } } } },
@@ -672,7 +660,6 @@ test("読み直しの時点で確認済・公開中の仕訳がある書類は�
   const { entry, job, repository } = setup();
   entry.deleteMany.mockResolvedValue({ count: 1 });
   entry.count.mockResolvedValue(1);
-  // 例外でトランザクションが巻き戻るので、先に消した下書きも元に戻る
   await expect(repository.completeJob({ ...COMPLETE_INPUT, replaceDrafts: true })).rejects.toThrow(
     ScanJobError,
   );
@@ -694,7 +681,6 @@ test("読み直しのバッチを作り、既存の書類ごとに指示つき�
     }),
   ).resolves.toBe("100");
   expect(client.$transaction).toHaveBeenCalled();
-  // 書類は作り直さない（元のバッチに属したまま）
   expect(document.create).not.toHaveBeenCalled();
   expect(job.createMany).toHaveBeenCalledWith({
     data: ["42", "43"].map((documentId) => ({
@@ -735,7 +721,6 @@ test("選んだ下書きの書類を重複なく返し、確認済・公開中�
     { documentId: "42", hasReviewedEntries: false },
     { documentId: "43", hasReviewedEntries: true },
   ]);
-  // 書類の紐づく帳簿の下書きだけが候補になる
   expect(entry.findMany).toHaveBeenNthCalledWith(1, {
     where: {
       bookId: BigInt(12),
@@ -772,7 +757,6 @@ test("ジョブを失敗にしてエラーを記録する", async () => {
     where: { id: BigInt(11) },
     data: expect.objectContaining({ status: "failed", error: "読み取りに失敗しました" }),
   });
-  // rawJson を渡さなければ既存の値を消さない
   expect(job.update.mock.calls[0][0].data).not.toHaveProperty("rawJson");
 });
 
@@ -805,7 +789,7 @@ test("判定した状態のままのジョブだけを待機中に戻す", async
   expect(job.updateMany).toHaveBeenCalledWith({
     where: { id: BigInt(11), batch: { bookId: BigInt(12) }, status: "failed" },
     data: { status: "queued", error: null, startedAt: null, finishedAt: null },
-  });  // 書類の差し替えと直列化するため、戻す前にジョブの書類の行をロックする
+  });
   const [sql] = tx.$queryRaw.mock.calls[0];
   expect(sql.join("?")).toContain("FOR UPDATE OF d");
   expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(

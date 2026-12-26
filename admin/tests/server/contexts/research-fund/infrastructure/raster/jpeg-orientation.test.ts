@@ -13,7 +13,6 @@ const GREEN: Rgb = [0, 255, 0];
 const BLUE: Rgb = [0, 0, 255];
 const WHITE: Rgb = [255, 255, 255];
 
-/** 左上・右上・左下・右下を別の色で塗った画像 */
 function quadrants(width: number, height: number, [tl, tr, bl, br]: Rgb[]): RasterImage {
   const rgba = new Uint8Array(width * height * 4);
   for (let y = 0; y < height; y += 1)
@@ -24,7 +23,6 @@ function quadrants(width: number, height: number, [tl, tr, bl, br]: Rgb[]): Rast
   return { width, height, rgba };
 }
 
-/** 各象限の中心の色（JPEG の圧縮誤差を丸めるため 0 か 255 に寄せる） */
 function quadrantColors(image: RasterImage): Rgb[] {
   const points = [
     [0.25, 0.25],
@@ -38,7 +36,6 @@ function quadrantColors(image: RasterImage): Rgb[] {
   });
 }
 
-/** IFD0 に Orientation だけを持つ EXIF（APP1）を作る */
 function exifSegment(orientation: number, littleEndian: boolean): Uint8Array {
   const tiff = new DataView(new ArrayBuffer(26));
   tiff.setUint16(0, littleEndian ? 0x4949 : 0x4d4d);
@@ -55,7 +52,6 @@ function exifSegment(orientation: number, littleEndian: boolean): Uint8Array {
   return new Uint8Array([0xff, 0xe1, length >> 8, length & 0xff, ...body]);
 }
 
-/** SOI の直後に APP1 を差し込む */
 function withSegment(jpegBytes: Uint8Array, segment: Uint8Array): Uint8Array {
   return new Uint8Array([...jpegBytes.subarray(0, 2), ...segment, ...jpegBytes.subarray(2)]);
 }
@@ -87,9 +83,6 @@ describe("readJpegOrientation", () => {
 });
 
 describe("applyOrientation", () => {
-  // 3 × 2 の画像の画素に 0〜5 の番号を振り、R 成分に入れる
-  //   0 1 2
-  //   3 4 5
   const image: RasterImage = {
     width: 3,
     height: 2,
@@ -121,7 +114,6 @@ describe("PdfiumDocumentRasterCodec.open（EXIF Orientation）", () => {
     return await document.renderPage(0);
   }
 
-  // 横長 64 × 32 の画像。左上が赤・右上が緑・左下が青・右下が白
   const jpegBytes = codec.toJpeg(quadrants(64, 32, [RED, GREEN, BLUE, WHITE]));
 
   it("Orientation 6 の JPEG は時計回りに 90 度回して縦長にする", async () => {
@@ -140,7 +132,6 @@ describe("PdfiumDocumentRasterCodec.open（EXIF Orientation）", () => {
 
   it("Orientation の無い JPEG・壊れた EXIF の JPEG はそのままの向きで読む", async () => {
     const brokenExif = exifSegment(6, false);
-    // IFD0 の位置を JPEG の外を指すように書き換える
     brokenExif.set([0xff, 0xff, 0xff, 0xff], 14);
     for (const bytes of [jpegBytes, withSegment(jpegBytes, brokenExif)]) {
       const page = await renderJpeg(bytes);

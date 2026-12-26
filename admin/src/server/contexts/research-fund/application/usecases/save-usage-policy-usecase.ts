@@ -8,7 +8,6 @@ import {
 import type { ExpenditureGroupRepository } from "@/server/contexts/research-fund/domain/repositories/expenditure-group-repository.interface";
 import type { ICacheInvalidator } from "@/server/contexts/shared/domain/services/cache-invalidator.interface";
 
-/** 帳簿の活用方針を保存する */
 export class SaveUsagePolicyUsecase {
   constructor(
     private repository: ExpenditureGroupRepository,

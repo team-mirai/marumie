@@ -48,6 +48,5 @@ test("バケット名が未設定でも既定バケットの署名URLを返す",
     id: "3", bookId: "1", storageKey: "receipts/3", mime: "image/png", originalFilename: "receipt.png", createdAt: new Date("2026-08-01"),
   });
   await expect(loadJournalDocument("2", "1", "3")).resolves.toEqual({ signedUrl: "https://storage.example.test/signed-receipt" });
-  // 保存側（#1439 のアップロード）と同じ既定バケットを引く
   expect(from).toHaveBeenCalledWith("private-receipts");
 });

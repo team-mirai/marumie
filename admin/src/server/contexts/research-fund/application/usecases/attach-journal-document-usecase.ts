@@ -14,13 +14,6 @@ import type { DocumentStorage } from "@/server/contexts/research-fund/domain/rep
 import type { DocumentUploadStorage } from "@/server/contexts/research-fund/domain/repositories/document-upload-storage.interface";
 import type { JournalReviewRepository } from "@/server/contexts/research-fund/domain/repositories/journal-review-repository.interface";
 
-/**
- * 領収書なしで作った支出の仕訳に、あとから届いた領収書ファイルを紐づける。
- *
- * ブラウザが Storage に置いた原本を正式なキーへ移して中身を確かめ（#1824）、書類として登録して仕訳に紐づける。
- * 読み取りジョブは作らないので、この書類から AI 読み取りで新しい仕訳ができることはない。紐づけても仕訳の徴難と徴し難かった事情はそのまま残る
- * （徴難は書類の有無と独立）。公開中の仕訳は対象にしないので、webapp のキャッシュは無効化しない。
- */
 export class AttachJournalDocumentUsecase {
   constructor(
     private repository: JournalReviewRepository,
@@ -48,7 +41,6 @@ export class AttachJournalDocumentUsecase {
     try {
       await this.repository.attachDocument(bookId, entry, claimed.value);
     } catch (error) {
-      // 紐づけに失敗したら、先にアップロードした原本を残さない
       try {
         await this.storage.remove(claimed.value.storageKey);
       } catch (cleanupError) {

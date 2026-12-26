@@ -2,7 +2,6 @@ import { SetJournalEntriesPayeeUsecase } from "@/server/contexts/research-fund/a
 import type { ReviewEntry } from "@/server/contexts/research-fund/domain/models/journal-review";
 import { entry, grant, setup, target } from "./journal-review-test-helpers";
 
-// 帳簿（"1"）の議員は "5"（setup の politicianId）
 const payee = { id: "7", politicianId: "5", name: "東京タクシー", postalCode: null, address: "", invoiceRegistrationNumber: null };
 function setupUsecase(overrides: Partial<ReviewEntry> = {}) {
   const { repository, cacheInvalidator } = setup(overrides);

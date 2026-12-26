@@ -10,7 +10,6 @@ import { PrismaSubmissionLedgerRepository } from "@/server/contexts/research-fun
 import { buildDocumentStorage } from "@/server/contexts/research-fund/infrastructure/storage/build-document-storage";
 import { requireJournalTarget } from "@/server/contexts/research-fund/presentation/loaders/load-journal-review";
 
-/** 議員課提出用の帳簿の画面。選択中の帳簿でなければ 404 */
 export async function loadSubmissionLedger(politicianId: string, bookId: string) {
   const target = await requireJournalTarget(politicianId, bookId);
   if (!target) notFound();
@@ -21,7 +20,6 @@ export async function loadSubmissionLedger(politicianId: string, bookId: string)
   return { ...ledger, target };
 }
 
-/** 議員課提出用の CSV。選択中の帳簿でなければ null（別の議員の帳簿は出さない） */
 export async function loadSubmissionLedgerCsv(
   politicianId: string,
   bookId: string,
@@ -35,10 +33,8 @@ export async function loadSubmissionLedgerCsv(
   );
 }
 
-/** 署名付き URL の有効期限（秒）。数百件の書類をブラウザが順に取得し終えるまで切れない長さにする */
 const RECEIPT_PRINT_URL_EXPIRES_IN = 3600;
 
-/** 領収書の印刷用 PDF に入れる書類の一覧。選択中の帳簿でなければ null（別の議員の書類は出さない） */
 export async function loadReceiptPrintManifest(
   politicianId: string,
   bookId: string,

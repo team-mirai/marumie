@@ -18,10 +18,6 @@ import {
   type ResearchFundResult,
 } from "@/server/contexts/research-fund/domain/types/validation";
 
-/**
- * 領収書の読み取りに使うモデル（OpenRouter のモデル ID。例: anthropic/claude-opus-5.5, openai/gpt-6.1-sol）。
- * スキャンジョブにも同じ名前を記録する
- */
 export function researchFundExtractionModel(): string {
   return process.env.RESEARCH_FUND_EXTRACTION_MODEL?.trim() || "anthropic/claude-opus-5.5";
 }
@@ -38,9 +34,7 @@ export class VercelAIReceiptExtractionGateway implements ReceiptExtractionGatewa
     }
     try {
       const { output } = await generateText({
-        // strict な JSON Schema はプロバイダごとに使えるキーワードが違い（minLength など）、
-        // 非対応のキーワードがあるとリクエストごと拒否されるモデルがある。スキーマは指示として渡し、
-        // 出力の検証は下の validate で行う。PDF はネイティブ非対応のモデルでも OpenRouter 側で変換される
+        // why: strict な JSON Schema で使えるキーワード（minLength など）はプロバイダごとに違い、非対応のものがあるとリクエストごと拒否するモデルがある。スキーマは指示として渡し、出力は validate で検証する
         model: openrouter(researchFundExtractionModel(), { structuredOutputs: { strict: false } }),
         system: buildReceiptExtractionPrompt(officePrompt, rereadInstruction ?? null),
         messages: [
@@ -67,8 +61,7 @@ export class VercelAIReceiptExtractionGateway implements ReceiptExtractionGatewa
       });
       return ExtractedReceipt.normalize(output);
     } catch (error) {
-      // 失敗理由の切り分けはサーバーログだけで行う。呼び出し元へ返す結果には
-      // プロバイダの内部情報（レスポンス本文・キーなど）を載せない
+      // why: プロバイダのエラーはレスポンス本文やキーを含みうるので、詳細はサーバーログだけに残し、呼び出し元には返さない
       console.error("Receipt extraction failed:", error);
       if (NoObjectGeneratedError.isInstance(error)) {
         return invalidResearchFundResult(
@@ -77,7 +70,6 @@ export class VercelAIReceiptExtractionGateway implements ReceiptExtractionGatewa
           "領収書の構造化出力を取得できませんでした",
         );
       }
-      // API キー未設定は環境設定の不備であり、画面から原因が分かるようにする
       if (LoadAPIKeyError.isInstance(error)) {
         return invalidResearchFundResult(
           "",

@@ -29,13 +29,10 @@ import type {
 } from "@/server/contexts/research-fund/domain/repositories/research-fund-sync-import-repository.interface";
 import { SyncImportTimeoutError } from "@/server/contexts/shared/domain/models/sync-import-file";
 
-/**
- * 1 文あたり PostgreSQL のバインド変数上限（65535）を超えないための分割サイズ。
- * 最も列数の多い仕訳（20 列超）に合わせて小さめに取る。
- */
+// why: PostgreSQL は 1 文のバインド変数が 65535 個までなので、最も列数の多い仕訳（20 列超）でも収まる件数に分ける
 const INSERT_CHUNK_SIZE = 1000;
 
-/** 議員室まるごとの置き換えは既定の 5 秒では終わらないので、関数の上限（300 秒）まで使う。 */
+// why: Prisma の既定の制限時間（5 秒）では議員室まるごとの置き換えに足りないので、Vercel の関数の実行時間の上限（300 秒）まで使う
 const REPLACE_TRANSACTION_TIMEOUT_MS = 300_000;
 const REPLACE_TRANSACTION_MAX_WAIT_MS = 15_000;
 
@@ -47,7 +44,7 @@ function chunk<T>(items: readonly T[], size: number): T[][] {
   return chunks;
 }
 
-/** `@db.Date` のカラムは UTC 0 時の Date として扱う（書き出し側と対称）。 */
+// why: Prisma は @db.Date のカラムを UTC 0 時の Date として読み書きする
 function toDateOnly(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
 }
@@ -60,20 +57,14 @@ function toTimestamps(row: { createdAt: string; updatedAt: string }) {
   return { createdAt: new Date(row.createdAt), updatedAt: new Date(row.updatedAt) };
 }
 
-/** 支払先の自然キー（議員の中で一意）。 */
 function payeeKey(payee: { name: string; address: string }): string {
   return JSON.stringify([payee.name, payee.address]);
 }
 
-/** 仕訳の自然キー（帳簿 + hash）。 */
 function entryKey(bookId: bigint, hash: string): string {
   return `${bookId}:${hash}`;
 }
 
-/**
- * 直前に自分で作った ID 対応表を引く。引けないのは実装の不整合（パーサーが参照を検証済み）なので、
- * 中途半端な紐づけを入れずにトランザクションごと失敗させる。
- */
 function resolveId<T>(idByKey: Map<string, T>, key: string, label: string): T {
   const id = idByKey.get(key);
   if (id === undefined) {
@@ -104,10 +95,8 @@ function toEntryCreateInput(
     hash: entry.hash,
     entryDate: toDateOnly(entry.entryDate),
     description: entry.description,
-    // パーサーが現在の enum の値であることを検証済み。
     status: entry.status as ResearchFundEntryStatus,
     source: entry.source as ResearchFundEntrySource,
-    // 書類は運ばないので「書類なし」（元ファイルなし）として入れる。
     documentId: null,
     splitGroup: entry.splitGroup,
     note: entry.note,
@@ -208,7 +197,6 @@ export class PrismaResearchFundSyncImportRepository implements IResearchFundSync
     file: ResearchFundSyncExport,
   ): Promise<ResearchFundSyncImportResultPolitician[]> {
     try {
-      // 複数の議員室の置き換えを 1 つのトランザクションにまとめ、途中で失敗したらどれも変えない。
       return await this.prisma.$transaction(
         async (tx) => {
           const existingIdBySlug = await lockPoliticians(
@@ -219,7 +207,6 @@ export class PrismaResearchFundSyncImportRepository implements IResearchFundSync
             tx,
             collectResearchFundSyncOrganizationSlugs(file),
           );
-          // 置き換えか新規か・作る所属履歴は、プレビューと同じドメインの判定に従う。
           const decisions = decideResearchFundSyncImport(
             file,
             existingIdBySlug,
@@ -242,10 +229,6 @@ export class PrismaResearchFundSyncImportRepository implements IResearchFundSync
   }
 }
 
-/**
- * トランザクションが制限時間を超えて取り消された（P2028）ことを、画面に出せるエラーにする。
- * それ以外のエラーはそのまま返す。
- */
 function toTimeoutErrorIfExpired(error: unknown): unknown {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2028") {
     return new SyncImportTimeoutError(
@@ -256,11 +239,7 @@ function toTimeoutErrorIfExpired(error: unknown): unknown {
   return error;
 }
 
-/**
- * 既存の議員の行をロックし、slug → 議員 ID の対応を返す。
- * 同じ議員への取り込みが同時に走ると、互いの登録が削除から見えず帳簿が混ざるので、議員の行をロックして直列化する。
- * ファイル内の並び順のままロックすると、並行する取り込みどうしが逆順に取り合って循環待ちになるので、slug の昇順で取る。
- */
+// why: READ COMMITTED では、同時に走る取り込みの登録が削除から見えず帳簿が混ざるので、議員の行をロックして直列化する。ロックする順が取り込みごとに違うとデッドロックするので、slug の昇順で取る
 async function lockPoliticians(
   tx: Prisma.TransactionClient,
   slugs: string[],
@@ -275,7 +254,6 @@ async function lockPoliticians(
   return existingIdBySlug;
 }
 
-/** 政治団体の slug → ID の対応（この環境にあるものだけ）。 */
 async function findOrganizationIdsBySlugs(
   tx: Prisma.TransactionClient,
   slugs: string[],
@@ -288,7 +266,6 @@ async function findOrganizationIdsBySlugs(
   return new Map(organizations.map((org) => [org.slug, org.id]));
 }
 
-/** 議員室 1 件分を置き換える（議員がいなければ作る）。既存の議員の行は lockPoliticians でロック済みであること。 */
 async function replacePolitician(
   tx: Prisma.TransactionClient,
   decision: ResearchFundSyncImportDecision<bigint>,
@@ -301,7 +278,6 @@ async function replacePolitician(
   let createdMembershipCount = 0;
 
   if (decision.mode === "replace") {
-    // 既存の議員はプロフィール・所属履歴・担当ユーザーを変えず、調研費データだけを入れ直す。
     politicianId = decision.target;
     deletedJournalEntryCount = await deleteResearchFundData(tx, politicianId);
   } else {
@@ -323,15 +299,7 @@ async function replacePolitician(
   };
 }
 
-/**
- * 議員室の調研費データを全て消す。消した仕訳の件数を返す。
- *
- * 順序に意味がある:
- * 1. 帳簿を消すと、仕訳（行・法定区分の上書き・支出群の紐づけ）・支出群（成果）・書類・スキャン履歴が
- *    onDelete: Cascade で一緒に消える
- * 2. 支払先は仕訳から NoAction で参照されるので、仕訳が消えてから消す（表記は Cascade で消える）
- * 3. 読み取りプロンプトはスキャン履歴から参照される（削除時に止まる）ので、スキャン履歴が消えてから消す
- */
+// why: 仕訳が参照する支払先と、スキャン履歴が参照するプロンプトは、外部キーが削除を止めるので、帳簿を先に消す
 async function deleteResearchFundData(
   tx: Prisma.TransactionClient,
   politicianId: bigint,
@@ -348,9 +316,6 @@ async function deleteResearchFundData(
   return journalEntryCount;
 }
 
-/**
- * ファイルのプロフィール（顔写真なし）で議員を作り、ドメインが決めた所属履歴を作る。作った議員の ID を返す。
- */
 async function createPolitician(
   tx: Prisma.TransactionClient,
   decision: Extract<ResearchFundSyncImportDecision<bigint>, { mode: "create" }>,
@@ -365,7 +330,6 @@ async function createPolitician(
       termStart: toDateOnly(profile.termStart),
       displayOrder: profile.displayOrder,
       isResearchFundPublic: profile.isResearchFundPublic,
-      // パーサーが現在の enum の値であることを検証済み。
       house: profile.house as PoliticianHouse | null,
       constituency: profile.constituency,
       profileUrl: profile.profileUrl,
@@ -379,7 +343,6 @@ async function createPolitician(
 
   const memberships = decision.memberships.map((membership) => {
     const politicalOrganizationId = organizationIdBySlug.get(membership.organizationSlug);
-    // ドメインはこの環境にある政治団体の所属履歴だけを選んでいる。
     if (politicalOrganizationId === undefined) {
       throw new Error(`政治団体が見つかりません: ${membership.organizationSlug}`);
     }
@@ -398,17 +361,11 @@ async function createPolitician(
   return created.id;
 }
 
-/**
- * ファイルの調研費データを入れる。
- * 支払先と仕訳の議員の一致・支出群と仕訳の帳簿の一致は DB では保証されないので、
- * 支払先は同じ議員の中の自然キーで、支出群の仕訳は同じ帳簿の中の hash で引き当てる。
- */
 async function insertResearchFundData(
   tx: Prisma.TransactionClient,
   politicianId: bigint,
   politician: ResearchFundSyncPolitician,
 ): Promise<void> {
-  // 1. 読み取りプロンプト・住所検索プロンプト
   if (politician.prompts.length > 0) {
     await tx.researchFundPrompt.createMany({
       data: politician.prompts.map((prompt) => toPromptCreateInput(prompt, politicianId)),
@@ -422,7 +379,6 @@ async function insertResearchFundData(
     });
   }
 
-  // 2. 支払先と表記。表記の「最初に見つかった書類」は運ばないので空にする。
   const payeeIdByKey = new Map<string, bigint>();
   for (const payeeChunk of chunk(politician.payees, INSERT_CHUNK_SIZE)) {
     const created = await tx.researchFundPayee.createManyAndReturn({
@@ -453,7 +409,6 @@ async function insertResearchFundData(
     await tx.researchFundPayeeAlias.createMany({ data: aliasChunk });
   }
 
-  // 3. 帳簿ごとに、仕訳（行・法定区分の上書き）と支出群（紐づけ・成果）を入れる。
   for (const book of politician.books) {
     await insertBook(tx, politicianId, book, payeeIdByKey);
   }
@@ -505,7 +460,6 @@ async function insertBook(
     await tx.researchFundJournalLine.createMany({ data: lineChunk });
   }
 
-  // 上書きした人（createdById）は運ばないので空にする。
   const overrides = book.journalEntries.flatMap((entry) =>
     entry.legalCategoryOverride
       ? [
@@ -522,7 +476,6 @@ async function insertBook(
     await tx.researchFundLegalCategoryOverride.createMany({ data: overrideChunk });
   }
 
-  // 支出群は自然キーを持たないので 1 件ずつ作って ID を受け取る（帳簿あたり数十件程度）。
   for (const group of book.expenditureGroups) {
     const createdGroup = await tx.researchFundExpenditureGroup.create({
       data: {

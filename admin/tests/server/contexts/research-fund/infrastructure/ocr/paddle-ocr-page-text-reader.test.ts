@@ -9,7 +9,6 @@ import {
 import { PdfiumDocumentRasterCodec } from "@/server/contexts/research-fund/infrastructure/raster/pdfium-document-raster-codec";
 
 describe("decodeCtc", () => {
-  /** 各時刻で最も確率の高いクラスを並べた出力を作る（3 クラス: 0 = blank, 1, 2） */
   function probabilities(best: number[]): Float32Array {
     const data = new Float32Array(best.length * 3);
     best.forEach((c, step) => {
@@ -36,13 +35,11 @@ describe("findRegions", () => {
     const width = 40;
     const height = 20;
     const probability = new Float32Array(width * height);
-    // 10 × 4 の領域と、1 画素だけの点
     for (let y = 5; y < 9; y += 1) for (let x = 5; x < 15; x += 1) probability[y * width + x] = 0.9;
     probability[2 * width + 30] = 0.9;
 
     const regions = findRegions(probability, width, height);
 
-    // 広げる幅は 面積 40 × 1.5 ÷ 周長 28
     const distance = (40 * 1.5) / 28;
     expect(regions).toEqual([{ x: 5 - distance, y: 5 - distance, width: 10 + distance * 2, height: 4 + distance * 2 }]);
   });
@@ -62,9 +59,7 @@ describe("PaddleOcrPageTextReader（実際のモデル）", () => {
     expect(lines).toEqual(
       expect.arrayContaining(["振込明細", "電話番号", "090-1234-5678", "取扱番号", "7788123"]),
     );
-    // 上から順に並ぶ
     expect(lines.indexOf("電話番号")).toBeLessThan(lines.indexOf("取扱番号"));
-    // 電話番号の値の文字は、左から順に、見出しより右・下の行より上に並ぶ
     const phone = text.lines[lines.indexOf("090-1234-5678")];
     const handling = text.lines[lines.indexOf("7788123")];
     for (let i = 1; i < phone.chars.length; i += 1)

@@ -75,7 +75,6 @@ test("公開済みの仕訳が1件以上紐づく支出群だけを、公開ペ�
     ["2", false],
     ["3", false],
   ]);
-  // 一覧の集計は admin なので未公開の仕訳も含める（これまでどおり）
   expect(result.groups[0]).toMatchObject({ amount: 3500, count: 2 });
 });
 

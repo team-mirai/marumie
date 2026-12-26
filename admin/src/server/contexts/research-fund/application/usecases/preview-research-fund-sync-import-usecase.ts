@@ -21,15 +21,10 @@ import {
 } from "@/server/contexts/shared/domain/services/sync-import-availability";
 
 interface PreviewResearchFundSyncImportInput {
-  /** ブラウザがストレージに置いた同期用 JSON のキー（PrepareSyncImportUploadUsecase が発行）。 */
   storageKey: string;
   environment: SyncImportEnvironment;
 }
 
-/**
- * 取り込みを実行せず、議員室ごとに何が起きるか（dry-run）だけを組み立てる。
- * 置き換えは取り返しがつかないので、実行前に必ずこれを見せる。
- */
 export class PreviewResearchFundSyncImportUsecase {
   constructor(
     private readonly repository: IResearchFundSyncImportRepository,
@@ -42,8 +37,6 @@ export class PreviewResearchFundSyncImportUsecase {
     try {
       return await this.buildPlan(input.storageKey);
     } catch (error) {
-      // 確認で弾かれたファイルは画面側でもキーを捨てるので、取り込みに使われることはない。
-      // ストレージに残さないよう消しておく（消せなくても元のエラーを優先して返す）。
       if (isSyncImportStorageKey(input.storageKey)) {
         await this.fileStorage.remove(input.storageKey).catch((removeError: unknown) => {
           console.error("Research fund sync import file cleanup error:", removeError);

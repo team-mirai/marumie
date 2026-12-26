@@ -8,11 +8,6 @@ import { requireJournalTarget } from "@/server/contexts/research-fund/presentati
 import { notifyDocumentMasking } from "@/server/contexts/research-fund/presentation/loaders/load-document-masking";
 import { buildCreateScanBatchUsecase } from "@/server/contexts/research-fund/presentation/loaders/load-scan";
 
-/**
- * ブラウザがストレージに置いた書類（prepareDocumentUploads で発行したキー）を登録し、
- * バッチと queued ジョブを作る。ファイル本体は Vercel の関数のリクエストボディ上限（4.5MB）を
- * 超えうるので、この action にはキーと元ファイル名だけを載せる（#1824）。
- */
 export async function createScanBatch(
   politicianId: string,
   bookId: string,
@@ -21,7 +16,6 @@ export async function createScanBatch(
   const user = await requireResearchFundWriter(politicianId);
   if (!(await requireJournalTarget(politicianId, bookId)))
     return { success: false as const, error: "現在の対象帳簿を選択し直してください" };
-  // 枚数の判定は usecase（ドメイン）が行う。ここでは配列でない入力だけを弾く
   if (!Array.isArray(uploads))
     return { success: false as const, error: "書類を1枚以上選んでください" };
   try {
@@ -37,7 +31,6 @@ export async function createScanBatch(
     });
     if (result.status === "invalid")
       return { success: false as const, error: result.errors[0].message };
-    // 登録した書類の公開用の版を、画面を開いていなくても作り始める（#1812）
     await notifyDocumentMasking();
     revalidatePath("/(auth)", "layout");
     return { success: true as const, batchId: result.value.batchId, count: documents.length };

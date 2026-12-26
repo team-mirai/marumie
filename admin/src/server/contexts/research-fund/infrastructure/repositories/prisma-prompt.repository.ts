@@ -38,7 +38,6 @@ export class PrismaPromptRepository implements PromptRepository {
         return version;
       });
     } catch (error) {
-      // (politician_id, version) の一意制約。別の操作が先に同じ版を採番している
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")
         throw new PromptError("別の操作で新しい版が保存されました。画面を再読み込みしてください");
       throw error;

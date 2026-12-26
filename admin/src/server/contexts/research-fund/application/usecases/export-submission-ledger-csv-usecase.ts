@@ -7,7 +7,6 @@ import {
 } from "@/server/contexts/research-fund/domain/models/submission-ledger";
 import type { SubmissionLedgerRepository } from "@/server/contexts/research-fund/domain/repositories/submission-ledger-repository.interface";
 
-/** 議員課提出用の帳簿を院のフォーマットの CSV にする。帳簿が無ければ null */
 export class ExportSubmissionLedgerCsvUsecase {
   constructor(private repository: SubmissionLedgerRepository) {}
   async execute(bookId: string, house: ParliamentHouse) {
