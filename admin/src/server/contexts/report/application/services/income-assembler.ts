@@ -1,9 +1,3 @@
-/**
- * Income Assembler
- *
- * AppService that assembles IncomeData by fetching data from repositories
- * and converting to domain objects.
- */
 import "server-only";
 
 import type { IReportTransactionRepository } from "@/server/contexts/report/domain/repositories/report-transaction-repository.interface";
@@ -15,18 +9,10 @@ import {
 } from "@/server/contexts/report/domain/models/income-transaction";
 import type { IncomeData } from "@/server/contexts/report/domain/models/report-data";
 
-// ============================================================
-// Types
-// ============================================================
-
 export interface IncomeAssemblerInput {
   politicalOrganizationId: string;
   financialYear: number;
 }
-
-// ============================================================
-// Assembler
-// ============================================================
 
 export class IncomeAssembler {
   constructor(private repository: IReportTransactionRepository) {}
