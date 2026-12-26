@@ -5,6 +5,7 @@ import {
   serializeReportData,
   KNOWN_FORM_IDS,
 } from "@/server/contexts/report/domain/services/report-serializer";
+import { ReportAmountLimitError } from "@/server/contexts/report/domain/errors/report-amount-limit-error";
 import { ReportData } from "@/server/contexts/report/domain/models/report-data";
 import { SummaryData } from "@/server/contexts/report/domain/models/summary-data";
 import { buildReportFilename } from "@/server/contexts/report/domain/models/report-filename";
@@ -40,7 +41,7 @@ export class XmlExportUsecase {
 
     const summaryErrors = SummaryData.validate(ReportData.getSummary(reportData));
     if (summaryErrors.length > 0) {
-      throw new Error(summaryErrors.map((e) => e.message).join("\n"));
+      throw new ReportAmountLimitError(summaryErrors);
     }
 
     const xml = serializeReportData(reportData);

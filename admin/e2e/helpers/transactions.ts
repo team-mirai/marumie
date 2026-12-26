@@ -44,9 +44,15 @@ export async function deleteTransactions(page: Page, year: number, transactionNo
 	}
 }
 
-export async function previewCsv(page: Page, year: number, name: string, content: string) {
+export async function previewCsv(
+	page: Page,
+	year: number,
+	name: string,
+	content: string,
+	orgName = "サンプル党",
+) {
 	await page.goto("/upload-csv");
-	await expect(page.getByRole("main")).toContainText(`サンプル党／${year}年度`);
+	await expect(page.getByRole("main")).toContainText(`${orgName}／${year}年度`);
 
 	// why: ハイドレーションが終わる前に選んだファイルは握り潰されるので、ファイルの選択からやり直す
 	await expect(async () => {
