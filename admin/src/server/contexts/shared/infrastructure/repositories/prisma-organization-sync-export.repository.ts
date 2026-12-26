@@ -14,9 +14,8 @@ export class PrismaOrganizationSyncExportRepository implements IOrganizationSync
   ): Promise<OrganizationSyncExportSource | null> {
     const id = BigInt(politicalOrganizationId);
 
-    // 取引だけ更新前・残高だけ更新後、のような不整合な写しを作らないよう、
-    // 同期対象の読み取りは 1 つのスナップショット（REPEATABLE READ）に揃える。
-    // 団体まるごとの読み出しは既定の 5 秒に収まらないことがあるので timeout を広げる。
+    // why: PostgreSQL 既定の READ COMMITTED は文ごとに読むスナップショットが変わり、取引と残高が食い違った写しになりうるので REPEATABLE READ で読む。
+    // 団体まるごとの読み出しは Prisma の対話トランザクションの既定（5 秒）に収まらないことがある
     const sourceRows = await this.prisma.$transaction(
       async (tx) => {
         const organization = await tx.politicalOrganization.findUnique({
@@ -26,11 +25,9 @@ export class PrismaOrganizationSyncExportRepository implements IOrganizationSync
 
         if (!organization) return null;
 
-        // 環境間で差分を取りやすいよう、どの環境でも同じ並びになる自然キー順で書き出す。
         const [transactions, balanceSnapshots, reportProfiles] = await Promise.all([
           tx.transaction.findMany({
             where: { politicalOrganizationId: id },
-            // transaction_no は年度ごとに振り直されるので、年度を先に並べて順序を一意にする。
             orderBy: [{ financialYear: "asc" }, { transactionNo: "asc" }],
             include: {
               transactionCounterparts: { include: { counterpart: true } },

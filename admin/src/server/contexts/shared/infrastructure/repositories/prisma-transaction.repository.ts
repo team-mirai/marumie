@@ -137,7 +137,6 @@ export class PrismaTransactionRepository implements ITransactionRepository {
   ): Promise<Transaction[]> {
     if (data.length === 0) return [];
 
-    // 個別updateを並列実行
     const updatePromises = data.map(async (item) => {
       const existingTransaction = await this.prisma.transaction.findUnique({
         where: {

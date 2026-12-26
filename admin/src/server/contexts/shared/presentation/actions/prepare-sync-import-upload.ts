@@ -10,10 +10,6 @@ import { readSyncImportEnvironment } from "@/server/contexts/shared/presentation
 export type PrepareSyncImportUploadResponse =
   { ok: true; target: SyncImportUploadTarget } | { ok: false; error: string };
 
-/**
- * 同期用 JSON をブラウザからストレージへ直接置くための署名付き URL を発行する。
- * ファイル本体は Vercel の関数のリクエストボディ上限（4.5MB）を超えるので、この action には載せない。
- */
 export async function prepareSyncImportUpload(data: {
   fileSize: number;
 }): Promise<PrepareSyncImportUploadResponse> {

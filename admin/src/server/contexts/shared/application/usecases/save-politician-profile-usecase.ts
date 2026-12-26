@@ -9,12 +9,6 @@ import type { IPoliticianRepository } from "@/server/contexts/shared/domain/repo
 import type { ICacheInvalidator } from "@/server/contexts/shared/domain/services/cache-invalidator.interface";
 import { invalidateWebappCache } from "@/server/contexts/shared/application/services/invalidate-webapp-cache";
 
-/**
- * 議員のプロフィール（ふりがな・院・選挙区・URL・SNS）だけを保存する（#2031）。
- * 担当の議員室（research_fund）が使うため、氏名・スラッグ・当選日・所属は入力に含まれていても無視し、保存済みの値に触れない。
- * 検証は保存済みの値と合わせた全体で行い、書き込みはプロフィールの列だけにする（取得後の admin の変更を古い値で戻さないため）。
- * 公開サイトの議員カード・議員ページに出るので、保存したら webapp のキャッシュを消す。
- */
 export class SavePoliticianProfileUsecase {
   constructor(
     private repository: IPoliticianRepository,

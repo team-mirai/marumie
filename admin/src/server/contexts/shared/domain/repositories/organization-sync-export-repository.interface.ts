@@ -1,12 +1,3 @@
-/**
- * 環境間同期用エクスポートの入力（DB から読み出したままの形）。
- *
- * 日付は Date、金額は Decimal のまま受け取り、文字列化はドメインサービス
- * （organization-sync-export-builder）が行う。Prisma に依存しないよう、
- * Decimal は必要な最小のインターフェースだけを要求する。
- */
-
-/** Prisma の Decimal のように、桁を落とさず固定小数の文字列へ変換できる値。 */
 interface DecimalLike {
   toFixed(decimalPlaces: number): string;
 }
@@ -50,9 +41,7 @@ interface SyncExportSourceTransaction {
   isGrantExpenditure: boolean;
   createdAt: Date;
   updatedAt: Date;
-  /** 1 取引につき最大 1 件（transaction_counterparts の transaction_id は unique）。 */
   counterpart: SyncExportSourceCounterpart | null;
-  /** 1 取引につき最大 1 件（transaction_donors の transaction_id は unique）。 */
   donor: SyncExportSourceDonor | null;
 }
 
@@ -82,7 +71,6 @@ export interface OrganizationSyncExportSource {
 }
 
 export interface IOrganizationSyncExportRepository {
-  /** 政治団体 1 件分の同期対象データをまとめて取得する。団体が無ければ null。 */
   findSourceByOrganizationId(
     politicalOrganizationId: string,
   ): Promise<OrganizationSyncExportSource | null>;
