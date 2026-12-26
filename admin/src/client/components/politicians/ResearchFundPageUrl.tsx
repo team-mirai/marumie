@@ -10,10 +10,6 @@ const LABELS = {
   preview: "プレビュー URL",
 } as const;
 
-/**
- * 議員の調研費ページの URL を表示し、コピーできるようにする。
- * 非公開の議員にはプレビュー URL を出す（議員室に確認してもらうときに渡す）。
- */
 export function ResearchFundPageUrl({ pageUrl }: { pageUrl: ResearchFundPageUrlValue }) {
   const [copied, setCopied] = useState(false);
 

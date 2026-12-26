@@ -4,7 +4,6 @@ import { Checkbox, Label } from "@/client/components/ui";
 import { resolveUserRoleBadge } from "@/client/lib";
 import type { UserRole } from "@/server/contexts/auth/domain/models/user-role";
 
-/** ロールを複数選ぶチェックボックス群。招待フォーム・招待（予約）フォーム・一覧の各行で共有する */
 export function RoleCheckboxes({
   idPrefix,
   ariaLabelPrefix,

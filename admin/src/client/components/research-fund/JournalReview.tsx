@@ -87,18 +87,12 @@ export function JournalReview({
 }: {
   entries: ReviewEntry[];
   accounts: ReviewAccount[];
-  /** 帳簿で仕訳ごとの法定区分の上書きが許可されているか（#1880） */
   legalCategoryOverrideAllowed: boolean;
-  /** 同じ議員室で過去に入力された立替者（入力欄の候補） */
   advancers: string[];
-  /** 帳簿の議員の支払先（紐づけの候補）。別の議員の支払先は含まない */
   payees: PayeeSummary[];
-  /** 書類 ID → 同じ書類を二重にスキャンした可能性のある相手の書類 */
   duplicates: DuplicateDocuments;
-  /** 書類 ID → 公開用の版の状態 */
   maskings: Record<string, DocumentMasking>;
   target: Extract<AdminTarget, { kind: "research-fund" }>;
-  /** スキャン画面の「完了分を確認へ」から下書きタブを開くための初期値 */
   initialStatus?: string;
 }) {
   const router = useRouter();
@@ -128,58 +122,40 @@ export function JournalReview({
   const [today, setToday] = useState("");
   const [pending, startTransition] = useTransition();
   const payeeNames = new Map(payees.map((p) => [p.id, p.name]));
-  // 月・立替・要対応・検索の絞り込み。状態タブと組み合わせられる（タブの件数もこの絞り込みの中で数える）。
   const filtered = filterJournalEntries(
     entries,
     { month, advancer, unsettledOnly, payeeUnsetOnly, receiptMissingOnly, query },
     payeeNames,
   );
   const visible = filtered.filter((e) => status === "all" || e.status === status);
-  // 支給も支出と同じく選べる。支給日の修正と確認済に戻す操作だけを許す（詳細側で制限する）。
   const selected = visible.find((e) => e.id === selectedId) ?? visible[0] ?? null;
   const index = visible.findIndex((e) => e.id === selected?.id);
-  // まとめて操作できるのは、いま表示している支出だけ（支給・返還は立替情報を持てないので対象外）。
-  // 公開中も選べる：立替者の設定と精算は公開内容を変えない事務所内の操作で、精算できるのは
-  // 金額が確定した確認済・公開中だけ。状態を変える操作（確認済にする・破棄など）は
-  // 選んだ仕訳の状態に応じてボタンを出し分ける。
   const checkable = visible.filter((e) => e.source !== "grant");
   const checkedEntries = checkable.filter((e) => checked.includes(e.id));
   const allChecked = checkable.length > 0 && checkedEntries.length === checkable.length;
-  // 状態が混ざっているかの案内に使う。
   const checkedKind = checkedEntries.every((e) => e.status === "draft")
     ? "draft"
     : checkedEntries.every((e) => e.status === "approved")
       ? "approved"
       : "mixed";
-  // 読み直しは書類単位。選んでいない同じ書類の下書きも作り直し、確認済・公開中を含む書類は外す。
   const reread = previewReread(checkedEntries, entries);
-  // 読み直せるのは下書きだけ。サーバーと同じドメインの判定で、選んだ全件が下書きのときだけ出す。
   const rereadable = canRereadAll(checkedEntries);
-  // まとめて操作のボタンは、サーバーと同じ判定（JournalOperation）で選んだ全件に使えるときだけ出す。
-  // 一部だけに適用されないよう「全件か無し」で、要確認の下書きはサーバーと同じく除外に回るので止めない。
   const approvable = acceptsAll(checkedEntries, JournalOperation.approve);
   const assignable = acceptsAll(checkedEntries, JournalOperation.setAdvancedBy);
   const settlable = acceptsAll(checkedEntries, JournalOperation.settle);
   const unsettleable = acceptsAll(checkedEntries, JournalOperation.unsettle);
   const discardable = acceptsAll(checkedEntries, JournalOperation.discard);
   const revertable = acceptsAll(checkedEntries, JournalOperation.revertToDraft);
-  // 確認ダイアログに出す、選んだ立替の立替者ごとの合計額
   const settlementTotals = summarizeUnsettledAdvances(checkedEntries);
   const settlementMin = earliestSettlementDate(checkedEntries.map((e) => e.entryDate)) ?? "";
-  // 選んだ仕訳の支払先が 1 つに揃っていれば、まとめて紐づけるダイアログの初期値にする。
   const checkedPayeeIds = new Set(checkedEntries.map((e) => e.payeeId));
   const checkedPayeeId = checkedPayeeIds.size === 1 ? [...checkedPayeeIds][0] : null;
-  // 支払先が未設定の支出の件数（帳簿全体）。絞り込みの目安にする。
   const payeeUnsetCount = entries.filter(isPayeeUnset).length;
-  // 書類が無く徴難でもない支出の件数（帳簿全体）。議員課への提出前に埋める目安にする。
   const receiptMissingCount = entries.filter(isReceiptMissing).length;
-  // 領収書等番号を振る対象になる書類の数（領収書等番号が付く仕訳が紐づく未採番の書類。帳簿全体）。
   const unnumberedDocumentCount = new Set(
     entries.flatMap((e) => (awaitsReceiptNumber(e) ? [e.documentId] : [])),
   ).size;
-  // 帳簿全体の未精算（立替者ごとの件数と合計額）。絞り込みに関わらず帳簿の全件で数える。
   const unsettledSummary = summarizeUnsettledAdvances(entries);
-  // 立替者の絞り込みの選択肢。この帳簿に実際に入力されている立替者だけを出す。
   const bookAdvancers = [
     ...new Set(entries.flatMap((e) => (e.advancedBy === null ? [] : [e.advancedBy]))),
   ].sort((a, b) => a.localeCompare(b, "ja"));
@@ -325,10 +301,6 @@ export function JournalReview({
       }
     });
   }
-  /**
-   * 立替者をまとめて設定・解除する（1 件の編集も選択 1 件として同じ経路で送る）。
-   * 立替情報は公開内容を変えないので、公開中の仕訳でも送れる。
-   */
   function assignAdvancedBy(entriesToSet: readonly ReviewEntry[], advancedBy: string) {
     const targets = entriesToSet.map((e) => ({ id: e.id, updatedAt: e.updatedAt }));
     startTransition(async () => {
@@ -357,10 +329,6 @@ export function JournalReview({
       }
     });
   }
-  /**
-   * 立替をまとめて精算済にする（1 件の立替者の欄からの精算も選択 1 件として同じ経路で送る）。
-   * 精算日の検証と精算できる条件はサーバー側（usecase とドメイン）で判定する。
-   */
   function settle(entriesToSettle: readonly ReviewEntry[], date: string) {
     const targets = entriesToSettle.map((e) => ({ id: e.id, updatedAt: e.updatedAt }));
     startTransition(async () => {
@@ -404,10 +372,6 @@ export function JournalReview({
       }
     });
   }
-  /**
-   * 支払先をまとめて紐づける・外す（1 件の支払先の欄からも、同じ書類の仕訳を含めて同じ経路で送る）。
-   * 支払先は公開内容を変えないので、公開中の仕訳でも送れる。紐づけ元は「手動」として記録される。
-   */
   function linkPayee(entriesToLink: readonly ReviewEntry[], payeeId: string | null) {
     const targets = entriesToLink.map((e) => ({ id: e.id, updatedAt: e.updatedAt }));
     startTransition(async () => {
@@ -458,7 +422,6 @@ export function JournalReview({
       }
     });
   }
-  /** 帳簿の未採番の書類に領収書等番号を振る（採番済みの番号は変えない） */
   function assignReceiptNumbers() {
     startTransition(async () => {
       try {
@@ -482,7 +445,6 @@ export function JournalReview({
       }
     });
   }
-  /** 支出の徴難を付ける・外す（外すと事情も消える）。公開内容は変えないので公開中の仕訳でも送れる */
   function setReceiptAbsent(entry: ReviewEntry, receiptAbsent: boolean) {
     startTransition(async () => {
       try {
@@ -503,7 +465,6 @@ export function JournalReview({
       }
     });
   }
-  /** 支出の仕訳の法定区分を上書きする・上書きを外す（#1880）。公開内容を変えるので公開中の仕訳では送らない */
   function setLegalCategoryOverride(
     entry: ReviewEntry,
     override: LegalCategoryOverrideInput | null,
@@ -529,7 +490,6 @@ export function JournalReview({
       }
     });
   }
-  /** 徴難の支出の徴し難かった事情を保存する（空欄なら削除）。公開内容は変えないので公開中の仕訳でも送れる */
   function saveReceiptAbsenceReason(entry: ReviewEntry, reason: string) {
     startTransition(async () => {
       try {
@@ -554,14 +514,12 @@ export function JournalReview({
       }
     });
   }
-  /** 書類ファイルを 1 つ置いてから、紐づけ・差し替えの action に渡す */
   function sendDocument(
     entry: ReviewEntry,
     file: File,
     action: typeof attachJournalDocument,
     done: string,
   ) {
-    // 上限を超えるファイルは、アップロードする前に理由を出す
     const sizeError = documentFileSizeError([file]);
     if (sizeError) {
       toast.error(sizeError);
@@ -569,7 +527,6 @@ export function JournalReview({
     }
     startTransition(async () => {
       try {
-        // ファイル本体はストレージへ直接置き、action にはキーだけを渡す（#1824）
         const uploaded = await uploadResearchFundDocuments(target, [file]);
         if (!uploaded.success) {
           toast.error(uploaded.error);
@@ -624,11 +581,6 @@ export function JournalReview({
       }
     });
   }
-  /**
-   * 選んだ仕訳を保存する（approve なら確認済にもする）。編集ビューで立替者を変えていれば
-   * （advancedBy が null でなければ）、仕訳の保存が成功したあとに続けて立替者も送る。
-   * 立替者の更新も画面の持つ更新時刻で同時更新を検出するので、仕訳の保存が返す保存後の更新時刻で送る。
-   */
   function save(input: JournalEdit, approve: boolean, advancedBy: string | null) {
     if (!selected) return;
     const entry = selected;
@@ -663,7 +615,6 @@ export function JournalReview({
       }
     });
   }
-  /** 仕訳の保存に続けて立替者を送る。失敗したら、仕訳は保存済みで立替者だけが失敗したと分かるように出す */
   async function saveAdvancedByAfter(
     entry: ReviewEntry,
     updatedAt: string,
@@ -757,12 +708,10 @@ export function JournalReview({
       }
     });
   }
-  // 二重スキャンの警告は下書きにだけ出す（確認済にする前に気づけるように）
   const duplicatesOf = (entry: ReviewEntry) =>
     entry.status === "draft" && entry.documentId !== null
       ? (duplicates[entry.documentId] ?? [])
       : [];
-  // 絞り込みを変えるときは、未保存の変更を確認してから選択とチェックを外す
   function changeFilter(apply: () => void) {
     if (!allowLeave()) return;
     apply();
@@ -771,7 +720,6 @@ export function JournalReview({
   }
   const unsettledCount = unsettledSummary.reduce((sum, row) => sum + row.count, 0);
   const unsettledTotal = unsettledSummary.reduce((sum, row) => sum + row.total, 0);
-  // まとめて操作バーのボタン（表示条件を満たすものだけ。並び順のまま右端が primary）
   const bulkActions = (
     [
       { shown: true, label: "選択を解除", variant: "outline", onSelect: () => setChecked([]) },
@@ -1073,8 +1021,6 @@ export function JournalReview({
                 onDiscard={() => setDiscarding(true)}
                 onUnpublish={() => setUnpublishing(true)}
                 onRevertToDraft={revertToDraft}
-                // 事務所内の管理の更新後は router.refresh() で編集フォームが作り直されるので、
-                // 仕訳の編集フォームに未保存の変更があるときは、どの操作でも先に確認する
                 onSetAdvancedBy={(advancedBy) => {
                   if (allowLeave()) assignAdvancedBy([selected], advancedBy);
                 }}
@@ -1353,7 +1299,6 @@ export function JournalReview({
         </DialogContent>
       </Dialog>
       <PayeeLinkDialog
-        // 開くたびに選んだ仕訳の支払先から選び直せるよう、開閉で作り直す
         key={`payee-link:${linkingChecked}`}
         open={linkingChecked}
         onOpenChange={setLinkingChecked}
@@ -1440,7 +1385,6 @@ const chipTones = {
     on: "border-subtle-foreground bg-subtle-foreground text-primary-foreground",
   },
 };
-/** ツールバーの要対応チップ（押すと絞り込みを ON/OFF する） */
 function FilterChip({
   pressed,
   tone,

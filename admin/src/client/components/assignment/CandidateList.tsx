@@ -9,7 +9,6 @@ interface CandidateListProps {
   className?: string;
 }
 
-/** 紐付け候補一覧の枠（弱い罫線 `#E5E5E5`・角丸 8px・縦スクロール）。 */
 export function CandidateList({ children, className }: CandidateListProps) {
   return (
     <div className={cn("max-h-64 overflow-y-auto rounded-lg border border-border-soft", className)}>
@@ -22,7 +21,6 @@ interface CandidateGroupLabelProps {
   children: ReactNode;
 }
 
-/** 候補一覧内のグループ見出し（提案 / すべて / 寄付者種別など）。 */
 export function CandidateGroupLabel({ children }: CandidateGroupLabelProps) {
   return (
     <div className="bg-secondary px-3 py-1.5 text-[11px] font-semibold tracking-[0.06em] text-subtle-foreground">
@@ -37,9 +35,6 @@ interface CandidateListItemProps {
   children: ReactNode;
 }
 
-/**
- * 候補一覧の 1 行。ラジオ風の丸（選択時 teal）+ 内容。選択行は accent 背景。
- */
 export function CandidateListItem({ selected, onSelect, children }: CandidateListItemProps) {
   return (
     <button
@@ -70,7 +65,6 @@ interface CandidateEmptyProps {
   children: ReactNode;
 }
 
-/** 候補が 0 件のときの表示。 */
 export function CandidateEmpty({ children }: CandidateEmptyProps) {
   return <div className="px-3 py-4 text-center text-sm text-muted-foreground">{children}</div>;
 }

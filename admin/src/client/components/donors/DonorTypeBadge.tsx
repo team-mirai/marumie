@@ -5,7 +5,6 @@ interface DonorTypeBadgeProps {
   donorType: DonorType;
 }
 
-/** 寄付者種別のピルバッジ（11px/700・1.5px 枠）。個人=teal / 法人=グレー / 政治団体=黒枠。 */
 export function DonorTypeBadge({ donorType }: DonorTypeBadgeProps) {
   const badge = resolveDonorTypeBadge(donorType);
   return (

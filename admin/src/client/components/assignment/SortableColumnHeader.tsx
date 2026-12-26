@@ -6,18 +6,12 @@ import { cn } from "@/client/lib";
 
 interface SortableColumnHeaderProps {
   label: string;
-  /** この列で現在ソートしているか */
   active: boolean;
   order: "asc" | "desc";
   onClick: () => void;
-  /** 金額列など右寄せの見出しで使う */
   align?: "left" | "right";
 }
 
-/**
- * 紐付け一覧のソート可能な列見出し。文字は th と同じ 12px/700、
- * ソート方向は Phosphor のキャレットで示す（アクティブ列は teal）。
- */
 export function SortableColumnHeader({
   label,
   active,

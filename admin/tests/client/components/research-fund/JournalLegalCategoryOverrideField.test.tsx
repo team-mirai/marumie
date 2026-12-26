@@ -9,7 +9,6 @@ import type {
   ReviewEntry,
 } from "@/server/contexts/research-fund/domain/models/journal-review";
 
-// アイコンは ESM のみで配布されているので、テストでは空の要素に置き換える
 jest.mock(
   "@phosphor-icons/react/dist/ssr",
   () => new Proxy({}, { get: (_, name) => (name === "__esModule" ? false : () => null) }),
@@ -81,7 +80,6 @@ describe("JournalLegalCategoryOverrideField（#1880）", () => {
     expect(screen.queryByRole("option", { name: "④ 事務所費" })).toBeNull();
     const save = screen.getByRole("button", { name: "上書きを保存" });
     fireEvent.change(select, { target: { value: "research" } });
-    // 理由が無ければ保存できない
     expect((save as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("上書きの理由"), { target: { value: "提出済みの報告書に合わせる" } });
     fireEvent.click(save);

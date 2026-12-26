@@ -81,7 +81,6 @@ export function JournalPublication({
   const router = useRouter();
   const [checked, setChecked] = useState<readonly string[]>([]);
   const [pending, startTransition] = useTransition();
-  // 書類の公開用の版が作成済みでない仕訳は公開できないので、選べるのはそれ以外だけ（#1803）
   const candidateIds = useMemo(
     () =>
       candidates
@@ -90,7 +89,6 @@ export function JournalPublication({
     [candidates],
   );
   const blockedCount = candidates.length - candidateIds.length;
-  // 選んだ後の再読み込みで公開できなくなった仕訳は、表示・プレビュー・公開のいずれでも選択として扱わない
   const selectedIds = useMemo(
     () => checked.filter((id) => candidateIds.includes(id)),
     [checked, candidateIds],
@@ -232,7 +230,6 @@ export function JournalPublication({
                 件は公開できません。まる見えには原本ではなく公開用の版を表示します。
               </p>
             )}
-            {/* 担当外でも候補は選べる（AFTER のプレビューは閲覧のため）。無効にするのは公開ボタンだけ */}
             <WriteFieldset>
               <Button
                 className="mt-3.5 w-full"

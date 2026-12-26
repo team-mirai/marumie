@@ -10,7 +10,6 @@ import CurrentBalance from "@/client/components/balance-snapshots/CurrentBalance
 import { apiClient } from "@/client/lib/api-client";
 
 interface BalanceSnapshotsClientProps {
-  /** グローバル対象（サイドバー上部）で選択中の政治団体 */
   politicalOrganizationId: string;
 }
 
@@ -58,13 +57,10 @@ export default function BalanceSnapshotsClient({
 
       await createBalanceSnapshot(data);
 
-      // TODO: 成功メッセージを表示
       console.log("Balance snapshot created successfully");
 
-      // データを再取得してリストを更新
       await loadSnapshots(politicalOrganizationId);
     } catch (error) {
-      // TODO: エラーメッセージを表示
       console.error("Failed to create balance snapshot:", error);
     }
   };

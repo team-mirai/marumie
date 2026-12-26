@@ -121,7 +121,7 @@ export function TargetSelector({ collapsed }: { collapsed: boolean }) {
                             JSON.stringify({ destination: result.destination, nonce: Date.now() }),
                           );
                         } catch {
-                          /* cookie による保持は継続する */
+                          // why: ブラウザの設定によっては localStorage に触れるだけで例外になる
                         }
                         window.location.assign(result.destination);
                       } catch {

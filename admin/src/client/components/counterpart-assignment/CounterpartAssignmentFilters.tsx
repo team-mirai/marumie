@@ -32,10 +32,6 @@ interface CounterpartAssignmentFiltersProps {
   onChange: (values: Partial<CounterpartAssignmentFilterValues>) => void;
 }
 
-/**
- * 取引先紐付け一覧の絞り込み。カテゴリ select・検索 input はピル（黒 1.5px 枠・13px）、
- * チェックボックスは 2 行目にまとめる。
- */
 export function CounterpartAssignmentFilters({
   values,
   categoryOptions,

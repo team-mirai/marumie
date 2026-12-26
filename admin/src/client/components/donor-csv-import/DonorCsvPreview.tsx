@@ -69,10 +69,6 @@ const TABS: TabDefinition[] = [
 
 const PER_PAGE = 10;
 
-/**
- * 寄付者 CSV のプレビュー（白カード・テーブル罫線ルールは取引一覧と同一）。
- * プレビューの取得は親（DonorCsvImportClient）が行い、本コンポーネントは表示と実行ボタンを担う。
- */
 export default function DonorCsvPreview({
   result,
   onImport,

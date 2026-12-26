@@ -27,7 +27,6 @@ const COLUMNS: { key: StatisticsColumn; label: string }[] = [
   { key: "expense", label: "支出" },
 ];
 
-/** 取り込み状態 × 取引種別ごとの件数・金額サマリ。 */
 export default function StatisticsTable({ statistics }: StatisticsTableProps) {
   return (
     <div>

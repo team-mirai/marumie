@@ -9,13 +9,8 @@ interface ClientPaginationProps {
   onPageChange: (page: number) => void;
 }
 
-/** 「前へ / 次へ」ピルを StaticPagination と同じ寸法（px-4 / py-7px / 12px 文字）に揃える */
 const pillButtonClass = "h-auto gap-1.5 px-4 py-[7px] text-xs has-[>svg]:px-4";
 
-/**
- * クライアント側の状態でページを切り替えるページネーション。
- * 見た目は `StaticPagination` に揃える（「前へ / 次へ」の黒枠白ピルと、中央に Poppins の「現在 / 総数」表示）。
- */
 export function ClientPagination({ currentPage, totalPages, onPageChange }: ClientPaginationProps) {
   if (totalPages <= 0) return null;
 

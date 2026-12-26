@@ -8,12 +8,6 @@ interface PoliticalOrganizationCardProps {
   organization: PoliticalOrganization;
 }
 
-/**
- * 政治団体一覧の 1 団体カード。
- * 白・黒 1px 枠・角丸 8px・padding 22px 26px（ハンドオフ「3. 政治団体一覧」）。
- * E2E がカードを「h3 の祖先で class に border を含む div」として探すため、
- * ルート要素は div のまま `border` クラスを保持すること。
- */
 export function PoliticalOrganizationCard({ organization }: PoliticalOrganizationCardProps) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-5 rounded-lg border border-border bg-card px-[26px] py-[22px]">

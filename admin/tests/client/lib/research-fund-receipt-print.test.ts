@@ -9,7 +9,6 @@ import {
   receiptLabel,
 } from "@/client/lib/research-fund-receipt-print";
 
-// 1×1 の PNG
 const PNG = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64"));
 
 async function pdfWithPages(count: number): Promise<Uint8Array> {
@@ -27,7 +26,6 @@ describe("placeInBox", () => {
     expect(placeInBox(100, 100, 0, box)).toEqual({ x: 60, y: 320, scale: 1, rotate: 0 });
   });
   test("90 度回転したページは、回転後の縦横で収め、枠の左下に来るよう原点をずらす", () => {
-    // 幅 800 × 高さ 200 のページを 90 度回すと 200 × 800 に見える → scale 0.5 で 100 × 400
     expect(placeInBox(800, 200, 90, box)).toEqual({ x: 60, y: 420, scale: 0.5, rotate: -90 });
     expect(placeInBox(800, 200, 270, box)).toEqual({ x: 160, y: 20, scale: 0.5, rotate: 90 });
     expect(placeInBox(200, 400, 180, box)).toEqual({ x: 210, y: 420, scale: 1, rotate: 180 });
@@ -38,14 +36,12 @@ describe("placeInBox", () => {
   });
 });
 
-/** EXIF の Orientation だけを持つ JPEG の先頭部分（APP1 → SOS） */
 function jpegHeader(orientation: number, littleEndian: boolean): Uint8Array {
   const tiff = littleEndian
     ? [0x49, 0x49, 0x2a, 0x00, 0x08, 0x00, 0x00, 0x00, 0x01, 0x00, 0x12, 0x01, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00, orientation, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
     : [0x4d, 0x4d, 0x00, 0x2a, 0x00, 0x00, 0x00, 0x08, 0x00, 0x01, 0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, orientation, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00];
   const app1 = [0x45, 0x78, 0x69, 0x66, 0x00, 0x00, ...tiff];
   const length = app1.length + 2;
-  // APP0（JFIF）を先に置き、APP1 まで読み飛ばせることも確かめる
   const app0 = [0xff, 0xe0, 0x00, 0x04, 0x00, 0x00];
   return Uint8Array.from([0xff, 0xd8, ...app0, 0xff, 0xe1, length >> 8, length & 0xff, ...app1, 0xff, 0xda, 0x00, 0x02]);
 }

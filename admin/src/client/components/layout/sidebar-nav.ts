@@ -1,11 +1,6 @@
 import type { AdminTarget } from "@/server/contexts/shared/domain/models/admin-target";
 import { type UserRole, UserRoleModel } from "@/server/contexts/auth/domain/models/user-role";
 
-/**
- * サイドバーの nav 項目に使う Phosphor アイコンの識別子。
- * 実際のアイコンコンポーネントへの対応は Sidebar.tsx 側で行う
- * （このモジュールは純粋なデータ / 判定ロジックのみを持ち、ユニットテスト可能に保つ）。
- */
 export type NavIconName =
   | "user"
   | "bank"
@@ -26,9 +21,7 @@ type NavItem = {
   href: string;
   label: string;
   icon: NavIconName;
-  /** この項目の機能を使えるロール（admin は常に使える） */
   role: UserRole;
-  /** 同期用インポートが有効な環境（非本番 かつ DATA_SYNC_IMPORT_ENABLED=true）でのみ表示する */
   syncImportOnly?: boolean;
   badge?: number;
 };
@@ -38,9 +31,6 @@ type NavSection = {
   items: NavItem[];
 };
 
-// アイコン対応表はデザインハンドオフ README「1. サイドバー」節が正
-
-/** 対象が未選択でも操作できる「まず対象を選ぶ／作る」ための入口。 */
 const TARGET_MANAGEMENT_SECTION: NavSection = {
   title: "対象の管理",
   items: [
@@ -50,7 +40,6 @@ const TARGET_MANAGEMENT_SECTION: NavSection = {
   ],
 };
 
-/** 調研費の同期用エクスポート。議員室を画面で選ぶので、対象の選択に関わらず出す。 */
 const RESEARCH_FUND_SYNC_EXPORT_ITEM: NavItem = {
   href: "/research-fund-sync-export",
   label: "調研費の同期用エクスポート",
@@ -58,7 +47,6 @@ const RESEARCH_FUND_SYNC_EXPORT_ITEM: NavItem = {
   role: "admin",
 };
 
-/** 調研費の同期用インポート。ファイルに入っている議員室を置き換えるので、対象の選択に関わらず出す。 */
 const RESEARCH_FUND_SYNC_IMPORT_ITEM: NavItem = {
   href: "/research-fund-sync-import",
   label: "調研費の同期用インポート",
@@ -67,13 +55,11 @@ const RESEARCH_FUND_SYNC_IMPORT_ITEM: NavItem = {
   syncImportOnly: true,
 };
 
-/** 対象が政治団体以外（未選択・議員室）のときのデータ同期セクション。 */
 const RESEARCH_FUND_SYNC_SECTION: NavSection = {
   title: "データ同期",
   items: [RESEARCH_FUND_SYNC_EXPORT_ITEM, RESEARCH_FUND_SYNC_IMPORT_ITEM],
 };
 
-/** 政治団体（× 年度）が選ばれていて初めて操作できるセクション。 */
 const ORGANIZATION_SECTIONS: NavSection[] = [
   {
     title: "データ取り込み",
@@ -136,18 +122,10 @@ const ORGANIZATION_SECTIONS: NavSection[] = [
   },
 ];
 
-/** 環境によって出し分ける nav 項目の可否。サーバー側で判定した結果を渡す。 */
 type NavEnvironment = {
-  /** 同期用インポートが利用できる環境か（既定は不可。本番では必ず false） */
   syncImportEnabled?: boolean;
 };
 
-/**
- * ユーザーのロールと現在のグローバル対象に応じて表示可能な nav セクションを返す。
- * 各項目はその機能を使えるロール（admin は全項目）にのみ表示し、項目が空になったセクションは除外する。
- * 対象が未選択のときは、開いても「政治団体が選択されていません」としか言えない
- * データ取り込み・報告書のセクションを出さず、対象の管理だけに絞る。
- */
 export function getVisibleNavSections(
   userRoles: readonly UserRole[],
   target: AdminTarget | null = null,
@@ -236,10 +214,6 @@ export function getVisibleNavSections(
     .filter((section) => section.items.length > 0);
 }
 
-/**
- * 現在のパスが nav 項目に対応する画面かを判定する。
- * ルート以外は前方一致（配下の詳細画面でも親項目をアクティブにする）。
- */
 export function isNavItemActive(pathname: string, href: string): boolean {
   if (href === "/politicians")
     return (

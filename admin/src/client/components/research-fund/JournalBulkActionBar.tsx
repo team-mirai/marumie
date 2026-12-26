@@ -11,17 +11,12 @@ import {
 
 export interface BulkAction {
   label: string;
-  /** default（primary）は幅が足りなくてもバーに残す。それ以外は「…」メニューに入る */
   variant: "default" | "outline" | "destructive";
   onSelect: () => void;
 }
 
 const buttonClass = "h-[30px] px-3 text-xs";
 
-/**
- * 一覧カードの下部に重ねる、まとめて操作バー。
- * 全部のボタンが 1 行に収まらないときは、primary 以外を「…」メニューに入れる。
- */
 export function JournalBulkActionBar({
   count,
   mixed,
@@ -29,7 +24,6 @@ export function JournalBulkActionBar({
   actions,
 }: {
   count: number;
-  /** 状態が混ざった選択か（見出しと補足を変える） */
   mixed: boolean;
   pending: boolean;
   actions: readonly BulkAction[];
@@ -44,7 +38,6 @@ export function JournalBulkActionBar({
     const heading = headingRef.current;
     const measure = measureRef.current;
     if (!bar || !heading || !measure) return;
-    // 見出しと、全部のボタンを 1 行に並べた幅（測定用の不可視の複製）がバーの内側に収まるかで決める
     const update = () => {
       const style = getComputedStyle(bar);
       const inner =

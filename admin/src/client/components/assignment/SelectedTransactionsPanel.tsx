@@ -11,16 +11,11 @@ interface SelectedTransactionSummary {
 interface SelectedTransactionsPanelProps {
   transactions: SelectedTransactionSummary[];
   title: string;
-  /** 一覧の下に置く補足（寄付者種別の制約など） */
   footer?: ReactNode;
 }
 
 const MAX_VISIBLE = 10;
 
-/**
- * 紐付けダイアログ左側の「選択中の取引」一覧。日付は `YYYY.MM.DD`、金額は Poppins で表示し、
- * 罫線はテーブル行と同じ `#E5E5E5`。
- */
 export function SelectedTransactionsPanel({
   transactions,
   title,

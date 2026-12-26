@@ -25,7 +25,6 @@ const PER_PAGE = 10;
 
 interface CsvPreviewProps {
   result: PreviewMfCsvResult;
-  /** カード右下に置くアクション（保存ボタンなど） */
   footer?: ReactNode;
 }
 
@@ -33,10 +32,6 @@ function tabLabel(tab: PreviewTab): string {
   return tab === "all" ? "全件" : resolvePreviewStatusBadge(tab).label;
 }
 
-/**
- * CSV 取り込みプレビュー（白カード・テーブル罫線ルールは取引一覧と同一）。
- * プレビューの取得は親（CsvUploadClient）が行い、本コンポーネントは表示のみを担う。
- */
 export default function CsvPreview({ result, footer }: CsvPreviewProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const [activeTab, setActiveTab] = useState<PreviewTab>("all");

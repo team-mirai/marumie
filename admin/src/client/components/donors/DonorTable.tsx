@@ -21,10 +21,6 @@ interface DonorTableProps {
   onUpdate: () => void;
 }
 
-/**
- * 寄付者マスタの一覧テーブル。取引先マスタと同じ語彙
- * （ヘッダー下黒 1.5px・行 #E5E5E5・使用数 Poppins 右寄せ・操作列は小ピル）。
- */
 export function DonorTable({ donors, onUpdate }: DonorTableProps) {
   const [editingDonor, setEditingDonor] = useState<DonorWithUsage | null>(null);
 

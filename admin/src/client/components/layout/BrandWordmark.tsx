@@ -5,15 +5,6 @@ interface BrandWordmarkProps {
   className?: string;
 }
 
-/**
- * 「みらいまる見え政治資金」+「ADMIN CONSOLE」の文字ヘッダー。
- * ロゴ画像は置かず文字のみで表現する（ブランドガイド上、ロゴの改変・多用を避けるため）。
- * サイドバーと公開画面（ログイン等）のカードで同じ表現を共有する。
- * 値はデザインハンドオフ（docs/reference/design_handoff_admin_redesign/README.md「1. サイドバー」）が正。
- *
- * ステージングでのみ「STAGING」のピルを足して、本番と取り違えたまま操作する事故を防ぐ。
- * 本番・ローカルでは何も描かないので、既存の見た目は変わらない。
- */
 export function BrandWordmark({ className }: BrandWordmarkProps) {
   const isStaging = isStagingTargetEnv(DEPLOY_TARGET_ENV);
 

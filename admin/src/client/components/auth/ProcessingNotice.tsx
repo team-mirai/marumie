@@ -5,10 +5,6 @@ interface ProcessingNoticeProps {
   description: string;
 }
 
-/**
- * ログイン画面で招待・パスワード再設定トークンを処理中に、カードの下に出す通知。
- * 白カード（黒1px枠・角丸8px）+ teal スピナー。
- */
 export function ProcessingNotice({ title, description }: ProcessingNoticeProps) {
   return (
     <div

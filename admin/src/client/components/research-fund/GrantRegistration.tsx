@@ -33,9 +33,7 @@ export function GrantRegistration({
 }) {
   const router = useRouter();
   const [pendingMonth, setPendingMonth] = useState<string | null>(null);
-  // 支給日を変えた月だけ持つ。未入力の月は既定日（当選月は当選日、それ以外は1日）で登録する。
   const [entryDates, setEntryDates] = useState<Record<string, string>>({});
-  // 金額を変えた月だけ持つ。未入力の月は自動計算の額（当選月は日割）で登録する。
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
 
@@ -48,7 +46,6 @@ export function GrantRegistration({
           target.bookId,
           month,
           entryDate,
-          // 空欄は 0 になりサーバー側の検証で弾かれる。
           Number(amount),
         );
         if (!result.success) {

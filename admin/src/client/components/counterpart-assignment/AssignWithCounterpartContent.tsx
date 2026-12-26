@@ -20,10 +20,6 @@ interface AssignWithCounterpartContentProps {
   onCancel: () => void;
 }
 
-/**
- * 取引先紐付けダイアログの本体。左に選択中の取引、右に「既存から選択 / 新規作成」タブ。
- * 確定は teal 塗り、キャンセルは黒枠白のピル。
- */
 export function AssignWithCounterpartContent({
   transactions,
   allCounterparts,

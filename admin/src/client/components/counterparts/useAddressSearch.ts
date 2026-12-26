@@ -8,13 +8,8 @@ import type {
   AddressSearchResult,
 } from "@/server/contexts/report/presentation/types/address-search";
 
-type AddressInputPhase =
-  | "initial" // 初期状態（ボタンのみ）
-  | "searching" // 検索中
-  | "results" // 検索結果表示
-  | "confirmed"; // 確定後（Input表示）
+type AddressInputPhase = "initial" | "searching" | "results" | "confirmed";
 
-/** 名称と検索ヒントから住所候補を引く。既定は政治資金の取引先の住所検索 */
 export type SearchAddress = (companyName: string, hint?: string) => Promise<AddressSearchResult>;
 
 interface UseAddressSearchProps {
@@ -24,14 +19,12 @@ interface UseAddressSearchProps {
 }
 
 interface UseAddressSearchReturn {
-  // 状態
   phase: AddressInputPhase;
   address: string;
   searchResult: AddressSearchResult | null;
   hint: string;
   isSearching: boolean;
 
-  // アクション（検索が終わると解決する）
   startSearch: () => Promise<void>;
   reSearch: () => Promise<void>;
   selectCandidate: (candidate: AddressCandidate) => void;

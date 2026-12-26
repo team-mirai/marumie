@@ -8,7 +8,6 @@ interface DonorCsvRowProps {
   row: PreviewDonorCsvRow;
 }
 
-/** 寄付者 CSV プレビューの 1 行。日付は YYYY.MM.DD、金額は Poppins 右寄せ、カテゴリは取引一覧と同じピル。 */
 export default function DonorCsvRow({ row }: DonorCsvRowProps) {
   const badge = resolveDonorCsvStatusBadge(row.status);
   const transaction = row.transaction;

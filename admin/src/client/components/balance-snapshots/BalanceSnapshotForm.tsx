@@ -36,7 +36,7 @@ export default function BalanceSnapshotForm({
       return true;
     }
 
-    // 入力値（YYYY-MM-DD）は Date が UTC の 0 時として読むので、サーバーに送るのと同じ暦日で判定される
+    // why: Date は YYYY-MM-DD だけの文字列を UTC の 0 時として読む
     const error = BalanceSnapshot.validateSnapshotDate(new Date(dateValue));
     setDateError(error ?? "");
     return error === null;
@@ -52,13 +52,12 @@ export default function BalanceSnapshotForm({
     e.preventDefault();
     if (!snapshotDate || !balance) return;
 
-    // 送信前に再度日付をチェック
     if (!validateDate(snapshotDate)) {
       return;
     }
 
     setIsSubmitting(true);
-    setSuccessMessage(""); // 前回のメッセージをクリア
+    setSuccessMessage("");
     try {
       await onSubmit({
         politicalOrganizationId,
@@ -66,12 +65,10 @@ export default function BalanceSnapshotForm({
         balance: parseFloat(balance),
       });
 
-      // 成功時の処理
       setSuccessMessage("残高スナップショットが正常に登録されました");
       setSnapshotDate("");
       setBalance("");
 
-      // 3秒後にメッセージを消す
       setTimeout(() => {
         setSuccessMessage("");
       }, 3000);
