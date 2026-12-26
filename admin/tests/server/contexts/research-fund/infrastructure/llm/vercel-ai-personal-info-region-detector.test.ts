@@ -35,7 +35,7 @@ describe("VercelAIPersonalInfoRegionDetector（LLM のみモック、SDK の構�
     else process.env.RESEARCH_FUND_MASKING_MODEL = originalModel;
   });
 
-  it("画像の大きさを伝えたプロンプトと画像を渡し、返った矩形を返す", async () => {
+  it("画像の大きさを伝えたプロンプトと画像を渡し、返った矩形を、塗る理由を表示する種類の名前に直して返す", async () => {
     const model = mockOutput(
       JSON.stringify({
         regions: [{ label: "議員の電話番号", x: 10, y: 20, width: 300, height: 24 }],
@@ -44,7 +44,7 @@ describe("VercelAIPersonalInfoRegionDetector（LLM のみモック、SDK の構�
 
     const regions = await detector.detect(page);
 
-    expect(regions).toEqual([{ x: 10, y: 20, width: 300, height: 24 }]);
+    expect(regions).toEqual([{ x: 10, y: 20, width: 300, height: 24, label: "電話番号" }]);
     expect(anthropic).toHaveBeenCalledWith("claude-opus-5-5");
     const [call] = model.doGenerateCalls;
     expect(call.prompt[0]).toEqual({

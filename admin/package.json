@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "biome check",
     "type-check": "tsc --noEmit",
+    "generate:masking-label-glyphs": "tsx scripts/generate-masking-label-glyphs.ts",
     "test": "NODE_OPTIONS=\"$NODE_OPTIONS --experimental-vm-modules\" jest",
     "test:watch": "NODE_OPTIONS=\"$NODE_OPTIONS --experimental-vm-modules\" jest --watch",
     "test:coverage": "NODE_OPTIONS=\"$NODE_OPTIONS --experimental-vm-modules\" jest --coverage",
@@ -54,6 +55,7 @@
     "zod": "^4.3.4"
   },
   "devDependencies": {
+    "@pdf-lib/fontkit": "1.1.1",
     "@playwright/test": "^1.57.0",
     "@tailwindcss/postcss": "^4.1.18",
     "@testing-library/dom": "^10.4.2",

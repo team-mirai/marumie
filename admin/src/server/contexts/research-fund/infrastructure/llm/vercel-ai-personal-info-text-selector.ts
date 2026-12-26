@@ -2,6 +2,7 @@ import "server-only";
 import { anthropic } from "@ai-sdk/anthropic";
 import { generateText, Output } from "ai";
 import { z } from "zod";
+import { MaskingLabelPolicy } from "@/server/contexts/research-fund/domain/models/masking-label";
 import type { PersonalInfoTextSelector } from "@/server/contexts/research-fund/domain/repositories/personal-info-text-selector.interface";
 import type { MaskingTarget } from "@/server/contexts/research-fund/domain/services/masking-target-locator";
 import {
@@ -46,7 +47,7 @@ export class VercelAIPersonalInfoTextSelector implements PersonalInfoTextSelecto
     return output.targets.map(({ line, text, label }) => ({
       lineIndex: line === null || line < 1 || line > page.lines.length ? null : line - 1,
       text,
-      label,
+      label: MaskingLabelPolicy.fromAnswer(label),
     }));
   }
 }

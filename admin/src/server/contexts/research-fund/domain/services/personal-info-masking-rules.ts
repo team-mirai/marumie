@@ -1,3 +1,4 @@
+import type { MaskingLabel } from "@/server/contexts/research-fund/domain/models/masking-label";
 import {
   type PageText,
   PageTextPolicy,
@@ -27,7 +28,7 @@ export function findRuleMaskingTargets(text: PageText): MaskingTarget[] {
   );
   const targets: MaskingTarget[] = [];
   const seen = new Set<string>();
-  const add = (lineIndex: number, found: Found, label: string) => {
+  const add = (lineIndex: number, found: Found, label: MaskingLabel) => {
     const trimmed = found.value.trim();
     if (trimmed === "") return;
     const index = found.index + (found.value.length - found.value.trimStart().length);
@@ -59,7 +60,7 @@ interface Found {
 // ─── 形で決まるもの ─────────────────────────────────────────
 
 interface ShapeRule {
-  label: string;
+  label: MaskingLabel;
   find: (line: string) => Found[];
 }
 
@@ -72,7 +73,7 @@ const MOBILE = /(?<![0-9])0[789]0[-\s]?[0-9]{4}[-\s]?[0-9]{4}(?![0-9])/g;
 
 const SHAPE_RULES: ShapeRule[] = [
   { label: "メールアドレス", find: (line) => matches(line, EMAIL) },
-  { label: "携帯電話の番号", find: (line) => matches(line, MOBILE) },
+  { label: "電話番号", find: (line) => matches(line, MOBILE) },
 ];
 
 function matches(line: string, pattern: RegExp): Found[] {
@@ -88,7 +89,7 @@ function matches(line: string, pattern: RegExp): Found[] {
 type HeadingValue = "code" | "name" | "account";
 
 interface HeadingRule {
-  label: string;
+  label: MaskingLabel;
   heading: RegExp;
   value: HeadingValue;
 }

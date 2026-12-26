@@ -191,7 +191,7 @@ describe("findRuleMaskingTargets", () => {
 
     // 「お客様番号 」の 6 文字の後ろから最後の文字まで（余白は 6 画素）
     expect(located).toEqual({
-      regions: [{ x: 100 + 6 * 20 - 6, y: 94, width: 12 * 20 + 12, height: 42 }],
+      regions: [{ x: 100 + 6 * 20 - 6, y: 94, width: 12 * 20 + 12, height: 42, label: "お客様番号" }],
       unresolved: [],
     });
   });
@@ -203,7 +203,7 @@ describe("findRuleMaskingTargets", () => {
 
     // 「会員番号 」の 5 文字の後ろの 4 文字だけ
     expect(located).toEqual({
-      regions: [{ x: 100 + 5 * 20 - 6, y: 94, width: 4 * 20 + 12, height: 42 }],
+      regions: [{ x: 100 + 5 * 20 - 6, y: 94, width: 4 * 20 + 12, height: 42, label: "会員番号" }],
       unresolved: [],
     });
   });
@@ -215,7 +215,7 @@ describe("findRuleMaskingTargets", () => {
 
     // 1 行目の「カード名義 」の 6 文字の後ろから、最後の文字（ｳ）まで
     expect(located).toEqual({
-      regions: [{ x: 100 + 6 * 20 - 6, y: 94, width: 8 * 20 + 12, height: 42 }],
+      regions: [{ x: 100 + 6 * 20 - 6, y: 94, width: 8 * 20 + 12, height: 42, label: "カード名義" }],
       unresolved: [],
     });
   });

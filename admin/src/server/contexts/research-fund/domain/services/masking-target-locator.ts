@@ -1,4 +1,8 @@
-import type { MaskingRegion } from "@/server/contexts/research-fund/domain/models/masking-region";
+import type { MaskingLabel } from "@/server/contexts/research-fund/domain/models/masking-label";
+import type {
+  LabeledMaskingRegion,
+  MaskingRegion,
+} from "@/server/contexts/research-fund/domain/models/masking-region";
 import type { PageText, TextChar } from "@/server/contexts/research-fund/domain/models/page-text";
 
 /**
@@ -8,7 +12,8 @@ import type { PageText, TextChar } from "@/server/contexts/research-fund/domain/
 export interface MaskingTarget {
   lineIndex: number | null;
   text: string;
-  label: string;
+  /** 塗った箇所に表示する種類の名前（#2236） */
+  label: MaskingLabel;
   /**
    * lineIndex の行を normalizeForMatching でそろえた文字列の中で、text が始まる位置。
    * 規則（#2235）が選んだ箇所だけを塗るために持つ（同じ行の同じ文字列、たとえば残高の数字を巻き込まない）。
@@ -19,8 +24,8 @@ export interface MaskingTarget {
 
 /** 塗る文字列を、ページ画像上の矩形に直した結果 */
 interface LocatedMaskingTargets {
-  /** 塗る矩形（ページ内に収めてある） */
-  regions: MaskingRegion[];
+  /** 塗る矩形と、そこに表示する種類の名前（矩形はページ内に収めてある） */
+  regions: LabeledMaskingRegion[];
   /**
    * 読み取った文字のどこにも見つからず、位置を決められなかった文字列。
    * 塗らずに済ませると漏れるので、呼び出し側が別の方法で塗る
@@ -47,6 +52,7 @@ export const DASHES = /[‐‑‒–—―−]/g;
  * 4. 示した行も無ければ unresolved として返す
  *
  * LLM と規則（#2235）が同じ文字列を選ぶと同じ矩形になるので、同じ矩形は 1 つにまとめる（塗った箇所の数を水増ししない）。
+ * まとめた矩形に表示する種類の名前は、先に選ばれた方のもの。
  */
 export function locateMaskingTargets(
   text: PageText,
@@ -54,7 +60,7 @@ export function locateMaskingTargets(
   page: { width: number; height: number },
 ): LocatedMaskingTargets {
   const lines = text.lines.map((line) => normalizeLine(line.chars));
-  const regions: MaskingRegion[] = [];
+  const regions: LabeledMaskingRegion[] = [];
   const unresolved: MaskingTarget[] = [];
 
   for (const target of targets) {
@@ -78,7 +84,7 @@ export function locateMaskingTargets(
     const located = spans.flatMap((span) => {
       const box = boundingBox(span);
       const region = box === null ? null : clip(pad(box), page);
-      return region === null ? [] : [region];
+      return region === null ? [] : [{ ...region, label: target.label }];
     });
     if (located.length === 0) unresolved.push(target);
     else

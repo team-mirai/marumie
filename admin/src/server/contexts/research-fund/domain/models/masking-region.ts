@@ -1,3 +1,5 @@
+import type { MaskingLabel } from "@/server/contexts/research-fund/domain/models/masking-label";
+
 /** 書類のページ画像（RGBA。1 画素 4 バイト、左上から行順） */
 export interface RasterImage {
   width: number;
@@ -11,4 +13,9 @@ export interface MaskingRegion {
   y: number;
   width: number;
   height: number;
+}
+
+/** 塗りつぶす矩形と、そこに表示する塗った情報の種類（#2236） */
+export interface LabeledMaskingRegion extends MaskingRegion {
+  label: MaskingLabel;
 }

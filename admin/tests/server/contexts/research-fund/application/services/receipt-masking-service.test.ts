@@ -1,5 +1,6 @@
 import { readFile } from "fs/promises";
 import { join } from "path";
+import { PDFiumLibrary } from "@hyzyla/pdfium";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import {
   detectionMaxEdge,
@@ -8,6 +9,7 @@ import {
   ReceiptMaskingService,
   toPageRegions,
 } from "@/server/contexts/research-fund/application/services/receipt-masking-service";
+import { LABEL_BRIGHTNESS } from "@/server/contexts/research-fund/application/services/masking-label-painter";
 import type { DocumentMime } from "@/server/contexts/research-fund/domain/models/document-format";
 import { MAX_MASKING_PAGES } from "@/server/contexts/research-fund/domain/models/document-masking";
 import type { RasterImage } from "@/server/contexts/research-fund/domain/models/masking-region";
@@ -97,15 +99,24 @@ function capturingCodec(): { codec: DocumentRasterCodec; pages: RasterImage[] } 
   return { codec, pages };
 }
 
-/** 矩形の範囲の画素のうち、黒く塗られた（R・G・B がどれも 0 の）画素の割合 */
-function blackRatio(image: RasterImage, region: { x: number; y: number; width: number; height: number }): number {
-  let black = 0;
+/**
+ * 矩形の範囲の画素のうち、塗って隠された画素の割合。
+ * 塗った矩形には種類の名前（#2236）を LABEL_BRIGHTNESS 以下の明るさで描くので、それより明るい画素（書類の白地）が残っていれば塗り残し
+ */
+function hiddenRatio(image: RasterImage, region: Box): number {
+  let hidden = 0;
   for (let y = region.y; y < region.y + region.height; y += 1)
     for (let x = region.x; x < region.x + region.width; x += 1) {
-      const [r, g, b] = pixel(image, x, y);
-      if (r === 0 && g === 0 && b === 0) black += 1;
+      if (Math.max(...pixel(image, x, y).slice(0, 3)) <= LABEL_BRIGHTNESS) hidden += 1;
     }
-  return black / (region.width * region.height);
+  return hidden / (region.width * region.height);
+}
+
+/** 矩形の範囲に、種類の名前の文字（明るい画素）が描かれているか */
+function hasLabelInk(image: RasterImage, region: Box): boolean {
+  for (let y = region.y; y < region.y + region.height; y += 1)
+    for (let x = region.x; x < region.x + region.width; x += 1) if (pixel(image, x, y)[0] >= 128) return true;
+  return false;
 }
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -150,7 +161,7 @@ function selectorFor(values: string[]) {
       calls.push(page);
       return values.flatMap((value) => {
         const lineIndex = page.lines.findIndex((line) => line.replace(/\s/g, "").includes(value));
-        return lineIndex === -1 ? [] : [{ lineIndex, text: value, label: "テスト" }];
+        return lineIndex === -1 ? [] : [{ lineIndex, text: value, label: "電話番号" as const }];
       });
     },
   };
@@ -289,10 +300,39 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
       width: Math.round(font.widthOfTextAtSize(text, 11) * scale),
       height: Math.round(14 * scale),
     });
-    expect(blackRatio(masked, inkBox(original, area(line.prefix, line.value)))).toBe(1);
+    const valueBox = inkBox(original, area(line.prefix, line.value));
+    expect(hiddenRatio(masked, valueBox)).toBe(1);
+    // 塗った箇所には種類の名前を描く
+    expect(hasLabelInk(masked, valueBox)).toBe(true);
     expect(paintedRatio(original, masked, inkBox(original, area(`${line.prefix}${line.value}${line.gap}`, line.amount)))).toBe(0);
     // 見出しも塗らない
     expect(paintedRatio(original, masked, inkBox(original, area("", line.prefix.trim())))).toBe(0);
+  }, RASTER_TIMEOUT_MS);
+
+  it("合成した書類の公開用の版は、塗った箇所に種類の名前が読める形で入り、塗る前の文字は取り出せない", async () => {
+    const source = await PDFDocument.create();
+    const font = await source.embedFont(StandardFonts.Helvetica);
+    source.addPage([595, 842]).drawText("Tel 090-1234-5678", { x: 50, y: 780, size: 16, font });
+    const bytes = await source.save();
+
+    // LLM は何も選ばず、携帯電話の番号を規則（#2235）が「電話番号」として塗る
+    const result = await buildService(codec).mask({ bytes, mime: "application/pdf" });
+
+    expect(result.regionCount).toBe(1);
+    // 公開用の版は画像だけの PDF で、文字は取り出せない
+    const library = await PDFiumLibrary.init();
+    const document = await library.loadDocument(result.bytes);
+    const text = [...document.pages()].map((page) => page.getText()).join("");
+    document.destroy();
+    library.destroy();
+    expect(text.trim()).toBe("");
+    // 公開用の版の画像を OCR で読むと、塗った番号は読めず、種類の名前が読める
+    const [published] = await renderAll(codec, result.bytes);
+    const read = (await new PaddleOcrPageTextReader().read(published)).lines.map((line) =>
+      line.chars.map((char) => char.text).join(""),
+    );
+    expect(read.join("\n")).toContain("電話番号");
+    expect(read.join("").replace(/\D/g, "")).not.toContain("09012345678");
   }, RASTER_TIMEOUT_MS);
 
   it("振込明細の画像は OCR で読み取り、「電話番号」欄の値だけを塗って、その下の行の「取扱番号」は塗らない", async () => {
@@ -318,7 +358,7 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
     expect(result.regionCount).toBe(1);
     const [masked] = pages;
     // 電話番号の文字はすべて塗られ、見出しと下の行の文字のまわりは 1 画素も塗られていない
-    expect(blackRatio(masked, inkBox(original, phone))).toBe(1);
+    expect(hiddenRatio(masked, inkBox(original, phone))).toBe(1);
     expect(paintedRatio(original, masked, inkBox(original, phoneLabel))).toBe(0);
     expect(paintedRatio(original, masked, inkBox(original, handlingNumber))).toBe(0);
     expect(paintedRatio(original, masked, inkBox(original, amount))).toBe(0);
@@ -331,7 +371,13 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
       .mockResolvedValueOnce([{ lineIndex: null, text: "読み取れていない番号", label: "会員番号" }])
       .mockResolvedValueOnce([]);
     const detect = jest.fn().mockImplementation(async (page: { width: number; height: number }) => [
-      { x: Math.floor(page.width / 2) - 50, y: Math.floor(page.height / 2) - 50, width: 100, height: 100 },
+      {
+        x: Math.floor(page.width / 2) - 50,
+        y: Math.floor(page.height / 2) - 50,
+        width: 100,
+        height: 100,
+        label: "会員番号",
+      },
     ]);
     const { codec: capturing, pages } = capturingCodec();
 
