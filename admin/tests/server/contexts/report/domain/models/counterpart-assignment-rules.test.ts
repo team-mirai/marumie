@@ -135,55 +135,69 @@ describe("counterpart-assignment-rules", () => {
     describe("経常経費（5万円閾値）", () => {
       it("5万円以上でtrue", () => {
         // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
-        expect(requiresCounterpartDetail("expense", PL_CATEGORIES["事務所費"].key, 50_000, 50_000)).toBe(true);
+        expect(requiresCounterpartDetail("expense", PL_CATEGORIES["事務所費"].key, 50_000, 50_000, false)).toBe(true);
         // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
-        expect(requiresCounterpartDetail("expense", PL_CATEGORIES["光熱水費"].key, 150_000, 150_000)).toBe(true);
+        expect(requiresCounterpartDetail("expense", PL_CATEGORIES["光熱水費"].key, 150_000, 150_000, false)).toBe(true);
       });
 
       it("5万円未満でfalse", () => {
         // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
-        expect(requiresCounterpartDetail("expense", PL_CATEGORIES["事務所費"].key, 49_999, 49_999)).toBe(false);
+        expect(requiresCounterpartDetail("expense", PL_CATEGORIES["事務所費"].key, 49_999, 49_999, false)).toBe(false);
         // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
-        expect(requiresCounterpartDetail("expense", PL_CATEGORIES["光熱水費"].key, 10_000, 10_000)).toBe(false);
+        expect(requiresCounterpartDetail("expense", PL_CATEGORIES["光熱水費"].key, 10_000, 10_000, false)).toBe(false);
       });
     });
 
     describe("政治活動費（5万円閾値）", () => {
       it("5万円以上でtrue", () => {
         // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
-        expect(requiresCounterpartDetail("expense", PL_CATEGORIES["組織活動費"].key, 50_000, 50_000)).toBe(true);
+        expect(requiresCounterpartDetail("expense", PL_CATEGORIES["組織活動費"].key, 50_000, 50_000, false)).toBe(true);
         // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
-        expect(requiresCounterpartDetail("expense", PL_CATEGORIES["選挙関係費"].key, 100_000, 100_000)).toBe(true);
+        expect(requiresCounterpartDetail("expense", PL_CATEGORIES["選挙関係費"].key, 100_000, 100_000, false)).toBe(true);
       });
 
       it("5万円未満でfalse", () => {
         // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
-        expect(requiresCounterpartDetail("expense", PL_CATEGORIES["組織活動費"].key, 49_999, 49_999)).toBe(false);
+        expect(requiresCounterpartDetail("expense", PL_CATEGORIES["組織活動費"].key, 49_999, 49_999, false)).toBe(false);
         // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
-        expect(requiresCounterpartDetail("expense", PL_CATEGORIES["選挙関係費"].key, 10_000, 10_000)).toBe(false);
+        expect(requiresCounterpartDetail("expense", PL_CATEGORIES["選挙関係費"].key, 10_000, 10_000, false)).toBe(false);
       });
     });
 
     describe("収入カテゴリ（閾値なし）", () => {
       it("金額に関わらずtrue", () => {
         // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
-        expect(requiresCounterpartDetail("income", PL_CATEGORIES["借入金"].key, 0, 0)).toBe(true);
+        expect(requiresCounterpartDetail("income", PL_CATEGORIES["借入金"].key, 0, 0, false)).toBe(true);
         // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
-        expect(requiresCounterpartDetail("income", PL_CATEGORIES["借入金"].key, 1, 1)).toBe(true);
+        expect(requiresCounterpartDetail("income", PL_CATEGORIES["借入金"].key, 1, 1, false)).toBe(true);
         // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
-        expect(requiresCounterpartDetail("income", PL_CATEGORIES["本部又は支部から供与された交付金に係る収入"].key, 100_000, 100_000)).toBe(true);
+        expect(requiresCounterpartDetail("income", PL_CATEGORIES["本部又は支部から供与された交付金に係る収入"].key, 100_000, 100_000, false)).toBe(true);
       });
     });
 
     describe("非対象カテゴリ", () => {
       it("金額に関わらずfalse", () => {
         // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
-        expect(requiresCounterpartDetail("income", PL_CATEGORIES["個人からの寄附"].key, 150_000, 150_000)).toBe(false);
+        expect(requiresCounterpartDetail("income", PL_CATEGORIES["個人からの寄附"].key, 150_000, 150_000, false)).toBe(false);
         // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
-        expect(requiresCounterpartDetail("income", PL_CATEGORIES["その他の収入"].key, 200_000, 200_000)).toBe(false);
+        expect(requiresCounterpartDetail("income", PL_CATEGORIES["その他の収入"].key, 200_000, 200_000, false)).toBe(false);
         // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
-        expect(requiresCounterpartDetail("income", PL_CATEGORIES["機関紙誌の発行その他の事業による収入"].key, 1_000_000, 1_000_000)).toBe(false);
+        expect(requiresCounterpartDetail("income", PL_CATEGORIES["機関紙誌の発行その他の事業による収入"].key, 1_000_000, 1_000_000, false)).toBe(false);
       });
+    });
+  });
+
+  describe("requiresCounterpartDetail の交付金に係る支出", () => {
+    it("交付金フラグ付きの支出は基準未満でもtrue", () => {
+      // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
+      expect(requiresCounterpartDetail("expense", PL_CATEGORIES["光熱水費"].key, 30_000, 30_000, true)).toBe(true);
+      // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
+      expect(requiresCounterpartDetail("expense", PL_CATEGORIES["組織活動費"].key, 1, 1, true)).toBe(true);
+    });
+
+    it("紐付け対象外のカテゴリは交付金フラグが付いていてもfalse", () => {
+      // biome-ignore lint/complexity/useLiteralKeys: 日本語キー
+      expect(requiresCounterpartDetail("expense", PL_CATEGORIES["人件費"].key, 30_000, 30_000, true)).toBe(false);
     });
   });
 
@@ -192,18 +206,18 @@ describe("counterpart-assignment-rules", () => {
     const office = PL_CATEGORIES["事務所費"].key;
 
     it("借方金額が 0 以下なら貸方金額で判定する（報告書の明細行と同じ）", () => {
-      expect(requiresCounterpartDetail("expense", office, 0, 60_000)).toBe(true);
-      expect(requiresCounterpartDetail("expense", office, 0, 40_000)).toBe(false);
+      expect(requiresCounterpartDetail("expense", office, 0, 60_000, false)).toBe(true);
+      expect(requiresCounterpartDetail("expense", office, 0, 40_000, false)).toBe(false);
     });
 
     it("借方金額が正なら貸方金額は使わない", () => {
-      expect(requiresCounterpartDetail("expense", office, 40_000, 60_000)).toBe(false);
-      expect(requiresCounterpartDetail("expense", office, 60_000, 0)).toBe(true);
+      expect(requiresCounterpartDetail("expense", office, 40_000, 60_000, false)).toBe(false);
+      expect(requiresCounterpartDetail("expense", office, 60_000, 0, false)).toBe(true);
     });
 
     it("円未満を四捨五入してから基準と比べる", () => {
-      expect(requiresCounterpartDetail("expense", office, 49_999.5, 0)).toBe(true);
-      expect(requiresCounterpartDetail("expense", office, 49_999.49, 0)).toBe(false);
+      expect(requiresCounterpartDetail("expense", office, 49_999.5, 0, false)).toBe(true);
+      expect(requiresCounterpartDetail("expense", office, 49_999.49, 0, false)).toBe(false);
     });
   });
 
@@ -213,6 +227,7 @@ describe("counterpart-assignment-rules", () => {
       categoryKey: string;
       debitAmount: number;
       creditAmount: number;
+      isGrantExpenditure: boolean;
     };
 
     const matchesCriteria = (tx: Tx): boolean =>
@@ -220,6 +235,7 @@ describe("counterpart-assignment-rules", () => {
         (criterion) =>
           criterion.transactionType === tx.transactionType &&
           criterion.categoryKeys.includes(tx.categoryKey) &&
+          (!criterion.grantExpenditureOnly || tx.isGrantExpenditure) &&
           (criterion.amountConditions === null ||
             criterion.amountConditions.some((condition) => {
               if ("gte" in condition.debitAmount) {
@@ -248,16 +264,25 @@ describe("counterpart-assignment-rules", () => {
         for (const categoryKey of categoryKeys) {
           for (const debitAmount of amounts) {
             for (const creditAmount of amounts) {
-              const tx = { transactionType, categoryKey, debitAmount, creditAmount };
-              expect({ tx, matched: matchesCriteria(tx) }).toEqual({
-                tx,
-                matched: requiresCounterpartDetail(
+              for (const isGrantExpenditure of [false, true]) {
+                const tx = {
                   transactionType,
                   categoryKey,
                   debitAmount,
                   creditAmount,
-                ),
-              });
+                  isGrantExpenditure,
+                };
+                expect({ tx, matched: matchesCriteria(tx) }).toEqual({
+                  tx,
+                  matched: requiresCounterpartDetail(
+                    transactionType,
+                    categoryKey,
+                    debitAmount,
+                    creditAmount,
+                    isGrantExpenditure,
+                  ),
+                });
+              }
             }
           }
         }

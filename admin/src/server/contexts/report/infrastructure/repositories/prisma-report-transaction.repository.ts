@@ -682,6 +682,7 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
             transactionType: criterion.transactionType,
             categoryKey: { in: [...criterion.categoryKeys] },
             ...(criterion.amountConditions ? { OR: criterion.amountConditions } : {}),
+            ...(criterion.grantExpenditureOnly ? { isGrantExpenditure: true } : {}),
           }),
         ),
       });
@@ -764,6 +765,7 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
           t.categoryKey,
           Number(t.debitAmount),
           Number(t.creditAmount),
+          t.isGrantExpenditure,
         ),
         isGrantExpenditure: t.isGrantExpenditure,
       })),
@@ -887,6 +889,7 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
           t.categoryKey,
           Number(t.debitAmount),
           Number(t.creditAmount),
+          t.isGrantExpenditure,
         ),
         isGrantExpenditure: t.isGrantExpenditure,
       })),
@@ -965,6 +968,7 @@ export class PrismaReportTransactionRepository implements IReportTransactionRepo
         transaction.categoryKey,
         Number(transaction.debitAmount),
         Number(transaction.creditAmount),
+        transaction.isGrantExpenditure,
       ),
       isGrantExpenditure: transaction.isGrantExpenditure,
     };

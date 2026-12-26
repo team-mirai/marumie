@@ -150,6 +150,12 @@ export function CounterpartAssignmentFilters({
                       <li>組織活動費、選挙関係費、機関紙誌の発行事業費 等</li>
                     </ul>
                   </div>
+                  <div className="space-y-1">
+                    <p className="font-medium">【交付金をONにした支出】全額記載必須</p>
+                    <ul className="list-inside list-disc text-xs">
+                      <li>経常経費・政治活動費のうち、本部又は支部に対する交付金</li>
+                    </ul>
+                  </div>
                 </div>
               </TooltipContent>
             </Tooltip>
