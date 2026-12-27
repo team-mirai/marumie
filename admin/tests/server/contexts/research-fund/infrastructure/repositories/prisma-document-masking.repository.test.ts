@@ -159,7 +159,7 @@ describe("PrismaDocumentMaskingRepository", () => {
     expect(delegate.updateMany).not.toHaveBeenCalled();
   });
 
-  it("失敗は着手したときのまま作成中の書類にだけ記録し、黒塗りの箇所の数を消す", async () => {
+  it("失敗は着手したときのまま作成中の書類にだけ記録し、マスク箇所の数を消す", async () => {
     await repository.fail(claimed, "理由");
 
     expect(delegate.updateMany).toHaveBeenCalledWith({
@@ -197,7 +197,7 @@ describe("PrismaDocumentMaskingRepository", () => {
     expect(await repository.request("12", "42", null, ["pending"])).toEqual(expected);
   });
 
-  it("公開用の版のキーを帳簿の範囲で引く", async () => {
+  it("公開領収書のキーを帳簿の範囲で引く", async () => {
     delegate.findFirst.mockResolvedValueOnce({ maskedKey: "m" }).mockResolvedValueOnce({ maskedKey: null }).mockResolvedValueOnce(null);
 
     expect(await repository.findMaskedKey("12", "42")).toBe("m");

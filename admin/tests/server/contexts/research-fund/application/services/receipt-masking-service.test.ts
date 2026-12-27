@@ -237,7 +237,7 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
     const result = await buildService(codec, { selector }).mask({
       bytes,
       mime: "application/pdf",
-      instruction: "注文者の氏名も黒塗りにして",
+      instruction: "注文者の氏名もマスクして",
     });
 
     expect(result.mime).toBe("application/pdf");
@@ -247,7 +247,7 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
     expect(calls[1].lines.join("\n")).toContain("ホテル青葉");
     for (const call of calls) {
       expect([...call.jpeg.slice(0, 2)]).toEqual([0xff, 0xd8]);
-      expect(call.instruction).toBe("注文者の氏名も黒塗りにして");
+      expect(call.instruction).toBe("注文者の氏名もマスクして");
     }
     expect(await renderAll(codec, result.bytes)).toHaveLength(2);
   }, RASTER_TIMEOUT_MS);
@@ -283,7 +283,7 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
     expect(paintedRatio(original, masked, inkBox(original, area("", line.prefix.trim())))).toBe(0);
   }, RASTER_TIMEOUT_MS);
 
-  it("合成した書類の公開用の版は、塗った箇所に種類の名前が読める形で入り、塗る前の文字は取り出せない", async () => {
+  it("合成した書類の公開領収書は、塗った箇所に種類の名前が読める形で入り、塗る前の文字は取り出せない", async () => {
     const source = await PDFDocument.create();
     const font = await source.embedFont(StandardFonts.Helvetica);
     source.addPage([595, 842]).drawText("Tel 090-1234-5678", { x: 50, y: 780, size: 16, font });
@@ -400,7 +400,7 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
     expect(select).toHaveBeenCalledWith(expect.objectContaining({ instruction: null, lines: [] }));
   }, RASTER_TIMEOUT_MS);
 
-  it("塗る箇所の判定に失敗したら、黒塗りしないまま返さずに失敗する", async () => {
+  it("塗る箇所の判定に失敗したら、マスクしないまま返さずに失敗する", async () => {
     const bytes = new Uint8Array(await readFile(join(DATA_DIR, "masking-dummy-receipts.pdf")));
     const selector: PersonalInfoTextSelector = {
       select: jest.fn().mockResolvedValueOnce([]).mockRejectedValueOnce(new Error("rate limited")),
@@ -411,7 +411,7 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
     );
   }, RASTER_TIMEOUT_MS);
 
-  it("OCR に失敗したら、黒塗りしないまま返さずに失敗する", async () => {
+  it("OCR に失敗したら、マスクしないまま返さずに失敗する", async () => {
     const reader: PageTextReader = { read: jest.fn().mockRejectedValue(new Error("model not found")) };
 
     await expect(
@@ -428,11 +428,11 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
     });
 
     await expect(result).rejects.toThrow(MaskingPageLimitError);
-    await expect(result).rejects.toThrow("21ページあり、黒塗りできるページ数の上限（20ページ）を超えています");
+    await expect(result).rejects.toThrow("21ページあり、マスクできるページ数の上限（20ページ）を超えています");
     expect(select).not.toHaveBeenCalled();
   }, RASTER_TIMEOUT_MS);
 
-  it(`${MAX_MASKING_PAGES} ページちょうどの PDF は黒塗りできる`, async () => {
+  it(`${MAX_MASKING_PAGES} ページちょうどの PDF はマスクできる`, async () => {
     const select = jest.fn().mockResolvedValue([]);
 
     const result = await buildService(codec, {

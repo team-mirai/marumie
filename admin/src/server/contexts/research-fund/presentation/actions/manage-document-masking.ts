@@ -31,7 +31,7 @@ export async function requestDocumentMasking(
   } catch {
     return {
       success: false as const,
-      error: "公開用の版の作成を受け付けられませんでした。時間をおいて再度お試しください",
+      error: "公開領収書の作成を受け付けられませんでした。時間をおいて再度お試しください",
     };
   }
 }

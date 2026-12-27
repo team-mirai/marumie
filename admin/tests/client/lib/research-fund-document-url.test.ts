@@ -7,7 +7,7 @@ describe("researchFundDocumentUrl", () => {
     );
   });
 
-  it("公開用の版を指定すると version=masked を付ける", () => {
+  it("公開領収書を指定すると version=masked を付ける", () => {
     expect(researchFundDocumentUrl({ politicianId: "p1", bookId: "12" }, "34", "masked")).toBe(
       "/api/research-fund/documents/34?bookId=12&politicianId=p1&version=masked",
     );

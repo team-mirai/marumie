@@ -68,8 +68,8 @@ export function DocumentMaskingDot({
   return (
     <span
       role="img"
-      aria-label={`公開用の版 ${STATUS_LABELS[status]}`}
-      title={`公開用の版 ${STATUS_LABELS[status]}`}
+      aria-label={`公開領収書 ${STATUS_LABELS[status]}`}
+      title={`公開領収書 ${STATUS_LABELS[status]}`}
       className={cn(
         "inline-block size-2.5 rounded-full border-2",
         STATUS_STYLES[status],
@@ -154,7 +154,7 @@ function DocumentMaskingRequestForm({
           setError(result.error);
           return;
         }
-        toast.success("公開用の版を作り直します");
+        toast.success("公開領収書を作り直します");
         onDone();
         router.refresh();
       } catch {
@@ -167,13 +167,13 @@ function DocumentMaskingRequestForm({
     <>
       <DialogHeader>
         <DialogTitle>
-          {masking?.hasMaskedVersion ? "公開用の版を作り直しますか？" : "公開用の版を作りますか？"}
+          {masking?.hasMaskedVersion ? "公開領収書を作り直しますか？" : "公開領収書を作りますか？"}
         </DialogTitle>
         <DialogDescription>
           {masking?.hasMaskedVersion
-            ? "できあがると今の公開用の版は置き換わります。"
-            : "公開用の版を作ります。"}
-          この書類だけに向けた黒塗りの指示を添えられます。指示は書類に保存され、次に作り直すときも最初から入っています。
+            ? "できあがると今の公開領収書は置き換わります。"
+            : "公開領収書を作ります。"}
+          この書類だけに向けたマスクの指示を添えられます。指示は書類に保存され、次に作り直すときも最初から入っています。
           空欄のままなら、共通の決まりだけで作り直します。
         </DialogDescription>
       </DialogHeader>
@@ -185,7 +185,7 @@ function DocumentMaskingRequestForm({
           rows={4}
           disabled={pending}
           aria-invalid={error !== null || length > MASKING_INSTRUCTION_MAX_LENGTH}
-          placeholder="例：注文者の氏名も黒塗りにしてください"
+          placeholder="例：注文者の氏名もマスクしてください"
           onChange={(e) => {
             setInstruction(e.target.value);
             setError(null);
@@ -239,11 +239,11 @@ export function DocumentMaskingStatus({
   return (
     <div className={cn("flex flex-col gap-1 text-xs", className)}>
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="font-bold">公開用の版</span>
+        <span className="font-bold">公開領収書</span>
         <DocumentMaskingBadge status={status} />
         {status === "succeeded" && masking && masking.regionCount !== null && (
           <span className="text-muted-foreground">
-            黒塗り <span className="font-latin">{masking.regionCount}</span> 箇所
+            マスク <span className="font-latin">{masking.regionCount}</span> 箇所
           </span>
         )}
         {masking?.hasMaskedVersion && (
@@ -251,7 +251,7 @@ export function DocumentMaskingStatus({
             href={researchFundDocumentUrl(target, documentId, "masked")}
             target="_blank"
             rel="noopener noreferrer"
-            title="公開用の版を新しいタブで開きます（原本と見比べられます）"
+            title="公開領収書を新しいタブで開きます（原本と見比べられます）"
             className="inline-flex items-center gap-0.5 underline underline-offset-2 hover:text-primary-active"
           >
             <ArrowSquareOut aria-hidden className="size-3.5" />
@@ -264,7 +264,7 @@ export function DocumentMaskingStatus({
             variant="outline"
             size="xs"
             disabled={readOnly}
-            title="公開用の版を作り直します。この書類への黒塗りの指示を添えられます"
+            title="公開領収書を作り直します。この書類へのマスクの指示を添えられます"
             onClick={() => setRequesting(true)}
           >
             <ArrowClockwise aria-hidden />
@@ -273,7 +273,7 @@ export function DocumentMaskingStatus({
         )}
       </div>
       {status === "failed" && (
-        <p className="text-destructive">{masking?.error ?? "公開用の版の作成に失敗しました"}</p>
+        <p className="text-destructive">{masking?.error ?? "公開領収書の作成に失敗しました"}</p>
       )}
       {requestable && (
         <DocumentMaskingRequestDialog

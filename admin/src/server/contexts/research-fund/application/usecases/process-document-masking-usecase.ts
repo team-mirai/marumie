@@ -97,5 +97,5 @@ export class ProcessDocumentMaskingUsecase {
 function failureMessage(error: unknown): string {
   return error instanceof Error && error.message
     ? error.message
-    : "公開用の版の作成に失敗しました。作り直してください";
+    : "公開領収書の作成に失敗しました。作り直してください";
 }

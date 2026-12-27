@@ -32,7 +32,7 @@ type ViewerMode = DocumentVersion | "side";
 
 const VERSION_LABELS: Record<DocumentVersion, string> = {
   original: "原本",
-  masked: "公開用の版",
+  masked: "公開領収書",
 };
 
 const newTabLinkClassName =
@@ -128,11 +128,11 @@ function maskedUnavailableReason(masking: DocumentMasking | undefined): string |
   if (masking?.hasMaskedVersion) return null;
   switch (masking?.status ?? "pending") {
     case "running":
-      return "公開用の版を作成中です。できあがると見られます";
+      return "公開領収書を作成中です。できあがると見られます";
     case "failed":
-      return "公開用の版の作成に失敗したため、見られる版がありません";
+      return "公開領収書の作成に失敗したため、表示できません";
     default:
-      return "公開用の版はまだ作られていません。自動で作られるので、しばらくしてから再読み込みしてください";
+      return "公開領収書はまだ作られていません。自動で作られるので、しばらくしてから再読み込みしてください";
   }
 }
 
@@ -229,7 +229,7 @@ function JournalDocumentPanel({
                   書類を差し替える
                 </button>
                 <span className="text-[11px]">
-                  （仕訳の内容と領収書等番号はそのまま。公開用の版は作り直します）
+                  （仕訳の内容と領収書等番号はそのまま。公開領収書は作り直します）
                 </span>
                 <DocumentFileInput
                   inputRef={replaceInput}
@@ -241,13 +241,13 @@ function JournalDocumentPanel({
           }
         />
         <DocumentVersionRow
-          label="公開用の版"
+          label="公開領収書"
           status={
             <>
               <DocumentMaskingBadge status={status} />
               {status === "succeeded" && masking && masking.regionCount !== null && (
                 <span className="text-muted-foreground">
-                  黒塗り <span className="font-latin">{masking.regionCount}</span> 箇所
+                  マスク <span className="font-latin">{masking.regionCount}</span> 箇所
                 </span>
               )}
             </>
@@ -257,7 +257,7 @@ function JournalDocumentPanel({
             <>
               {status === "failed" && (
                 <p className="text-destructive">
-                  {masking?.error ?? "公開用の版の作成に失敗しました"}
+                  {masking?.error ?? "公開領収書の作成に失敗しました"}
                 </p>
               )}
               {unavailable !== null ? (
@@ -265,7 +265,7 @@ function JournalDocumentPanel({
               ) : (
                 remaking && (
                   <p className="text-muted-foreground">
-                    作り直しています。できあがるまでは前の版を表示します
+                    作り直しています。できあがるまでは前の公開領収書を表示します
                   </p>
                 )
               )}
@@ -282,7 +282,7 @@ function JournalDocumentPanel({
                   </button>
                   {masking?.hasMaskedVersion && (
                     <span className="text-[11px]">
-                      （できあがると今の公開用の版は置き換わります）
+                      （できあがると今の公開領収書は置き換わります）
                     </span>
                   )}
                 </p>
@@ -364,7 +364,7 @@ function DocumentCompareDialog({
                 原本
               </TabsTrigger>
               <TabsTrigger value="masked" className="text-xs">
-                公開用の版
+                公開領収書
               </TabsTrigger>
               <TabsTrigger value="side" className="text-xs">
                 並べて表示
@@ -386,7 +386,7 @@ function DocumentCompareDialog({
           />
           <DocumentPane
             key={maskedKey}
-            label="公開用の版"
+            label="公開領収書"
             url={maskedUrl}
             hidden={mode === "original"}
             unavailable={maskedUnavailable}

@@ -69,7 +69,7 @@ export const DocumentMaskingPolicy = {
     return invalidResearchFundResult(
       "documentId",
       RF_ERROR_CODES.INVALID_DOCUMENT,
-      "公開用の版を作成中です。終わってから作り直してください",
+      "公開領収書を作成中です。終わってから作り直してください",
     );
   },
 
@@ -111,11 +111,11 @@ export const DocumentMaskingPolicy = {
   },
 
   errorMessage(message: string): string {
-    return (message.trim() || "公開用の版の作成に失敗しました").slice(0, MAX_ERROR_LENGTH);
+    return (message.trim() || "公開領収書の作成に失敗しました").slice(0, MAX_ERROR_LENGTH);
   },
 
   pageLimitRejection(pageCount: number): string | null {
     if (pageCount <= MAX_MASKING_PAGES) return null;
-    return `${pageCount}ページあり、黒塗りできるページ数の上限（${MAX_MASKING_PAGES}ページ）を超えています`;
+    return `${pageCount}ページあり、マスクできるページ数の上限（${MAX_MASKING_PAGES}ページ）を超えています`;
   },
 };

@@ -134,7 +134,7 @@ test("候補にできない仕訳の行数もそのまま返し、公開の可�
   });
 });
 
-test("公開の候補と公開対象に、書類の公開用の版の状態と公開できない理由を添える", async () => {
+test("公開の候補と公開対象に、書類の公開領収書の状態と公開できない理由を添える", async () => {
   const { repository } = setup([
     entry({ id: BigInt(1), document: { maskingStatus: "succeeded", maskedKey: "masked-1" } }),
     entry({ id: BigInt(2), document: { maskingStatus: "running", maskedKey: null } }),
@@ -156,7 +156,7 @@ test("公開の候補と公開対象に、書類の公開用の版の状態と�
     {
       id: "2",
       document: { maskingStatus: "running", hasMaskedVersion: false },
-      documentRejection: "書類の公開用の版を作成中です。できあがるまで公開できません",
+      documentRejection: "書類の公開領収書を作成中です。できあがるまで公開できません",
     },
     { id: "3", document: null, documentRejection: null },
   ]);
@@ -169,7 +169,7 @@ test("公開の候補と公開対象に、書類の公開用の版の状態と�
   });
 });
 
-test("確認済で書類の公開用の版が作成済み（または書類の無い）仕訳だけを公開済みにし、公開範囲は既存値より新しいときだけ前進させる", async () => {
+test("確認済で書類の公開領収書が作成済み（または書類の無い）仕訳だけを公開済みにし、公開範囲は既存値より新しいときだけ前進させる", async () => {
   const { repository, tx } = setup([entry({})]);
   await repository.publish("1", ["1"], "2026-08-31");
   expect(tx.researchFundJournalEntry.updateMany).toHaveBeenCalledWith({

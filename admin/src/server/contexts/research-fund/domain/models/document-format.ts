@@ -17,7 +17,7 @@ export const DOCUMENT_MIME_TYPES = Object.keys(DOCUMENT_FORMATS) as DocumentMime
 const UNSUPPORTED_MESSAGES = {
   upload: "JPG・PNG・PDFのみアップロードできます",
   extraction: "JPG・PNG・PDFのみ読み取れます",
-  masking: "JPG・PNG・PDFのみ公開用の版を作れます",
+  masking: "JPG・PNG・PDFのみ公開領収書を作れます",
 } as const;
 
 type DocumentOperation = keyof typeof UNSUPPORTED_MESSAGES;

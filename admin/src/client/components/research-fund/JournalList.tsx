@@ -109,7 +109,7 @@ function MaskingCell({
 }) {
   if (entry.documentId === null)
     return (
-      <span title="書類なし（公開用の版はありません）" className="text-xs text-subtle-foreground">
+      <span title="書類なし（公開領収書はありません）" className="text-xs text-subtle-foreground">
         <span aria-hidden>—</span>
         <span className="sr-only">書類なし</span>
       </span>
@@ -242,9 +242,9 @@ export function JournalList({
               金額
             </th>
             <th scope="col" className="whitespace-nowrap text-center">
-              <span className="xl:max-[1440px]:hidden">公開用の版</span>
-              <span className="hidden xl:max-[1440px]:inline" title="公開用の版">
-                版
+              <span className="xl:max-[1440px]:hidden">公開領収書</span>
+              <span className="hidden xl:max-[1440px]:inline" title="公開領収書">
+                公
               </span>
             </th>
             <th scope="col" className="text-center">

@@ -147,13 +147,13 @@ USE_MOCK_DATA=true
 
 設定後、トランザクションページのバックエンドがモックデータを返すようになります。
 
-## 調研費の書類の公開用の版をローカルで作る
+## 調研費の書類の公開領収書をローカルで作る
 
-本番・staging（Vercel 上のデプロイ）では、書類を登録・作り直すと Vercel Queues 経由でサーバー側で公開用の版が作られ、
+本番・staging（Vercel 上のデプロイ）では、書類を登録・作り直すと Vercel Queues 経由でサーバー側で公開領収書が作られ、
 取りこぼしは Vercel Cron（5 分ごと）が拾い直します。ローカル・CI・E2E ではキューを使わないので、書類は未作成のまま残ります。
 
 ローカルで作りたいときは、`admin/.env.local` に `CRON_SECRET`（任意の文字列）と `ANTHROPIC_API_KEY` を設定して admin を起動し、
-定期実行の入口を手で呼びます。キューを使えない環境では、この呼び出しの中で未作成の版がなくなるまで順に作ります
+定期実行の入口を手で呼びます。キューを使えない環境では、この呼び出しの中で未作成の公開領収書がなくなるまで順に作ります
 （作成中のまま止まった書類も作り直しの対象に戻します）。
 
 ```bash
@@ -367,7 +367,7 @@ docker stop visual-db visual-browser
 ### 実際の LLM API を使う E2E（admin）
 
 `admin/e2e/tests/scan-payee.integration.spec.ts` は、書類スキャンで支払先が登録され、2 枚目がそれに紐づくことを、
-実際の LLM API と黒塗り済みの領収書の画像で確かめます。普段の E2E と CI では飛ばされます。
+実際の LLM API とマスク済みの領収書の画像で確かめます。普段の E2E と CI では飛ばされます。
 `admin/.env.local` に有効な `ANTHROPIC_API_KEY` を設定して、次を実行します。
 
 ```bash
@@ -375,9 +375,9 @@ pnpm supabase:start && pnpm db:reset
 pnpm test:integration:e2e
 ```
 
-### 黒塗りの種類の名前を変えたとき（admin）
+### マスクの種類の名前を変えたとき（admin）
 
-黒塗りした箇所に描く種類の名前（`MASKING_LABELS`）を足したり変えたりしたら、字形を作り直します。フォントをダウンロードするのでネットワークが必要です。
+マスク箇所に描く種類の名前（`MASKING_LABELS`）を足したり変えたりしたら、字形を作り直します。フォントをダウンロードするのでネットワークが必要です。
 
 ```bash
 pnpm --filter admin generate:masking-label-glyphs

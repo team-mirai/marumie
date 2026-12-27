@@ -19,7 +19,7 @@ function build(receipt: { maskedKey: string } | null, receiptsPublished = true) 
 }
 
 describe("GetResearchFundReceiptUsecase", () => {
-  it("公開済みの仕訳に紐づく領収書は、公開用の版の署名URLを返す", async () => {
+  it("公開済みの仕訳に紐づく領収書は、公開領収書の署名URLを返す", async () => {
     const { usecase, storage } = build({ maskedKey: "key-1" });
 
     expect(await usecase.execute("12")).toBe("https://storage.example/signed");

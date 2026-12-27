@@ -328,7 +328,7 @@ export function DocumentScan({
                       <TableHead>ファイル</TableHead>
                       <TableHead>状態</TableHead>
                       <TableHead>抽出結果</TableHead>
-                      <TableHead>公開用の版</TableHead>
+                      <TableHead>公開領収書</TableHead>
                       <TableHead className="w-24" />
                     </TableRow>
                   </TableHeader>
