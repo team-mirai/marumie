@@ -2,6 +2,7 @@ import {
   ADVANCED_BY_MAX_LENGTH,
   earliestSettlementDate,
   inheritedAdvancedBy,
+  isSettledAdvance,
   isUnsettledAdvance,
   normalizeAdvancedBy,
   settlementHint,
@@ -64,6 +65,16 @@ describe("isUnsettledAdvance", () => {
   });
   it("精算済は未精算の立替ではない", () => {
     expect(isUnsettledAdvance({ ...entry, settledAt: "2026-09-01" })).toBe(false);
+  });
+});
+
+describe("isSettledAdvance", () => {
+  it("立替者がいて精算日が入っていれば精算済の立替", () => {
+    expect(isSettledAdvance({ ...entry, settledAt: "2026-09-01" })).toBe(true);
+  });
+  it("未精算の立替と、立替でない支出は精算済の立替ではない", () => {
+    expect(isSettledAdvance(entry)).toBe(false);
+    expect(isSettledAdvance({ ...entry, advancedBy: null })).toBe(false);
   });
 });
 

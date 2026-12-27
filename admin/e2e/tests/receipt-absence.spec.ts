@@ -1,5 +1,12 @@
 import { test, expect } from "@playwright/test";
 import { clickUntil } from "../helpers/interactions";
+import {
+  clearFilter,
+  closeFilter,
+  expectFilterOption,
+  filterOption,
+  openFilter,
+} from "../helpers/journal-filter";
 
 const YEAR = new Date().getFullYear() - 1;
 
@@ -43,9 +50,8 @@ test("支出に徴難を付けて徴し難かった事情を書き、徴難を�
   }
   const trainRow = page.getByRole("row").filter({ hasText: "電車代" });
   const meetingRow = page.getByRole("row").filter({ hasText: "会議室の利用料" });
-  const missingFilter = page.getByRole("button", { name: /^書類なし・徴難なし/ });
   await expect(trainRow).toContainText("書類なし・徴難なし");
-  await expect(missingFilter).toHaveText("書類なし・徴難なし 2");
+  await expectFilterOption(page, "公開領収書", /^書類なし・徴難なし/, "書類なし・徴難なし2");
 
   await clickUntil(trainRow, (options) =>
     expect(page.getByLabel("項目名", { exact: true })).toHaveValue("電車代", options),
@@ -56,7 +62,7 @@ test("支出に徴難を付けて徴し難かった事情を書き、徴難を�
   await expect(page.getByText("徴難にしました")).toBeVisible();
   await expect(absent).toBeChecked();
   await expect(trainRow).toContainText("徴難・事情未入力");
-  await expect(missingFilter).toHaveText("書類なし・徴難なし 1");
+  await expectFilterOption(page, "公開領収書", /^書類なし・徴難なし/, "書類なし・徴難なし1");
 
   const officeGroup = page.getByRole("region", { name: "事務所内の管理" });
   await expect(officeGroup).toContainText("未入力");
@@ -67,10 +73,12 @@ test("支出に徴難を付けて徴し難かった事情を書き、徴難を�
   await expect(trainRow).not.toContainText("事情未入力");
   await expect(officeGroup).toContainText("自動券売機で購入したため");
 
-  await missingFilter.click();
+  await openFilter(page, "公開領収書");
+  await filterOption(page, /^書類なし・徴難なし/).click();
   await expect(meetingRow).toBeVisible();
   await expect(trainRow).toHaveCount(0);
-  await missingFilter.click();
+  await closeFilter(page);
+  await clearFilter(page, "公開領収書");
   await expect(trainRow).toBeVisible();
 
   await clickUntil(trainRow, (options) =>
@@ -82,5 +90,5 @@ test("支出に徴難を付けて徴し難かった事情を書き、徴難を�
   await expect(absent).not.toBeChecked();
   await expect(officeGroup).not.toContainText("自動券売機で購入したため");
   await expect(trainRow).toContainText("書類なし・徴難なし");
-  await expect(missingFilter).toHaveText("書類なし・徴難なし 2");
+  await expectFilterOption(page, "公開領収書", /^書類なし・徴難なし/, "書類なし・徴難なし2");
 });

@@ -52,4 +52,6 @@ export {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuCheckboxItem,
+  DropdownMenuGroup,
 } from "@/client/components/ui/dropdown-menu";

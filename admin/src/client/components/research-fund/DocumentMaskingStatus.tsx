@@ -15,7 +15,7 @@ import {
   Textarea,
 } from "@/client/components/ui";
 import { useResearchFundReadOnly } from "@/client/components/research-fund/ResearchFundWriteAccess";
-import { cn, researchFundDocumentUrl } from "@/client/lib";
+import { cn, DOCUMENT_MASKING_STATUS_LABELS, researchFundDocumentUrl } from "@/client/lib";
 import {
   type DocumentMasking,
   DocumentMaskingPolicy,
@@ -23,13 +23,6 @@ import {
   MASKING_INSTRUCTION_MAX_LENGTH,
 } from "@/server/contexts/research-fund/domain/models/document-masking";
 import { requestDocumentMasking } from "@/server/contexts/research-fund/presentation/actions/manage-document-masking";
-
-const STATUS_LABELS: Record<MaskingStatus, string> = {
-  pending: "未作成",
-  running: "作成中",
-  succeeded: "作成済み",
-  failed: "失敗",
-};
 
 const STATUS_STYLES: Record<MaskingStatus, string> = {
   pending: "border-border-soft text-muted-foreground",
@@ -53,7 +46,7 @@ export function DocumentMaskingBadge({
         className,
       )}
     >
-      {STATUS_LABELS[status]}
+      {DOCUMENT_MASKING_STATUS_LABELS[status]}
     </span>
   );
 }
@@ -68,8 +61,8 @@ export function DocumentMaskingDot({
   return (
     <span
       role="img"
-      aria-label={`公開用の版 ${STATUS_LABELS[status]}`}
-      title={`公開用の版 ${STATUS_LABELS[status]}`}
+      aria-label={`公開用の版 ${DOCUMENT_MASKING_STATUS_LABELS[status]}`}
+      title={`公開用の版 ${DOCUMENT_MASKING_STATUS_LABELS[status]}`}
       className={cn(
         "inline-block size-2.5 rounded-full border-2",
         STATUS_STYLES[status],

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { clickUntil, clickBulkAction } from "../helpers/interactions";
+import { clearFilter, closeFilter, expectFilterOption, filterOption, filterTrigger, openFilter } from "../helpers/journal-filter";
 
 const YEAR = new Date().getFullYear() - 1;
 
@@ -83,10 +84,13 @@ test("支払先の作成・編集と、確認画面での紐づけ・その場�
   await expect(taxiRow).toContainText("東京タクシー株式会社");
   await expect(page.getByText("手動で紐づけ")).toBeVisible();
 
-  await page.getByRole("button", { name: /^支払先 未設定/ }).click();
+  await openFilter(page, "支払先");
+  await filterOption(page, /^未設定/).click();
   await expect(meetingRow).toBeVisible();
   await expect(taxiRow).toHaveCount(0);
-  await page.getByRole("button", { name: /^支払先 未設定/ }).click();
+  await expect(filterTrigger(page, "支払先")).toHaveText("支払先：未設定");
+  await closeFilter(page);
+  await clearFilter(page, "支払先");
   await expect(taxiRow).toBeVisible();
 
   await meetingRow.getByRole("checkbox").click();
@@ -98,8 +102,7 @@ test("支払先の作成・編集と、確認画面での紐づけ・その場�
   await dialog.getByRole("button", { name: "作成して紐づける" }).click();
   await expect(page.getByText("支払先「貸会議室センター」を作成し、1件に紐づけました")).toBeVisible();
   await expect(meetingRow).toContainText("貸会議室センター");
-  await expect(page.getByRole("button", { name: /^支払先 未設定/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^支払先 未設定/ })).toHaveText("支払先 未設定 0");
+  await expectFilterOption(page, "支払先", /^未設定/, null);
 
   await clickUntil(taxiRow, (options) =>
     expect(page.getByLabel("項目名", { exact: true })).toHaveValue("タクシー代", options),
