@@ -66,12 +66,12 @@ describe("仕訳を公開してよいか", () => {
   });
 });
 
-describe("書類の公開用の版による公開の可否（#1803）", () => {
+describe("書類の公開領収書による公開の可否（#1803）", () => {
   test("書類の無い仕訳は公開できる", () => {
     expect(Publication.documentRejection(null)).toBeNull();
   });
 
-  test("公開用の版が作成済みの書類なら公開できる", () => {
+  test("公開領収書が作成済みの書類なら公開できる", () => {
     expect(
       Publication.documentRejection({ maskingStatus: "succeeded", hasMaskedVersion: true }),
     ).toBeNull();
@@ -79,15 +79,15 @@ describe("書類の公開用の版による公開の可否（#1803）", () => {
 
   test.each([
     ["未作成", { maskingStatus: "pending", hasMaskedVersion: false }, "まだ作られていません"],
-    ["作り直しの依頼中（前の版が残っている）", { maskingStatus: "pending", hasMaskedVersion: true }, "まだ作られていません"],
+    ["作り直しの依頼中（前の公開領収書が残っている）", { maskingStatus: "pending", hasMaskedVersion: true }, "まだ作られていません"],
     ["作成中", { maskingStatus: "running", hasMaskedVersion: false }, "作成中です"],
-    ["失敗（前の版が残っている）", { maskingStatus: "failed", hasMaskedVersion: true }, "作成に失敗しています"],
-    ["作成済みなのに版のファイルが無い", { maskingStatus: "succeeded", hasMaskedVersion: false }, "ファイルが見つかりません"],
+    ["失敗（前の公開領収書が残っている）", { maskingStatus: "failed", hasMaskedVersion: true }, "作成に失敗しています"],
+    ["作成済みなのに公開領収書のファイルが無い", { maskingStatus: "succeeded", hasMaskedVersion: false }, "ファイルが見つかりません"],
   ] as const)("%s の書類が付いた仕訳は公開できない", (_label, document, message) => {
     expect(Publication.documentRejection(document)).toContain(message);
   });
 
-  test("確認済の仕訳でも、公開用の版が無い書類が付いていれば公開できない", () => {
+  test("確認済の仕訳でも、公開領収書が無い書類が付いていれば公開できない", () => {
     expect(
       Publication.entryRejection({
         id: "1",
@@ -97,6 +97,6 @@ describe("書類の公開用の版による公開の可否（#1803）", () => {
         document: { maskingStatus: "running", hasMaskedVersion: false },
         rowCount: 1,
       }),
-    ).toBe("書類の公開用の版を作成中です。できあがるまで公開できません");
+    ).toBe("書類の公開領収書を作成中です。できあがるまで公開できません");
   });
 });

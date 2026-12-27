@@ -80,7 +80,7 @@ test("チェックリストに出ない仕訳（費用1行に射影できない�
   expect(cacheInvalidator.invalidateWebappCache).not.toHaveBeenCalled();
 });
 
-test("書類の公開用の版が作成済みでない仕訳があれば、どの仕訳がなぜ公開できないかをまとめて示し、公開しない", async () => {
+test("書類の公開領収書が作成済みでない仕訳があれば、どの仕訳がなぜ公開できないかをまとめて示し、公開しない", async () => {
   const { repository, cacheInvalidator, usecase } = setup({
     entries: [
       entry({ id: "1", description: "タクシー代", document: { maskingStatus: "pending", hasMaskedVersion: false } }),
@@ -90,13 +90,13 @@ test("書類の公開用の版が作成済みでない仕訳があれば、ど�
   });
   const result = usecase.execute("1", ["1", "2", "3"]);
   await expect(result).rejects.toThrow(
-    "公開できない仕訳があります。「タクシー代」書類の公開用の版がまだ作られていません。帳簿の画面を開いたままにすると順に作られます／「書籍購入」書類の公開用の版の作成に失敗しています。仕訳の詳細から作り直してください",
+    "公開できない仕訳があります。「タクシー代」書類の公開領収書がまだ作られていません。帳簿の画面を開いたままにすると順に作られます／「書籍購入」書類の公開領収書の作成に失敗しています。仕訳の詳細から作り直してください",
   );
   expect(repository.publish).not.toHaveBeenCalled();
   expect(cacheInvalidator.invalidateWebappCache).not.toHaveBeenCalled();
 });
 
-test("書類の公開用の版が作成済みの仕訳と、書類の無い仕訳は公開できる", async () => {
+test("書類の公開領収書が作成済みの仕訳と、書類の無い仕訳は公開できる", async () => {
   const { repository, usecase } = setup({
     entries: [
       entry({ id: "1", document: { maskingStatus: "succeeded", hasMaskedVersion: true } }),

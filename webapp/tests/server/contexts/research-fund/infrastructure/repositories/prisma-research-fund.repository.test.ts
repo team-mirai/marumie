@@ -144,7 +144,7 @@ describe("PrismaResearchFundRepository の調研費の公開フラグ", () => {
   );
 });
 
-describe("PrismaResearchFundRepository の領収書（公開用の版だけを配信する）", () => {
+describe("PrismaResearchFundRepository の領収書（公開領収書だけを配信する）", () => {
   function expenseEntry(id: number, document: unknown) {
     return {
       id: BigInt(id),
@@ -166,7 +166,7 @@ describe("PrismaResearchFundRepository の領収書（公開用の版だけを�
     };
   }
 
-  it("明細には、公開用の版が作成済みの書類だけを表示できるものとして載せ、それ以外は準備中にする", async () => {
+  it("明細には、公開領収書が作成済みの書類だけを表示できるものとして載せ、それ以外は準備中にする", async () => {
     const { prisma, repository } = setup();
     prisma.researchFundBook.findFirst.mockResolvedValue({
       financialYear: 2026,
@@ -213,7 +213,7 @@ describe("PrismaResearchFundRepository の領収書（公開用の版だけを�
     });
   });
 
-  it("配信するのは作成済みの公開用の版のキーで、原本のキーは返さない", async () => {
+  it("配信するのは作成済みの公開領収書のキーで、原本のキーは返さない", async () => {
     const { prisma, repository } = setup();
     prisma.researchFundJournalEntry.findFirst.mockResolvedValue({
       document: { maskingStatus: "succeeded", maskedKey: "masked-1" },
@@ -227,7 +227,7 @@ describe("PrismaResearchFundRepository の領収書（公開用の版だけを�
   });
 
   it.each([
-    ["公開用の版がまだ無い", { maskingStatus: "pending", maskedKey: null }],
+    ["公開領収書がまだ無い", { maskingStatus: "pending", maskedKey: null }],
     ["作り直しの依頼中", { maskingStatus: "pending", maskedKey: "masked-1" }],
     ["作り直し中", { maskingStatus: "running", maskedKey: "masked-1" }],
     ["作り直しに失敗した", { maskingStatus: "failed", maskedKey: "masked-1" }],

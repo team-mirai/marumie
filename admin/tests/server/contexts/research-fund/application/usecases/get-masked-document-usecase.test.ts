@@ -10,7 +10,7 @@ describe("GetMaskedDocumentUsecase", () => {
 
   beforeEach(() => jest.resetAllMocks());
 
-  it("公開用の版の署名 URL を返す", async () => {
+  it("公開領収書の署名 URL を返す", async () => {
     repository.findMaskedKey.mockResolvedValue("masked-key");
     storage.createSignedUrl.mockResolvedValue({ status: "valid", value: "https://signed" });
 
@@ -23,9 +23,9 @@ describe("GetMaskedDocumentUsecase", () => {
   });
 
   it.each([
-    [null, "公開用の版はまだありません"],
+    [null, "公開領収書はまだありません"],
     [undefined, "書類が見つかりません"],
-  ])("版のキーが %p なら署名 URL を作らない", async (key, message) => {
+  ])("公開領収書のキーが %p なら署名 URL を作らない", async (key, message) => {
     repository.findMaskedKey.mockResolvedValue(key);
 
     const result = await usecase.execute(input);

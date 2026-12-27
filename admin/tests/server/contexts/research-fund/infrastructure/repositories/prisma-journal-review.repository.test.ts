@@ -490,7 +490,7 @@ describe("書類の差し替え", () => {
     Object.assign(context.tx, { researchFundDocument: document, researchFundScanJob: { count: jest.fn().mockResolvedValue(reading) } });
     return { ...context, document, countEntries };
   }
-  test("書類の行の原本を入れ替え、公開用の版を外して作り直しの対象に戻し、前のファイルのキーを返す", async () => {
+  test("書類の行の原本を入れ替え、公開領収書を外して作り直しの対象に戻し、前のファイルのキーを返す", async () => {
     const { repository, transaction, document } = withDocument();
     await expect(repository.replaceDocument("1", scanned, replacement)).resolves.toEqual({ storageKey: "old-key", maskedKey: "old-masked" });
     expect(transaction).toHaveBeenCalledTimes(1);

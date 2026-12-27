@@ -47,7 +47,7 @@ beforeEach(() => {
   createBatch.mockResolvedValue({ status: "valid", value: { batchId: "9" } });
 });
 
-test("ブラウザが置いた書類のキーを usecase に渡し、公開用の版の作成を依頼してレイアウトを再検証する", async () => {
+test("ブラウザが置いた書類のキーを usecase に渡し、公開領収書の作成を依頼してレイアウトを再検証する", async () => {
   await expect(createScanBatch("2", "1", [jpeg("IMG_1.jpg"), jpeg("IMG_2.jpg")])).resolves.toEqual({
     success: true,
     batchId: "9",
@@ -63,7 +63,7 @@ test("ブラウザが置いた書類のキーを usecase に渡し、公開用�
   expect(revalidatePath).toHaveBeenCalledWith("/(auth)", "layout");
 });
 
-test("枚数の上限を超えたら usecase（ドメイン）の却下理由をそのまま伝え、書類の公開用の版を作り始めない", async () => {
+test("枚数の上限を超えたら usecase（ドメイン）の却下理由をそのまま伝え、書類の公開領収書を作り始めない", async () => {
   createBatch.mockResolvedValue({
     status: "invalid",
     errors: [
