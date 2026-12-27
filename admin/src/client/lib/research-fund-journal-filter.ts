@@ -51,6 +51,7 @@ export const EMPTY_JOURNAL_FILTER: JournalListFilter = {
 const FILTER_KEYS = Object.keys(EMPTY_JOURNAL_FILTER.values) as JournalFilterKey[];
 
 const PAYEE_UNSET = "unset";
+const DELETED_PAYEE_LABEL = "削除済みの支払先";
 const RECEIPT_MISSING = "missing";
 const RECEIPT_ABSENT = "absent";
 const UNSETTLED = "unsettled";
@@ -178,8 +179,14 @@ function candidatesOf(
       return new Map([...present].sort().map((value) => [value, `${Number(value)}月`]));
     case "receipt":
       return new Map(Object.entries(RECEIPT_LABELS));
-    case "payee":
-      return payeeLabels(payees);
+    case "payee": {
+      const labels = payeeLabels(payees);
+      const deleted = present.filter((value) => !labels.has(value));
+      return new Map([
+        ...labels,
+        ...deleted.map((value): [string, string] => [value, DELETED_PAYEE_LABEL]),
+      ]);
+    }
     case "settlement":
       return new Map(Object.entries(SETTLEMENT_LABELS));
     case "advancer":

@@ -259,6 +259,18 @@ test("選んでいる値は、帳簿から無くなっても外せるように 0
   ]);
 });
 
+test("選んでいる支払先が削除・統合されても、選択肢と要約に残して外せるようにする", () => {
+  const filter = filterOf({ payee: ["deleted", "p1"] });
+  const options = journalFilterOptions([november], filter, context);
+  expect(options.payee).toEqual([
+    { value: "p1", label: "日本交通株式会社", count: 1, needsAction: false },
+    { value: "deleted", label: "削除済みの支払先", count: 0, needsAction: false },
+  ]);
+  expect(summarizeJournalFilterValues(filter, ["payee"], options)).toBe(
+    "日本交通株式会社、削除済みの支払先",
+  );
+});
+
 test("同じ名前の支払先は住所で見分けられるようにする", () => {
   const payees = [payee("p1", "交通", "東京都港区"), payee("p2", "交通")];
   expect(
