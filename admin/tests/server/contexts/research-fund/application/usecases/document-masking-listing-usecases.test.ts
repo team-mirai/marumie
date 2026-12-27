@@ -1,7 +1,7 @@
 import { ListDocumentMaskingsUsecase } from "@/server/contexts/research-fund/application/usecases/list-document-maskings-usecase";
 import type { DocumentMaskingRepository } from "@/server/contexts/research-fund/domain/repositories/document-masking-repository.interface";
 
-describe("公開用の版の状態の取得", () => {
+describe("公開領収書の状態の取得", () => {
   const repository = {
     listByBook: jest.fn(),
   } as unknown as jest.Mocked<DocumentMaskingRepository>;

@@ -203,7 +203,7 @@ describe("DocumentReplacement", () => {
     expect(DocumentReplacement.publishedEntriesRejection(0)).toBeNull();
     expect(DocumentReplacement.publishedEntriesRejection(2)).toBe("この書類は公開中の仕訳にも紐づいているため差し替えられません。先に確認済に戻してください");
   });
-  it("差し替えたら公開用の版は作り直し待ちに戻す", () => {
+  it("差し替えたら公開領収書は作り直し待ちに戻す", () => {
     expect(DocumentReplacement.maskingStatusAfterReplacement).toBe("pending");
   });
 });

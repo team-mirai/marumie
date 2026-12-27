@@ -60,11 +60,11 @@ describe("VercelAIPersonalInfoRegionDetector（LLM のみモック、SDK の構�
   it("書類ごとの追加の指示をプロンプトに添える", async () => {
     const model = mockOutput(JSON.stringify({ regions: [] }));
 
-    await detector.detect({ ...page, instruction: "注文者の氏名も黒塗りにして" });
+    await detector.detect({ ...page, instruction: "注文者の氏名もマスクして" });
 
     expect(model.doGenerateCalls[0].prompt[0]).toEqual({
       role: "system",
-      content: buildPersonalInfoMaskingPrompt(800, 1200, "注文者の氏名も黒塗りにして"),
+      content: buildPersonalInfoMaskingPrompt(800, 1200, "注文者の氏名もマスクして"),
     });
   });
 

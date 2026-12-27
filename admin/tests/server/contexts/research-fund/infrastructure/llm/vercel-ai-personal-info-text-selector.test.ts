@@ -80,11 +80,11 @@ describe("VercelAIPersonalInfoTextSelector（LLM のみモック、SDK の構造
     process.env.RESEARCH_FUND_MASKING_MODEL = "claude-sonnet-5";
     const model = mockOutput(JSON.stringify({ targets: [] }));
 
-    expect(await selector.select({ ...page, instruction: "注文者の氏名も黒塗りにして" })).toEqual([]);
+    expect(await selector.select({ ...page, instruction: "注文者の氏名もマスクして" })).toEqual([]);
     expect(anthropic).toHaveBeenCalledWith("claude-sonnet-5");
     expect(model.doGenerateCalls[0].prompt[0]).toEqual({
       role: "system",
-      content: buildPersonalInfoTextSelectionPrompt("注文者の氏名も黒塗りにして"),
+      content: buildPersonalInfoTextSelectionPrompt("注文者の氏名もマスクして"),
     });
   });
 

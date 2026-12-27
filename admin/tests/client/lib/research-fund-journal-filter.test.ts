@@ -198,7 +198,7 @@ test("立替は「誰が」と「精算の状態」を別々の条件として�
   ).toEqual(["october", "december"]);
 });
 
-test("公開領収書は、公開用の版の作成状況と、書類・徴難の有無で絞り込む", () => {
+test("公開領収書は、作成状況と、書類・徴難の有無で絞り込む", () => {
   const receipt = (...values: string[]) => idsOf(book2026, filterOf({ receipt: values }));
   expect(receipt("failed")).toEqual(["october"]);
   expect(receipt("succeeded", "running")).toEqual(["november", "december"]);

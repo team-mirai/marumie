@@ -28,7 +28,7 @@ export default function ResearchFundReceiptPill({ ready, onClick }: Props) {
   if (!ready) {
     return (
       <span
-        title="個人情報を黒塗りした公開用の領収書を準備しています"
+        title="個人情報をマスクした公開領収書を準備しています"
         className="inline-flex h-[22px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#D1D5DB] bg-white px-2.5 text-xs leading-none font-bold text-[#9CA3AF]"
       >
         <ReceiptIcon />

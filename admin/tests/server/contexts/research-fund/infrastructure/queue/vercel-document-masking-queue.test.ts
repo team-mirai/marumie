@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 describe("buildDocumentMaskingQueue", () => {
-  it("Vercel 上のデプロイでは、公開用の版の作成をキューに依頼する", async () => {
+  it("Vercel 上のデプロイでは、公開領収書の作成をキューに依頼する", async () => {
     const queue = buildDocumentMaskingQueue();
 
     await queue.notify();

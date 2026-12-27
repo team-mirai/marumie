@@ -201,7 +201,7 @@ export function JournalPublication({
                       <span className="col-start-3 col-end-5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">
                         {candidate.document ? (
                           <>
-                            公開用の版
+                            公開領収書
                             <DocumentMaskingBadge status={candidate.document.maskingStatus} />
                           </>
                         ) : (
@@ -225,9 +225,9 @@ export function JournalPublication({
             )}
             {blockedCount > 0 && (
               <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
-                書類の公開用の版（個人情報を黒塗りした版）が作成済みでない{" "}
+                書類の公開領収書（個人情報をマスクした PDF）が作成済みでない{" "}
                 <span className="font-latin">{blockedCount}</span>
-                件は公開できません。まる見えには原本ではなく公開用の版を表示します。
+                件は公開できません。まる見えには原本ではなく公開領収書を表示します。
               </p>
             )}
             <WriteFieldset>

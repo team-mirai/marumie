@@ -44,7 +44,7 @@ describe("regenerateAllDocumentMaskings", () => {
 
     await expect(regenerateAllDocumentMaskings()).resolves.toEqual({
       success: false,
-      error: "公開用の版の一括の作り直しを受け付けられませんでした。時間をおいて再度お試しください",
+      error: "公開領収書の一括の作り直しを受け付けられませんでした。時間をおいて再度お試しください",
     });
     expect(revalidatePath).not.toHaveBeenCalled();
   });

@@ -35,9 +35,10 @@ export function DocumentMaskingRegeneration({
   return (
     <Card className="mb-6">
       <CardHeader>
-        <CardTitle>公開用の版の一括作り直し</CardTitle>
+        <CardTitle>公開領収書の一括作り直し</CardTitle>
         <CardDescription>
-          全議員室・全帳簿の書類について、公開用の版（黒塗りした版）をまとめて作り直します。隠す対象の定義や塗り方を変えたあとに使います。
+          全議員室・全帳簿の書類について、公開領収書（個人情報をマスクした
+          PDF）をまとめて作り直します。隠す対象の定義やマスクの仕方を変えたあとに使います。
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -90,10 +91,10 @@ export function DocumentMaskingRegeneration({
           <DialogHeader>
             <DialogTitle>
               <span className="font-latin">{progress.targetCount}</span>
-              件の書類の公開用の版を作り直しますか？
+              件の書類の公開領収書を作り直しますか？
             </DialogTitle>
             <DialogDescription>
-              全議員室・全帳簿の、作成済みと失敗の書類が対象です（作成中の書類は対象外です）。作り直しが終わるまで、その書類の公開用の版は公開に使われません。書類ごとに付けた追加の指示はそのまま使われます。
+              全議員室・全帳簿の、作成済みと失敗の書類が対象です（作成中の書類は対象外です）。作り直しが終わるまで、その書類の公開領収書は公開に使われません。書類ごとに付けた追加の指示はそのまま使われます。
             </DialogDescription>
           </DialogHeader>
           {error && (

@@ -31,7 +31,7 @@ export class GetMaskedDocumentUsecase {
       return invalidResearchFundResult(
         "documentId",
         RF_ERROR_CODES.DOCUMENT_NOT_FOUND,
-        maskedKey === null ? "公開用の版はまだありません" : "書類が見つかりません",
+        maskedKey === null ? "公開領収書はまだありません" : "書類が見つかりません",
       );
     }
     const url = await this.storage.createSignedUrl(maskedKey, input.expiresIn);
