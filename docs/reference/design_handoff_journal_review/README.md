@@ -61,6 +61,8 @@
   - primary「＋ 手動で仕訳を作成」（`ph-plus`）
 - PageHeader の英字ラベル「Journal entries」と説明文は出さない（PageHeader に `compact` のような変種を足すか、この画面だけ専用の見出しを置く）
 
+> **② は #2318 で置き換えた。** 絞り込みは「絞り込み」の囲み 1 つにまとめ、月・公開領収書・支払先・立替・科目を複数選べる選択欄にしている（`JournalFilterBar.tsx`）。以下の「月」「立替者」「要対応」は当時の案。
+
 ### ② ツールバー行（`display:flex; align-items:center; gap:8px; flex-wrap:wrap`）
 
 左から順に並べる。

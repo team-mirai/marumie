@@ -2,6 +2,7 @@
 
 import type * as React from "react";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
+import { Check } from "@phosphor-icons/react/dist/ssr";
 
 import { cn } from "@/client/lib/index";
 
@@ -55,4 +56,46 @@ function DropdownMenuItem({
   );
 }
 
-export { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem };
+function DropdownMenuGroup({ ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Group>) {
+  return <DropdownMenuPrimitive.Group data-slot="dropdown-menu-group" {...props} />;
+}
+
+function DropdownMenuCheckboxItem({
+  className,
+  children,
+  variant = "default",
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.CheckboxItem> & {
+  variant?: "default" | "destructive";
+}) {
+  return (
+    <DropdownMenuPrimitive.CheckboxItem
+      data-slot="dropdown-menu-checkbox-item"
+      data-variant={variant}
+      className={cn(
+        "group relative flex cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-xs outline-none select-none transition-colors duration-150 ease-out focus:bg-secondary data-[disabled]:pointer-events-none data-[disabled]:text-disabled-foreground data-[state=checked]:font-bold data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive-hover",
+        className,
+      )}
+      {...props}
+    >
+      <span
+        aria-hidden
+        className="grid size-4 shrink-0 place-content-center rounded-[4px] border border-border bg-input group-data-[state=checked]:border-primary group-data-[state=checked]:bg-primary group-data-[state=checked]:text-primary-foreground"
+      >
+        <DropdownMenuPrimitive.ItemIndicator>
+          <Check className="size-3" />
+        </DropdownMenuPrimitive.ItemIndicator>
+      </span>
+      {children}
+    </DropdownMenuPrimitive.CheckboxItem>
+  );
+}
+
+export {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuCheckboxItem,
+  DropdownMenuGroup,
+};

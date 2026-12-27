@@ -1,7 +1,7 @@
 "use client";
-import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CaretDown, CaretUp, MagnifyingGlass, Plus } from "@phosphor-icons/react/dist/ssr";
+import { CaretDown, CaretUp, Plus } from "@phosphor-icons/react/dist/ssr";
 import { toast } from "sonner";
 import {
   Button,
@@ -15,10 +15,6 @@ import {
   DialogFooter,
   Input,
   Label,
-  NativeSelect,
-  Tabs,
-  TabsList,
-  TabsTrigger,
   Textarea,
 } from "@/client/components/ui";
 import { DuplicateDocumentWarning } from "@/client/components/research-fund/DuplicateDocumentWarning";
@@ -28,6 +24,10 @@ import {
 } from "@/client/components/research-fund/JournalBulkActionBar";
 import { JournalCreateForm } from "@/client/components/research-fund/JournalCreateForm";
 import { JournalEditor } from "@/client/components/research-fund/JournalEditor";
+import {
+  isJournalStatusFilter,
+  JournalFilterBar,
+} from "@/client/components/research-fund/JournalFilterBar";
 import { JournalList, JournalStatusPill } from "@/client/components/research-fund/JournalList";
 import { PayeeLinkDialog } from "@/client/components/research-fund/PayeeLinkDialog";
 import {
@@ -48,12 +48,10 @@ import {
 } from "@/server/contexts/research-fund/domain/models/journal-review";
 import type { LegalCategoryOverrideInput } from "@/server/contexts/research-fund/domain/models/legal-category-override";
 import {
-  isPayeeUnset,
   payeeSearchQueryFromEntries,
   type PayeeFormInput,
   type PayeeSummary,
 } from "@/server/contexts/research-fund/domain/models/payee";
-import { isReceiptMissing } from "@/server/contexts/research-fund/domain/models/receipt-absence";
 import { awaitsReceiptNumber } from "@/server/contexts/research-fund/domain/models/receipt-number";
 import {
   canRereadAll,
@@ -67,13 +65,17 @@ import { replaceJournalDocument } from "@/server/contexts/research-fund/presenta
 import { mutateJournalReview } from "@/server/contexts/research-fund/presentation/actions/manage-journal-review";
 import type { DocumentMasking } from "@/server/contexts/research-fund/domain/models/document-masking";
 import { rereadScanDocuments } from "@/server/contexts/research-fund/presentation/actions/reread-scan-documents";
-import { cn, filterJournalEntries } from "@/client/lib";
+import {
+  EMPTY_JOURNAL_FILTER,
+  filterJournalEntries,
+  journalFilterOptions,
+  type JournalListFilter,
+} from "@/client/lib";
 import {
   documentFileSizeError,
   uploadResearchFundDocuments,
 } from "@/client/lib/research-fund-document-upload";
 
-const statuses = { all: "すべて", draft: "下書き", approved: "確認済", published: "公開中" };
 export function JournalReview({
   entries,
   accounts,
@@ -96,15 +98,10 @@ export function JournalReview({
   initialStatus?: string;
 }) {
   const router = useRouter();
-  const [status, setStatus] = useState(
-    initialStatus && Object.hasOwn(statuses, initialStatus) ? initialStatus : "all",
-  );
-  const [month, setMonth] = useState("");
-  const [advancer, setAdvancer] = useState("");
-  const [unsettledOnly, setUnsettledOnly] = useState(false);
-  const [payeeUnsetOnly, setPayeeUnsetOnly] = useState(false);
-  const [receiptMissingOnly, setReceiptMissingOnly] = useState(false);
-  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<JournalListFilter>({
+    ...EMPTY_JOURNAL_FILTER,
+    status: isJournalStatusFilter(initialStatus) ? initialStatus : "all",
+  });
   const [linkingChecked, setLinkingChecked] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [checked, setChecked] = useState<readonly string[]>([]);
@@ -122,12 +119,9 @@ export function JournalReview({
   const [today, setToday] = useState("");
   const [pending, startTransition] = useTransition();
   const payeeNames = new Map(payees.map((p) => [p.id, p.name]));
-  const filtered = filterJournalEntries(
-    entries,
-    { month, advancer, unsettledOnly, payeeUnsetOnly, receiptMissingOnly, query },
-    payeeNames,
-  );
-  const visible = filtered.filter((e) => status === "all" || e.status === status);
+  const filterContext = { payees, maskings };
+  const inAnyStatus = filterJournalEntries(entries, { ...filter, status: "all" }, filterContext);
+  const visible = filterJournalEntries(entries, filter, filterContext);
   const selected = visible.find((e) => e.id === selectedId) ?? visible[0] ?? null;
   const index = visible.findIndex((e) => e.id === selected?.id);
   const checkable = visible.filter((e) => e.source !== "grant");
@@ -150,15 +144,9 @@ export function JournalReview({
   const settlementMin = earliestSettlementDate(checkedEntries.map((e) => e.entryDate)) ?? "";
   const checkedPayeeIds = new Set(checkedEntries.map((e) => e.payeeId));
   const checkedPayeeId = checkedPayeeIds.size === 1 ? [...checkedPayeeIds][0] : null;
-  const payeeUnsetCount = entries.filter(isPayeeUnset).length;
-  const receiptMissingCount = entries.filter(isReceiptMissing).length;
   const unnumberedDocumentCount = new Set(
     entries.flatMap((e) => (awaitsReceiptNumber(e) ? [e.documentId] : [])),
   ).size;
-  const unsettledSummary = summarizeUnsettledAdvances(entries);
-  const bookAdvancers = [
-    ...new Set(entries.flatMap((e) => (e.advancedBy === null ? [] : [e.advancedBy]))),
-  ].sort((a, b) => a.localeCompare(b, "ja"));
   function allowLeave() {
     return (
       !document.querySelector('[data-journal-dirty="true"]') ||
@@ -190,7 +178,7 @@ export function JournalReview({
       if (
         element instanceof HTMLElement &&
         element.closest(
-          'input, textarea, select, button, a, [role="combobox"], [role="tab"], [contenteditable="true"], [role="dialog"]',
+          'input, textarea, select, button, a, [role="combobox"], [role="tab"], [role="menu"], [contenteditable="true"], [role="dialog"]',
         )
       )
         return;
@@ -569,8 +557,7 @@ export function JournalReview({
         }
         toast.success("下書きを作成しました");
         if (result.id) {
-          setStatus("all");
-          setMonth("");
+          setFilter(EMPTY_JOURNAL_FILTER);
           setSelectedId(result.id);
           setChecked([]);
         }
@@ -712,14 +699,12 @@ export function JournalReview({
     entry.status === "draft" && entry.documentId !== null
       ? (duplicates[entry.documentId] ?? [])
       : [];
-  function changeFilter(apply: () => void) {
+  function changeFilter(next: JournalListFilter) {
     if (!allowLeave()) return;
-    apply();
+    setFilter(next);
     setSelectedId(null);
     setChecked([]);
   }
-  const unsettledCount = unsettledSummary.reduce((sum, row) => sum + row.count, 0);
-  const unsettledTotal = unsettledSummary.reduce((sum, row) => sum + row.total, 0);
   const bulkActions = (
     [
       { shown: true, label: "選択を解除", variant: "outline", onSelect: () => setChecked([]) },
@@ -827,117 +812,18 @@ export function JournalReview({
           </div>
         </WriteFieldset>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Tabs
-          value={status}
-          onValueChange={(value) => {
-            if (!pending) changeFilter(() => setStatus(value));
-          }}
-        >
-          <TabsList aria-label="仕訳の状態" className="h-8">
-            {Object.entries(statuses).map(([key, label]) => (
-              <TabsTrigger key={key} value={key} className="flex-none px-3.5 text-xs">
-                {label}{" "}
-                <span className="font-latin">
-                  {filtered.filter((e) => key === "all" || e.status === key).length}
-                </span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-        <span aria-hidden className="mx-1 h-5 w-px bg-border-soft" />
-        <NativeSelect
-          aria-label="月"
-          value={month}
-          disabled={pending}
-          className="h-8 text-xs"
-          onChange={(e) => {
-            const value = e.target.value;
-            changeFilter(() => setMonth(value));
-          }}
-        >
-          <option value="">すべての月</option>
-          {Array.from({ length: 12 }, (_, i) => (
-            <option key={i} value={String(i + 1).padStart(2, "0")}>
-              {i + 1}月
-            </option>
-          ))}
-        </NativeSelect>
-        <NativeSelect
-          aria-label="立替者で絞り込み"
-          value={advancer}
-          disabled={pending}
-          className="h-8 text-xs"
-          onChange={(e) => {
-            const value = e.target.value;
-            changeFilter(() => setAdvancer(value));
-          }}
-        >
-          <option value="">すべての立替者</option>
-          {bookAdvancers.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </NativeSelect>
-        <div className="relative">
-          <MagnifyingGlass
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            type="search"
-            aria-label="科目・項目・支払先で検索"
-            placeholder="科目・項目・支払先で検索"
-            value={query}
-            disabled={pending}
-            className="h-8 w-56 pl-8 text-xs"
-            onChange={(e) => {
-              const value = e.target.value;
-              changeFilter(() => setQuery(value));
-            }}
-          />
-        </div>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-bold text-muted-foreground">要対応</span>
-          <FilterChip
-            pressed={payeeUnsetOnly}
-            tone={payeeUnsetCount > 0 ? "destructive" : "none"}
-            disabled={pending}
-            onClick={() => changeFilter(() => setPayeeUnsetOnly((current) => !current))}
-          >
-            支払先 未設定 <span className="font-latin font-bold">{payeeUnsetCount}</span>
-          </FilterChip>
-          <FilterChip
-            pressed={receiptMissingOnly}
-            tone={receiptMissingCount > 0 ? "destructive" : "none"}
-            disabled={pending}
-            onClick={() => changeFilter(() => setReceiptMissingOnly((current) => !current))}
-          >
-            書類なし・徴難なし <span className="font-latin font-bold">{receiptMissingCount}</span>
-          </FilterChip>
-          {(unsettledSummary.length > 0 || unsettledOnly) && (
-            <FilterChip
-              pressed={unsettledOnly}
-              tone="primary"
-              disabled={pending}
-              title={unsettledSummary
-                .map(
-                  (row) =>
-                    `${row.advancedBy}：¥${row.total.toLocaleString("ja-JP")}（${row.count}件）`,
-                )
-                .join("\n")}
-              onClick={() => changeFilter(() => setUnsettledOnly((current) => !current))}
-            >
-              未精算の立替{" "}
-              <span className="font-bold">
-                <span className="font-latin">{unsettledCount}</span>件{" "}
-                <span className="font-latin">¥{unsettledTotal.toLocaleString("ja-JP")}</span>
-              </span>
-            </FilterChip>
-          )}
-        </div>
-      </div>
+      <JournalFilterBar
+        filter={filter}
+        options={journalFilterOptions(entries, filter, filterContext)}
+        statusCounts={{
+          all: inAnyStatus.length,
+          draft: inAnyStatus.filter((e) => e.status === "draft").length,
+          approved: inAnyStatus.filter((e) => e.status === "approved").length,
+          published: inAnyStatus.filter((e) => e.status === "published").length,
+        }}
+        disabled={pending}
+        onChange={changeFilter}
+      />
       <div className="grid gap-3 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_400px] min-[1440px]:grid-cols-[minmax(0,1fr)_452px]">
         <JournalList
           visible={visible}
@@ -1368,51 +1254,5 @@ export function JournalReview({
         </DialogContent>
       </Dialog>
     </div>
-  );
-}
-
-const chipTones = {
-  destructive: {
-    off: "border-destructive bg-card text-destructive hover:bg-destructive-hover",
-    on: "border-destructive bg-destructive text-destructive-foreground",
-  },
-  primary: {
-    off: "border-primary bg-accent text-accent-foreground hover:bg-card",
-    on: "border-primary bg-primary text-primary-foreground",
-  },
-  none: {
-    off: "border-disabled-border bg-card text-subtle-foreground hover:bg-background",
-    on: "border-subtle-foreground bg-subtle-foreground text-primary-foreground",
-  },
-};
-function FilterChip({
-  pressed,
-  tone,
-  disabled,
-  title,
-  onClick,
-  children,
-}: {
-  pressed: boolean;
-  tone: keyof typeof chipTones;
-  disabled: boolean;
-  title?: string;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      disabled={disabled}
-      title={title}
-      onClick={onClick}
-      className={cn(
-        "inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs transition-colors duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed",
-        chipTones[tone][pressed ? "on" : "off"],
-      )}
-    >
-      {children}
-    </button>
   );
 }

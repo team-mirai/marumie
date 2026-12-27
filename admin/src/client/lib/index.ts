@@ -22,9 +22,21 @@ export {
 } from "@/client/lib/research-fund-publish";
 export { isEmphasizedJournalAmount } from "@/client/lib/research-fund-journal-amount";
 export {
+  clearJournalFilterValues,
+  EMPTY_JOURNAL_FILTER,
   filterJournalEntries,
+  hasJournalFilter,
   journalAccountLabel,
+  journalFilterOptions,
+  summarizeJournalFilterValues,
+  toggleJournalFilterValue,
 } from "@/client/lib/research-fund-journal-filter";
+export type {
+  JournalFilterKey,
+  JournalFilterOptions,
+  JournalListFilter,
+} from "@/client/lib/research-fund-journal-filter";
+export { DOCUMENT_MASKING_STATUS_LABELS } from "@/client/lib/document-masking-status-label";
 export { layoutResearchFundSankey } from "@/client/lib/research-fund-sankey";
 export { formatLinkedPeriod } from "@/client/lib/research-fund-groups";
 export { saveBlobAsFile } from "@/client/lib/download-blob";
