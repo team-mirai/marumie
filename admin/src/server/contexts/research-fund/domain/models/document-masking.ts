@@ -1,3 +1,4 @@
+import type { DocumentMaskingRegion } from "@/server/contexts/research-fund/domain/models/masking-region";
 import {
   invalidResearchFundResult,
   RF_ERROR_CODES,
@@ -11,6 +12,7 @@ export interface DocumentMasking {
   status: DocumentMaskingStatus;
   error: string | null;
   regionCount: number | null;
+  regions: DocumentMaskingRegion[] | null;
   hasMaskedVersion: boolean;
   instruction: string | null;
 }

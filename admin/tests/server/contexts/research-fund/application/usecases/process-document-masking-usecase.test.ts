@@ -41,6 +41,7 @@ describe("ProcessDocumentMaskingUsecase", () => {
   const queue = { enabled: true, notify: jest.fn() };
   const usecase = new ProcessDocumentMaskingUsecase(repository, storage, masking, queue);
   const masked = new Uint8Array([9, 9]);
+  const regions = [{ page: 1, x: 0.1, y: 0.2, width: 0.3, height: 0.05, label: "住所" as const }];
 
   beforeEach(() => {
     jest.resetAllMocks();
@@ -51,7 +52,7 @@ describe("ProcessDocumentMaskingUsecase", () => {
     repository.complete.mockResolvedValue({ recorded: true, replacedKey: null });
     storage.download.mockResolvedValue({ status: "valid", value: new Uint8Array([1, 2]) });
     storage.upload.mockResolvedValue({ status: "valid", value: "masked-key" });
-    masking.mask.mockResolvedValue({ bytes: masked, mime: "application/pdf", regionCount: 3 });
+    masking.mask.mockResolvedValue({ bytes: masked, mime: "application/pdf", regions });
   });
 
   it("未作成の書類を作成中にし、公開領収書を保存して作成済みにする", async () => {
@@ -68,7 +69,7 @@ describe("ProcessDocumentMaskingUsecase", () => {
     expect(repository.complete).toHaveBeenCalledWith({
       claimed: DOCUMENT,
       maskedKey: "masked-key",
-      regionCount: 3,
+      regions,
     });
     expect(repository.fail).not.toHaveBeenCalled();
     expect(storage.remove).not.toHaveBeenCalled();

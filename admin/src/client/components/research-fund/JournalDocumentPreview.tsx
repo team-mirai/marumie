@@ -24,6 +24,7 @@ import {
 import { useResearchFundReadOnly } from "@/client/components/research-fund/ResearchFundWriteAccess";
 import { cn, researchFundDocumentUrl } from "@/client/lib";
 import type { DocumentMasking } from "@/server/contexts/research-fund/domain/models/document-masking";
+import { DocumentMaskingRegionPolicy } from "@/server/contexts/research-fund/domain/models/masking-region";
 import { DOCUMENT_UPLOAD_MAX_SIZE_LABEL } from "@/server/contexts/research-fund/domain/models/document-upload";
 import { DOCUMENT_MIME_TYPES } from "@/server/contexts/research-fund/domain/models/document-format";
 
@@ -160,6 +161,8 @@ function JournalDocumentPanel({
     masked: researchFundDocumentUrl(target, documentId, "masked"),
   };
   const maskedKey = `${urls.masked}:${status}:${masking?.regionCount ?? ""}`;
+  const maskedLabels =
+    status === "succeeded" ? DocumentMaskingRegionPolicy.labels(masking?.regions ?? []) : [];
   const remaking = masking?.hasMaskedVersion && (status === "pending" || status === "running");
 
   function versionActions(version: DocumentVersion) {
@@ -255,6 +258,9 @@ function JournalDocumentPanel({
           actions={versionActions("masked")}
           below={
             <>
+              {maskedLabels.length > 0 && (
+                <p className="text-muted-foreground">マスク箇所：{maskedLabels.join("、")}</p>
+              )}
               {status === "failed" && (
                 <p className="text-destructive">
                   {masking?.error ?? "公開領収書の作成に失敗しました"}

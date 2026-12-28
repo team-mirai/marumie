@@ -69,7 +69,7 @@ export class ProcessDocumentMaskingUsecase {
       const recorded = await this.repository.complete({
         claimed: document,
         maskedKey: uploaded.value,
-        regionCount: masked.regionCount,
+        regions: masked.regions,
       });
       if (!recorded.recorded) {
         await this.removeQuietly(uploaded.value);

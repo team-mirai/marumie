@@ -480,6 +480,7 @@ export class PrismaJournalReviewRepository implements JournalReviewRepository {
           maskingStartedAt: null,
           maskingError: null,
           maskedRegionCount: null,
+          maskingRegions: Prisma.DbNull,
         },
       });
       return current;

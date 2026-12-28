@@ -12,6 +12,7 @@ describe("公開領収書の状態の取得", () => {
       status: "succeeded" as const,
       error: null,
       regionCount: 2,
+      regions: null,
       hasMaskedVersion: true,
       instruction: null,
     };

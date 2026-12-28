@@ -4,6 +4,7 @@ import type {
   DocumentMaskingStatusCounts,
   StalledMaskingDestination,
 } from "@/server/contexts/research-fund/domain/models/document-masking";
+import type { DocumentMaskingRegion } from "@/server/contexts/research-fund/domain/models/masking-region";
 
 export interface ClaimedMaskingDocument {
   documentId: string;
@@ -34,7 +35,7 @@ export interface DocumentMaskingRepository {
   complete(input: {
     claimed: ClaimedMaskingDocument;
     maskedKey: string;
-    regionCount: number;
+    regions: DocumentMaskingRegion[];
   }): Promise<{ recorded: true; replacedKey: string | null } | { recorded: false }>;
   fail(claimed: ClaimedMaskingDocument, error: string): Promise<void>;
   request(

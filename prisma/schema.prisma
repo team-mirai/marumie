@@ -530,6 +530,9 @@ model ResearchFundDocument {
   maskingStartedAt  DateTime?                 @map("masking_started_at") // 作成中のまま止まった書類を待機に戻す判定に使う
   maskingError      String?                   @map("masking_error") // 失敗理由
   maskedRegionCount Int?                      @map("masked_region_count") // マスク箇所の数（作成済みのときだけ値を持つ）
+  // マスクした箇所の配列 [{ page, x, y, width, height, label }]。page は 1 始まり、位置と大きさはページ画像の幅・高さに対する割合。
+  // 隠した文字列は入れない。NULL = 位置が保存されていない、空の配列 = 1 か所もマスクしていない（#2319）
+  maskingRegions    Json?                     @map("masking_regions")
   // 作り直すときに付けた、この書類のマスクへの追加の指示（前回の 1 件だけ持つ）。NULL = 指示なし（#1867）
   maskingInstruction String? @map("masking_instruction")
   createdAt        DateTime @default(now()) @map("created_at")

@@ -60,6 +60,7 @@ const masking = (documentId: string, status: DocumentMaskingStatus): DocumentMas
   status,
   error: null,
   regionCount: null,
+  regions: null,
   hasMaskedVersion: false,
   instruction: null,
 });
