@@ -16,8 +16,8 @@ test("年度帳簿の作成・帳簿情報の編集", async ({ page }) => {
   const card = page.locator('[data-slot="card"]').filter({ has: page.getByRole("heading", { name: "2026年度" }) });
   await expect(card).toContainText("未公開");
   await expect(card).toContainText("0件の下書き");
-  await expect(card.getByRole("link", { name: "スキャンする" })).toHaveAttribute("href", /\/books\/\d+\/scan$/);
-  await expect(card.getByRole("link", { name: "仕訳を確認" })).toHaveAttribute("href", /\/books\/\d+\/entries$/);
+  await expect(card.getByRole("button", { name: "スキャンする" })).toBeEnabled();
+  await expect(card.getByRole("button", { name: "仕訳を確認" })).toBeEnabled();
   await card.locator("summary").click();
   await card.getByLabel("時点の日付").fill("2026-08-20");
   await card.getByLabel("次回更新の案内").fill("次回は11月ごろ");

@@ -6,7 +6,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PlusCircle } from "@phosphor-icons/react/dist/ssr";
 import { PageHeader } from "@/client/components/layout/PageHeader";
-import { Button, Card, CardContent } from "@/client/components/ui";
+import { Card, CardContent } from "@/client/components/ui";
+import { OpenBookButtons } from "@/client/components/books/OpenBookButtons";
 import { BookForm } from "@/client/components/books/BookForm";
 import { LegalCategoryOverrideSwitch } from "@/client/components/books/LegalCategoryOverrideSwitch";
 import { AdminTargetKey } from "@/server/contexts/shared/domain/models/admin-target";
@@ -96,12 +97,7 @@ export default async function BooksPage({ params }: { params: Promise<{ id: stri
                 )}
               </dl>
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" asChild>
-                  <Link href={`/politicians/${id}/books/${book.id}/scan`}>スキャンする</Link>
-                </Button>
-                <Button size="sm" variant="outline" asChild>
-                  <Link href={`/politicians/${id}/books/${book.id}/entries`}>仕訳を確認</Link>
-                </Button>
+                <OpenBookButtons politicianId={id} bookId={book.id} />
               </div>
               <details className="border-t border-border-soft pt-4">
                 <summary className="cursor-pointer text-sm font-bold">帳簿情報を編集</summary>
