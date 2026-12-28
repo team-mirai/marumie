@@ -74,8 +74,10 @@ export function destinationAfterSwitch({
   to: AdminTarget;
   writable: boolean;
 }): string {
-  const kindBefore = from?.kind ?? kindOfScreen(pathname);
-  if (kindBefore !== to.kind) return defaultScreenOf(to);
+  const screenKind = kindOfScreen(pathname);
+  const kindBefore = from?.kind ?? screenKind;
+  const showsOtherKind = screenKind !== null && screenKind !== to.kind;
+  if (kindBefore !== to.kind || showsOtherKind) return defaultScreenOf(to);
   return to.kind === "research-fund"
     ? sameResearchFundScreen(pathname, to, writable)
     : sameOrganizationScreen(pathname, to);

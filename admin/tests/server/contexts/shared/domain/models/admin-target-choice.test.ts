@@ -68,6 +68,17 @@ describe("buildAdminTargetChoices", () => {
       pick: { type: "create-book", href: "/politicians/5/books" },
     });
   });
+
+  it("年度帳簿のある議員室が帳簿なしの一覧にも入っていたら、帳簿のある方だけを出す", () => {
+    const choices = buildAdminTargetChoices({
+      targets: [book("3", "7", 2026)],
+      politiciansWithoutBook: [{ politicianId: "3", name: "議員3" }],
+      currentYear: null,
+      roles: ["admin"],
+      assignments: { politicianIds: [], politicalOrganizationIds: [] },
+    });
+    expect(choices.map(({ pick }) => pick)).toEqual([{ type: "select", key: "book:7" }]);
+  });
 });
 
 describe("groupAdminTargetChoices", () => {

@@ -82,6 +82,25 @@ describe("destinationAfterSwitch", () => {
     ).toBe("/transactions");
   });
 
+  it("選んでいる対象と違う種類の画面を見ていたら、同じ種類どうしの切り替えでも種類ごとの最初の画面に移る", () => {
+    expect(
+      destinationAfterSwitch({
+        pathname: "/transactions",
+        from: book("3", "7"),
+        to: book("4", "9"),
+        writable: true,
+      }),
+    ).toBe("/politicians/4/books/9/entries");
+    expect(
+      destinationAfterSwitch({
+        pathname: "/politicians/3/books",
+        from: org("1"),
+        to: org("2"),
+        writable: true,
+      }),
+    ).toBe("/transactions");
+  });
+
   it("未選択から選ぶときは、その種類の画面を見ていればそのまま、そうでなければ種類ごとの最初の画面に移る", () => {
     const select = (pathname: string) =>
       destinationAfterSwitch({ pathname, from: null, to: org("1"), writable: true });

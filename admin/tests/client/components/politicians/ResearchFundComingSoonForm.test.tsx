@@ -3,6 +3,7 @@
  */
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { ResearchFundComingSoonForm } from "@/client/components/politicians/ResearchFundComingSoonForm";
+import { confirmLeavingUnsavedChanges } from "@/client/lib/unsaved-changes";
 import { setPoliticianResearchFundComingSoon } from "@/server/contexts/shared/presentation/actions/manage-politician";
 
 jest.mock("@/server/contexts/shared/presentation/actions/manage-politician", () => ({
@@ -63,6 +64,25 @@ describe("ResearchFundComingSoonForm", () => {
 
     expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("true");
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ success: true, cacheWarning: null }, true],
+    [{ success: false, error: "保存に失敗しました" }, false],
+  ])("前後に空白のある添え書きも、保存できたときだけ未保存の扱いをやめる（%j）", async (result, leavable) => {
+    window.confirm = jest.fn(() => false);
+    setComingSoon.mockResolvedValue(result);
+    render(<ResearchFundComingSoonForm id="1" comingSoonNote="公開予定" />);
+    fireEvent.change(screen.getByLabelText("添え書き（任意）"), {
+      target: { value: " 公開予定 " },
+    });
+    expect(confirmLeavingUnsavedChanges()).toBe(false);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "保存" }));
+    });
+
+    expect(confirmLeavingUnsavedChanges()).toBe(leavable);
   });
 
   it("キャッシュの更新だけに失敗したときは保存できているので、スイッチを戻さない", async () => {

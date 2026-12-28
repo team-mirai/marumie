@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect } from "react";
+import { sameOriginUrl } from "@/client/lib/same-origin-url";
 import type { AdminTarget } from "@/server/contexts/shared/domain/models/admin-target";
 import type {
   AdminTargetChoice,
@@ -27,9 +28,8 @@ export function AdminTargetProvider({
     const sync = (event: StorageEvent) => {
       if (event.key !== syncKey || !event.newValue) return;
       try {
-        const { destination } = JSON.parse(event.newValue);
-        const url = new URL(destination, window.location.origin);
-        if (url.origin === window.location.origin) window.location.assign(url);
+        const url = sameOriginUrl(JSON.parse(event.newValue)?.destination);
+        if (url !== null) window.location.assign(url);
       } catch {
         window.location.reload();
       }

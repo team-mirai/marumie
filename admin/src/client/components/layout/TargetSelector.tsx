@@ -18,6 +18,7 @@ import {
 } from "@/client/components/ui";
 import { cn } from "@/client/lib";
 import { filterAdminTargetChoiceGroups } from "@/client/lib/admin-target-search";
+import { sameOriginUrl } from "@/client/lib/same-origin-url";
 import { confirmLeavingUnsavedChanges, forgetUnsavedChanges } from "@/client/lib/unsaved-changes";
 import { useAdminTarget } from "@/client/components/layout/AdminTargetProvider";
 import type { AdminTargetChoice } from "@/server/contexts/shared/domain/models/admin-target-choice";
@@ -55,7 +56,9 @@ function useSwitchTarget() {
         // why: ブラウザの設定によっては localStorage に触れるだけで例外になる
       }
       forgetUnsavedChanges();
-      window.location.assign(result.destination);
+      const url = sameOriginUrl(result.destination);
+      if (url === null) window.location.reload();
+      else window.location.assign(url);
     } catch {
       toast.error("切り替えに失敗しました。もう一度お試しください");
       setBusy(false);

@@ -67,16 +67,18 @@ export function buildAdminTargetChoices({
       pick: { type: "select", key },
     };
   });
-  const withoutBook = politiciansWithoutBook.map(
-    ({ politicianId, name }): AdminTargetChoice => ({
-      id: `research-fund:${politicianId}`,
-      kind: "research-fund",
-      name,
-      writable: isWritable("research-fund", politicianId, roles, assignments),
-      years: [],
-      pick: { type: "create-book", href: `/politicians/${politicianId}/books` },
-    }),
-  );
+  const withoutBook = politiciansWithoutBook
+    .filter(({ politicianId }) => !targetsByOwner.has(`research-fund:${politicianId}`))
+    .map(
+      ({ politicianId, name }): AdminTargetChoice => ({
+        id: `research-fund:${politicianId}`,
+        kind: "research-fund",
+        name,
+        writable: isWritable("research-fund", politicianId, roles, assignments),
+        years: [],
+        pick: { type: "create-book", href: `/politicians/${politicianId}/books` },
+      }),
+    );
   return [...selectable, ...withoutBook];
 }
 
