@@ -51,9 +51,12 @@ export const EMPTY_JOURNAL_FILTER: JournalListFilter = {
   entryIds: [],
 };
 
-export function journalEntryIdsOf(param: string | undefined): readonly string[] {
+export function journalEntryIdsOf(
+  param: string | readonly string[] | undefined,
+): readonly string[] {
   if (param === undefined) return [];
-  return [...new Set(param.split(",").filter((id) => /^[1-9]\d*$/.test(id)))];
+  const ids = (typeof param === "string" ? [param] : param).flatMap((value) => value.split(","));
+  return [...new Set(ids.filter((id) => /^[1-9]\d*$/.test(id)))];
 }
 
 const FILTER_KEYS = Object.keys(EMPTY_JOURNAL_FILTER.values) as JournalFilterKey[];

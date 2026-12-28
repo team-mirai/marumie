@@ -342,4 +342,5 @@ test("URL の ids は、正しい仕訳の ID だけを重複なく読み取る"
   expect(journalEntryIdsOf("")).toEqual([]);
   expect(journalEntryIdsOf("12,3,12")).toEqual(["12", "3"]);
   expect(journalEntryIdsOf("0,abc,7,-1")).toEqual(["7"]);
+  expect(journalEntryIdsOf(["12", "3,12", "x"])).toEqual(["12", "3"]);
 });

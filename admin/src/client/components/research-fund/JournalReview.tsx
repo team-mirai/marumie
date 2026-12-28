@@ -102,7 +102,7 @@ export function JournalReview({
   maskings: Record<string, DocumentMasking>;
   target: Extract<AdminTarget, { kind: "research-fund" }>;
   initialStatus?: string;
-  initialIds?: string;
+  initialIds?: string | readonly string[];
 }) {
   const router = useRouter();
   const [filter, setFilter] = useState<JournalListFilter>({
