@@ -1,28 +1,12 @@
 "use client";
-import { useEffect, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { CaretDown, CaretUp, Plus } from "@phosphor-icons/react/dist/ssr";
-import { toast } from "sonner";
-import {
-  Button,
-  Card,
-  CardContent,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-  Input,
-  Label,
-  Textarea,
-} from "@/client/components/ui";
+import { Button, Card, CardContent } from "@/client/components/ui";
 import { DuplicateDocumentWarning } from "@/client/components/research-fund/DuplicateDocumentWarning";
 import {
   JournalBulkActionBar,
   type BulkAction,
 } from "@/client/components/research-fund/JournalBulkActionBar";
-import { JournalCreateForm } from "@/client/components/research-fund/JournalCreateForm";
 import { JournalEditor } from "@/client/components/research-fund/JournalEditor";
 import {
   isJournalStatusFilter,
@@ -31,41 +15,38 @@ import {
 import { JournalList, JournalStatusPill } from "@/client/components/research-fund/JournalList";
 import { ReceiptReviewDialog } from "@/client/components/research-fund/ReceiptReviewDialog";
 import { PayeeLinkDialog } from "@/client/components/research-fund/PayeeLinkDialog";
+import { JournalAdvanceDialogs } from "@/client/components/research-fund/journal-review/JournalAdvanceDialogs";
+import { JournalCreateDialog } from "@/client/components/research-fund/journal-review/JournalCreateDialog";
+import { JournalReceiptNumberDialog } from "@/client/components/research-fund/journal-review/JournalReceiptNumberDialog";
+import { JournalRereadDialog } from "@/client/components/research-fund/journal-review/JournalRereadDialog";
+import { JournalStatusDialogs } from "@/client/components/research-fund/journal-review/JournalStatusDialogs";
+import { useJournalAdvance } from "@/client/components/research-fund/journal-review/useJournalAdvance";
+import { useJournalDocument } from "@/client/components/research-fund/journal-review/useJournalDocument";
+import { useJournalEdit } from "@/client/components/research-fund/journal-review/useJournalEdit";
 import {
-  earliestSettlementDate,
-  summarizeUnsettledAdvances,
-} from "@/server/contexts/research-fund/domain/models/advance";
-import { todayInJst } from "@/server/contexts/research-fund/domain/models/calendar-date";
+  type JournalTarget,
+  useJournalMutation,
+} from "@/client/components/research-fund/journal-review/useJournalMutation";
+import { useJournalPayee } from "@/client/components/research-fund/journal-review/useJournalPayee";
+import { useJournalReread } from "@/client/components/research-fund/journal-review/useJournalReread";
+import { useJournalStatus } from "@/client/components/research-fund/journal-review/useJournalStatus";
+import { useJournalSubmission } from "@/client/components/research-fund/journal-review/useJournalSubmission";
 import type { DuplicateDocuments } from "@/server/contexts/research-fund/domain/models/duplicate-document";
 import {
   acceptsAll,
   JournalOperation,
 } from "@/server/contexts/research-fund/domain/models/journal-operation";
-import {
-  isAccountUnconfirmed,
-  type JournalEdit,
-  type ReviewAccount,
-  type ReviewEntry,
+import type {
+  ReviewAccount,
+  ReviewEntry,
 } from "@/server/contexts/research-fund/domain/models/journal-review";
-import type { LegalCategoryOverrideInput } from "@/server/contexts/research-fund/domain/models/legal-category-override";
 import {
   payeeSearchQueryFromEntries,
-  type PayeeFormInput,
   type PayeeSummary,
 } from "@/server/contexts/research-fund/domain/models/payee";
-import { awaitsReceiptNumber } from "@/server/contexts/research-fund/domain/models/receipt-number";
-import {
-  canRereadAll,
-  previewReread,
-  REREAD_INSTRUCTION_MAX_LENGTH,
-} from "@/server/contexts/research-fund/domain/models/scan-reread";
-import type { AdminTarget } from "@/server/contexts/shared/domain/models/admin-target";
+import { canRereadAll } from "@/server/contexts/research-fund/domain/models/scan-reread";
 import { WriteFieldset } from "@/client/components/research-fund/ResearchFundWriteAccess";
-import { attachJournalDocument } from "@/server/contexts/research-fund/presentation/actions/attach-journal-document";
-import { replaceJournalDocument } from "@/server/contexts/research-fund/presentation/actions/replace-journal-document";
-import { mutateJournalReview } from "@/server/contexts/research-fund/presentation/actions/manage-journal-review";
 import type { DocumentMasking } from "@/server/contexts/research-fund/domain/models/document-masking";
-import { rereadScanDocuments } from "@/server/contexts/research-fund/presentation/actions/reread-scan-documents";
 import {
   EMPTY_JOURNAL_FILTER,
   filterJournalEntries,
@@ -76,10 +57,6 @@ import {
   type ReceiptReviewSession,
   startReceiptReview,
 } from "@/client/lib";
-import {
-  documentFileSizeError,
-  uploadResearchFundDocuments,
-} from "@/client/lib/research-fund-document-upload";
 
 export function JournalReview({
   entries,
@@ -100,34 +77,33 @@ export function JournalReview({
   payees: PayeeSummary[];
   duplicates: DuplicateDocuments;
   maskings: Record<string, DocumentMasking>;
-  target: Extract<AdminTarget, { kind: "research-fund" }>;
+  target: JournalTarget;
   initialStatus?: string;
   initialIds?: string | readonly string[];
 }) {
-  const router = useRouter();
   const [filter, setFilter] = useState<JournalListFilter>({
     ...EMPTY_JOURNAL_FILTER,
     status: isJournalStatusFilter(initialStatus) ? initialStatus : "all",
     entryIds: journalEntryIdsOf(initialIds),
   });
-  const [linkingChecked, setLinkingChecked] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [review, setReview] = useState<ReceiptReviewSession | null>(null);
   const [heldId, setHeldId] = useState<string | null>(null);
   const [checked, setChecked] = useState<readonly string[]>([]);
-  const [creating, setCreating] = useState(false);
-  const [discarding, setDiscarding] = useState(false);
-  const [discardingChecked, setDiscardingChecked] = useState(false);
-  const [unpublishing, setUnpublishing] = useState(false);
-  const [numbering, setNumbering] = useState(false);
-  const [rereading, setRereading] = useState(false);
-  const [instruction, setInstruction] = useState("");
-  const [assigning, setAssigning] = useState(false);
-  const [assigned, setAssigned] = useState("");
-  const [settling, setSettling] = useState(false);
-  const [settledAt, setSettledAt] = useState("");
-  const [today, setToday] = useState("");
-  const [pending, startTransition] = useTransition();
+  const mutation = useJournalMutation(target, () => setChecked([]));
+  const { pending } = mutation;
+  const status = useJournalStatus(mutation);
+  const edit = useJournalEdit(mutation, (entryId) => {
+    setFilter(EMPTY_JOURNAL_FILTER);
+    setSelectedId(entryId);
+    setHeldId(null);
+    setChecked([]);
+  });
+  const reread = useJournalReread(mutation, target);
+  const payee = useJournalPayee(mutation);
+  const advance = useJournalAdvance(mutation);
+  const journalDocument = useJournalDocument(mutation, target);
+  const submission = useJournalSubmission(mutation);
   const payeeNames = new Map(payees.map((p) => [p.id, p.name]));
   const filterContext = { payees, maskings };
   const inAnyStatus = filterJournalEntries(entries, { ...filter, status: "all" }, filterContext);
@@ -146,7 +122,6 @@ export function JournalReview({
     : checkedEntries.every((e) => e.status === "approved")
       ? "approved"
       : "mixed";
-  const reread = previewReread(checkedEntries, entries);
   const rereadable = canRereadAll(checkedEntries);
   const approvable = acceptsAll(checkedEntries, JournalOperation.approve);
   const assignable = acceptsAll(checkedEntries, JournalOperation.setAdvancedBy);
@@ -154,18 +129,18 @@ export function JournalReview({
   const unsettleable = acceptsAll(checkedEntries, JournalOperation.unsettle);
   const discardable = acceptsAll(checkedEntries, JournalOperation.discard);
   const revertable = acceptsAll(checkedEntries, JournalOperation.revertToDraft);
-  const settlementTotals = summarizeUnsettledAdvances(checkedEntries);
-  const settlementMin = earliestSettlementDate(checkedEntries.map((e) => e.entryDate)) ?? "";
   const checkedPayeeIds = new Set(checkedEntries.map((e) => e.payeeId));
   const checkedPayeeId = checkedPayeeIds.size === 1 ? [...checkedPayeeIds][0] : null;
-  const unnumberedDocumentCount = new Set(
-    entries.flatMap((e) => (awaitsReceiptNumber(e) ? [e.documentId] : [])),
-  ).size;
   function hasUnsavedEdit() {
     return document.querySelector('[data-journal-dirty="true"]') !== null;
   }
   function allowLeave() {
     return !hasUnsavedEdit() || window.confirm("未保存の変更を破棄して移動しますか？");
+  }
+  function guardLeave<Args extends unknown[]>(operate: (...args: Args) => void) {
+    return (...args: Args) => {
+      if (allowLeave()) operate(...args);
+    };
   }
   function select(id: string) {
     if (id === selected?.id || pending || !allowLeave()) return;
@@ -194,13 +169,13 @@ export function JournalReview({
       if (
         pending ||
         review !== null ||
-        creating ||
-        rereading ||
-        linkingChecked ||
-        discarding ||
-        discardingChecked ||
-        unpublishing ||
-        numbering ||
+        edit.creating ||
+        reread.rereading ||
+        payee.linkingChecked ||
+        status.discarding ||
+        status.discardingChecked ||
+        status.unpublishing ||
+        submission.numbering ||
         event.defaultPrevented ||
         event.altKey ||
         event.ctrlKey ||
@@ -230,506 +205,6 @@ export function JournalReview({
       current.includes(id) ? current.filter((value) => value !== id) : [...current, id],
     );
   }
-  function approveChecked() {
-    const targets = checkedEntries.map((e) => ({ id: e.id, updatedAt: e.updatedAt }));
-    startTransition(async () => {
-      try {
-        const result = await mutateJournalReview(target.politicianId, target.bookId, {
-          type: "approve-many",
-          targets,
-        });
-        if (!result.success) {
-          toast.error(result.error);
-          return;
-        }
-        const { approved = 0, skipped = 0 } = result.approved ?? {};
-        toast.success(
-          skipped > 0
-            ? `${approved}件を確認済にしました（科目が要確認の${skipped}件は下書きのまま残しました）`
-            : `${approved}件を確認済にしました`,
-        );
-        setChecked([]);
-        router.refresh();
-      } catch {
-        toast.error("通信に失敗しました。再度お試しください");
-      }
-    });
-  }
-  function discardChecked() {
-    const targets = checkedEntries.map((e) => ({ id: e.id, updatedAt: e.updatedAt }));
-    startTransition(async () => {
-      try {
-        const result = await mutateJournalReview(target.politicianId, target.bookId, {
-          type: "discard-many",
-          targets,
-        });
-        if (!result.success) {
-          toast.error(result.error);
-          return;
-        }
-        toast.success(`${result.discarded ?? 0}件の仕訳を破棄しました`);
-        setDiscardingChecked(false);
-        setChecked([]);
-        router.refresh();
-      } catch {
-        toast.error("通信に失敗しました。再度お試しください");
-      }
-    });
-  }
-  function revertChecked() {
-    const targets = checkedEntries.map((e) => ({ id: e.id, updatedAt: e.updatedAt }));
-    startTransition(async () => {
-      try {
-        const result = await mutateJournalReview(target.politicianId, target.bookId, {
-          type: "revert-many-to-draft",
-          targets,
-        });
-        if (!result.success) {
-          toast.error(result.error);
-          return;
-        }
-        toast.success(`${result.reverted ?? 0}件の仕訳を下書きに戻しました`);
-        setChecked([]);
-        router.refresh();
-      } catch {
-        toast.error("通信に失敗しました。再度お試しください");
-      }
-    });
-  }
-  function rereadChecked() {
-    const entryIds = checkedEntries.map((e) => e.id);
-    startTransition(async () => {
-      try {
-        const result = await rereadScanDocuments(target.politicianId, target.bookId, {
-          entryIds,
-          instruction,
-        });
-        if (!result.success) {
-          toast.error(result.error);
-          return;
-        }
-        toast.success(
-          result.excludedCount > 0
-            ? `${result.documentCount}件の書類を読み直し待ちに追加しました（確認済・公開中の仕訳を含む${result.excludedCount}件の書類は対象外です）`
-            : `${result.documentCount}件の書類を読み直し待ちに追加しました`,
-          { description: "スキャン画面の「処理する」で読み直しが進みます" },
-        );
-        setRereading(false);
-        setInstruction("");
-        setChecked([]);
-        router.push(`/politicians/${target.politicianId}/books/${target.bookId}/scan`);
-      } catch {
-        toast.error("通信に失敗しました。再度お試しください");
-      }
-    });
-  }
-  function assignAdvancedBy(entriesToSet: readonly ReviewEntry[], advancedBy: string) {
-    const targets = entriesToSet.map((e) => ({ id: e.id, updatedAt: e.updatedAt }));
-    startTransition(async () => {
-      try {
-        const result = await mutateJournalReview(target.politicianId, target.bookId, {
-          type: "set-advanced-by",
-          targets,
-          advancedBy,
-        });
-        if (!result.success) {
-          toast.error(result.error);
-          return;
-        }
-        const { updated = 0, advancedBy: saved = null } = result.advance ?? {};
-        toast.success(
-          saved === null
-            ? `${updated}件の立替者を解除しました`
-            : `${updated}件の立替者を「${saved}」にしました`,
-        );
-        setAssigning(false);
-        setAssigned("");
-        setChecked([]);
-        router.refresh();
-      } catch {
-        toast.error("通信に失敗しました。再度お試しください");
-      }
-    });
-  }
-  function settle(entriesToSettle: readonly ReviewEntry[], date: string) {
-    const targets = entriesToSettle.map((e) => ({ id: e.id, updatedAt: e.updatedAt }));
-    startTransition(async () => {
-      try {
-        const result = await mutateJournalReview(target.politicianId, target.bookId, {
-          type: "settle-many",
-          targets,
-          settledAt: date,
-        });
-        if (!result.success) {
-          toast.error(result.error);
-          return;
-        }
-        const { settled = 0, settledAt: saved = date } = result.settlement ?? {};
-        toast.success(`${settled}件の立替を精算済（${saved.replaceAll("-", ".")}）にしました`);
-        setSettling(false);
-        setChecked([]);
-        router.refresh();
-      } catch {
-        toast.error("通信に失敗しました。再度お試しください");
-      }
-    });
-  }
-  function unsettle(entriesToUnsettle: readonly ReviewEntry[]) {
-    const targets = entriesToUnsettle.map((e) => ({ id: e.id, updatedAt: e.updatedAt }));
-    startTransition(async () => {
-      try {
-        const result = await mutateJournalReview(target.politicianId, target.bookId, {
-          type: "unsettle-many",
-          targets,
-        });
-        if (!result.success) {
-          toast.error(result.error);
-          return;
-        }
-        toast.success(`${result.unsettled ?? 0}件を未精算に戻しました`);
-        setChecked([]);
-        router.refresh();
-      } catch {
-        toast.error("通信に失敗しました。再度お試しください");
-      }
-    });
-  }
-  function linkPayee(entriesToLink: readonly ReviewEntry[], payeeId: string | null) {
-    const targets = entriesToLink.map((e) => ({ id: e.id, updatedAt: e.updatedAt }));
-    startTransition(async () => {
-      try {
-        const result = await mutateJournalReview(target.politicianId, target.bookId, {
-          type: "set-payee",
-          targets,
-          payeeId,
-        });
-        if (!result.success) {
-          toast.error(result.error);
-          return;
-        }
-        const { updated = 0, payee = null } = result.payeeLink ?? {};
-        toast.success(
-          payee === null
-            ? `${updated}件の支払先を外しました`
-            : `${updated}件の支払先を「${payee.name}」にしました`,
-        );
-        setLinkingChecked(false);
-        setChecked([]);
-        router.refresh();
-      } catch {
-        toast.error("通信に失敗しました。再度お試しください");
-      }
-    });
-  }
-  function createPayeeAndLink(entriesToLink: readonly ReviewEntry[], input: PayeeFormInput) {
-    const targets = entriesToLink.map((e) => ({ id: e.id, updatedAt: e.updatedAt }));
-    startTransition(async () => {
-      try {
-        const result = await mutateJournalReview(target.politicianId, target.bookId, {
-          type: "create-payee-and-link",
-          targets,
-          payee: input,
-        });
-        if (!result.success) {
-          toast.error(result.error);
-          return;
-        }
-        const { updated = 0, payee = null } = result.payeeLink ?? {};
-        toast.success(`支払先「${payee?.name ?? input.name}」を作成し、${updated}件に紐づけました`);
-        setLinkingChecked(false);
-        setChecked([]);
-        router.refresh();
-      } catch {
-        toast.error("通信に失敗しました。再度お試しください");
-      }
-    });
-  }
-  function assignReceiptNumbers() {
-    startTransition(async () => {
-      try {
-        const result = await mutateJournalReview(target.politicianId, target.bookId, {
-          type: "assign-receipt-numbers",
-        });
-        if (!result.success) {
-          toast.error(result.error);
-          return;
-        }
-        const assigned = result.receiptNumbers?.assigned ?? 0;
-        toast.success(
-          assigned > 0
-            ? `${assigned}件の書類に領収書等番号を振りました`
-            : "番号を振る書類はありませんでした",
-        );
-        setNumbering(false);
-        router.refresh();
-      } catch {
-        toast.error("通信に失敗しました。再度お試しください");
-      }
-    });
-  }
-  function setReceiptAbsent(entry: ReviewEntry, receiptAbsent: boolean) {
-    startTransition(async () => {
-      try {
-        const result = await mutateJournalReview(target.politicianId, target.bookId, {
-          type: "set-receipt-absent",
-          id: entry.id,
-          updatedAt: entry.updatedAt,
-          receiptAbsent,
-        });
-        if (!result.success) {
-          toast.error(result.error);
-          return;
-        }
-        toast.success(receiptAbsent ? "徴難にしました" : "徴難を外しました");
-        router.refresh();
-      } catch {
-        toast.error("通信に失敗しました。再度お試しください");
-      }
-    });
-  }
-  function setLegalCategoryOverride(
-    entry: ReviewEntry,
-    override: LegalCategoryOverrideInput | null,
-  ) {
-    startTransition(async () => {
-      try {
-        const result = await mutateJournalReview(target.politicianId, target.bookId, {
-          type: "set-legal-category-override",
-          id: entry.id,
-          updatedAt: entry.updatedAt,
-          override,
-        });
-        if (!result.success) {
-          toast.error(result.error);
-          return;
-        }
-        toast.success(
-          override === null ? "法定区分の上書きを外しました" : "法定区分の上書きを保存しました",
-        );
-        router.refresh();
-      } catch {
-        toast.error("通信に失敗しました。再度お試しください");
-      }
-    });
-  }
-  function saveReceiptAbsenceReason(entry: ReviewEntry, reason: string) {
-    startTransition(async () => {
-      try {
-        const result = await mutateJournalReview(target.politicianId, target.bookId, {
-          type: "set-receipt-absence-reason",
-          id: entry.id,
-          updatedAt: entry.updatedAt,
-          reason,
-        });
-        if (!result.success) {
-          toast.error(result.error);
-          return;
-        }
-        toast.success(
-          result.receiptAbsence?.receiptAbsenceReason == null
-            ? "徴し難かった事情を削除しました"
-            : "徴し難かった事情を保存しました",
-        );
-        router.refresh();
-      } catch {
-        toast.error("通信に失敗しました。再度お試しください");
-      }
-    });
-  }
-  function sendDocument(
-    entry: ReviewEntry,
-    file: File,
-    action: typeof attachJournalDocument,
-    done: string,
-  ) {
-    const sizeError = documentFileSizeError([file]);
-    if (sizeError) {
-      toast.error(sizeError);
-      return;
-    }
-    startTransition(async () => {
-      try {
-        const uploaded = await uploadResearchFundDocuments(target, [file]);
-        if (!uploaded.success) {
-          toast.error(uploaded.error);
-          return;
-        }
-        const result = await action(
-          target.politicianId,
-          target.bookId,
-          entry.id,
-          entry.updatedAt,
-          uploaded.uploads[0],
-        );
-        if (!result.success) {
-          toast.error(result.error);
-          return;
-        }
-        toast.success(done);
-        router.refresh();
-      } catch {
-        toast.error("通信に失敗しました。再度お試しください");
-      }
-    });
-  }
-  function attachDocument(entry: ReviewEntry, file: File) {
-    sendDocument(entry, file, attachJournalDocument, "領収書を紐づけました");
-  }
-  function replaceDocument(entry: ReviewEntry, file: File) {
-    sendDocument(entry, file, replaceJournalDocument, "書類を差し替えました");
-  }
-  function create(input: JournalEdit) {
-    startTransition(async () => {
-      try {
-        const result = await mutateJournalReview(target.politicianId, target.bookId, {
-          type: "create",
-          input,
-        });
-        if (!result.success) {
-          toast.error(result.error);
-          return;
-        }
-        toast.success("下書きを作成しました");
-        if (result.id) {
-          setFilter(EMPTY_JOURNAL_FILTER);
-          setSelectedId(result.id);
-          setHeldId(null);
-          setChecked([]);
-        }
-        setCreating(false);
-        router.refresh();
-      } catch {
-        toast.error("通信に失敗しました。再度お試しください");
-      }
-    });
-  }
-  function save(input: JournalEdit, approve: boolean, advancedBy: string | null) {
-    if (!selected) return;
-    const entry = selected;
-    const done = approve ? "確認済にしました" : "保存しました";
-    startTransition(async () => {
-      try {
-        const result = await mutateJournalReview(target.politicianId, target.bookId, {
-          type: "save",
-          id: entry.id,
-          updatedAt: entry.updatedAt,
-          input,
-          approve,
-        });
-        if (!result.success) {
-          toast.error(
-            result.error,
-            advancedBy === null ? undefined : { description: "立替者の変更も保存していません" },
-          );
-          return;
-        }
-        if (advancedBy === null) toast.success(done);
-        else
-          await saveAdvancedByAfter(
-            entry,
-            result.saved?.updatedAt ?? entry.updatedAt,
-            advancedBy,
-            done,
-          );
-        router.refresh();
-      } catch {
-        toast.error("通信に失敗しました。再度お試しください");
-      }
-    });
-  }
-  async function saveAdvancedByAfter(
-    entry: ReviewEntry,
-    updatedAt: string,
-    advancedBy: string,
-    done: string,
-  ) {
-    const failed = `仕訳は${done.replace(/しました$/, "")}しましたが、立替者を保存できませんでした`;
-    try {
-      const result = await mutateJournalReview(target.politicianId, target.bookId, {
-        type: "set-advanced-by",
-        targets: [{ id: entry.id, updatedAt }],
-        advancedBy,
-      });
-      if (!result.success) {
-        toast.error(failed, { description: result.error });
-        return;
-      }
-      const saved = result.advance?.advancedBy ?? null;
-      toast.success(
-        saved === null
-          ? `${done}（立替者を解除しました）`
-          : `${done}（立替者を「${saved}」にしました）`,
-      );
-    } catch {
-      toast.error(failed, { description: "通信に失敗しました。再度お試しください" });
-    }
-  }
-  function unpublish() {
-    if (!selected) return;
-    startTransition(async () => {
-      try {
-        const result = await mutateJournalReview(target.politicianId, target.bookId, {
-          type: "unpublish",
-          id: selected.id,
-          updatedAt: selected.updatedAt,
-        });
-        if (!result.success) {
-          toast.error(result.error);
-          return;
-        }
-        toast.success("確認済に戻しました。修正して改めて公開できます");
-        if (result.cacheWarning)
-          toast.warning(
-            `確認済に戻しましたが、まる見えの更新に失敗しました: ${result.cacheWarning}`,
-          );
-        setUnpublishing(false);
-        router.refresh();
-      } catch {
-        toast.error("通信に失敗しました。再度お試しください");
-      }
-    });
-  }
-  function revertToDraft() {
-    if (!selected || !allowLeave()) return;
-    startTransition(async () => {
-      try {
-        const result = await mutateJournalReview(target.politicianId, target.bookId, {
-          type: "revert-to-draft",
-          id: selected.id,
-          updatedAt: selected.updatedAt,
-        });
-        if (!result.success) {
-          toast.error(result.error);
-          return;
-        }
-        toast.success("下書きに戻しました");
-        router.refresh();
-      } catch {
-        toast.error("通信に失敗しました。再度お試しください");
-      }
-    });
-  }
-  function discard() {
-    if (!selected) return;
-    startTransition(async () => {
-      try {
-        const result = await mutateJournalReview(target.politicianId, target.bookId, {
-          type: "discard",
-          id: selected.id,
-          updatedAt: selected.updatedAt,
-        });
-        if (!result.success) {
-          toast.error(result.error);
-          return;
-        }
-        toast.success("仕訳を破棄しました");
-        setDiscarding(false);
-        router.refresh();
-      } catch {
-        toast.error("通信に失敗しました。再度お試しください");
-      }
-    });
-  }
   const duplicatesOf = (entry: ReviewEntry) =>
     entry.status === "draft" && entry.documentId !== null
       ? (duplicates[entry.documentId] ?? [])
@@ -748,69 +223,49 @@ export function JournalReview({
         shown: true,
         label: "支払先をまとめて設定",
         variant: "outline",
-        onSelect: () => {
-          if (allowLeave()) setLinkingChecked(true);
-        },
+        onSelect: guardLeave(() => payee.setLinkingChecked(true)),
       },
       {
         shown: assignable,
         label: "立替者をまとめて設定",
         variant: "outline",
-        onSelect: () => {
-          if (allowLeave()) {
-            setAssigned("");
-            setAssigning(true);
-          }
-        },
+        onSelect: guardLeave(advance.startAssigning),
       },
       {
         shown: unsettleable,
         label: "まとめて未精算に戻す",
         variant: "outline",
-        onSelect: () => unsettle(checkedEntries),
+        onSelect: () => advance.unsettle(checkedEntries),
       },
       {
         shown: rereadable,
         label: "LLMで読み直す",
         variant: "outline",
-        onSelect: () => {
-          if (allowLeave()) setRereading(true);
-        },
+        onSelect: guardLeave(() => reread.setRereading(true)),
       },
       {
         shown: discardable,
         label: "まとめて破棄",
         variant: "destructive",
-        onSelect: () => {
-          if (allowLeave()) setDiscardingChecked(true);
-        },
+        onSelect: guardLeave(() => status.setDiscardingChecked(true)),
       },
       {
         shown: revertable,
         label: "まとめて下書きに戻す",
         variant: "default",
-        onSelect: () => {
-          if (allowLeave()) revertChecked();
-        },
+        onSelect: guardLeave(() => status.revertManyToDraft(checkedEntries)),
       },
       {
         shown: settlable,
         label: "まとめて精算",
         variant: "default",
-        onSelect: () => {
-          if (allowLeave()) {
-            const jst = todayInJst(new Date());
-            setToday(jst);
-            setSettledAt(jst);
-            setSettling(true);
-          }
-        },
+        onSelect: guardLeave(advance.startSettling),
       },
       {
         shown: approvable,
         label: "まとめて確認済にする",
         variant: "default",
-        onSelect: approveChecked,
+        onSelect: () => status.approveMany(checkedEntries),
       },
     ] satisfies (BulkAction & { shown: boolean })[]
   ).filter((action) => action.shown);
@@ -828,9 +283,7 @@ export function JournalReview({
               size="sm"
               className="text-xs"
               disabled={pending}
-              onClick={() => {
-                if (allowLeave()) setNumbering(true);
-              }}
+              onClick={guardLeave(() => submission.setNumbering(true))}
             >
               領収書等番号を振る
             </Button>
@@ -838,9 +291,7 @@ export function JournalReview({
               size="sm"
               className="text-xs"
               disabled={pending}
-              onClick={() => {
-                if (allowLeave()) setCreating(true);
-              }}
+              onClick={guardLeave(() => edit.setCreating(true))}
             >
               <Plus aria-hidden />
               手動で仕訳を作成
@@ -940,41 +391,29 @@ export function JournalReview({
                 }
                 pending={pending}
                 allowLeave={allowLeave}
-                onSave={save}
-                onDiscard={() => setDiscarding(true)}
-                onUnpublish={() => setUnpublishing(true)}
-                onRevertToDraft={revertToDraft}
-                onSetAdvancedBy={(advancedBy) => {
-                  if (allowLeave()) assignAdvancedBy([selected], advancedBy);
-                }}
-                onSettle={(date) => {
-                  if (allowLeave()) settle([selected], date);
-                }}
-                onUnsettle={() => {
-                  if (allowLeave()) unsettle([selected]);
-                }}
-                onSetReceiptAbsent={(receiptAbsent) => {
-                  if (allowLeave()) setReceiptAbsent(selected, receiptAbsent);
-                }}
-                onSaveReceiptAbsenceReason={(reason) => {
-                  if (allowLeave()) saveReceiptAbsenceReason(selected, reason);
-                }}
-                onSetLegalCategoryOverride={(override) => {
-                  if (allowLeave()) setLegalCategoryOverride(selected, override);
-                }}
-                onAttachDocument={(file) => {
-                  if (allowLeave()) attachDocument(selected, file);
-                }}
-                onReplaceDocument={(file) => {
-                  if (allowLeave()) replaceDocument(selected, file);
-                }}
+                onSave={(input, approve, advancedBy) =>
+                  edit.save(selected, input, approve, advancedBy)
+                }
+                onDiscard={() => status.setDiscarding(true)}
+                onUnpublish={() => status.setUnpublishing(true)}
+                onRevertToDraft={guardLeave(() => status.revertToDraft(selected))}
+                onSetAdvancedBy={guardLeave((name) => advance.assign([selected], name))}
+                onSettle={guardLeave((date) => advance.settle([selected], date))}
+                onUnsettle={guardLeave(() => advance.unsettle([selected]))}
+                onSetReceiptAbsent={guardLeave((absent) =>
+                  submission.setReceiptAbsent(selected, absent),
+                )}
+                onSaveReceiptAbsenceReason={guardLeave((reason) =>
+                  submission.saveReceiptAbsenceReason(selected, reason),
+                )}
+                onSetLegalCategoryOverride={guardLeave((override) =>
+                  submission.setLegalCategoryOverride(selected, override),
+                )}
+                onAttachDocument={guardLeave((file) => journalDocument.attach(selected, file))}
+                onReplaceDocument={guardLeave((file) => journalDocument.replace(selected, file))}
                 onCompareDocument={() => openReceiptReview(selected)}
-                onLinkPayee={(targets, payeeId) => {
-                  if (allowLeave()) linkPayee(targets, payeeId);
-                }}
-                onCreatePayee={(targets, input) => {
-                  if (allowLeave()) createPayeeAndLink(targets, input);
-                }}
+                onLinkPayee={guardLeave(payee.link)}
+                onCreatePayee={guardLeave(payee.createAndLink)}
               />
             </>
           ) : (
@@ -996,311 +435,45 @@ export function JournalReview({
           onClose={closeReceiptReview}
         />
       )}
-      <Dialog
-        open={creating}
-        onOpenChange={(open) => {
-          if (!pending && (open || allowLeave())) setCreating(open);
-        }}
-      >
-        <DialogContent className="max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>手動で仕訳を作成</DialogTitle>
-            <DialogDescription>領収書なしの支出を下書きとして登録します。</DialogDescription>
-          </DialogHeader>
-          <JournalCreateForm
-            accounts={accounts.filter((a) => !isAccountUnconfirmed(a.key))}
-            year={target.year}
-            pending={pending}
-            onCreate={create}
-          />
-        </DialogContent>
-      </Dialog>
-      <Dialog
-        open={rereading}
-        onOpenChange={(open) => {
-          if (!pending) setRereading(open);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>LLMで読み直しますか？</DialogTitle>
-            <DialogDescription>
-              選んだ下書きの書類を、指示を添えて読み直します。読み直しは書類ごとに行い、
-              その書類から作られた下書きはすべて、読み直した結果に置き換わります（選んでいない下書きも含みます）。
-              備考・特記事項や支出群への所属は引き継がれません（立替者は、その書類の下書きで 1
-              種類だけなら引き継ぎます）。
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="reread-instruction">どう読み直すか</Label>
-            <Textarea
-              id="reread-instruction"
-              value={instruction}
-              maxLength={REREAD_INSTRUCTION_MAX_LENGTH}
-              rows={4}
-              disabled={pending}
-              placeholder="例：会議室代と来客用のお茶代は異なるから、これらは別の科目として入れ直してください"
-              onChange={(e) => setInstruction(e.target.value)}
-            />
-          </div>
-          <ul className="list-disc pl-5 text-sm text-muted-foreground">
-            <li>
-              読み直す書類：
-              <span className="font-latin">{reread.documentCount}</span>
-              件（作り直す下書き
-              <span className="font-latin">{reread.draftCount}</span>件）
-            </li>
-            {reread.excludedDocumentCount > 0 && (
-              <li className="text-destructive">
-                確認済・公開中の仕訳を含む書類
-                <span className="font-latin">{reread.excludedDocumentCount}</span>
-                件は対象外です（その仕訳は消えません）
-              </li>
-            )}
-            {reread.mixedAdvancerDocumentCount > 0 && (
-              <li className="text-destructive">
-                立替者が混ざっている書類
-                <span className="font-latin">{reread.mixedAdvancerDocumentCount}</span>
-                件は立替者を引き継げません（読み直したあとに入れ直してください）
-              </li>
-            )}
-            {reread.withoutDocumentCount > 0 && (
-              <li>
-                書類の紐づかない下書き
-                <span className="font-latin">{reread.withoutDocumentCount}</span>
-                件は対象外です
-              </li>
-            )}
-            <li>読み直しはスキャン画面で進み、失敗したときは元の下書きが残ります</li>
-          </ul>
-          <DialogFooter>
-            <Button variant="outline" disabled={pending} onClick={() => setRereading(false)}>
-              キャンセル
-            </Button>
-            <Button
-              disabled={pending || reread.documentCount === 0 || instruction.trim().length === 0}
-              onClick={rereadChecked}
-            >
-              読み直す
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      <Dialog
-        open={numbering}
-        onOpenChange={(open) => {
-          if (!pending) setNumbering(open);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>領収書等番号を振りますか？</DialogTitle>
-            <DialogDescription>
-              公開中の仕訳が紐づく未採番の書類（
-              <span className="font-latin">{unnumberedDocumentCount}</span>
-              件）に、仕訳の日付の早い順で番号を振ります。
-              すでに振った番号は変わらず、新しい番号は帳簿内の最大の番号の続きから振ります。
-              振った番号は後から変更できません。
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" disabled={pending} onClick={() => setNumbering(false)}>
-              キャンセル
-            </Button>
-            <Button disabled={pending} onClick={assignReceiptNumbers}>
-              番号を振る
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      <Dialog
-        open={unpublishing}
-        onOpenChange={(open) => {
-          if (!pending) setUnpublishing(open);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>確認済に戻しますか？</DialogTitle>
-            <DialogDescription>
-              「{selected?.description}
-              」は「調研費まる見え」の公開ページから消えます。
-              修正したあと、公開画面から改めて公開してください。
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" disabled={pending} onClick={() => setUnpublishing(false)}>
-              キャンセル
-            </Button>
-            <Button disabled={pending} onClick={unpublish}>
-              確認済に戻す
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      <Dialog
-        open={discarding}
-        onOpenChange={(open) => {
-          if (!pending) setDiscarding(open);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>仕訳を破棄しますか？</DialogTitle>
-            <DialogDescription>
-              「{selected?.description}
-              」を削除します。この操作は取り消せません。
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" disabled={pending} onClick={() => setDiscarding(false)}>
-              キャンセル
-            </Button>
-            <Button variant="destructive" disabled={pending} onClick={discard}>
-              破棄する
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      <Dialog
-        open={discardingChecked}
-        onOpenChange={(open) => {
-          if (!pending) setDiscardingChecked(open);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>選んだ仕訳を破棄しますか？</DialogTitle>
-            <DialogDescription>
-              選択中の{checkedEntries.length}
-              件の仕訳を削除します。この操作は取り消せません。
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              disabled={pending}
-              onClick={() => setDiscardingChecked(false)}
-            >
-              キャンセル
-            </Button>
-            <Button variant="destructive" disabled={pending} onClick={discardChecked}>
-              破棄する
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      <Dialog
-        open={assigning}
-        onOpenChange={(open) => {
-          if (!pending) setAssigning(open);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>立替者をまとめて設定しますか？</DialogTitle>
-            <DialogDescription>
-              選択中の{checkedEntries.length}
-              件に同じ立替者を設定します。空欄のまま設定すると立替を解除します
-              （調研費口座からの直接支出になります）。立替は事務所内の管理情報なので、公開ページの内容は変わりません。
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="assign-advanced-by">立替者</Label>
-            <Input
-              id="assign-advanced-by"
-              list="assign-advancers"
-              maxLength={255}
-              disabled={pending}
-              value={assigned}
-              placeholder="立て替えた人（空欄なら立替なし）"
-              onChange={(e) => setAssigned(e.target.value)}
-            />
-            <datalist id="assign-advancers">
-              {advancers.map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" disabled={pending} onClick={() => setAssigning(false)}>
-              キャンセル
-            </Button>
-            <Button disabled={pending} onClick={() => assignAdvancedBy(checkedEntries, assigned)}>
-              設定する
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <JournalCreateDialog
+        edit={edit}
+        accounts={accounts}
+        year={target.year}
+        pending={pending}
+        allowLeave={allowLeave}
+      />
+      <JournalRereadDialog
+        reread={reread}
+        entries={entries}
+        checkedEntries={checkedEntries}
+        pending={pending}
+      />
+      <JournalReceiptNumberDialog submission={submission} entries={entries} pending={pending} />
+      <JournalStatusDialogs
+        status={status}
+        selected={selected}
+        checkedEntries={checkedEntries}
+        pending={pending}
+      />
+      <JournalAdvanceDialogs
+        advance={advance}
+        advancers={advancers}
+        checkedEntries={checkedEntries}
+        pending={pending}
+      />
       <PayeeLinkDialog
-        key={`payee-link:${linkingChecked}`}
-        open={linkingChecked}
-        onOpenChange={setLinkingChecked}
+        key={`payee-link:${payee.linkingChecked}`}
+        open={payee.linkingChecked}
+        onOpenChange={payee.setLinkingChecked}
         description={`選択中の${checkedEntries.length}件に同じ支払先を紐づけます。支払先は議員課に提出する帳簿に使う情報で、公開ページの内容は変わりません。`}
         payees={payees}
         currentPayeeId={checkedPayeeId}
         target={target}
         defaultSearchQuery={payeeSearchQueryFromEntries(checkedEntries)}
         pending={pending}
-        onLink={(payeeId) => linkPayee(checkedEntries, payeeId)}
-        onCreate={(input) => createPayeeAndLink(checkedEntries, input)}
+        onLink={(payeeId) => payee.link(checkedEntries, payeeId)}
+        onCreate={(input) => payee.createAndLink(checkedEntries, input)}
       />
-      <Dialog
-        open={settling}
-        onOpenChange={(open) => {
-          if (!pending) setSettling(open);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>選んだ立替を精算済にしますか？</DialogTitle>
-            <DialogDescription>
-              選択中の{checkedEntries.length}
-              件の立替を、指定した精算日で精算済にします。
-              調研費口座から立替者へ移した額と、下の合計額が合っているか確認してください。
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="settle-date">精算日</Label>
-            <Input
-              id="settle-date"
-              type="date"
-              required
-              min={settlementMin}
-              max={today || undefined}
-              disabled={pending}
-              value={settledAt}
-              onChange={(e) => setSettledAt(e.target.value)}
-            />
-            <p className="text-xs text-muted-foreground">
-              未来の日付と、仕訳の日付（{settlementMin}
-              ）より前の日付は指定できません
-            </p>
-          </div>
-          <ul className="list-disc pl-5 text-sm">
-            {settlementTotals.map((row) => (
-              <li key={row.advancedBy}>
-                {row.advancedBy}：
-                <span className="font-latin font-bold">¥{row.total.toLocaleString("ja-JP")}</span>
-                <span className="ml-1 text-muted-foreground">
-                  （<span className="font-latin">{row.count}</span>件）
-                </span>
-              </li>
-            ))}
-          </ul>
-          <DialogFooter>
-            <Button variant="outline" disabled={pending} onClick={() => setSettling(false)}>
-              キャンセル
-            </Button>
-            <Button
-              disabled={pending || settledAt === ""}
-              onClick={() => settle(checkedEntries, settledAt)}
-            >
-              精算済にする
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
