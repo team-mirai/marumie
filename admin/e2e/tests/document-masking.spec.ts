@@ -281,7 +281,7 @@ test.describe("原本と公開領収書を見比べて確認する（#2326）", 
     await expect(review).toHaveCount(0);
     await expect(receiptCell(page, "イヤホン代")).toHaveAttribute("title", "公開領収書 確認済み");
 
-    await page.goto("/politicians");
+    await page.goto("/public-receipt-regeneration");
     const dialog = page.getByRole("dialog");
     await clickUntil(page.getByRole("button", { name: "一括で作り直す" }), (options) =>
       expect(dialog).toBeVisible(options),

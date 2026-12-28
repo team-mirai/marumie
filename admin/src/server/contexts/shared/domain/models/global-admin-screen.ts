@@ -10,6 +10,7 @@ const GLOBAL_ADMIN_SCREENS: readonly string[] = [
   "/sync-import",
   "/research-fund-sync-export",
   "/research-fund-sync-import",
+  "/public-receipt-regeneration",
 ];
 
 export function isGlobalAdminScreen(pathname: string): boolean {
