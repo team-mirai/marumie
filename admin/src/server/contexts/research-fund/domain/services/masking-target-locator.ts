@@ -12,6 +12,13 @@ export interface MaskingTarget {
   start?: number;
 }
 
+export interface MaskingOccurrenceTarget {
+  lineIndex: number | null;
+  text: string;
+  label: MaskingLabel;
+  occurrence: number | null;
+}
+
 interface LocatedMaskingTargets {
   regions: LabeledMaskingRegion[];
   unresolved: MaskingTarget[];
@@ -26,7 +33,6 @@ export function locateMaskingTargets(
   text: PageText,
   targets: MaskingTarget[],
   page: { width: number; height: number },
-  options: { lineFallback: boolean } = { lineFallback: true },
 ): LocatedMaskingTargets {
   const lines = text.lines.map((line) => normalizeLine(line.chars));
   const regions: LabeledMaskingRegion[] = [];
@@ -42,7 +48,7 @@ export function locateMaskingTargets(
 
     let spans = hinted === null ? [] : findHintedSpans(lines[hinted], needle, target.start);
     if (spans.length === 0) spans = lines.flatMap((line) => findSpans(line, needle));
-    if (spans.length === 0 && hinted !== null && options.lineFallback) {
+    if (spans.length === 0 && hinted !== null) {
       const chars = text.lines[hinted].chars;
       if (chars.length > 0) spans = [chars];
     }
@@ -51,8 +57,7 @@ export function locateMaskingTargets(
       continue;
     }
     const located = spans.flatMap((span) => {
-      const box = boundingBox(span);
-      const region = box === null ? null : clip(pad(box), page);
+      const region = regionOf(span, page);
       return region === null ? [] : [{ ...region, label: target.label }];
     });
     if (located.length === 0) unresolved.push(target);
@@ -62,6 +67,36 @@ export function locateMaskingTargets(
       );
   }
   return { regions, unresolved };
+}
+
+export function locateMaskingOccurrence(
+  text: PageText,
+  target: MaskingOccurrenceTarget,
+  page: { width: number; height: number },
+): LabeledMaskingRegion | null {
+  const needle = normalizeForMatching(target.text);
+  if (needle === "") return null;
+  const lines = target.lineIndex === null ? text.lines : [text.lines[target.lineIndex]];
+  const spans = lines.flatMap((line) =>
+    line === undefined ? [] : findSpans(normalizeLine(line.chars), needle),
+  );
+  const span = selectOccurrence(spans, target);
+  const region = span === null ? null : regionOf(span, page);
+  return region === null ? null : { ...region, label: target.label };
+}
+
+function selectOccurrence(
+  spans: TextChar[][],
+  { lineIndex, occurrence }: MaskingOccurrenceTarget,
+): TextChar[] | null {
+  const countedWithinLine = lineIndex !== null && occurrence !== null;
+  if (spans.length > 1 && !countedWithinLine) return null;
+  return spans[(occurrence ?? 1) - 1] ?? null;
+}
+
+function regionOf(span: TextChar[], page: { width: number; height: number }): MaskingRegion | null {
+  const box = boundingBox(span);
+  return box === null ? null : clip(pad(box), page);
 }
 
 function sameRegion(a: MaskingRegion, b: MaskingRegion): boolean {

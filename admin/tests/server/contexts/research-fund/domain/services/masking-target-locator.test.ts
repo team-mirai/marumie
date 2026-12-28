@@ -1,5 +1,9 @@
 import type { PageText, TextLine } from "@/server/contexts/research-fund/domain/models/page-text";
-import { locateMaskingTargets, type MaskingTarget } from "@/server/contexts/research-fund/domain/services/masking-target-locator";
+import {
+  locateMaskingOccurrence,
+  locateMaskingTargets,
+  type MaskingTarget,
+} from "@/server/contexts/research-fund/domain/services/masking-target-locator";
 
 const PAGE = { width: 2000, height: 3000 };
 
@@ -150,5 +154,54 @@ describe("locateMaskingTargets", () => {
       regions: [],
       unresolved: [],
     });
+  });
+});
+
+describe("locateMaskingOccurrence", () => {
+  const text: PageText = {
+    lines: [line("末尾1234 残高1234円", 100), line("会員番号 A1", 150), line("伝票 1234", 200)],
+  };
+  const target = { lineIndex: 0, text: "1234", label: "カード番号" as const };
+
+  it.each([
+    [1, 2],
+    [2, 9],
+  ])("示した行の %s 番目の出現だけを返す", (occurrence, start) => {
+    expect(locateMaskingOccurrence(text, { ...target, occurrence }, PAGE)).toEqual({
+      x: 100 + start * 20 - 6,
+      y: 94,
+      width: 4 * 20 + 12,
+      height: 42,
+      label: "カード番号",
+    });
+  });
+
+  it.each([null, 0, -1, 3])("何番目かの答えが %s で、出現を区別できなければ null を返す", (occurrence) => {
+    expect(locateMaskingOccurrence(text, { ...target, occurrence }, PAGE)).toBeNull();
+  });
+
+  it("行の中に 1 つしか無ければ、何番目かの答えが無くても返す", () => {
+    const result = locateMaskingOccurrence(text, { ...target, lineIndex: 2, occurrence: null }, PAGE);
+
+    expect(result).toMatchObject({ x: 100 + 3 * 20 - 6, y: 194 });
+  });
+
+  it("示した行に無ければ、ほかの行にあっても null を返す", () => {
+    expect(locateMaskingOccurrence(text, { ...target, text: "A1", occurrence: 1 }, PAGE)).toBeNull();
+  });
+
+  it("行を示さないときは、ページに 1 つだけあれば返し、複数あれば null を返す", () => {
+    const anywhere = { ...target, lineIndex: null };
+
+    expect(locateMaskingOccurrence(text, { ...anywhere, text: "A1", occurrence: null }, PAGE)).toMatchObject({ y: 144 });
+    expect(locateMaskingOccurrence(text, { ...anywhere, occurrence: null }, PAGE)).toBeNull();
+    expect(locateMaskingOccurrence(text, { ...anywhere, occurrence: 1 }, PAGE)).toBeNull();
+  });
+
+  it.each([
+    ["空の文字列", { ...target, text: " ", occurrence: 1 }],
+    ["範囲外の行番号", { ...target, lineIndex: 9, occurrence: 1 }],
+  ])("%sは null を返す", (_, invalid) => {
+    expect(locateMaskingOccurrence(text, invalid, PAGE)).toBeNull();
   });
 });

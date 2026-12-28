@@ -25,7 +25,7 @@ import type {
 } from "@/server/contexts/research-fund/domain/repositories/document-raster-codec.interface";
 import type { MaskingRevisionAdvisor } from "@/server/contexts/research-fund/domain/repositories/masking-revision-advisor.interface";
 import type { PageTextReader } from "@/server/contexts/research-fund/domain/repositories/page-text-reader.interface";
-import { locateMaskingTargets } from "@/server/contexts/research-fund/domain/services/masking-target-locator";
+import { locateMaskingOccurrence } from "@/server/contexts/research-fund/domain/services/masking-target-locator";
 
 type RevisedReceipt =
   | {
@@ -118,17 +118,15 @@ export class ReceiptMaskingRevisionService {
       edits.unmask.push({ regionIndex: known ? id - 1 : -1, item });
     }
     for (const { item, ...target } of answer.mask) {
-      const located = locateMaskingTargets(text, [target], page, { lineFallback: false });
-      if (located.unresolved.length > 0 || located.regions.length === 0) {
+      const region = locateMaskingOccurrence(text, target, page);
+      if (region === null) {
         edits.unresolved += 1;
         continue;
       }
-      edits.mask.push(
-        ...located.regions.map((region) => ({
-          region: DocumentMaskingRegionPolicy.fromPageImage(region, page, index),
-          item,
-        })),
-      );
+      edits.mask.push({
+        region: DocumentMaskingRegionPolicy.fromPageImage(region, page, index),
+        item,
+      });
     }
     return edits;
   }
