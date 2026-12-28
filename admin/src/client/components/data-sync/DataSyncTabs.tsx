@@ -2,6 +2,7 @@
 import "client-only";
 
 import { useRouter } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/client/components/ui";
 import {
   DATA_SYNC_DIRECTIONS,
@@ -13,8 +14,16 @@ import {
 
 export function DataSyncTabs({ view }: { view: DataSyncView }) {
   const router = useRouter();
-  const open = (next: { direction?: string; kind?: string }) =>
-    router.push(dataSyncHref(parseDataSyncView({ ...view, ...next })));
+  const requested = useRef(view);
+  useEffect(() => {
+    requested.current = view;
+  }, [view]);
+
+  const open = (next: { direction?: string; kind?: string }) => {
+    const nextView = parseDataSyncView({ ...requested.current, ...next });
+    requested.current = nextView;
+    router.push(dataSyncHref(nextView));
+  };
 
   return (
     <div className="mb-6 flex flex-wrap items-center gap-4">
