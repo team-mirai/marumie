@@ -14,7 +14,9 @@ export type AdminTargetChoice = {
   name: string;
   writable: boolean;
   years: { year: number; key: string }[];
-  pick: { type: "select"; key: string } | { type: "create-book"; href: string };
+  pick:
+    | { type: "select"; key: string }
+    | { type: "create-book"; politicianId: string; href: string };
 };
 
 export type AdminTargetChoiceGroup = { title: string; choices: AdminTargetChoice[] };
@@ -76,7 +78,7 @@ export function buildAdminTargetChoices({
         name,
         writable: isWritable("research-fund", politicianId, roles, assignments),
         years: [],
-        pick: { type: "create-book", href: `/politicians/${politicianId}/books` },
+        pick: { type: "create-book", politicianId, href: `/politicians/${politicianId}/books` },
       }),
     );
   return [...selectable, ...withoutBook];
@@ -116,4 +118,16 @@ export function findChoiceOf(
 ): AdminTargetChoice | null {
   if (target === null) return null;
   return choices.find((choice) => choice.years.some(({ key }) => key === target.key)) ?? null;
+}
+
+export function findChoiceWithoutBookAt(
+  choices: readonly AdminTargetChoice[],
+  pathname: string,
+): AdminTargetChoice | null {
+  const [root, politicianId] = pathname.split("/").filter(Boolean);
+  if (root !== "politicians") return null;
+  return (
+    choices.find(({ pick }) => pick.type === "create-book" && pick.politicianId === politicianId) ??
+    null
+  );
 }

@@ -1,4 +1,5 @@
 import {
+  findActiveNavHref,
   getVisibleNavSections,
   isNavItemActive,
 } from "@/client/components/layout/sidebar-nav";
@@ -33,10 +34,11 @@ describe("getVisibleNavSections", () => {
       "対象の管理",
       "データ取り込み",
       "報告書",
+      "この政治団体の設定",
       "データ同期",
     ]);
     expect(hrefs).toContain("/users");
-    expect(hrefs).toHaveLength(14);
+    expect(hrefs).toHaveLength(16);
   });
 
   it("対象の管理は政治団体・議員の順に並べる", () => {
@@ -69,7 +71,7 @@ describe("getVisibleNavSections", () => {
     expect(hrefs).not.toContain("/politicians");
     expect(hrefs).not.toContain("/users");
     expect(hrefs).toContain("/transactions");
-    expect(hrefs).toHaveLength(10);
+    expect(hrefs).toHaveLength(12);
   });
 
   it("research_fund だけのユーザーには政治団体と政治資金系の項目を出さない", () => {
@@ -81,7 +83,7 @@ describe("getVisibleNavSections", () => {
       "/political-organizations",
       "/politicians",
     ]);
-    expect(hrefsOf(getVisibleNavSections(BOTH, organizationTarget))).toHaveLength(11);
+    expect(hrefsOf(getVisibleNavSections(BOTH, organizationTarget))).toHaveLength(13);
   });
 
   it("ロールを 1 つも持たないユーザーには何も出さない", () => {
@@ -183,6 +185,8 @@ describe("getVisibleNavSections", () => {
       "/donors": "hand-heart",
       "/assign/donors": "link-simple",
       "/export-report": "export",
+      "/political-organizations/1": "identification-card",
+      "/political-organizations/1/report-profile?year=2025": "file-text",
       "/sync-export": "database",
       "/research-fund-sync-export": "database",
     });
@@ -219,9 +223,17 @@ describe("議員室モード", () => {
   const target = { kind: "research-fund" as const, key: "book:7", name: "議員A", year: 2026, politicianId: "3", bookId: "7", draftCount: 4 };
   it("選択した議員・帳簿のリンクと下書き件数を使う", () => {
     const sections = getVisibleNavSections(RF_ONLY, target);
-    expect(sections.map((s) => s.title)).toEqual(["議員室", "調査研究費"]);
-    expect(sections[0].items.map((i) => i.href)).toEqual(["/politicians", "/politicians/3/books"]);
-    expect(sections[1].items).toHaveLength(8);
+    expect(sections.map((s) => s.title)).toEqual(["議員室", "調査研究費", "この議員室の設定"]);
+    expect(sections[0].items.map((i) => i.href)).toEqual(["/politicians"]);
+    expect(sections[1].items.map((i) => i.label)).toEqual([
+      "書類スキャン",
+      "仕訳の確認・編集",
+      "支払先",
+      "支給の登録",
+      "公開",
+      "議員課提出",
+      "支出群と成果",
+    ]);
     expect(sections[1].items.every((i) => i.href.startsWith("/politicians/3/books/7/"))).toBe(true);
     expect(sections[1].items.find((i) => i.label === "仕訳の確認・編集")?.badge).toBe(4);
   });
@@ -240,5 +252,83 @@ describe("議員室モード", () => {
     expect(isNavItemActive("/politicians/3/edit", "/politicians")).toBe(true);
     expect(isNavItemActive("/politicians/3/books/7/entries", "/politicians/3/books")).toBe(false);
     expect(isNavItemActive("/politicians/3/books/7/entries", "/politicians/3/books/7/entries")).toBe(true);
+  });
+});
+
+describe("選んだ対象の設定", () => {
+  const office = {
+    kind: "research-fund" as const,
+    key: "book:7",
+    name: "議員A",
+    year: 2026,
+    politicianId: "3",
+    bookId: "7",
+    draftCount: 0,
+  };
+  const settingsOf = (target: Parameters<typeof getVisibleNavSections>[1], title: string) =>
+    getVisibleNavSections(["admin"], target)
+      .find((section) => section.title === title)
+      ?.items.map(({ label, href }) => [label, href]);
+
+  it("議員室では、選んでいる議員室のプロフィール・年度帳簿・読み取りプロンプトを出す", () => {
+    expect(settingsOf(office, "この議員室の設定")).toEqual([
+      ["プロフィール", "/politicians/3/edit"],
+      ["年度帳簿", "/politicians/3/books"],
+      ["読み取りプロンプト", "/politicians/3/books/7/prompts"],
+    ]);
+  });
+
+  it("政治団体では、選んでいる団体の団体情報と、選んでいる年度の報告書プロフィールを出す", () => {
+    expect(settingsOf(organizationTarget, "この政治団体の設定")).toEqual([
+      ["団体情報", "/political-organizations/1"],
+      ["報告書プロフィール", "/political-organizations/1/report-profile?year=2025"],
+    ]);
+  });
+
+  it("年度帳簿の無い議員室では、設定のプロフィールと年度帳簿だけを出し、調査研究費は出さない", () => {
+    const target = { kind: "politician-without-book" as const, politicianId: "5" };
+    expect(settingsOf(target, "この議員室の設定")).toEqual([
+      ["プロフィール", "/politicians/5/edit"],
+      ["年度帳簿", "/politicians/5/books"],
+    ]);
+    expect(settingsOf(target, "調査研究費")).toBeUndefined();
+  });
+
+  it("取引先マスタと寄付者マスタにだけ、全団体共通の印を付ける", () => {
+    const noted = getVisibleNavSections(["admin"], organizationTarget)
+      .flatMap(({ items }) => items)
+      .filter(({ note }) => note !== undefined);
+    expect(noted.map(({ label, note }) => [label, note])).toEqual([
+      ["取引先マスタ", "全団体共通"],
+      ["寄付者マスタ", "全団体共通"],
+    ]);
+  });
+
+  it.each([
+    ["/politicians/3/edit", "/politicians/3/edit"],
+    ["/politicians/3/books", "/politicians/3/books"],
+    ["/politicians/3/books/7/prompts", "/politicians/3/books/7/prompts"],
+    ["/politicians/4/edit", "/politicians"],
+    ["/politicians", "/politicians"],
+  ])("議員室で %s を開くと %s が選択中になる", (pathname, expected) => {
+    expect(findActiveNavHref(pathname, getVisibleNavSections(["admin"], office))).toBe(expected);
+  });
+
+  it.each([
+    ["/political-organizations/1", "/political-organizations/1"],
+    [
+      "/political-organizations/1/report-profile",
+      "/political-organizations/1/report-profile?year=2025",
+    ],
+    ["/political-organizations/2", "/political-organizations"],
+    ["/political-organizations", "/political-organizations"],
+  ])("政治団体で %s を開くと %s が選択中になる", (pathname, expected) => {
+    expect(
+      findActiveNavHref(pathname, getVisibleNavSections(["admin"], organizationTarget)),
+    ).toBe(expected);
+  });
+
+  it("どの項目の画面でもなければ、選択中の項目は無い", () => {
+    expect(findActiveNavHref("/", getVisibleNavSections(["admin"], office))).toBeNull();
   });
 });

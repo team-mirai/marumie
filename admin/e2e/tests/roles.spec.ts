@@ -135,7 +135,7 @@ test.describe("political_fund だけのユーザー", () => {
 		await expect(page.getByRole("button", { name: "更新" })).toBeDisabled();
 		await expect(page.getByRole("button", { name: /^写真を/ }).first()).toBeDisabled();
 
-		await page.getByRole("link", { name: "報告書プロフィール" }).click();
+		await page.getByRole("main").getByRole("link", { name: "報告書プロフィール" }).click();
 		await expect(page.getByRole("heading", { name: /の報告書プロフィール/ })).toBeVisible();
 		await expect(notice).toBeVisible();
 		await expect(page.getByRole("button", { name: "保存" })).toBeDisabled();
@@ -352,9 +352,16 @@ test.describe("research_fund だけのユーザー", () => {
 		await expect(page.getByRole("button", { name: "削除" })).toHaveCount(0);
 	});
 
-	test("担当外の議員のプロフィール編集画面は開けない（#2031）", async ({ page }) => {
-		const response = await page.goto("/politicians/1/edit");
-		expect(response?.status()).toBe(404);
+	test("担当外の議員のプロフィールは閲覧のみで開け、公開の設定は変えられない（#2333）", async ({ page }) => {
+		await page.goto("/politicians/1/edit");
+		await expect(page.getByRole("heading", { name: "サンプル 太郎 のプロフィール" })).toBeVisible();
+		await expect(page.getByText("担当外のため閲覧のみ")).toBeVisible();
+		await expect(page.getByRole("heading", { name: "調研費の公開" })).toBeVisible();
+		await expect(page.getByText(/^(公開|プレビュー) URL$/)).toBeVisible();
+		await expect(page.getByRole("switch")).toHaveCount(0);
+		await expect(page.getByLabel("ふりがな")).toBeDisabled();
+		await expect(page.getByRole("button", { name: "更新", exact: true })).toBeDisabled();
+		await expect(page.getByRole("button", { name: /^写真を/ }).first()).toBeDisabled();
 	});
 
 	test("担当外の議員室は閲覧できるが、書き込み用のボタン・フォームは無効になる（#1773）", async ({ page }) => {

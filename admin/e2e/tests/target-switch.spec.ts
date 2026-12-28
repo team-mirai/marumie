@@ -113,6 +113,17 @@ test("年度帳簿の無い議員室を選ぶと年度帳簿の画面に移り�
   await expect(list).toBeHidden();
   await expect(page.getByRole("heading", { name: `${name}の帳簿一覧` })).toBeVisible();
 
+  const sidebar = page.getByRole("complementary");
+  const settings = sidebar.getByRole("region", { name: "この議員室の設定" });
+  await expect(targetSwitcher(page)).toContainText(name);
+  await expect(settings.getByRole("link")).toHaveText(["プロフィール", "年度帳簿"]);
+  await expect(sidebar.getByRole("link", { name: "書類スキャン" })).toHaveCount(0);
+  await settings.getByRole("link", { name: "プロフィール" }).click();
+  await expect(page.getByRole("heading", { name: `${name} を編集` })).toBeVisible();
+  await expect(settings.getByRole("link")).toHaveText(["プロフィール", "年度帳簿"]);
+  await settings.getByRole("link", { name: "年度帳簿" }).click();
+  await expect(page.getByRole("heading", { name: `${name}の帳簿一覧` })).toBeVisible();
+
   await page.getByLabel(/^年度/).fill("2026");
   await page.getByRole("button", { name: "帳簿を作成" }).click();
   await expect(page.getByRole("heading", { name: "2026年度" })).toBeVisible();
