@@ -24,13 +24,13 @@ const TEXT: PageText = {
 const ADDRESS: DocumentMaskingRegion = { page: 1, x: 0.25, y: 0.125, width: 0.5, height: 0.125, label: "住所" };
 const AMOUNT: DocumentMaskingRegion = { page: 1, x: 0.5, y: 0.375, width: 0.25, height: 0.125, label: "個人情報" };
 
-function fakeCodec(pageCount = 1) {
+function fakeCodec(pageCount = 1, text: PageText = TEXT) {
   const written: RasterImage[][] = [];
   const codec: DocumentRasterCodec = {
     open: async () => ({
       pageCount,
       renderPage: async () => ({ width: WIDTH, height: HEIGHT, rgba: new Uint8Array(WIDTH * HEIGHT * 4).fill(255) }),
-      readEmbeddedText: async () => TEXT,
+      readEmbeddedText: async () => text,
       close: () => {},
     }),
     shrink: (image) => image,
@@ -123,7 +123,7 @@ describe("ReceiptMaskingRevisionService", () => {
     const advisor = advisorAnswering({
       status: "resolved",
       unmask: [],
-      mask: [{ lineIndex: 2, text: "山田太郎", label: "氏名", item: "担当者の氏名" }],
+      mask: [{ lineIndex: 2, text: "山田太郎", occurrence: 1, label: "氏名", item: "担当者の氏名" }],
     });
     const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisor);
 
@@ -136,11 +136,48 @@ describe("ReceiptMaskingRevisionService", () => {
     expect(isBlack(written[0][0], 33, 69)).toBe(true);
   });
 
+  describe("同じ行に同じ文字列が 2 回出てくるとき", () => {
+    const repeated: PageText = { lines: [line("末尾1234 残高1234円", 40)] };
+
+    function answering(occurrence: number | null): MaskingRevisionAnswer {
+      return {
+        status: "resolved",
+        unmask: [],
+        mask: [{ lineIndex: 0, text: "1234", occurrence, label: "カード番号", item: "カード末尾" }],
+      };
+    }
+
+    it.each([
+      [1, 30, 90],
+      [2, 90, 30],
+    ])("AI が答えた %s 番目の出現だけをマスクする", async (occurrence, maskedX, untouchedX) => {
+      const { codec, written } = fakeCodec(1, repeated);
+      const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisorAnswering(answering(occurrence)));
+
+      const result = await service.revise({ ...document, regions: [], instruction: "片方だけマスクする" });
+
+      if (result.kind !== "applied") throw new Error("applied expected");
+      expect(result.regions).toHaveLength(1);
+      expect(isBlack(written[0][0], maskedX, 39)).toBe(true);
+      expect(isBlack(written[0][0], untouchedX, 39)).toBe(false);
+    });
+
+    it.each([null, 0, 3])("どの出現か区別できない答え（%s）のときは、画像を作らない", async (occurrence) => {
+      const { codec, written } = fakeCodec(1, repeated);
+      const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisorAnswering(answering(occurrence)));
+
+      const result = await service.revise({ ...document, regions: [], instruction: "片方だけマスクする" });
+
+      expect(result).toEqual({ kind: "unresolved" });
+      expect(written).toHaveLength(0);
+    });
+  });
+
   it("続けて修正しても、前回までの修正は残る", async () => {
     const { codec } = fakeCodec();
     const advisor = advisorAnswering(
       { status: "resolved" as const, unmask: [{ id: 2, item: "合計金額" }], mask: [] },
-      { status: "resolved" as const, unmask: [], mask: [{ lineIndex: 2, text: "山田太郎", label: "氏名", item: "担当者の氏名" }] },
+      { status: "resolved" as const, unmask: [], mask: [{ lineIndex: 2, text: "山田太郎", occurrence: 1, label: "氏名", item: "担当者の氏名" }] },
     );
     const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisor);
 
@@ -158,11 +195,11 @@ describe("ReceiptMaskingRevisionService", () => {
     ["AI が何も選ばない", { status: "nothing_to_change" as const, unmask: [], mask: [] }],
     ["AI が箇所を選ばずに特定できたと答える", { status: "resolved" as const, unmask: [], mask: [] }],
     ["変えるところが無いと答えたのに箇所を選んでいる", { status: "nothing_to_change" as const, unmask: [{ id: 2, item: "合計金額" }], mask: [] }],
-    ["原本に無い行番号を答える（ほかの行から探さない）", { status: "resolved" as const, unmask: [], mask: [{ lineIndex: 3, text: "山田太郎", label: "氏名" as const, item: "氏名" }] }],
-    ["行番号に 0 を答える（ほかの行から探さない）", { status: "resolved" as const, unmask: [], mask: [{ lineIndex: -1, text: "山田太郎", label: "氏名" as const, item: "氏名" }] }],
+    ["原本に無い行番号を答える（ほかの行から探さない）", { status: "resolved" as const, unmask: [], mask: [{ lineIndex: 3, text: "山田太郎", occurrence: 1, label: "氏名" as const, item: "氏名" }] }],
+    ["行番号に 0 を答える（ほかの行から探さない）", { status: "resolved" as const, unmask: [], mask: [{ lineIndex: -1, text: "山田太郎", occurrence: 1, label: "氏名" as const, item: "氏名" }] }],
     ["今は無い箇所の id を答える", { status: "resolved" as const, unmask: [{ id: 9, item: "合計金額" }], mask: [] }],
-    ["マスクする値が原本のどこにも見当たらない", { status: "resolved" as const, unmask: [], mask: [{ lineIndex: null, text: "存在しない値", label: "氏名" as const, item: "氏名" }] }],
-    ["マスクする値が指定した行に見当たらない（行全体は塗らない）", { status: "resolved" as const, unmask: [], mask: [{ lineIndex: 2, text: "山田太朗", label: "氏名" as const, item: "氏名" }] }],
+    ["マスクする値が原本のどこにも見当たらない", { status: "resolved" as const, unmask: [], mask: [{ lineIndex: null, text: "存在しない値", occurrence: null, label: "氏名" as const, item: "氏名" }] }],
+    ["マスクする値が指定した行に見当たらない（行全体は塗らない）", { status: "resolved" as const, unmask: [], mask: [{ lineIndex: 2, text: "山田太朗", occurrence: 1, label: "氏名" as const, item: "氏名" }] }],
   ])("場所を特定できないとき（%s）は、画像を作らない", async (_, answer) => {
     const { codec, written } = fakeCodec();
     const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisorAnswering(answer));

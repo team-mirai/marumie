@@ -22,6 +22,7 @@ const answerSchema = z.object({
     z.object({
       line: z.number().int().nullable(),
       text: z.string(),
+      occurrence: z.number().int().nullable(),
       label: z.string(),
       item: z.string(),
     }),
@@ -59,9 +60,10 @@ export class VercelAIMaskingRevisionAdvisor implements MaskingRevisionAdvisor {
     return {
       status: output.status,
       unmask: output.unmask,
-      mask: output.mask.map(({ line, text, label, item }) => ({
+      mask: output.mask.map(({ line, text, occurrence, label, item }) => ({
         lineIndex: line === null ? null : line - 1,
         text,
+        occurrence,
         label: MaskingLabelPolicy.fromAnswer(label),
         item,
       })),
