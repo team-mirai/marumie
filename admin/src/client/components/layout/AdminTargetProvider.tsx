@@ -1,11 +1,13 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect } from "react";
 import { sameOriginUrl } from "@/client/lib/same-origin-url";
 import type { AdminTarget } from "@/server/contexts/shared/domain/models/admin-target";
-import type {
-  AdminTargetChoice,
-  AdminTargetChoiceGroup,
+import {
+  type AdminTargetChoice,
+  type AdminTargetChoiceGroup,
+  findChoiceWithoutBookAt,
 } from "@/server/contexts/shared/domain/models/admin-target-choice";
 
 type TargetContext = {
@@ -37,10 +39,15 @@ export function AdminTargetProvider({
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
   }, [syncKey]);
+  const choiceWithoutBook = findChoiceWithoutBookAt(
+    choiceGroups.flatMap(({ choices }) => choices),
+    usePathname(),
+  );
+  const current = choiceWithoutBook
+    ? { currentChoice: choiceWithoutBook, currentTarget: null }
+    : { currentChoice, currentTarget };
   return (
-    <Context.Provider value={{ choiceGroups, currentChoice, currentTarget, syncKey }}>
-      {children}
-    </Context.Provider>
+    <Context.Provider value={{ choiceGroups, ...current, syncKey }}>{children}</Context.Provider>
   );
 }
 

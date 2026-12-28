@@ -31,19 +31,8 @@ describe("destinationAfterSwitch", () => {
     ["/", "/"],
   ])("別の議員室に替えると %s から %s に移る", (pathname, expected) => {
     expect(
-      destinationAfterSwitch({ pathname, from: book("3", "7"), to: book("4", "9"), writable: true }),
+      destinationAfterSwitch({ pathname, from: book("3", "7"), to: book("4", "9") }),
     ).toBe(expected);
-  });
-
-  it("担当でない議員室に替えると、開けないプロフィール編集ではなく議員一覧に移る", () => {
-    expect(
-      destinationAfterSwitch({
-        pathname: "/politicians/3/edit",
-        from: book("3", "7"),
-        to: book("4", "9"),
-        writable: false,
-      }),
-    ).toBe("/politicians");
   });
 
   it.each([
@@ -51,7 +40,7 @@ describe("destinationAfterSwitch", () => {
     ["/politicians/3/books/7/expenditure-groups/12", "/politicians/3/books/8/expenditure-groups"],
   ])("年度だけを替えると、議員室で共通の支払先は詳細のまま、帳簿ごとの支出群は一覧に移る（%s）", (pathname, expected) => {
     expect(
-      destinationAfterSwitch({ pathname, from: book("3", "7"), to: book("3", "8"), writable: true }),
+      destinationAfterSwitch({ pathname, from: book("3", "7"), to: book("3", "8") }),
     ).toBe(expected);
   });
 
@@ -64,20 +53,19 @@ describe("destinationAfterSwitch", () => {
     ["/political-organizations/1/report-profile", "/political-organizations/2/report-profile?year=2026"],
   ])("別の政治団体に替えると %s から %s に移る", (pathname, expected) => {
     expect(
-      destinationAfterSwitch({ pathname, from: org("1"), to: org("2"), writable: true }),
+      destinationAfterSwitch({ pathname, from: org("1"), to: org("2") }),
     ).toBe(expected);
   });
 
   it("種類が変わると、調査研究費は仕訳の確認・編集、政治資金は取引一覧に移る", () => {
     expect(
-      destinationAfterSwitch({ pathname: "/users", from: org("1"), to: book("4", "9"), writable: true }),
+      destinationAfterSwitch({ pathname: "/users", from: org("1"), to: book("4", "9") }),
     ).toBe("/politicians/4/books/9/entries");
     expect(
       destinationAfterSwitch({
         pathname: "/politicians/3/books",
         from: book("3", "7"),
         to: org("1"),
-        writable: true,
       }),
     ).toBe("/transactions");
   });
@@ -88,7 +76,6 @@ describe("destinationAfterSwitch", () => {
         pathname: "/transactions",
         from: book("3", "7"),
         to: book("4", "9"),
-        writable: true,
       }),
     ).toBe("/politicians/4/books/9/entries");
     expect(
@@ -96,14 +83,13 @@ describe("destinationAfterSwitch", () => {
         pathname: "/politicians/3/books",
         from: org("1"),
         to: org("2"),
-        writable: true,
       }),
     ).toBe("/transactions");
   });
 
   it("未選択から選ぶときは、その種類の画面を見ていればそのまま、そうでなければ種類ごとの最初の画面に移る", () => {
     const select = (pathname: string) =>
-      destinationAfterSwitch({ pathname, from: null, to: org("1"), writable: true });
+      destinationAfterSwitch({ pathname, from: null, to: org("1") });
     expect(select("/export-report")).toBe("/export-report");
     expect(select("/")).toBe("/transactions");
     expect(select("/politicians")).toBe("/transactions");

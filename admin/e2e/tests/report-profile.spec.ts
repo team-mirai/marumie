@@ -22,7 +22,7 @@ test.describe("報告書プロフィール", () => {
 				.filter({ hasText: orgName })
 				.locator("xpath=ancestor::div[contains(@class, 'border')]");
 			await orgCard.getByRole("link", { name: "編集" }).click();
-			await page.getByRole("link", { name: "報告書プロフィール" }).click();
+			await page.getByRole("main").getByRole("link", { name: "報告書プロフィール" }).click();
 
 			await expect(
 				page.getByRole("heading", { name: new RegExp(`${orgName}.*報告書プロフィール`) }),
@@ -87,7 +87,7 @@ test.describe("報告書プロフィール", () => {
 				.filter({ hasText: orgName })
 				.locator("xpath=ancestor::div[contains(@class, 'border')]");
 			await orgCard.getByRole("link", { name: "編集" }).click();
-			await page.getByRole("link", { name: "報告書プロフィール" }).click();
+			await page.getByRole("main").getByRole("link", { name: "報告書プロフィール" }).click();
 			await expect(page).toHaveURL(/\/report-profile/);
 
 			const reportProfilePath = new URL(page.url()).pathname;

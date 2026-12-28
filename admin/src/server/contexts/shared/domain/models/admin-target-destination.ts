@@ -40,14 +40,10 @@ function defaultScreenOf(target: AdminTarget): string {
     : "/transactions";
 }
 
-function sameResearchFundScreen(
-  pathname: string,
-  to: ResearchFundTarget,
-  writable: boolean,
-): string {
+function sameResearchFundScreen(pathname: string, to: ResearchFundTarget): string {
   const [root, politicianId, section, bookId, screen, item] = segmentsOf(pathname);
   if (root !== "politicians" || section === undefined) return pathname;
-  if (section === "edit") return writable ? `/politicians/${to.politicianId}/edit` : "/politicians";
+  if (section === "edit") return `/politicians/${to.politicianId}/edit`;
   const books = `/politicians/${to.politicianId}/books`;
   if (bookId === undefined || screen === undefined) return books;
   const list = `${books}/${to.bookId}/${screen}`;
@@ -67,18 +63,16 @@ export function destinationAfterSwitch({
   pathname,
   from,
   to,
-  writable,
 }: {
   pathname: string;
   from: AdminTarget | null;
   to: AdminTarget;
-  writable: boolean;
 }): string {
   const screenKind = kindOfScreen(pathname);
   const kindBefore = from?.kind ?? screenKind;
   const showsOtherKind = screenKind !== null && screenKind !== to.kind;
   if (kindBefore !== to.kind || showsOtherKind) return defaultScreenOf(to);
   return to.kind === "research-fund"
-    ? sameResearchFundScreen(pathname, to, writable)
+    ? sameResearchFundScreen(pathname, to)
     : sameOrganizationScreen(pathname, to);
 }

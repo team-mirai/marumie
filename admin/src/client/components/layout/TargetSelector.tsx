@@ -268,7 +268,8 @@ export function ChangeTargetButton() {
 export function TargetSelector({ collapsed }: { collapsed: boolean }) {
   const { currentChoice, currentTarget } = useAdminTarget();
   const readOnly = currentChoice !== null && !currentChoice.writable;
-  const name = currentTarget?.name ?? "対象を選択してください";
+  const current = currentTarget ?? currentChoice;
+  const name = current?.name ?? "対象を選択してください";
   return (
     <section
       aria-label="現在の対象"
@@ -279,7 +280,7 @@ export function TargetSelector({ collapsed }: { collapsed: boolean }) {
     >
       {!collapsed && (
         <div className="flex items-center justify-between gap-2 text-[10px]">
-          <span>{currentTarget ? KIND_LABELS[currentTarget.kind] : "現在の対象"}</span>
+          <span>{current ? KIND_LABELS[current.kind] : "現在の対象"}</span>
           {readOnly && (
             <span className="shrink-0 rounded-full border border-ring bg-card px-2 py-0.5 font-bold">
               閲覧のみ

@@ -2,6 +2,7 @@ import type { AdminTarget } from "@/server/contexts/shared/domain/models/admin-t
 import {
   buildAdminTargetChoices,
   findChoiceOf,
+  findChoiceWithoutBookAt,
   groupAdminTargetChoices,
 } from "@/server/contexts/shared/domain/models/admin-target-choice";
 import type { UserRole } from "@/server/contexts/auth/domain/models/user-role";
@@ -65,7 +66,7 @@ describe("buildAdminTargetChoices", () => {
   it("年度帳簿の無い議員室を選ぶと、その議員室の年度帳簿の画面に移る", () => {
     expect(build(["admin"]).at(-1)).toMatchObject({
       years: [],
-      pick: { type: "create-book", href: "/politicians/5/books" },
+      pick: { type: "create-book", politicianId: "5", href: "/politicians/5/books" },
     });
   });
 
@@ -106,5 +107,18 @@ describe("findChoiceOf", () => {
   it("どの年度を選んでいても、その対象の選択肢を返す", () => {
     expect(findChoiceOf(build(["admin"]), targets[5])?.name).toBe("議員3");
     expect(findChoiceOf(build(["admin"]), null)).toBeNull();
+  });
+});
+
+describe("findChoiceWithoutBookAt", () => {
+  const nameAt = (pathname: string) => findChoiceWithoutBookAt(build(["admin"]), pathname)?.name;
+
+  it("年度帳簿の無い議員室の画面を見ているときだけ、その議員室を返す", () => {
+    expect(nameAt("/politicians/5/books")).toBe("議員5");
+    expect(nameAt("/politicians/5/edit")).toBe("議員5");
+    expect(nameAt("/politicians/3/books")).toBeUndefined();
+    expect(nameAt("/politicians")).toBeUndefined();
+    expect(nameAt("/politicians/new")).toBeUndefined();
+    expect(nameAt("/political-organizations/5")).toBeUndefined();
   });
 });
