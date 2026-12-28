@@ -2,20 +2,23 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Keyboard, WarningCircle } from "@phosphor-icons/react/dist/ssr";
 import { Checkbox } from "@/client/components/ui";
-import {
-  DocumentMaskingBadge,
-  DocumentMaskingDot,
-} from "@/client/components/research-fund/DocumentMaskingStatus";
+import { MaskingReviewCellMark } from "@/client/components/research-fund/MaskingReviewBadge";
 import type { DocumentMasking } from "@/server/contexts/research-fund/domain/models/document-masking";
 import {
   isAccountUnconfirmed,
   type ReviewEntry,
 } from "@/server/contexts/research-fund/domain/models/journal-review";
+import { MaskingReview } from "@/server/contexts/research-fund/domain/models/masking-review";
 import {
   isReceiptAbsenceReasonMissing,
   isReceiptMissing,
 } from "@/server/contexts/research-fund/domain/models/receipt-absence";
-import { cn, isEmphasizedJournalAmount, journalAccountLabel } from "@/client/lib";
+import {
+  cn,
+  isEmphasizedJournalAmount,
+  journalAccountLabel,
+  MASKING_REVIEW_STATE_LABELS,
+} from "@/client/lib";
 
 const statusLabels = { draft: "下書き", approved: "確認済", published: "公開中" };
 
@@ -103,26 +106,31 @@ function ChipView({ chip, className }: { chip: Chip; className?: string }) {
 function MaskingCell({
   entry,
   masking,
+  onOpen,
 }: {
   entry: ReviewEntry;
   masking: DocumentMasking | undefined;
+  onOpen: () => void;
 }) {
   if (entry.documentId === null)
     return (
-      <span title="書類なし（公開用の版はありません）" className="text-xs text-subtle-foreground">
+      <span title="書類なし（公開領収書はありません）" className="text-xs text-subtle-foreground">
         <span aria-hidden>—</span>
         <span className="sr-only">書類なし</span>
       </span>
     );
-  const status = masking?.status ?? "pending";
+  const state = MaskingReview.stateOf(masking);
+  const label = `公開領収書 ${MASKING_REVIEW_STATE_LABELS[state]}`;
   return (
-    <>
-      <DocumentMaskingBadge
-        status={status}
-        className="whitespace-nowrap px-1.5 py-0 text-[10.5px] leading-4 xl:max-[1440px]:hidden"
-      />
-      <DocumentMaskingDot status={status} className="hidden xl:max-[1440px]:inline-block" />
-    </>
+    <button
+      type="button"
+      aria-label={`${label}（原本と見比べる）`}
+      title={label}
+      onClick={onOpen}
+      className="inline-flex min-h-6 min-w-5 cursor-pointer items-center justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <MaskingReviewCellMark state={state} />
+    </button>
   );
 }
 
@@ -174,6 +182,7 @@ export function JournalList({
   maskings,
   isDuplicated,
   onSelect,
+  onOpenReceipt,
   onToggle,
   onToggleAll,
   overlay,
@@ -188,6 +197,7 @@ export function JournalList({
   maskings: Readonly<Record<string, DocumentMasking>>;
   isDuplicated: (entry: ReviewEntry) => boolean;
   onSelect: (id: string) => void;
+  onOpenReceipt: (entry: ReviewEntry) => void;
   onToggle: (id: string) => void;
   onToggleAll: () => void;
   overlay?: ReactNode;
@@ -242,9 +252,9 @@ export function JournalList({
               金額
             </th>
             <th scope="col" className="whitespace-nowrap text-center">
-              <span className="xl:max-[1440px]:hidden">公開用の版</span>
-              <span className="hidden xl:max-[1440px]:inline" title="公開用の版">
-                版
+              <span className="xl:max-[1440px]:hidden">公開領収書</span>
+              <span className="hidden xl:max-[1440px]:inline" title="公開領収書">
+                公
               </span>
             </th>
             <th scope="col" className="text-center">
@@ -351,8 +361,18 @@ export function JournalList({
                 >
                   ¥{entry.amount.toLocaleString("ja-JP")}
                 </td>
-                <td className="flex justify-center">
-                  <MaskingCell entry={entry} masking={masking} />
+                <td
+                  className="flex justify-center"
+                  onClick={(event) => {
+                    if (entry.documentId !== null) event.stopPropagation();
+                  }}
+                  onKeyDown={(event) => event.stopPropagation()}
+                >
+                  <MaskingCell
+                    entry={entry}
+                    masking={masking}
+                    onOpen={() => onOpenReceipt(entry)}
+                  />
                 </td>
                 <td className="flex justify-center">
                   <JournalStatusPill status={entry.status} />

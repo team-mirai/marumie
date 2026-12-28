@@ -7,32 +7,23 @@ import {
   ArrowsOut,
   Paperclip,
 } from "@phosphor-icons/react/dist/ssr";
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  Tabs,
-  TabsList,
-  TabsTrigger,
-} from "@/client/components/ui";
+import { Button } from "@/client/components/ui";
 import {
   canRerequestDocumentMasking,
-  DocumentMaskingBadge,
   DocumentMaskingRequestDialog,
 } from "@/client/components/research-fund/DocumentMaskingStatus";
+import { MaskingReviewBadge } from "@/client/components/research-fund/MaskingReviewBadge";
 import { useResearchFundReadOnly } from "@/client/components/research-fund/ResearchFundWriteAccess";
-import { cn, researchFundDocumentUrl } from "@/client/lib";
+import { cn, type ResearchFundDocumentVersion, researchFundDocumentUrl } from "@/client/lib";
 import type { DocumentMasking } from "@/server/contexts/research-fund/domain/models/document-masking";
+import { DocumentMaskingRegionPolicy } from "@/server/contexts/research-fund/domain/models/masking-region";
+import { MaskingReview } from "@/server/contexts/research-fund/domain/models/masking-review";
 import { DOCUMENT_UPLOAD_MAX_SIZE_LABEL } from "@/server/contexts/research-fund/domain/models/document-upload";
 import { DOCUMENT_MIME_TYPES } from "@/server/contexts/research-fund/domain/models/document-format";
 
-type DocumentVersion = "original" | "masked";
-type ViewerMode = DocumentVersion | "side";
-
-const VERSION_LABELS: Record<DocumentVersion, string> = {
+const VERSION_LABELS: Record<ResearchFundDocumentVersion, string> = {
   original: "原本",
-  masked: "公開用の版",
+  masked: "公開領収書",
 };
 
 const newTabLinkClassName =
@@ -49,6 +40,7 @@ export function JournalDocumentPreview({
   pending = false,
   onAttach,
   onReplace,
+  onCompare,
 }: {
   grant: boolean;
   target: { politicianId: string; bookId: string };
@@ -57,6 +49,7 @@ export function JournalDocumentPreview({
   pending?: boolean;
   onAttach?: (file: File) => void;
   onReplace?: (file: File) => void;
+  onCompare?: () => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
   if (!grant && documentId !== null)
@@ -67,6 +60,7 @@ export function JournalDocumentPreview({
         masking={masking}
         pending={pending}
         onReplace={onReplace}
+        onCompare={onCompare}
       />
     );
   return (
@@ -128,11 +122,11 @@ function maskedUnavailableReason(masking: DocumentMasking | undefined): string |
   if (masking?.hasMaskedVersion) return null;
   switch (masking?.status ?? "pending") {
     case "running":
-      return "公開用の版を作成中です。できあがると見られます";
+      return "公開領収書を作成中です。できあがると見られます";
     case "failed":
-      return "公開用の版の作成に失敗したため、見られる版がありません";
+      return "公開領収書の作成に失敗したため、表示できません";
     default:
-      return "公開用の版はまだ作られていません。自動で作られるので、しばらくしてから再読み込みしてください";
+      return "公開領収書はまだ作られていません。自動で作られるので、しばらくしてから再読み込みしてください";
   }
 }
 
@@ -142,59 +136,46 @@ function JournalDocumentPanel({
   masking,
   pending: busy,
   onReplace,
+  onCompare,
 }: {
   target: { politicianId: string; bookId: string };
   documentId: string;
   masking: DocumentMasking | undefined;
   pending: boolean;
   onReplace?: (file: File) => void;
+  onCompare?: () => void;
 }) {
   const readOnly = useResearchFundReadOnly();
   const replaceInput = useRef<HTMLInputElement>(null);
   const [requesting, setRequesting] = useState(false);
-  const [viewer, setViewer] = useState<ViewerMode | null>(null);
   const status = masking?.status ?? "pending";
   const unavailable = maskedUnavailableReason(masking);
-  const urls: Record<DocumentVersion, string> = {
+  const urls: Record<ResearchFundDocumentVersion, string> = {
     original: researchFundDocumentUrl(target, documentId),
     masked: researchFundDocumentUrl(target, documentId, "masked"),
   };
-  const maskedKey = `${urls.masked}:${status}:${masking?.regionCount ?? ""}`;
+  const maskedLabels =
+    status === "succeeded" ? DocumentMaskingRegionPolicy.labels(masking?.regions ?? []) : [];
   const remaking = masking?.hasMaskedVersion && (status === "pending" || status === "running");
 
-  function versionActions(version: DocumentVersion) {
+  function versionActions(version: ResearchFundDocumentVersion) {
     const disabled = version === "masked" && unavailable !== null;
-    return (
-      <>
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          disabled={disabled}
-          aria-label={`${VERSION_LABELS[version]}を拡大して表示`}
-          onClick={() => setViewer(version)}
-        >
-          <ArrowsOut aria-hidden />
-          拡大
-        </Button>
-        {disabled ? (
-          <span className={cn(newTabLinkClassName, "cursor-not-allowed text-disabled-foreground")}>
-            <ArrowSquareOut aria-hidden className="size-3.5" />
-            新しいタブ
-          </span>
-        ) : (
-          <a
-            href={urls[version]}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`${VERSION_LABELS[version]}を新しいタブで開く`}
-            className={newTabLinkClassName}
-          >
-            <ArrowSquareOut aria-hidden className="size-3.5" />
-            新しいタブ
-          </a>
-        )}
-      </>
+    return disabled ? (
+      <span className={cn(newTabLinkClassName, "cursor-not-allowed text-disabled-foreground")}>
+        <ArrowSquareOut aria-hidden className="size-3.5" />
+        新しいタブ
+      </span>
+    ) : (
+      <a
+        href={urls[version]}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${VERSION_LABELS[version]}を新しいタブで開く`}
+        className={newTabLinkClassName}
+      >
+        <ArrowSquareOut aria-hidden className="size-3.5" />
+        新しいタブ
+      </a>
     );
   }
 
@@ -203,14 +184,31 @@ function JournalDocumentPanel({
       aria-label="書類"
       className="shrink-0 overflow-hidden rounded-md border border-disabled-border text-xs"
     >
-      <div className="h-[168px] bg-muted-foreground">
+      <div className="relative h-[168px] bg-muted-foreground">
         <iframe
           key={urls.original}
           title="領収書プレビュー（原本）"
           src={urls.original}
+          tabIndex={-1}
           className="size-full"
         />
+        {onCompare && (
+          <button
+            type="button"
+            aria-label="プレビューを押して原本と公開領収書を見比べる"
+            onClick={onCompare}
+            className="absolute inset-0 cursor-zoom-in outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          />
+        )}
       </div>
+      {onCompare && (
+        <div className="flex justify-end border-t border-disabled-border px-2.5 py-1.5">
+          <Button type="button" variant="outline" size="xs" onClick={onCompare}>
+            <ArrowsOut aria-hidden />
+            拡大して比較
+          </Button>
+        </div>
+      )}
       <div className="divide-y divide-border-soft border-t border-disabled-border px-2.5">
         <DocumentVersionRow
           label="原本"
@@ -229,7 +227,7 @@ function JournalDocumentPanel({
                   書類を差し替える
                 </button>
                 <span className="text-[11px]">
-                  （仕訳の内容と領収書等番号はそのまま。公開用の版は作り直します）
+                  （仕訳の内容と領収書等番号はそのまま。公開領収書は作り直します）
                 </span>
                 <DocumentFileInput
                   inputRef={replaceInput}
@@ -241,13 +239,13 @@ function JournalDocumentPanel({
           }
         />
         <DocumentVersionRow
-          label="公開用の版"
+          label="公開領収書"
           status={
             <>
-              <DocumentMaskingBadge status={status} />
+              <MaskingReviewBadge state={MaskingReview.stateOf(masking)} />
               {status === "succeeded" && masking && masking.regionCount !== null && (
                 <span className="text-muted-foreground">
-                  黒塗り <span className="font-latin">{masking.regionCount}</span> 箇所
+                  マスク <span className="font-latin">{masking.regionCount}</span> 箇所
                 </span>
               )}
             </>
@@ -255,9 +253,12 @@ function JournalDocumentPanel({
           actions={versionActions("masked")}
           below={
             <>
+              {maskedLabels.length > 0 && (
+                <p className="text-muted-foreground">マスク箇所：{maskedLabels.join("、")}</p>
+              )}
               {status === "failed" && (
                 <p className="text-destructive">
-                  {masking?.error ?? "公開用の版の作成に失敗しました"}
+                  {masking?.error ?? "公開領収書の作成に失敗しました"}
                 </p>
               )}
               {unavailable !== null ? (
@@ -265,7 +266,7 @@ function JournalDocumentPanel({
               ) : (
                 remaking && (
                   <p className="text-muted-foreground">
-                    作り直しています。できあがるまでは前の版を表示します
+                    作り直しています。できあがるまでは前の公開領収書を表示します
                   </p>
                 )
               )}
@@ -282,7 +283,7 @@ function JournalDocumentPanel({
                   </button>
                   {masking?.hasMaskedVersion && (
                     <span className="text-[11px]">
-                      （できあがると今の公開用の版は置き換わります）
+                      （できあがると今の公開領収書は置き換わります）
                     </span>
                   )}
                 </p>
@@ -297,14 +298,6 @@ function JournalDocumentPanel({
         masking={masking}
         open={requesting}
         onOpenChange={setRequesting}
-      />
-      <DocumentCompareDialog
-        mode={viewer}
-        onModeChange={setViewer}
-        originalUrl={urls.original}
-        maskedUrl={urls.masked}
-        maskedKey={maskedKey}
-        maskedUnavailable={unavailable}
       />
     </section>
   );
@@ -332,116 +325,5 @@ function DocumentVersionRow({
       </div>
       {below}
     </div>
-  );
-}
-
-function DocumentCompareDialog({
-  mode,
-  onModeChange,
-  originalUrl,
-  maskedUrl,
-  maskedKey,
-  maskedUnavailable,
-}: {
-  mode: ViewerMode | null;
-  onModeChange: (mode: ViewerMode | null) => void;
-  originalUrl: string;
-  maskedUrl: string;
-  maskedKey: string;
-  maskedUnavailable: string | null;
-}) {
-  return (
-    <Dialog open={mode !== null} onOpenChange={(open) => !open && onModeChange(null)}>
-      <DialogContent
-        aria-describedby={undefined}
-        className="flex h-[90vh] w-[min(1440px,95vw)] max-w-none flex-col gap-3 p-4 sm:max-w-none"
-      >
-        <div className="flex flex-wrap items-center gap-3 pr-8">
-          <DialogTitle className="text-sm font-bold">書類を見比べる</DialogTitle>
-          <Tabs value={mode ?? "original"} onValueChange={(v) => onModeChange(v as ViewerMode)}>
-            <TabsList>
-              <TabsTrigger value="original" className="text-xs">
-                原本
-              </TabsTrigger>
-              <TabsTrigger value="masked" className="text-xs">
-                公開用の版
-              </TabsTrigger>
-              <TabsTrigger value="side" className="text-xs">
-                並べて表示
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-        </div>
-        <div
-          className={cn(
-            "grid min-h-0 flex-1 gap-3",
-            mode === "side" ? "grid-cols-2" : "grid-cols-1",
-          )}
-        >
-          <DocumentPane
-            label="原本"
-            url={originalUrl}
-            hidden={mode === "masked"}
-            unavailable={null}
-          />
-          <DocumentPane
-            key={maskedKey}
-            label="公開用の版"
-            url={maskedUrl}
-            hidden={mode === "original"}
-            unavailable={maskedUnavailable}
-          />
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function DocumentPane({
-  label,
-  url,
-  hidden,
-  unavailable,
-}: {
-  label: string;
-  url: string;
-  hidden: boolean;
-  unavailable: string | null;
-}) {
-  return (
-    <section
-      aria-label={label}
-      hidden={hidden}
-      className={cn("flex min-h-0 flex-col gap-1.5", hidden && "hidden")}
-    >
-      <div className="flex items-center gap-2 text-xs">
-        <span className="rounded-full border border-primary-active bg-accent px-2.5 py-0.5 font-bold text-accent-foreground">
-          {label}
-        </span>
-        {unavailable === null && (
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`${label}を新しいタブで開く`}
-            className={newTabLinkClassName}
-          >
-            <ArrowSquareOut aria-hidden className="size-3.5" />
-            新しいタブ
-          </a>
-        )}
-      </div>
-      {unavailable === null ? (
-        <iframe
-          title={`領収書（${label}）`}
-          src={url}
-          className="min-h-0 w-full flex-1 rounded-md border border-border-soft"
-        />
-      ) : (
-        <p className="flex flex-1 items-center justify-center rounded-md border border-dashed px-4 text-center text-sm text-muted-foreground">
-          {unavailable}
-        </p>
-      )}
-    </section>
   );
 }

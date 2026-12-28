@@ -124,10 +124,10 @@ describe("buildPersonalInfoMaskingPrompt", () => {
   });
 
   it("追加の指示を、塗らない対象より優先し、出力の形式は変えないよう添える", () => {
-    const prompt = buildPersonalInfoMaskingPrompt(800, 1200, "注文者の氏名も黒塗りにして");
+    const prompt = buildPersonalInfoMaskingPrompt(800, 1200, "注文者の氏名もマスクして");
     const extra = section(prompt, "この書類への追加の指示");
 
-    expect(extra).toContain("<instruction>\n注文者の氏名も黒塗りにして\n</instruction>");
+    expect(extra).toContain("<instruction>\n注文者の氏名もマスクして\n</instruction>");
     expect(extra).toContain("「塗る対象」「塗らない対象」");
     expect(extra).toContain("より優先する");
     expect(extra).toContain("出力の形式");
@@ -160,9 +160,9 @@ describe("buildPersonalInfoTextSelectionPrompt", () => {
   });
 
   it("追加の指示を添えても、行番号と文字列の決め方は変えないよう伝える", () => {
-    const extra = section(buildPersonalInfoTextSelectionPrompt("注文者の氏名も黒塗りにして"), "この書類への追加の指示");
+    const extra = section(buildPersonalInfoTextSelectionPrompt("注文者の氏名もマスクして"), "この書類への追加の指示");
 
-    expect(extra).toContain("<instruction>\n注文者の氏名も黒塗りにして\n</instruction>");
+    expect(extra).toContain("<instruction>\n注文者の氏名もマスクして\n</instruction>");
     expect(extra).toContain("targets の行番号と文字列の決め方");
   });
 });

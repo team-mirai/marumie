@@ -1,7 +1,7 @@
 import { readFile } from "fs/promises";
 import { join } from "path";
 import { PDFiumLibrary } from "@hyzyla/pdfium";
-import { PDFDocument, StandardFonts } from "pdf-lib";
+import { degrees, PDFDocument, StandardFonts } from "pdf-lib";
 import {
   detectionMaxEdge,
   fillRegions,
@@ -105,6 +105,12 @@ function hiddenRatio(image: RasterImage, region: Box): number {
 function hasLabelInk(image: RasterImage, region: Box): boolean {
   for (let y = region.y; y < region.y + region.height; y += 1)
     for (let x = region.x; x < region.x + region.width; x += 1) if (pixel(image, x, y)[0] >= 128) return true;
+  return false;
+}
+
+function hasInk(image: RasterImage, region: Box): boolean {
+  for (let y = region.y; y < region.y + region.height; y += 1)
+    for (let x = region.x; x < region.x + region.width; x += 1) if (pixel(image, x, y)[0] < 128) return true;
   return false;
 }
 
@@ -237,17 +243,17 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
     const result = await buildService(codec, { selector }).mask({
       bytes,
       mime: "application/pdf",
-      instruction: "注文者の氏名も黒塗りにして",
+      instruction: "注文者の氏名もマスクして",
     });
 
     expect(result.mime).toBe("application/pdf");
-    expect(result.regionCount).toBe(2);
+    expect(result.regions).toHaveLength(2);
     expect(calls).toHaveLength(2);
     expect(calls[0].lines.join("\n")).toContain("文具のさくら堂");
     expect(calls[1].lines.join("\n")).toContain("ホテル青葉");
     for (const call of calls) {
       expect([...call.jpeg.slice(0, 2)]).toEqual([0xff, 0xd8]);
-      expect(call.instruction).toBe("注文者の氏名も黒塗りにして");
+      expect(call.instruction).toBe("注文者の氏名もマスクして");
     }
     expect(await renderAll(codec, result.bytes)).toHaveLength(2);
   }, RASTER_TIMEOUT_MS);
@@ -265,7 +271,7 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
 
     const result = await buildService(capturing, { selector }).mask({ bytes, mime: "application/pdf" });
 
-    expect(result.regionCount).toBe(1);
+    expect(result.regions).toHaveLength(1);
     // why: PDFium は続く空白を 1 つにまとめて読む
     expect(calls[0].lines).toEqual(["Invoice No. INV-2024-00123 Amount 12,345 JPY"]);
     const [masked] = pages;
@@ -283,7 +289,7 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
     expect(paintedRatio(original, masked, inkBox(original, area("", line.prefix.trim())))).toBe(0);
   }, RASTER_TIMEOUT_MS);
 
-  it("合成した書類の公開用の版は、塗った箇所に種類の名前が読める形で入り、塗る前の文字は取り出せない", async () => {
+  it("合成した書類の公開領収書は、塗った箇所に種類の名前が読める形で入り、塗る前の文字は取り出せない", async () => {
     const source = await PDFDocument.create();
     const font = await source.embedFont(StandardFonts.Helvetica);
     source.addPage([595, 842]).drawText("Tel 090-1234-5678", { x: 50, y: 780, size: 16, font });
@@ -291,7 +297,7 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
 
     const result = await buildService(codec).mask({ bytes, mime: "application/pdf" });
 
-    expect(result.regionCount).toBe(1);
+    expect(result.regions).toHaveLength(1);
     const library = await PDFiumLibrary.init();
     const document = await library.loadDocument(result.bytes);
     const text = [...document.pages()].map((page) => page.getText()).join("");
@@ -324,7 +330,7 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
     expect(calls[0].lines).toEqual(
       expect.arrayContaining([expect.stringContaining("090-1234-5678"), expect.stringContaining("7788123")]),
     );
-    expect(result.regionCount).toBe(1);
+    expect(result.regions).toHaveLength(1);
     const [masked] = pages;
     expect(hiddenRatio(masked, inkBox(original, phone))).toBe(1);
     expect(paintedRatio(original, masked, inkBox(original, phoneLabel))).toBe(0);
@@ -360,7 +366,7 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
     const [call] = detect.mock.calls[0] as [{ width: number; height: number }];
     expect(Math.max(call.width, call.height)).toBeLessThanOrEqual(1568);
     expect(Math.ceil(call.width / 28) * Math.ceil(call.height / 28)).toBeLessThanOrEqual(1568);
-    expect(result.regionCount).toBe(3);
+    expect(result.regions).toHaveLength(3);
     const center = pixel(pages[0], Math.floor(pages[0].width / 2), Math.floor(pages[0].height / 2));
     expect(center.slice(0, 3)).toEqual([0, 0, 0]);
     expect(pixel(pages[1], Math.floor(pages[1].width / 2), Math.floor(pages[1].height / 2))[0]).toBeGreaterThan(0);
@@ -372,7 +378,7 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
 
     const result = await buildService(codec, { detector: { detect } }).mask({ bytes, mime: "application/pdf" });
 
-    expect(result.regionCount).toBe(2);
+    expect(result.regions).toHaveLength(2);
     expect(detect).not.toHaveBeenCalled();
   }, RASTER_TIMEOUT_MS);
 
@@ -382,7 +388,69 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
 
     const result = await buildService(codec, { selector }).mask({ bytes, mime: "application/pdf" });
 
-    expect(result.regionCount).toBe(3);
+    expect(result.regions).toHaveLength(3);
+  }, RASTER_TIMEOUT_MS);
+
+  it("返す位置を原本のページに重ねると、公開領収書でマスクした場所と一致する（大きさ・向きの違うページを含む）", async () => {
+    const source = await PDFDocument.create();
+    const font = await source.embedFont(StandardFonts.Helvetica);
+    const phone = "090-1234-5678";
+    source.addPage([595, 842]).drawText(`Tel ${phone}`, { x: 50, y: 780, size: 16, font });
+    source.addPage([842, 595]).drawText(`Tel ${phone}`, { x: 500, y: 60, size: 16, font });
+    source.addPage([300, 300]);
+    const rotated = source.addPage([595, 842]);
+    rotated.setRotation(degrees(90));
+    rotated.drawText(`Tel ${phone}`, { x: 300, y: 200, size: 16, font, rotate: degrees(90) });
+    const bytes = await source.save();
+
+    const result = await buildService(codec, { reader: { read: async () => ({ lines: [] }) } }).mask({
+      bytes,
+      mime: "application/pdf",
+    });
+
+    expect(result.regions.map(({ page, label }) => ({ page, label }))).toEqual([
+      { page: 1, label: "電話番号" },
+      { page: 2, label: "電話番号" },
+      { page: 4, label: "電話番号" },
+    ]);
+    expect(JSON.stringify(result.regions)).not.toContain(phone);
+    const originals = await renderAll(codec, bytes);
+    const published = await renderAll(codec, result.bytes);
+    const toBox = (image: RasterImage, region: Box, margin: number): Box => {
+      const x = Math.round(region.x * image.width) - margin;
+      const y = Math.round(region.y * image.height) - margin;
+      return {
+        x,
+        y,
+        width: Math.round((region.x + region.width) * image.width) + margin - x,
+        height: Math.round((region.y + region.height) * image.height) + margin - y,
+      };
+    };
+    const edgesOf = (box: Box): Box[] => [
+      { ...box, height: 1 },
+      { ...box, y: box.y + box.height - 1, height: 1 },
+      { ...box, width: 1 },
+      { ...box, x: box.x + box.width - 1, width: 1 },
+    ];
+    const inside = -4;
+    const outside = 6;
+    for (const region of result.regions) {
+      const original = originals[region.page - 1];
+      const masked = published[region.page - 1];
+      expect(hasInk(original, toBox(original, region, inside))).toBe(true);
+      expect(hiddenRatio(masked, toBox(masked, region, inside))).toBeGreaterThan(0.95);
+      for (const edge of edgesOf(toBox(masked, region, inside))) expect(hiddenRatio(masked, edge)).toBe(1);
+      for (const edge of edgesOf(toBox(masked, region, outside))) expect(hiddenRatio(masked, edge)).toBe(0);
+    }
+  }, RASTER_TIMEOUT_MS);
+
+  it("1 か所もマスクしなかった書類は、位置を空の配列で返す", async () => {
+    const result = await buildService(codec, { reader: { read: async () => ({ lines: [] }) } }).mask({
+      bytes: await blankPdf(1),
+      mime: "application/pdf",
+    });
+
+    expect(result.regions).toEqual([]);
   }, RASTER_TIMEOUT_MS);
 
   it("画像を渡すと 1 ページの PDF を返す", async () => {
@@ -400,7 +468,7 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
     expect(select).toHaveBeenCalledWith(expect.objectContaining({ instruction: null, lines: [] }));
   }, RASTER_TIMEOUT_MS);
 
-  it("塗る箇所の判定に失敗したら、黒塗りしないまま返さずに失敗する", async () => {
+  it("塗る箇所の判定に失敗したら、マスクしないまま返さずに失敗する", async () => {
     const bytes = new Uint8Array(await readFile(join(DATA_DIR, "masking-dummy-receipts.pdf")));
     const selector: PersonalInfoTextSelector = {
       select: jest.fn().mockResolvedValueOnce([]).mockRejectedValueOnce(new Error("rate limited")),
@@ -411,7 +479,7 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
     );
   }, RASTER_TIMEOUT_MS);
 
-  it("OCR に失敗したら、黒塗りしないまま返さずに失敗する", async () => {
+  it("OCR に失敗したら、マスクしないまま返さずに失敗する", async () => {
     const reader: PageTextReader = { read: jest.fn().mockRejectedValue(new Error("model not found")) };
 
     await expect(
@@ -428,11 +496,11 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
     });
 
     await expect(result).rejects.toThrow(MaskingPageLimitError);
-    await expect(result).rejects.toThrow("21ページあり、黒塗りできるページ数の上限（20ページ）を超えています");
+    await expect(result).rejects.toThrow("21ページあり、マスクできるページ数の上限（20ページ）を超えています");
     expect(select).not.toHaveBeenCalled();
   }, RASTER_TIMEOUT_MS);
 
-  it(`${MAX_MASKING_PAGES} ページちょうどの PDF は黒塗りできる`, async () => {
+  it(`${MAX_MASKING_PAGES} ページちょうどの PDF はマスクできる`, async () => {
     const select = jest.fn().mockResolvedValue([]);
 
     const result = await buildService(codec, {

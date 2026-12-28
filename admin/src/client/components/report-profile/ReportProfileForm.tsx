@@ -12,6 +12,7 @@ import { OrganizationTypeSection } from "@/client/components/report-profile/Orga
 import { FundManagementSection } from "@/client/components/report-profile/FundManagementSection";
 import { DietMemberRelationSection } from "@/client/components/report-profile/DietMemberRelationSection";
 import type { OrganizationReportProfileFormData } from "@/server/contexts/report/presentation/schemas/organization-report-profile.schema";
+import { useUnsavedInput } from "@/client/lib/unsaved-changes";
 import { Button } from "@/client/components/ui";
 
 interface ReportProfileFormProps {
@@ -41,6 +42,9 @@ export function ReportProfileForm({
     details: initialData?.details ?? {},
   });
 
+  const { id: _id, ...input } = formData;
+  const { markSaved } = useUnsavedInput(input);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -66,6 +70,7 @@ export function ReportProfileForm({
       }
 
       setSuccess(true);
+      markSaved();
       setFormData((prev: OrganizationReportProfileFormData) => ({
         ...prev,
         id: result.profile.id,

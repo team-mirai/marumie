@@ -46,6 +46,10 @@ export function isUnsettledAdvance<T extends Pick<AdvanceEntry, "advancedBy" | "
   return entry.advancedBy !== null && entry.settledAt === null;
 }
 
+export function isSettledAdvance(entry: Pick<AdvanceEntry, "advancedBy" | "settledAt">): boolean {
+  return entry.advancedBy !== null && entry.settledAt !== null;
+}
+
 export function settlementRejection(entry: AdvanceEntry): string | null {
   if (entry.advancedBy === null) return `「${entry.description}」は立替ではありません`;
   if (entry.settledAt !== null) return `「${entry.description}」はすでに精算済です`;

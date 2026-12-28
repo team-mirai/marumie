@@ -5,6 +5,7 @@ import { CheckCircle } from "@phosphor-icons/react/dist/ssr";
 import { toast } from "sonner";
 import { PageHeader } from "@/client/components/layout/PageHeader";
 import { Card, CardContent, Button, Input } from "@/client/components/ui";
+import { useUnsavedChanges } from "@/client/lib/unsaved-changes";
 import { grantEntryDateRange } from "@/server/contexts/research-fund/domain/models/grant-registration";
 import {
   MONTHLY_GRANT_AMOUNT,
@@ -36,6 +37,17 @@ export function GrantRegistration({
   const [entryDates, setEntryDates] = useState<Record<string, string>>({});
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
+
+  useUnsavedChanges(
+    grants.some(({ month, status, amount }) => {
+      if (status !== "available") return false;
+      const { first } = grantEntryDateRange(month, termStart);
+      return (
+        (entryDates[month] ?? first) !== first ||
+        (amounts[month] ?? String(amount)) !== String(amount)
+      );
+    }),
+  );
 
   function register(month: string, entryDate: string, amount: string) {
     setPendingMonth(month);

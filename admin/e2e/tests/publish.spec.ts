@@ -1,5 +1,11 @@
 import { test, expect } from "@playwright/test";
 import { clickUntil } from "../helpers/interactions";
+import { selectTarget } from "../helpers/target";
+
+const JPEG = Buffer.from(
+  "/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==",
+  "base64",
+);
 
 test("確認済の仕訳を選んでbefore/afterを見比べ、公開して公開範囲を更新する", async ({ page }) => {
   const year = new Date().getFullYear();
@@ -15,11 +21,7 @@ test("確認済の仕訳を選んでbefore/afterを見比べ、公開して公�
   await page.getByLabel(/^年度/).fill(String(year));
   await page.getByRole("button", { name: "帳簿を作成" }).click();
   await expect(page.getByRole("heading", { name: `${year}年度` })).toBeVisible();
-  await page.getByRole("button", { name: "現在の対象を切り替え" }).click();
-  await Promise.all([
-    page.waitForNavigation({ waitUntil: "load" }),
-    page.getByRole("button", { name: `${name}／${year}年度` }).click(),
-  ]);
+  await selectTarget(page, name);
 
   await page.getByRole("link", { name: "支給の登録" }).click();
   await expect(page.getByRole("heading", { name: "支給の登録" })).toBeVisible();
@@ -40,6 +42,11 @@ test("確認済の仕訳を選んでbefore/afterを見比べ、公開して公�
   await dialog.getByRole("button", { name: "下書きを作成" }).click();
   await expect(dialog).toBeHidden();
   await page.getByRole("row").filter({ hasText: "視察先への移動" }).click();
+  await page
+    .getByLabel("紐づける領収書ファイル")
+    .setInputFiles({ name: "taxi.jpg", mimeType: "image/jpeg", buffer: JPEG });
+  await expect(page.getByText("領収書を紐づけました")).toBeVisible();
+  await expect(page.getByRole("button", { name: "領収書を紐づける" })).toHaveCount(0);
   await page.getByRole("button", { name: "確認済にする", exact: true }).click();
   await expect(page.getByRole("row").filter({ hasText: "視察先への移動" })).toContainText("確認済");
 
@@ -52,9 +59,32 @@ test("確認済の仕訳を選んでbefore/afterを見比べ、公開して公�
 
   const selectAll = page.getByRole("checkbox", { name: "確認済・未公開の仕訳をすべて選択" });
   await expect(selectAll).not.toBeChecked();
+  const notice = page.getByRole("note").filter({ hasText: "確認済みでない公開領収書" });
+  const candidate = (name: string) => page.locator("label").filter({ hasText: name });
+  await expect(candidate("調査研究広報滞在費 1月分")).toContainText("書類なし");
+  await expect(candidate("視察先への移動")).toContainText(/公開領収書(未作成|作成中|失敗)/);
+  const taxiId = (
+    await page.getByRole("checkbox", { name: "視察先への移動を公開対象にする" }).getAttribute("id")
+  )?.replace("publish-", "");
   await page.getByRole("checkbox", { name: "調査研究広報滞在費 1月分を公開対象にする" }).click();
   await expect(page.getByText("公開すると：未使用 +¥1,000,000")).toBeVisible();
   await expect(selectAll).toBeChecked({ indeterminate: true });
+  await expect(notice).toHaveCount(0);
+  await page.getByRole("checkbox", { name: "視察先への移動を公開対象にする" }).click();
+  await expect(page.getByText("公開すると：交通費 +¥1,500・未使用 +¥998,500")).toBeVisible();
+  await expect(notice).toHaveText(
+    "確認済みでない公開領収書が 1 枚あります。公開しても、確認が終わるまで領収書は「準備中」と表示されます。帳簿で確認する",
+  );
+  await notice.getByRole("link", { name: "帳簿で確認する" }).click();
+  await expect(page).toHaveURL(new RegExp(`/entries\\?ids=${taxiId}$`));
+  await expect(page.getByText("指定した仕訳 1件")).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: "視察先への移動" })).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: "調査研究広報滞在費" })).toHaveCount(0);
+  await page.getByRole("button", { name: "指定した仕訳の条件を外す" }).click();
+  await expect(page.getByRole("row").filter({ hasText: "調査研究広報滞在費 1月分" })).toBeVisible();
+  await page.getByRole("link", { name: "公開", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "公開", exact: true })).toBeVisible();
+  await page.getByRole("checkbox", { name: "調査研究広報滞在費 1月分を公開対象にする" }).click();
   await page.getByRole("checkbox", { name: "視察先への移動を公開対象にする" }).click();
   await expect(page.getByText("公開すると：交通費 +¥1,500・未使用 +¥998,500")).toBeVisible();
   await expect(page.getByText("選択中の 2件 を公開した場合")).toBeVisible();

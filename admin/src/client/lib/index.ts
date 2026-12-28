@@ -22,11 +22,36 @@ export {
 } from "@/client/lib/research-fund-publish";
 export { isEmphasizedJournalAmount } from "@/client/lib/research-fund-journal-amount";
 export {
+  clearJournalFilterValues,
+  EMPTY_JOURNAL_FILTER,
   filterJournalEntries,
+  hasJournalFilter,
   journalAccountLabel,
+  journalEntryIdsOf,
+  journalFilterOptions,
+  summarizeJournalFilterValues,
+  toggleJournalFilterValue,
 } from "@/client/lib/research-fund-journal-filter";
+export type {
+  JournalFilterKey,
+  JournalFilterOptions,
+  JournalListFilter,
+} from "@/client/lib/research-fund-journal-filter";
+export { DOCUMENT_MASKING_STATUS_LABELS } from "@/client/lib/document-masking-status-label";
 export { layoutResearchFundSankey } from "@/client/lib/research-fund-sankey";
 export { formatLinkedPeriod } from "@/client/lib/research-fund-groups";
 export { saveBlobAsFile } from "@/client/lib/download-blob";
-export { researchFundDocumentUrl } from "@/client/lib/research-fund-document-url";
+export {
+  researchFundDocumentPageUrl,
+  researchFundDocumentUrl,
+} from "@/client/lib/research-fund-document-url";
+export type { ResearchFundDocumentVersion } from "@/client/lib/research-fund-document-url";
+export { MASKING_REVIEW_STATE_LABELS } from "@/client/lib/masking-review-state-label";
+export {
+  lastReviewedEntryId,
+  nextUnconfirmedIndex,
+  startReceiptReview,
+  summarizeReceiptReview,
+} from "@/client/lib/research-fund-receipt-review";
+export type { ReceiptReviewSession } from "@/client/lib/research-fund-receipt-review";
 export { assignedNames, toggleAssignment } from "@/client/lib/assignment-selection";

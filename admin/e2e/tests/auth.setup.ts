@@ -1,4 +1,5 @@
 import { expect, test as setup } from "@playwright/test";
+import { selectTarget } from "../helpers/target";
 import { STORAGE_STATE } from "../../playwright.config";
 
 setup("ログインしてグローバル対象を選び storageState を保存する", async ({ page }) => {
@@ -8,12 +9,8 @@ setup("ログインしてグローバル対象を選び storageState を保存�
 	await page.getByRole("button", { name: "ログイン" }).click();
 	await expect(page).toHaveURL("/");
 
-	await page.getByRole("button", { name: "現在の対象を切り替え" }).click();
-	await page
-		.getByRole("dialog")
-		.getByRole("button", { name: "サンプル党／2025年度" })
-		.click();
-	await expect(page).toHaveURL("/political-organizations");
+	await selectTarget(page, "サンプル党", 2025);
+	await expect(page).toHaveURL("/transactions");
 
 	await page.context().storageState({ path: STORAGE_STATE });
 });

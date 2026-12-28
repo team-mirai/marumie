@@ -66,8 +66,7 @@ test("公開済みは集計行に、確認済は公開の候補に振り分け�
         accountKey: "grant-income",
         amount: 1_000_000,
         type: "grant",
-        document: null,
-        documentRejection: null,
+        receipt: null,
       },
     ],
     accounts: {
@@ -108,7 +107,6 @@ test("公開対象の現在の状態と帳簿の公開範囲を返す", async ()
         status: "approved",
         entryDate: "2026-08-13",
         description: "視察先への移動",
-        document: null,
         rowCount: 1,
       },
     ],
@@ -134,42 +132,33 @@ test("候補にできない仕訳の行数もそのまま返し、公開の可�
   });
 });
 
-test("公開の候補と公開対象に、書類の公開用の版の状態と公開できない理由を添える", async () => {
+test("公開の候補に、公開領収書の確認の状態を添える（公開の可否には使わない）", async () => {
+  const confirmedAt = new Date("2026-12-01T00:00:00.000Z");
   const { repository } = setup([
-    entry({ id: BigInt(1), document: { maskingStatus: "succeeded", maskedKey: "masked-1" } }),
-    entry({ id: BigInt(2), document: { maskingStatus: "running", maskedKey: null } }),
-    entry({ id: BigInt(3), document: null }),
+    entry({
+      id: BigInt(1),
+      document: { id: BigInt(10), maskingStatus: "succeeded", maskedKey: "masked-1", maskingConfirmedAt: confirmedAt },
+    }),
+    entry({
+      id: BigInt(2),
+      document: { id: BigInt(11), maskingStatus: "succeeded", maskedKey: "masked-2", maskingConfirmedAt: null },
+    }),
+    entry({
+      id: BigInt(3),
+      document: { id: BigInt(12), maskingStatus: "running", maskedKey: null, maskingConfirmedAt: null },
+    }),
+    entry({ id: BigInt(4), document: null }),
   ]);
   const snapshot = await repository.snapshot("1");
-  expect(
-    snapshot?.candidates.map(({ id, document, documentRejection }) => ({
-      id,
-      document,
-      documentRejection,
-    })),
-  ).toEqual([
-    {
-      id: "1",
-      document: { maskingStatus: "succeeded", hasMaskedVersion: true },
-      documentRejection: null,
-    },
-    {
-      id: "2",
-      document: { maskingStatus: "running", hasMaskedVersion: false },
-      documentRejection: "書類の公開用の版を作成中です。できあがるまで公開できません",
-    },
-    { id: "3", document: null, documentRejection: null },
+  expect(snapshot?.candidates.map(({ id, receipt }) => ({ id, receipt }))).toEqual([
+    { id: "1", receipt: { documentId: "10", state: "confirmed" } },
+    { id: "2", receipt: { documentId: "11", state: "unconfirmed" } },
+    { id: "3", receipt: { documentId: "12", state: "running" } },
+    { id: "4", receipt: null },
   ]);
-  await expect(repository.pending("1", ["1", "2", "3"])).resolves.toMatchObject({
-    entries: [
-      { id: "1", document: { maskingStatus: "succeeded", hasMaskedVersion: true } },
-      { id: "2", document: { maskingStatus: "running", hasMaskedVersion: false } },
-      { id: "3", document: null },
-    ],
-  });
 });
 
-test("確認済で書類の公開用の版が作成済み（または書類の無い）仕訳だけを公開済みにし、公開範囲は既存値より新しいときだけ前進させる", async () => {
+test("確認済の仕訳を、公開領収書の状態に関係なく公開済みにし、公開範囲は既存値より新しいときだけ前進させる", async () => {
   const { repository, tx } = setup([entry({})]);
   await repository.publish("1", ["1"], "2026-08-31");
   expect(tx.researchFundJournalEntry.updateMany).toHaveBeenCalledWith({
@@ -177,10 +166,6 @@ test("確認済で書類の公開用の版が作成済み（または書類の�
       bookId: BigInt(1),
       id: { in: [BigInt(1)] },
       status: "approved",
-      OR: [
-        { documentId: null },
-        { document: { maskingStatus: "succeeded", maskedKey: { not: null } } },
-      ],
     },
     data: { status: "published", publishedAt: expect.any(Date) },
   });

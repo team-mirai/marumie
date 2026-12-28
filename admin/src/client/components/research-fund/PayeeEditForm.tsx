@@ -19,7 +19,7 @@ export function PayeeEditForm({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  function save(input: PayeeFormInput) {
+  function save(input: PayeeFormInput, markSaved: () => void) {
     startTransition(async () => {
       try {
         const result = await savePayee(target.politicianId, target.bookId, payee.id, input);
@@ -27,6 +27,7 @@ export function PayeeEditForm({
           toast.error(result.error);
           return;
         }
+        markSaved();
         toast.success(`支払先「${result.payee.name}」を保存しました`);
         router.refresh();
       } catch {

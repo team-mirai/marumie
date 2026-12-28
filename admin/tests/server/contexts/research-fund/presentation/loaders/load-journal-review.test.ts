@@ -9,7 +9,7 @@ jest.mock("@/server/contexts/shared/presentation/loaders/load-admin-targets", ()
 jest.mock("@/server/contexts/shared/infrastructure/prisma", () => ({ prisma: {} }));
 const target: AdminTarget = { kind: "research-fund", key: "book:1", name: "議員", year: 2026, politicianId: "2", bookId: "1", draftCount: 0 };
 function select(currentTarget: AdminTarget | null) {
-  jest.mocked(loadAdminTargets).mockResolvedValue({ targets: currentTarget ? [currentTarget] : [], currentTarget, cookieName: "admin-target-user" });
+  jest.mocked(loadAdminTargets).mockResolvedValue({ targets: currentTarget ? [currentTarget] : [], currentTarget, choices: [], choiceGroups: [], currentChoice: null, cookieName: "admin-target-user" });
 }
 afterEach(() => jest.restoreAllMocks());
 beforeEach(() => jest.clearAllMocks());
@@ -27,7 +27,7 @@ test("一致した帳簿の一覧と現在の対象を返す", async () => {
   const data = { entries: [], accounts: [], legalCategoryOverrideAllowed: false, advancers: [], payees: [], duplicates: {} };
   const list = jest.spyOn(ListJournalReviewUsecase.prototype, "execute").mockResolvedValue(data);
   const maskings = {
-    "5": { documentId: "5", status: "succeeded" as const, error: null, regionCount: 2, hasMaskedVersion: true, instruction: null },
+    "5": { documentId: "5", status: "succeeded" as const, error: null, regionCount: 2, regions: null, hasMaskedVersion: true, instruction: null, imageVersion: "v1", confirmation: null },
   };
   const listMaskings = jest.spyOn(ListDocumentMaskingsUsecase.prototype, "execute").mockResolvedValue(maskings);
   await expect(loadJournalReview("2", "1")).resolves.toEqual({ ...data, maskings, target });

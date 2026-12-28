@@ -16,6 +16,7 @@ import {
 } from "@/server/contexts/shared/presentation/actions/manage-politician";
 import { SnsUrlsField } from "@/client/components/common/SnsUrlsField";
 import { cn } from "@/client/lib";
+import { useUnsavedInput } from "@/client/lib/unsaved-changes";
 
 export function PoliticianForm({
   politician,
@@ -54,6 +55,7 @@ export function PoliticianForm({
           snsUrls: [],
         },
   );
+  const { markSaved } = useUnsavedInput(data);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -83,6 +85,7 @@ export function PoliticianForm({
                 toast.error(result.error);
                 return;
               }
+              markSaved();
               const successMessage = profileOnly
                 ? "プロフィールを更新しました"
                 : politician

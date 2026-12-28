@@ -144,7 +144,7 @@ describe("PrismaResearchFundRepository の調研費の公開フラグ", () => {
   );
 });
 
-describe("PrismaResearchFundRepository の領収書（公開用の版だけを配信する）", () => {
+describe("PrismaResearchFundRepository の領収書（公開領収書だけを配信する）", () => {
   function expenseEntry(id: number, document: unknown) {
     return {
       id: BigInt(id),
@@ -166,7 +166,9 @@ describe("PrismaResearchFundRepository の領収書（公開用の版だけを�
     };
   }
 
-  it("明細には、公開用の版が作成済みの書類だけを表示できるものとして載せ、それ以外は準備中にする", async () => {
+  const CONFIRMED_AT = new Date("2026-12-01T00:00:00.000Z");
+
+  it("明細には、公開領収書が作成済みで確認済みの書類だけを表示できるものとして載せ、それ以外は準備中にする", async () => {
     const { prisma, repository } = setup();
     prisma.researchFundBook.findFirst.mockResolvedValue({
       financialYear: 2026,
@@ -182,11 +184,16 @@ describe("PrismaResearchFundRepository の領収書（公開用の版だけを�
         ...BLANK_PROFILE,
       },
       journalEntries: [
-        expenseEntry(1, { maskingStatus: "succeeded", maskedKey: "masked-1" }),
-        expenseEntry(2, { maskingStatus: "pending", maskedKey: null }),
-        expenseEntry(3, { maskingStatus: "pending", maskedKey: "masked-3" }),
-        expenseEntry(4, { maskingStatus: "failed", maskedKey: "masked-4" }),
-        expenseEntry(5, null),
+        expenseEntry(1, {
+          maskingStatus: "succeeded",
+          maskedKey: "masked-1",
+          maskingConfirmedAt: CONFIRMED_AT,
+        }),
+        expenseEntry(2, { maskingStatus: "succeeded", maskedKey: "masked-2", maskingConfirmedAt: null }),
+        expenseEntry(3, { maskingStatus: "pending", maskedKey: null, maskingConfirmedAt: null }),
+        expenseEntry(4, { maskingStatus: "pending", maskedKey: "masked-4", maskingConfirmedAt: null }),
+        expenseEntry(5, { maskingStatus: "failed", maskedKey: "masked-5", maskingConfirmedAt: null }),
+        expenseEntry(6, null),
       ],
       expenditureGroups: [],
     });
@@ -194,56 +201,65 @@ describe("PrismaResearchFundRepository の領収書（公開用の版だけを�
     const result = await repository.findPublished("sample-taro", 2026);
 
     expect(
-      result?.expenses.map(({ entryId, hasReceipt, receiptReady, receiptMime }) => ({
+      result?.expenses.map(({ entryId, amount, hasReceipt, receiptReady, receiptMime }) => ({
         entryId,
+        amount,
         hasReceipt,
         receiptReady,
         receiptMime,
       })),
     ).toEqual([
-      { entryId: "1", hasReceipt: true, receiptReady: true, receiptMime: "application/pdf" },
-      { entryId: "2", hasReceipt: true, receiptReady: false, receiptMime: null },
-      { entryId: "3", hasReceipt: true, receiptReady: false, receiptMime: null },
-      { entryId: "4", hasReceipt: true, receiptReady: false, receiptMime: null },
-      { entryId: "5", hasReceipt: false, receiptReady: false, receiptMime: null },
+      { entryId: "1", amount: 1500, hasReceipt: true, receiptReady: true, receiptMime: "application/pdf" },
+      { entryId: "2", amount: 1500, hasReceipt: true, receiptReady: false, receiptMime: null },
+      { entryId: "3", amount: 1500, hasReceipt: true, receiptReady: false, receiptMime: null },
+      { entryId: "4", amount: 1500, hasReceipt: true, receiptReady: false, receiptMime: null },
+      { entryId: "5", amount: 1500, hasReceipt: true, receiptReady: false, receiptMime: null },
+      { entryId: "6", amount: 1500, hasReceipt: false, receiptReady: false, receiptMime: null },
     ]);
     const select = prisma.researchFundBook.findFirst.mock.calls[0][0].select;
+    expect(select.journalEntries.where).toEqual({ status: "published" });
     expect(select.journalEntries.select.document).toEqual({
-      select: { maskingStatus: true, maskedKey: true },
+      select: { maskingStatus: true, maskedKey: true, maskingConfirmedAt: true },
     });
   });
 
-  it("配信するのは作成済みの公開用の版のキーで、原本のキーは返さない", async () => {
+  it("配信するのは公開中の仕訳の、確認済みの公開領収書のキーで、原本のキーは返さない", async () => {
     const { prisma, repository } = setup();
     prisma.researchFundJournalEntry.findFirst.mockResolvedValue({
-      document: { maskingStatus: "succeeded", maskedKey: "masked-1" },
+      document: { maskingStatus: "succeeded", maskedKey: "masked-1", maskingConfirmedAt: CONFIRMED_AT },
     });
 
     await expect(repository.findPublishedReceipt("1")).resolves.toEqual({ maskedKey: "masked-1" });
     expect(prisma.researchFundJournalEntry.findFirst).toHaveBeenCalledWith({
       where: { id: BigInt(1), status: "published" },
-      select: { document: { select: { maskingStatus: true, maskedKey: true } } },
+      select: {
+        document: { select: { maskingStatus: true, maskedKey: true, maskingConfirmedAt: true } },
+      },
     });
   });
 
   it.each([
-    ["公開用の版がまだ無い", { maskingStatus: "pending", maskedKey: null }],
-    ["作り直しの依頼中", { maskingStatus: "pending", maskedKey: "masked-1" }],
-    ["作り直し中", { maskingStatus: "running", maskedKey: "masked-1" }],
-    ["作り直しに失敗した", { maskingStatus: "failed", maskedKey: "masked-1" }],
+    ["公開領収書が未確認の", { maskingStatus: "succeeded", maskedKey: "masked-1", maskingConfirmedAt: null }],
+    ["公開領収書がまだ無い", { maskingStatus: "pending", maskedKey: null, maskingConfirmedAt: null }],
+    ["作り直しの依頼中の", { maskingStatus: "pending", maskedKey: "masked-1", maskingConfirmedAt: null }],
+    ["作り直し中の", { maskingStatus: "running", maskedKey: "masked-1", maskingConfirmedAt: null }],
+    ["作り直しに失敗した", { maskingStatus: "failed", maskedKey: "masked-1", maskingConfirmedAt: null }],
     ["書類の無い", null],
-  ])("%s仕訳の領収書は配信しない", async (_label, document) => {
+  ])("%s仕訳の領収書は、URL を直接たたいても配信しない", async (_label, document) => {
     const { prisma, repository } = setup();
     prisma.researchFundJournalEntry.findFirst.mockResolvedValue({ document });
 
     await expect(repository.findPublishedReceipt("1")).resolves.toBeNull();
   });
 
-  it("公開されていない・存在しない仕訳の領収書は配信しない", async () => {
+  it("公開されていない・存在しない仕訳の領収書は、確認済みでも配信しない", async () => {
     const { prisma, repository } = setup();
     prisma.researchFundJournalEntry.findFirst.mockResolvedValue(null);
 
     await expect(repository.findPublishedReceipt("1")).resolves.toBeNull();
+    expect(prisma.researchFundJournalEntry.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: BigInt(1), status: "published" } }),
+    );
   });
 });
 

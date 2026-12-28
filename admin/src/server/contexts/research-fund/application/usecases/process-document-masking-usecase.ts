@@ -69,7 +69,7 @@ export class ProcessDocumentMaskingUsecase {
       const recorded = await this.repository.complete({
         claimed: document,
         maskedKey: uploaded.value,
-        regionCount: masked.regionCount,
+        regions: masked.regions,
       });
       if (!recorded.recorded) {
         await this.removeQuietly(uploaded.value);
@@ -97,5 +97,5 @@ export class ProcessDocumentMaskingUsecase {
 function failureMessage(error: unknown): string {
   return error instanceof Error && error.message
     ? error.message
-    : "公開用の版の作成に失敗しました。作り直してください";
+    : "公開領収書の作成に失敗しました。作り直してください";
 }

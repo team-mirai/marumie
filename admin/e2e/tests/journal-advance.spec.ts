@@ -1,5 +1,14 @@
 import { test, expect } from "@playwright/test";
 import { clickUntil, clickBulkAction } from "../helpers/interactions";
+import {
+  clearFilter,
+  closeFilter,
+  expectFilterOption,
+  filterOption,
+  filterTrigger,
+  openFilter,
+} from "../helpers/journal-filter";
+import { selectTarget } from "../helpers/target";
 
 const YEAR = new Date().getFullYear() - 1;
 const dotted = (isoDate: string) => isoDate.replaceAll("-", ".");
@@ -19,11 +28,7 @@ test("立替者の入力→一括設定→確認済→一括精算、未精算�
   await page.getByLabel(/^年度/).fill(String(YEAR));
   await page.getByRole("button", { name: "帳簿を作成" }).click();
   await expect(page.getByRole("heading", { name: `${YEAR}年度` })).toBeVisible();
-  await page.getByRole("button", { name: "現在の対象を切り替え" }).click();
-  await Promise.all([
-    page.waitForNavigation({ waitUntil: "load" }),
-    page.getByRole("button", { name: `${name}／${YEAR}年度` }).click(),
-  ]);
+  await selectTarget(page, name);
   await page.getByRole("link", { name: "仕訳の確認・編集" }).click();
   await expect(page.getByRole("heading", { name: "仕訳の確認・編集" })).toBeVisible();
 
@@ -63,7 +68,7 @@ test("立替者の入力→一括設定→確認済→一括精算、未精算�
   await expect(page.getByText("保存しました（立替者を「秘書A」にしました）")).toBeVisible();
   await expect(meeting).toContainText("立替 秘書A");
   await expect(page.getByLabel("備考", { exact: true })).toHaveValue("立替の確認メモ");
-  await expect(page.getByRole("button", { name: /^未精算の立替/ })).toHaveAttribute("title", "秘書A：¥3,000（1件）");
+  await expectFilterOption(page, "立替", /^未精算/, "未精算¥3,0001");
   await expect(page.getByRole("button", { name: "精算済にする" })).toHaveCount(0);
   await expect(page.getByText("精算は確認済にしてからできます")).toBeVisible();
 
@@ -77,14 +82,15 @@ test("立替者の入力→一括設定→確認済→一括精算、未精算�
   await expect(page.getByText("2件の立替者を「秘書B」にしました")).toBeVisible();
   await expect(meeting).toContainText("立替 秘書B");
   await expect(printing).toContainText("立替 秘書B");
-  const unsettledChip = page.getByRole("button", { name: /^未精算の立替/ });
-  await expect(unsettledChip).toHaveText("未精算の立替 2件 ¥5,000");
-  await expect(unsettledChip).toHaveAttribute("title", "秘書B：¥5,000（2件）");
-  await unsettledChip.click();
-  await expect(unsettledChip).toHaveAttribute("aria-pressed", "true");
+  await openFilter(page, "立替");
+  await expect(filterOption(page, /^未精算/)).toHaveText("未精算¥5,0002");
+  await filterOption(page, /^未精算/).click();
+  await expect(filterOption(page, /^未精算/)).toBeChecked();
+  await filterOption(page, /^秘書B/).click();
+  await expect(filterTrigger(page, "立替")).toHaveText("立替：未精算／秘書B");
   await expect(page.getByRole("tab", { name: /^すべて 2$/ })).toBeVisible();
-  await unsettledChip.click();
-  await expect(unsettledChip).toHaveAttribute("aria-pressed", "false");
+  await closeFilter(page);
+  await clearFilter(page, "立替");
 
   await page.getByRole("checkbox", { name: "表示中の支出の仕訳をすべて選択" }).click();
   await page.getByRole("button", { name: "まとめて確認済にする" }).click();
@@ -102,13 +108,14 @@ test("立替者の入力→一括設定→確認済→一括精算、未精算�
   await expect(page.getByText(`2件の立替を精算済（${dotted(settledAt)}）にしました`)).toBeVisible();
   await expect(meeting).toContainText("精算済");
   await expect(printing).toContainText("精算済");
-  await expect(page.getByRole("button", { name: /^未精算の立替/ })).toHaveCount(0);
-  await page.getByLabel("立替者で絞り込み").selectOption("秘書B");
+  await openFilter(page, "立替");
+  await expect(filterOption(page, /^未精算/)).toHaveCount(0);
+  await filterOption(page, /^精算済/).click();
+  await filterOption(page, /^秘書B/).click();
+  await closeFilter(page);
   await expect(page.getByRole("tab", { name: /^すべて 2$/ })).toBeVisible();
-  await page.getByLabel("月", { exact: true }).selectOption("09");
-  await expect(page.getByRole("tab", { name: /^すべて 0$/ })).toBeVisible();
-  await page.getByLabel("月", { exact: true }).selectOption("");
-  await page.getByLabel("立替者で絞り込み").selectOption("");
+  await expectFilterOption(page, "月", /^9月/, null);
+  await clearFilter(page, "立替");
 
   await clickUntil(meeting, (options) =>
     expect(page.getByLabel("項目名", { exact: true })).toHaveValue("会議室の利用料", options),
@@ -162,7 +169,7 @@ test("立替者の入力→一括設定→確認済→一括精算、未精算�
   await page.getByRole("checkbox", { name: "資料の印刷代を選択" }).click();
   await clickBulkAction(page, "まとめて未精算に戻す");
   await expect(printing).not.toContainText("精算済");
-  await expect(page.getByRole("button", { name: /^未精算の立替/ })).toHaveAttribute("title", "秘書B：¥2,000（1件）");
+  await expectFilterOption(page, "立替", /^未精算/, "未精算¥2,0001");
 
   await page.goto("/politicians");
   await politicianCard.getByRole("button", { name: "削除", exact: true }).click();

@@ -1,4 +1,5 @@
-import type { PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient } from "@prisma/client";
+import { DocumentImageVersion } from "@/server/contexts/research-fund/domain/models/document-image-version";
 import { PrismaDocumentMaskingRepository } from "@/server/contexts/research-fund/infrastructure/repositories/prisma-document-masking.repository";
 
 describe("PrismaDocumentMaskingRepository", () => {
@@ -7,10 +8,19 @@ describe("PrismaDocumentMaskingRepository", () => {
     findFirst: jest.fn(),
     groupBy: jest.fn(),
     updateMany: jest.fn(),
+    count: jest.fn(),
   };
+  const unconfirmed = { maskingConfirmedAt: null, maskingConfirmedById: null };
+  const files = { storageKey: "original", ...unconfirmed, maskingConfirmedBy: null };
   type Run = (tx: unknown) => unknown;
-  const prisma: { researchFundDocument: typeof delegate; $transaction: jest.Mock } = {
+  const entries = { count: jest.fn() };
+  const prisma: {
+    researchFundDocument: typeof delegate;
+    researchFundJournalEntry: typeof entries;
+    $transaction: jest.Mock;
+  } = {
     researchFundDocument: delegate,
+    researchFundJournalEntry: entries,
     $transaction: jest.fn(),
   };
   const repository = new PrismaDocumentMaskingRepository(prisma as unknown as PrismaClient);
@@ -24,6 +34,13 @@ describe("PrismaDocumentMaskingRepository", () => {
   };
   const stillClaimed = { id: BigInt(42), maskingStatus: "running", maskingStartedAt: startedAt };
 
+  const regions = [
+    { page: 1, x: 0.1, y: 0.2, width: 0.3, height: 0.05, label: "住所" as const },
+    { page: 2, x: 0, y: 0.5, width: 1, height: 0.1, label: "電話番号" as const },
+  ];
+
+  const version = (maskedKey: string | null) => DocumentImageVersion.of({ storageKey: "original", maskedKey });
+
   beforeEach(() => {
     jest.clearAllMocks();
     prisma.$transaction.mockImplementation(async (run: Run) => run(prisma));
@@ -31,17 +48,48 @@ describe("PrismaDocumentMaskingRepository", () => {
 
   it("帳簿の書類の状態を返す（版のファイルの有無は masked_key で判断する）", async () => {
     delegate.findMany.mockResolvedValue([
-      { id: BigInt(1), maskingStatus: "succeeded", maskingError: null, maskedRegionCount: 2, maskedKey: "m", maskingInstruction: "氏名も塗る" },
-      { id: BigInt(2), maskingStatus: "failed", maskingError: "理由", maskedRegionCount: null, maskedKey: null, maskingInstruction: null },
-      { id: BigInt(3), maskingStatus: "pending", maskingError: "作り直しの印", maskedRegionCount: null, maskedKey: null, maskingInstruction: null },
+      { id: BigInt(1), maskingStatus: "succeeded", maskingError: null, maskedRegionCount: 2, maskingRegions: regions, maskedKey: "m", maskingInstruction: "氏名も塗る", ...files },
+      { id: BigInt(2), maskingStatus: "failed", maskingError: "理由", maskedRegionCount: null, maskingRegions: null, maskedKey: null, maskingInstruction: null, ...files },
+      { id: BigInt(3), maskingStatus: "pending", maskingError: "作り直しの印", maskedRegionCount: null, maskingRegions: null, maskedKey: null, maskingInstruction: null, ...files },
     ]);
 
     expect(await repository.listByBook("12")).toEqual([
-      { documentId: "1", status: "succeeded", error: null, regionCount: 2, hasMaskedVersion: true, instruction: "氏名も塗る" },
-      { documentId: "2", status: "failed", error: "理由", regionCount: null, hasMaskedVersion: false, instruction: null },
-      { documentId: "3", status: "pending", error: null, regionCount: null, hasMaskedVersion: false, instruction: null },
+      { documentId: "1", status: "succeeded", error: null, regionCount: 2, regions, hasMaskedVersion: true, instruction: "氏名も塗る", imageVersion: version("m"), confirmation: null },
+      { documentId: "2", status: "failed", error: "理由", regionCount: null, regions: null, hasMaskedVersion: false, instruction: null, imageVersion: version(null), confirmation: null },
+      { documentId: "3", status: "pending", error: null, regionCount: null, regions: null, hasMaskedVersion: false, instruction: null, imageVersion: version(null), confirmation: null },
     ]);
     expect(delegate.findMany.mock.calls[0][0].where).toEqual({ bookId: BigInt(12) });
+  });
+
+  it.each([
+    ["位置が保存されていない書類は null", null, null],
+    ["1 か所もマスクしていない書類は空の配列", [], []],
+    ["読めない形の値は null", [{ page: 1, label: "住所" }], null],
+  ])("%s を返す", async (_, stored, expected) => {
+    delegate.findMany.mockResolvedValue([
+      { id: BigInt(1), maskingStatus: "succeeded", maskingError: null, maskedRegionCount: 0, maskingRegions: stored, maskedKey: "m", maskingInstruction: null, ...files },
+    ]);
+
+    expect((await repository.listByBook("12"))[0].regions).toEqual(expected);
+  });
+
+  it("1 か所もマスクしなかった書類は、位置を空の配列で保存する", async () => {
+    delegate.findFirst.mockResolvedValue({ maskedKey: null });
+    delegate.updateMany.mockResolvedValue({ count: 1 });
+
+    await repository.complete({ claimed, maskedKey: "new", regions: [] });
+
+    expect(delegate.updateMany.mock.calls[0][0].data).toMatchObject({ maskedRegionCount: 0, maskingRegions: [] });
+  });
+
+  it("位置と種類のほかの値（隠した文字列など）が渡されても保存しない", async () => {
+    delegate.findFirst.mockResolvedValue({ maskedKey: null });
+    delegate.updateMany.mockResolvedValue({ count: 1 });
+    const withText = regions.map((region) => ({ ...region, text: "090-1234-5678" }));
+
+    await repository.complete({ claimed, maskedKey: "new", regions: withText });
+
+    expect(delegate.updateMany.mock.calls[0][0].data.maskingRegions).toEqual(regions);
   });
 
   it("すべての帳簿の未作成・作成中の件数を数える", async () => {
@@ -84,6 +132,8 @@ describe("PrismaDocumentMaskingRepository", () => {
         maskingStartedAt: null,
         maskingError: destination.error,
         maskedRegionCount: null,
+        maskingRegions: Prisma.DbNull,
+        ...unconfirmed,
       },
     });
   });
@@ -135,7 +185,7 @@ describe("PrismaDocumentMaskingRepository", () => {
     delegate.findFirst.mockResolvedValue({ maskedKey: "old" });
     delegate.updateMany.mockResolvedValue({ count: 1 });
 
-    expect(await repository.complete({ claimed, maskedKey: "new", regionCount: 4 })).toEqual({
+    expect(await repository.complete({ claimed, maskedKey: "new", regions })).toEqual({
       recorded: true,
       replacedKey: "old",
     });
@@ -144,8 +194,10 @@ describe("PrismaDocumentMaskingRepository", () => {
       data: {
         maskingStatus: "succeeded",
         maskedKey: "new",
-        maskedRegionCount: 4,
+        maskedRegionCount: 2,
+        maskingRegions: regions,
         maskingError: null,
+        ...unconfirmed,
       },
     });
   });
@@ -153,18 +205,18 @@ describe("PrismaDocumentMaskingRepository", () => {
   it("失効して別の実行が着手し直していたら記録しない", async () => {
     delegate.findFirst.mockResolvedValue(null);
 
-    expect(await repository.complete({ claimed, maskedKey: "new", regionCount: 4 })).toEqual({
+    expect(await repository.complete({ claimed, maskedKey: "new", regions })).toEqual({
       recorded: false,
     });
     expect(delegate.updateMany).not.toHaveBeenCalled();
   });
 
-  it("失敗は着手したときのまま作成中の書類にだけ記録し、黒塗りの箇所の数を消す", async () => {
+  it("失敗は着手したときのまま作成中の書類にだけ記録し、マスク箇所の数と位置を消す", async () => {
     await repository.fail(claimed, "理由");
 
     expect(delegate.updateMany).toHaveBeenCalledWith({
       where: stillClaimed,
-      data: { maskingStatus: "failed", maskingError: "理由", maskedRegionCount: null },
+      data: { maskingStatus: "failed", maskingError: "理由", maskedRegionCount: null, maskingRegions: Prisma.DbNull, ...unconfirmed },
     });
   });
 
@@ -181,6 +233,8 @@ describe("PrismaDocumentMaskingRepository", () => {
           maskingStartedAt: null,
           maskingError: null,
           maskedRegionCount: null,
+          maskingRegions: Prisma.DbNull,
+        ...unconfirmed,
           maskingInstruction: instruction,
         },
       });
@@ -197,13 +251,23 @@ describe("PrismaDocumentMaskingRepository", () => {
     expect(await repository.request("12", "42", null, ["pending"])).toEqual(expected);
   });
 
-  it("公開用の版のキーを帳簿の範囲で引く", async () => {
+  it("公開領収書のキーを帳簿の範囲で引く", async () => {
     delegate.findFirst.mockResolvedValueOnce({ maskedKey: "m" }).mockResolvedValueOnce({ maskedKey: null }).mockResolvedValueOnce(null);
 
     expect(await repository.findMaskedKey("12", "42")).toBe("m");
     expect(await repository.findMaskedKey("12", "42")).toBeNull();
     expect(await repository.findMaskedKey("12", "42")).toBeUndefined();
     expect(delegate.findFirst.mock.calls[0][0].where).toEqual({ id: BigInt(42), bookId: BigInt(12) });
+  });
+
+  it("帳簿の書類が公開中の仕訳に使われているかを判定する（#2320）", async () => {
+    entries.count.mockResolvedValueOnce(2).mockResolvedValueOnce(0);
+
+    expect(await repository.hasPublishedEntry("12", "42")).toBe(true);
+    expect(await repository.hasPublishedEntry("12", "42")).toBe(false);
+    expect(entries.count).toHaveBeenCalledWith({
+      where: { bookId: BigInt(12), documentId: BigInt(42), status: "published" },
+    });
   });
 
   it("すべての帳簿の書類を状態ごとに数え、書類の無い状態は 0 にする", async () => {
@@ -227,7 +291,68 @@ describe("PrismaDocumentMaskingRepository", () => {
       maskingStartedAt: null,
       maskingError: null,
       maskedRegionCount: null,
+      maskingRegions: Prisma.DbNull,
+        ...unconfirmed,
     });
     expect(args.data).not.toHaveProperty("maskingInstruction");
+  });
+
+  it.each([
+    ["確認した人の名前", { email: "foo@example.com" }, "foo@example.com"],
+    ["確認した人が削除されていても確認済みのまま", null, null],
+  ])("確認の記録を返す（%s）", async (_, maskingConfirmedBy, confirmedBy) => {
+    delegate.findMany.mockResolvedValue([
+      { id: BigInt(1), maskingStatus: "succeeded", maskingError: null, maskedRegionCount: 0, maskingRegions: [], maskedKey: "m", maskingInstruction: null, storageKey: "original", maskingConfirmedAt: startedAt, maskingConfirmedBy },
+    ]);
+
+    expect((await repository.listByBook("12"))[0].confirmation).toEqual({
+      confirmedAt: startedAt.toISOString(),
+      confirmedBy,
+    });
+  });
+
+  it.each([[1, true], [0, false]])("見ていた画像のままの書類 1 件だけを確認済みにする: %p", async (count, expected) => {
+    delegate.updateMany.mockResolvedValue({ count });
+
+    expect(
+      await repository.confirm({
+        bookId: "12",
+        documentId: "42",
+        images: { storageKey: "original", mime: "image/png", maskedKey: "m", status: "succeeded" },
+        userId: "user",
+        confirmedAt: startedAt,
+      }),
+    ).toBe(expected);
+    expect(delegate.updateMany).toHaveBeenCalledWith({
+      where: { id: BigInt(42), bookId: BigInt(12), storageKey: "original", maskedKey: "m", maskingStatus: "succeeded" },
+      data: { maskingConfirmedAt: startedAt, maskingConfirmedById: "user" },
+    });
+  });
+
+  it("指定した書類だけを未確認に戻す", async () => {
+    delegate.updateMany.mockResolvedValue({ count: 1 });
+
+    expect(await repository.unconfirm("12", "42")).toBe(true);
+    expect(delegate.updateMany).toHaveBeenCalledWith({
+      where: { id: BigInt(42), bookId: BigInt(12) },
+      data: unconfirmed,
+    });
+  });
+
+  it("指定した状態の書類のうち、確認済みの数を数える", async () => {
+    delegate.count.mockResolvedValue(4);
+
+    expect(await repository.countConfirmed(["succeeded", "failed"])).toBe(4);
+    expect(delegate.count).toHaveBeenCalledWith({
+      where: { maskingStatus: { in: ["succeeded", "failed"] }, maskingConfirmedAt: { not: null } },
+    });
+  });
+
+  it("書類の画像の置き場所と状態を帳簿の範囲で引く", async () => {
+    delegate.findFirst.mockResolvedValueOnce({ storageKey: "original", mime: "image/png", maskedKey: "m", maskingStatus: "succeeded" }).mockResolvedValueOnce(null);
+
+    expect(await repository.findImages("12", "42")).toEqual({ storageKey: "original", mime: "image/png", maskedKey: "m", status: "succeeded" });
+    expect(await repository.findImages("12", "42")).toBeNull();
+    expect(delegate.findFirst.mock.calls[0][0].where).toEqual({ id: BigInt(42), bookId: BigInt(12) });
   });
 });

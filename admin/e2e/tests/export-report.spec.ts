@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import * as iconv from "iconv-lite";
 import { clickUntil } from "../helpers/interactions";
+import { selectTarget } from "../helpers/target";
 import { mfCsv, previewCsv, saveCsv } from "../helpers/transactions";
 
 function keyValueCell(page: Page, label: string): Locator {
@@ -30,19 +31,6 @@ async function readSummary(page: Page) {
 		yokunenKksGk: await readYen(keyValueCell(page, "翌年繰越額")),
 		kojinKifuGk: await readYen(keyValueCell(page, "個人寄附")),
 	};
-}
-
-async function switchTarget(page: Page, orgName: string, year: number): Promise<void> {
-	await clickUntil(page.getByRole("button", { name: "現在の対象を切り替え" }), (options) =>
-		expect(page.getByRole("dialog")).toBeVisible(options),
-	);
-	await page
-		.getByRole("dialog")
-		.getByRole("button", { name: `${orgName}／${year}年度` })
-		.click();
-	await expect(page.getByRole("button", { name: "現在の対象を切り替え" })).toContainText(
-		`${orgName}／${year}年度`,
-	);
 }
 
 test.describe("報告書エクスポート", () => {
@@ -105,7 +93,7 @@ test.describe("報告書エクスポート", () => {
 		await expect(page).toHaveURL("/political-organizations");
 
 		const year = new Date().getFullYear();
-		await switchTarget(page, orgName, year);
+		await selectTarget(page, orgName, year);
 
 		await page.goto("/export-report");
 		await page.getByRole("link", { name: "プロフィール登録ページへ" }).click();
@@ -148,7 +136,7 @@ test.describe("報告書エクスポート", () => {
 		await expect(page).toHaveURL("/political-organizations");
 
 		const year = new Date().getFullYear();
-		await switchTarget(page, orgName, year);
+		await selectTarget(page, orgName, year);
 
 		const row = `1,${year}/01/01,普通預金,,,,対象外,,1,個人からの寄附,,,,対象外,,1,E2E桁数超過 寄附,寄附,`;
 		await previewCsv(page, year, "limit.csv", mfCsv([row]), orgName);
@@ -186,7 +174,7 @@ test.describe("報告書エクスポート", () => {
 		await expect(page).toHaveURL("/political-organizations");
 
 		const year = new Date().getFullYear();
-		await switchTarget(page, orgName, year);
+		await selectTarget(page, orgName, year);
 
 		await page.goto("/export-report");
 

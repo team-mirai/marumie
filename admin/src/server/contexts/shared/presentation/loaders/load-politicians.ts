@@ -7,6 +7,7 @@ import { buildResearchFundPageUrl } from "@/server/contexts/shared/domain/servic
 import { PrismaPoliticianRepository } from "@/server/contexts/shared/infrastructure/repositories/prisma-politician.repository";
 import { prisma } from "@/server/contexts/shared/infrastructure/prisma";
 import { SupabasePoliticianPhotoStorage } from "@/server/contexts/shared/infrastructure/storage/supabase-politician-photo-storage";
+import type { Politician } from "@/shared/models/politician";
 import { readResearchFundPreviewSecret } from "@/shared/research-fund/preview-token";
 
 export async function loadPoliticians() {
@@ -14,11 +15,10 @@ export async function loadPoliticians() {
   return new ListPoliticiansUsecase(new PrismaPoliticianRepository(prisma)).execute();
 }
 
-export async function loadPoliticiansWithResearchFundPageUrl() {
-  const politicians = await loadPoliticians();
+function withResearchFundPageUrl(politician: Politician) {
   const webappUrl = process.env.WEBAPP_URL || "http://localhost:3000";
   const previewSecret = readResearchFundPreviewSecret();
-  return politicians.map((politician) => ({
+  return {
     ...politician,
     researchFundPageUrl: buildResearchFundPageUrl({
       webappUrl,
@@ -26,12 +26,21 @@ export async function loadPoliticiansWithResearchFundPageUrl() {
       slug: politician.slug,
       isResearchFundPublic: politician.isResearchFundPublic,
     }),
-  }));
+  };
+}
+
+export async function loadPoliticiansWithResearchFundPageUrl() {
+  return (await loadPoliticians()).map(withResearchFundPageUrl);
 }
 
 export async function loadPolitician(id: string) {
   await requireRole("research_fund");
   return new GetPoliticianUsecase(new PrismaPoliticianRepository(prisma)).execute(id);
+}
+
+export async function loadPoliticianWithResearchFundPageUrl(id: string) {
+  const politician = await loadPolitician(id);
+  return politician && withResearchFundPageUrl(politician);
 }
 
 export async function loadPoliticianPhotoUrl(photoPath: string | null) {

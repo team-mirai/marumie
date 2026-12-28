@@ -50,7 +50,7 @@ describe("DocumentMaskingPolicy", () => {
   it("作成中の書類の作り直しは却下理由を返し、それ以外は受ける", () => {
     const running = DocumentMaskingPolicy.validateRequest("running");
     expect(running.status === "invalid" && running.errors[0].message).toBe(
-      "公開用の版を作成中です。終わってから作り直してください",
+      "公開領収書を作成中です。終わってから作り直してください",
     );
     expect(DocumentMaskingPolicy.validateRequest("failed")).toEqual({ status: "valid", value: undefined });
   });
@@ -61,15 +61,15 @@ describe("DocumentMaskingPolicy", () => {
     ["pending", true, false],
     ["running", true, false],
     ["failed", true, false],
-  ] as const)("%s（版のファイル: %p）の書類は公開に使えるか: %p", (status, hasMaskedVersion, expected) => {
+  ] as const)("%s（公開領収書のファイル: %p）の書類は公開に使えるか: %p", (status, hasMaskedVersion, expected) => {
     expect(DocumentMaskingPolicy.isPublishable(status, hasMaskedVersion)).toBe(expected);
     if (expected) expect(status).toBe(DocumentMaskingPolicy.publishableStatus);
   });
 
-  it("黒塗りできるページ数の上限を超えたときだけ却下理由を返す", () => {
+  it("マスクできるページ数の上限を超えたときだけ却下理由を返す", () => {
     expect(DocumentMaskingPolicy.pageLimitRejection(MAX_MASKING_PAGES)).toBeNull();
     expect(DocumentMaskingPolicy.pageLimitRejection(MAX_MASKING_PAGES + 1)).toBe(
-      `${MAX_MASKING_PAGES + 1}ページあり、黒塗りできるページ数の上限（${MAX_MASKING_PAGES}ページ）を超えています`,
+      `${MAX_MASKING_PAGES + 1}ページあり、マスクできるページ数の上限（${MAX_MASKING_PAGES}ページ）を超えています`,
     );
   });
 
@@ -83,7 +83,7 @@ describe("DocumentMaskingPolicy", () => {
   });
 
   it("失敗の理由は空なら既定の文言にし、500 文字までにする", () => {
-    expect(DocumentMaskingPolicy.errorMessage("  ")).toBe("公開用の版の作成に失敗しました");
+    expect(DocumentMaskingPolicy.errorMessage("  ")).toBe("公開領収書の作成に失敗しました");
     expect(DocumentMaskingPolicy.errorMessage("a".repeat(501))).toHaveLength(500);
   });
 
@@ -98,7 +98,7 @@ describe("DocumentMaskingPolicy", () => {
 
   it("状態ごとの件数から、一括の作り直しの対象・残り・失敗の件数を求める", () => {
     expect(
-      DocumentMaskingPolicy.regenerationProgress({ pending: 4, running: 2, succeeded: 300, failed: 7 }),
-    ).toEqual({ targetCount: 307, remainingCount: 6, failedCount: 7 });
+      DocumentMaskingPolicy.regenerationProgress({ pending: 4, running: 2, succeeded: 300, failed: 7 }, 120),
+    ).toEqual({ targetCount: 307, remainingCount: 6, failedCount: 7, confirmedCount: 120 });
   });
 });

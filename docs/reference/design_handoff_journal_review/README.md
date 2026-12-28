@@ -61,6 +61,8 @@
   - primary「＋ 手動で仕訳を作成」（`ph-plus`）
 - PageHeader の英字ラベル「Journal entries」と説明文は出さない（PageHeader に `compact` のような変種を足すか、この画面だけ専用の見出しを置く）
 
+> **② は #2318 で置き換えた。** 絞り込みは「絞り込み」の囲み 1 つにまとめ、月・公開領収書・支払先・立替・科目を複数選べる選択欄にしている（`JournalFilterBar.tsx`）。以下の「月」「立替者」「要対応」は当時の案。
+
 ### ② ツールバー行（`display:flex; align-items:center; gap:8px; flex-wrap:wrap`）
 
 左から順に並べる。
@@ -136,6 +138,7 @@
 
 - iframe は高さ 168px（現行 `h-72` = 288px から縮小）
 - 右下に重ねて小ピル2つ（高さ 26px、白地、`1px solid #000`、11px / 700、gap 6px）
+  - （#2326 で置き換えた。いまは「拡大して比較」で、原本と公開領収書を並べる確認画面 `ReceiptReviewDialog.tsx` を開く。次の行は当時の案）
   - 「⤢ 拡大」（`ph-arrows-out`）：Dialog で大きく表示（幅 `min(960px, 90vw)`・高さ 85vh の iframe）
   - 「↗ 原寸」（`ph-arrow-square-out`）：現行の「原寸で開く」と同じく新しいタブ
 - 書類なし：現行の破線ボックス「領収書なし（手動作成）」を高さ 56px に縮める。支給も同様に「支給（金額・項目名は支給の月から決まるため変更できません）」

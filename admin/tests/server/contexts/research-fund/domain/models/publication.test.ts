@@ -45,7 +45,6 @@ describe("仕訳を公開してよいか", () => {
     status: "approved",
     entryDate: "2026-08-13",
     description: "視察先への移動",
-    document: null,
     rowCount: 1,
   };
 
@@ -66,37 +65,46 @@ describe("仕訳を公開してよいか", () => {
   });
 });
 
-describe("書類の公開用の版による公開の可否（#1803）", () => {
-  test("書類の無い仕訳は公開できる", () => {
-    expect(Publication.documentRejection(null)).toBeNull();
-  });
-
-  test("公開用の版が作成済みの書類なら公開できる", () => {
-    expect(
-      Publication.documentRejection({ maskingStatus: "succeeded", hasMaskedVersion: true }),
-    ).toBeNull();
-  });
-
-  test.each([
-    ["未作成", { maskingStatus: "pending", hasMaskedVersion: false }, "まだ作られていません"],
-    ["作り直しの依頼中（前の版が残っている）", { maskingStatus: "pending", hasMaskedVersion: true }, "まだ作られていません"],
-    ["作成中", { maskingStatus: "running", hasMaskedVersion: false }, "作成中です"],
-    ["失敗（前の版が残っている）", { maskingStatus: "failed", hasMaskedVersion: true }, "作成に失敗しています"],
-    ["作成済みなのに版のファイルが無い", { maskingStatus: "succeeded", hasMaskedVersion: false }, "ファイルが見つかりません"],
-  ] as const)("%s の書類が付いた仕訳は公開できない", (_label, document, message) => {
-    expect(Publication.documentRejection(document)).toContain(message);
-  });
-
-  test("確認済の仕訳でも、公開用の版が無い書類が付いていれば公開できない", () => {
+describe("公開領収書の確認と仕訳の公開（#2320）", () => {
+  test("確認済の仕訳は、公開領収書の状態に関係なく公開できる（PublishableEntry に書類の状態を持たない）", () => {
     expect(
       Publication.entryRejection({
         id: "1",
         status: "approved",
         entryDate: "2026-08-13",
         description: "視察先への移動",
-        document: { maskingStatus: "running", hasMaskedVersion: false },
         rowCount: 1,
       }),
-    ).toBe("書類の公開用の版を作成中です。できあがるまで公開できません");
+    ).toBeNull();
+  });
+
+  test("確認済みでない公開領収書を、同じ書類は 1 枚として数え、対象の仕訳を返す", () => {
+    expect(
+      Publication.unconfirmedReceipts([
+        { id: "1", receipt: { documentId: "10", state: "unconfirmed" } },
+        { id: "2", receipt: { documentId: "10", state: "unconfirmed" } },
+        { id: "3", receipt: { documentId: "11", state: "failed" } },
+        { id: "4", receipt: { documentId: "12", state: "confirmed" } },
+        { id: "5", receipt: null },
+        { id: "6", receipt: { documentId: "13", state: "pending" } },
+        { id: "7", receipt: { documentId: "14", state: "running" } },
+      ]),
+    ).toEqual({ count: 4, entryIds: ["1", "2", "3", "6", "7"] });
+  });
+
+  test("確認済みの公開領収書と書類の無い仕訳だけなら、数えない", () => {
+    expect(
+      Publication.unconfirmedReceipts([
+        { id: "1", receipt: { documentId: "10", state: "confirmed" } },
+        { id: "2", receipt: null },
+      ]),
+    ).toEqual({ count: 0, entryIds: [] });
+  });
+
+  test("確認済みでない公開領収書があるときだけ、公開しても「準備中」と出ることを知らせる", () => {
+    expect(Publication.unconfirmedReceiptsNotice(0)).toBeNull();
+    expect(Publication.unconfirmedReceiptsNotice(3)).toBe(
+      "確認済みでない公開領収書が 3 枚あります。公開しても、確認が終わるまで領収書は「準備中」と表示されます。",
+    );
   });
 });

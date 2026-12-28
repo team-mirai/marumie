@@ -71,13 +71,15 @@ export default async function PoliticiansPage() {
                       </span>
                     </p>
                   </div>
-                  <ResearchFundPublication
-                    id={p.id}
-                    isResearchFundPublic={p.isResearchFundPublic}
-                    researchFundComingSoonNote={p.researchFundComingSoonNote}
-                    pageUrl={p.researchFundPageUrl}
-                    canManage={canManagePoliticians}
-                  />
+                  <div className="border-t border-border-soft pt-4">
+                    <ResearchFundPublication
+                      id={p.id}
+                      isResearchFundPublic={p.isResearchFundPublic}
+                      researchFundComingSoonNote={p.researchFundComingSoonNote}
+                      pageUrl={p.researchFundPageUrl}
+                      canManage={canManagePoliticians}
+                    />
+                  </div>
                   <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border-soft pt-4">
                     <Button size="sm" asChild>
                       <Link href={`/politicians/${p.id}/books`}>年度帳簿</Link>

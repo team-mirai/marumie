@@ -4,6 +4,7 @@ import type {
   DocumentMaskingStatusCounts,
   StalledMaskingDestination,
 } from "@/server/contexts/research-fund/domain/models/document-masking";
+import type { DocumentMaskingRegion } from "@/server/contexts/research-fund/domain/models/masking-region";
 
 export interface ClaimedMaskingDocument {
   documentId: string;
@@ -19,8 +20,26 @@ export interface StalledMaskingDocument {
   error: string | null;
 }
 
+export interface DocumentImages {
+  storageKey: string;
+  mime: string;
+  maskedKey: string | null;
+  status: DocumentMaskingStatus;
+}
+
 export interface DocumentMaskingRepository {
+  findImages(bookId: string, documentId: string): Promise<DocumentImages | null>;
+  confirm(input: {
+    bookId: string;
+    documentId: string;
+    images: DocumentImages;
+    userId: string;
+    confirmedAt: Date;
+  }): Promise<boolean>;
+  unconfirm(bookId: string, documentId: string): Promise<boolean>;
+  countConfirmed(statuses: readonly DocumentMaskingStatus[]): Promise<number>;
   findMaskedKey(bookId: string, documentId: string): Promise<string | null | undefined>;
+  hasPublishedEntry(bookId: string, documentId: string): Promise<boolean>;
   listByBook(bookId: string): Promise<DocumentMasking[]>;
   countUnfinished(): Promise<{ pending: number; running: number }>;
   countByStatus(): Promise<DocumentMaskingStatusCounts>;
@@ -34,7 +53,7 @@ export interface DocumentMaskingRepository {
   complete(input: {
     claimed: ClaimedMaskingDocument;
     maskedKey: string;
-    regionCount: number;
+    regions: DocumentMaskingRegion[];
   }): Promise<{ recorded: true; replacedKey: string | null } | { recorded: false }>;
   fail(claimed: ClaimedMaskingDocument, error: string): Promise<void>;
   request(

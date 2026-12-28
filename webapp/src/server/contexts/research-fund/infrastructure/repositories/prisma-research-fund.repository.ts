@@ -1,5 +1,5 @@
 import "server-only";
-import type { Prisma, PrismaClient, ResearchFundMaskingStatus } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import {
   MASKED_RECEIPT_MIME,
   type PublishedAccount,
@@ -19,6 +19,10 @@ import {
   PUBLIC_RESEARCH_FUND_POLITICIAN_CONDITION,
   PUBLISHED_JOURNAL_ENTRY_CONDITION,
 } from "@/server/contexts/research-fund/domain/models/research-fund-publication";
+import {
+  ReceiptDisclosure,
+  type ReceiptDocument,
+} from "@/server/contexts/research-fund/domain/models/research-fund-receipt-publication";
 import type { ResearchFundRepository } from "@/server/contexts/research-fund/domain/repositories/research-fund-repository.interface";
 import type { ResearchFundRow } from "@/shared/research-fund/aggregation";
 import {
@@ -37,7 +41,7 @@ const entrySelect = {
   splitGroup: true,
   documentId: true,
   legalCategoryOverride: { select: { legalCategoryKey: true } },
-  document: { select: { maskingStatus: true, maskedKey: true } },
+  document: { select: ReceiptDisclosure.documentSelect },
   lines: {
     select: {
       id: true,
@@ -421,23 +425,17 @@ export class PrismaResearchFundRepository implements ResearchFundRepository {
   async findPublishedReceipt(entryId: string) {
     const entry = await this.prisma.researchFundJournalEntry.findFirst({
       where: { id: BigInt(entryId), ...PUBLISHED_JOURNAL_ENTRY_CONDITION },
-      select: { document: { select: { maskingStatus: true, maskedKey: true } } },
+      select: { document: { select: ReceiptDisclosure.documentSelect } },
     });
-    const maskedKey = maskedKeyOf(entry?.document ?? null);
+    const maskedKey = ReceiptDisclosure.disclosedKeyOf(entry?.document ?? null);
     return maskedKey ? { maskedKey } : null;
   }
 }
 
-function maskedKeyOf(
-  document: { maskingStatus: ResearchFundMaskingStatus; maskedKey: string | null } | null,
-): string | null {
-  return document?.maskingStatus === "succeeded" ? document.maskedKey : null;
-}
-
 function receiptOf(
-  document: { maskingStatus: ResearchFundMaskingStatus; maskedKey: string | null } | null,
+  document: ReceiptDocument | null,
 ): Pick<PublishedExpense, "hasReceipt" | "receiptReady" | "receiptMime"> {
-  const ready = maskedKeyOf(document) !== null;
+  const ready = ReceiptDisclosure.disclosedKeyOf(document) !== null;
   return {
     hasReceipt: document !== null,
     receiptReady: ready,

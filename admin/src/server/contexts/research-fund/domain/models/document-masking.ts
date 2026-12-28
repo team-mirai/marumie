@@ -1,3 +1,4 @@
+import type { DocumentMaskingRegion } from "@/server/contexts/research-fund/domain/models/masking-region";
 import {
   invalidResearchFundResult,
   RF_ERROR_CODES,
@@ -6,13 +7,21 @@ import {
 
 export type DocumentMaskingStatus = "pending" | "running" | "succeeded" | "failed";
 
+export interface DocumentMaskingConfirmation {
+  confirmedAt: string;
+  confirmedBy: string | null;
+}
+
 export interface DocumentMasking {
   documentId: string;
   status: DocumentMaskingStatus;
   error: string | null;
   regionCount: number | null;
+  regions: DocumentMaskingRegion[] | null;
   hasMaskedVersion: boolean;
   instruction: string | null;
+  imageVersion: string;
+  confirmation: DocumentMaskingConfirmation | null;
 }
 
 export const MASKING_INSTRUCTION_MAX_LENGTH = 1000;
@@ -42,6 +51,7 @@ export interface DocumentMaskingRegenerationProgress {
   targetCount: number;
   remainingCount: number;
   failedCount: number;
+  confirmedCount: number;
 }
 
 export interface StalledMaskingDestination {
@@ -69,7 +79,7 @@ export const DocumentMaskingPolicy = {
     return invalidResearchFundResult(
       "documentId",
       RF_ERROR_CODES.INVALID_DOCUMENT,
-      "公開用の版を作成中です。終わってから作り直してください",
+      "公開領収書を作成中です。終わってから作り直してください",
     );
   },
 
@@ -84,11 +94,15 @@ export const DocumentMaskingPolicy = {
 
   bulkRegenerationStatuses: BULK_REGENERATION_STATUSES,
 
-  regenerationProgress(counts: DocumentMaskingStatusCounts): DocumentMaskingRegenerationProgress {
+  regenerationProgress(
+    counts: DocumentMaskingStatusCounts,
+    confirmedCount: number,
+  ): DocumentMaskingRegenerationProgress {
     return {
       targetCount: BULK_REGENERATION_STATUSES.reduce((sum, status) => sum + counts[status], 0),
       remainingCount: counts.pending + counts.running,
       failedCount: counts.failed,
+      confirmedCount,
     };
   },
 
@@ -111,11 +125,11 @@ export const DocumentMaskingPolicy = {
   },
 
   errorMessage(message: string): string {
-    return (message.trim() || "公開用の版の作成に失敗しました").slice(0, MAX_ERROR_LENGTH);
+    return (message.trim() || "公開領収書の作成に失敗しました").slice(0, MAX_ERROR_LENGTH);
   },
 
   pageLimitRejection(pageCount: number): string | null {
     if (pageCount <= MAX_MASKING_PAGES) return null;
-    return `${pageCount}ページあり、黒塗りできるページ数の上限（${MAX_MASKING_PAGES}ページ）を超えています`;
+    return `${pageCount}ページあり、マスクできるページ数の上限（${MAX_MASKING_PAGES}ページ）を超えています`;
   },
 };

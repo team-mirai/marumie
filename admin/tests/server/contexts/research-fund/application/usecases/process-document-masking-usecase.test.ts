@@ -19,7 +19,7 @@ const DOCUMENT: ClaimedMaskingDocument = {
 
 describe("ProcessDocumentMaskingUsecase", () => {
   const repository: jest.Mocked<DocumentMaskingRepository> = {
-    findMaskedKey: jest.fn(),
+    findImages: jest.fn(), confirm: jest.fn(), unconfirm: jest.fn(), countConfirmed: jest.fn(), findMaskedKey: jest.fn(), hasPublishedEntry: jest.fn(),
     listByBook: jest.fn(),
     countUnfinished: jest.fn(),
     countByStatus: jest.fn(),
@@ -41,6 +41,7 @@ describe("ProcessDocumentMaskingUsecase", () => {
   const queue = { enabled: true, notify: jest.fn() };
   const usecase = new ProcessDocumentMaskingUsecase(repository, storage, masking, queue);
   const masked = new Uint8Array([9, 9]);
+  const regions = [{ page: 1, x: 0.1, y: 0.2, width: 0.3, height: 0.05, label: "住所" as const }];
 
   beforeEach(() => {
     jest.resetAllMocks();
@@ -51,10 +52,10 @@ describe("ProcessDocumentMaskingUsecase", () => {
     repository.complete.mockResolvedValue({ recorded: true, replacedKey: null });
     storage.download.mockResolvedValue({ status: "valid", value: new Uint8Array([1, 2]) });
     storage.upload.mockResolvedValue({ status: "valid", value: "masked-key" });
-    masking.mask.mockResolvedValue({ bytes: masked, mime: "application/pdf", regionCount: 3 });
+    masking.mask.mockResolvedValue({ bytes: masked, mime: "application/pdf", regions });
   });
 
-  it("未作成の書類を作成中にし、黒塗りした版を保存して作成済みにする", async () => {
+  it("未作成の書類を作成中にし、公開領収書を保存して作成済みにする", async () => {
     const result = await usecase.execute();
 
     expect(repository.claimNext).toHaveBeenCalledTimes(1);
@@ -68,7 +69,7 @@ describe("ProcessDocumentMaskingUsecase", () => {
     expect(repository.complete).toHaveBeenCalledWith({
       claimed: DOCUMENT,
       maskedKey: "masked-key",
-      regionCount: 3,
+      regions,
     });
     expect(repository.fail).not.toHaveBeenCalled();
     expect(storage.remove).not.toHaveBeenCalled();
@@ -76,17 +77,17 @@ describe("ProcessDocumentMaskingUsecase", () => {
     expect(result).toEqual({ processed: 1, succeeded: 1, failed: 0, remaining: 0 });
   });
 
-  it("書類に保存された追加の指示を添えて黒塗りする（キュー・定期実行から作るときも使う）", async () => {
-    repository.claimNext.mockResolvedValue({ ...DOCUMENT, instruction: "注文者の氏名も黒塗りにして" });
+  it("書類に保存された追加の指示を添えてマスクする（キュー・定期実行から作るときも使う）", async () => {
+    repository.claimNext.mockResolvedValue({ ...DOCUMENT, instruction: "注文者の氏名もマスクして" });
 
     await usecase.execute();
 
     expect(masking.mask).toHaveBeenCalledWith(
-      expect.objectContaining({ instruction: "注文者の氏名も黒塗りにして" }),
+      expect.objectContaining({ instruction: "注文者の氏名もマスクして" }),
     );
   });
 
-  it("作り直したときは、置き換えた前の版のファイルを消す", async () => {
+  it("作り直したときは、置き換えた前の公開領収書のファイルを消す", async () => {
     repository.complete.mockResolvedValue({ recorded: true, replacedKey: "old-masked-key" });
 
     await usecase.execute();
@@ -94,7 +95,7 @@ describe("ProcessDocumentMaskingUsecase", () => {
     expect(storage.remove).toHaveBeenCalledWith("old-masked-key");
   });
 
-  it("前の版のファイルを消せなくても作成済みのままにする", async () => {
+  it("前の公開領収書のファイルを消せなくても作成済みのままにする", async () => {
     repository.complete.mockResolvedValue({ recorded: true, replacedKey: "old-masked-key" });
     storage.remove.mockRejectedValue(new Error("storage down"));
 
@@ -104,7 +105,7 @@ describe("ProcessDocumentMaskingUsecase", () => {
     expect(result.succeeded).toBe(1);
   });
 
-  it("作成中に失効して別の実行が着手し直していたら、作った版を記録せずに消す", async () => {
+  it("作成中に失効して別の実行が着手し直していたら、作った公開領収書を記録せずに消す", async () => {
     repository.complete.mockResolvedValue({ recorded: false });
 
     const result = await usecase.execute();
@@ -163,20 +164,20 @@ describe("ProcessDocumentMaskingUsecase", () => {
   });
 
   it("ページ数の上限を超える書類は、上限を超えた理由で失敗にする", async () => {
-    masking.mask.mockRejectedValue(new MaskingPageLimitError(21, "21ページあり、黒塗りできるページ数の上限（20ページ）を超えています"));
+    masking.mask.mockRejectedValue(new MaskingPageLimitError(21, "21ページあり、マスクできるページ数の上限（20ページ）を超えています"));
 
     const result = await usecase.execute();
 
     expect(repository.fail).toHaveBeenCalledWith(
       DOCUMENT,
-      "21ページあり、黒塗りできるページ数の上限（20ページ）を超えています",
+      "21ページあり、マスクできるページ数の上限（20ページ）を超えています",
     );
     expect(storage.upload).not.toHaveBeenCalled();
     expect(repository.complete).not.toHaveBeenCalled();
     expect(result).toEqual({ processed: 1, succeeded: 0, failed: 1, remaining: 0 });
   });
 
-  it("黒塗りに失敗したら、理由を残して失敗にする（元の書類を公開用の版にしない）", async () => {
+  it("マスクに失敗したら、理由を残して失敗にする（元の書類を公開領収書にしない）", async () => {
     masking.mask.mockRejectedValue(new Error("Failed to detect personal info on page 2: rate limited"));
 
     await usecase.execute();
@@ -196,7 +197,7 @@ describe("ProcessDocumentMaskingUsecase", () => {
     expect(repository.fail.mock.calls[0][1]).toHaveLength(500);
   });
 
-  it("黒塗りできない形式の書類は、書類を取り出さずに失敗にする", async () => {
+  it("マスクできない形式の書類は、書類を取り出さずに失敗にする", async () => {
     repository.claimNext.mockResolvedValue({ ...DOCUMENT, mime: "image/gif" });
 
     await usecase.execute();
@@ -204,7 +205,7 @@ describe("ProcessDocumentMaskingUsecase", () => {
     expect(storage.download).not.toHaveBeenCalled();
     expect(repository.fail).toHaveBeenCalledWith(
       { ...DOCUMENT, mime: "image/gif" },
-      "JPG・PNG・PDFのみ公開用の版を作れます",
+      "JPG・PNG・PDFのみ公開領収書を作れます",
     );
   });
 

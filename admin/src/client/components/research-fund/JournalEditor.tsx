@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Info, LockKey, LockSimple, Trash } from "@phosphor-icons/react/dist/ssr";
 import { Button, Input, Label } from "@/client/components/ui";
 import { JournalAdvanceField } from "@/client/components/research-fund/JournalAdvanceField";
@@ -17,6 +17,7 @@ import {
 } from "@/client/components/research-fund/JournalReceiptAbsenceField";
 import { useResearchFundReadOnly } from "@/client/components/research-fund/ResearchFundWriteAccess";
 import { cn } from "@/client/lib";
+import { useUnsavedChanges } from "@/client/lib/unsaved-changes";
 import { normalizeAdvancedBy } from "@/server/contexts/research-fund/domain/models/advance";
 import { JournalOperation } from "@/server/contexts/research-fund/domain/models/journal-operation";
 import type {
@@ -59,6 +60,7 @@ export function JournalEditor({
   onSetLegalCategoryOverride,
   onAttachDocument,
   onReplaceDocument,
+  onCompareDocument,
   onLinkPayee,
   onCreatePayee,
 }: {
@@ -85,6 +87,7 @@ export function JournalEditor({
   onSetLegalCategoryOverride: (override: LegalCategoryOverrideInput | null) => void;
   onAttachDocument: (file: File) => void;
   onReplaceDocument: (file: File) => void;
+  onCompareDocument: () => void;
   onLinkPayee: (targets: readonly ReviewEntry[], payeeId: string | null) => void;
   onCreatePayee: (targets: readonly ReviewEntry[], input: PayeeFormInput) => void;
 }) {
@@ -104,15 +107,6 @@ export function JournalEditor({
   const advanceChanged =
     advanceInForm && !grant && normalizeAdvancedBy(advancedBy) !== entry.advancedBy;
   const dirty = edited || advanceChanged;
-  useEffect(() => {
-    if (!dirty) return;
-    function onBeforeUnload(event: BeforeUnloadEvent) {
-      event.preventDefault();
-      event.returnValue = "";
-    }
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [dirty]);
   function change<K extends keyof JournalEdit>(key: K, value: JournalEdit[K]) {
     setEdited(true);
     setInput((old) => ({ ...old, [key]: value }));
@@ -122,6 +116,7 @@ export function JournalEditor({
   }
   const originalOf = (row: EditingRow) =>
     (row === "advance" ? entry.advancedBy : entry.receiptAbsenceReason) ?? "";
+  useUnsavedChanges(dirty || (editingRow !== null && rowDraft !== originalOf(editingRow)));
   function editRow(row: EditingRow | null) {
     if (
       editingRow !== null &&
@@ -162,6 +157,7 @@ export function JournalEditor({
           onReplace={
             JournalOperation.replaceDocument(entry) === null ? onReplaceDocument : undefined
           }
+          onCompare={onCompareDocument}
         />
         {published && (
           <div className="flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-[7px] text-xs">

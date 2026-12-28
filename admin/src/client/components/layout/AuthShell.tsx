@@ -5,6 +5,10 @@ import { useState } from "react";
 import type { UserRole } from "@/server/contexts/auth/domain/models/user-role";
 import { AdminTargetProvider } from "@/client/components/layout/AdminTargetProvider";
 import type { AdminTarget } from "@/server/contexts/shared/domain/models/admin-target";
+import type {
+  AdminTargetChoice,
+  AdminTargetChoiceGroup,
+} from "@/server/contexts/shared/domain/models/admin-target-choice";
 import Sidebar from "@/client/components/layout/Sidebar";
 import { cn } from "@/client/lib/index";
 
@@ -14,7 +18,8 @@ type AuthShellProps = {
   userEmail: string;
   syncImportEnabled: boolean;
   children: React.ReactNode;
-  targets: AdminTarget[];
+  choiceGroups: AdminTargetChoiceGroup[];
+  currentChoice: AdminTargetChoice | null;
   currentTarget: AdminTarget | null;
   syncKey: string;
 };
@@ -25,14 +30,20 @@ export default function AuthShell({
   userEmail,
   syncImportEnabled,
   children,
-  targets,
+  choiceGroups,
+  currentChoice,
   currentTarget,
   syncKey,
 }: AuthShellProps) {
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <AdminTargetProvider targets={targets} currentTarget={currentTarget} syncKey={syncKey}>
+    <AdminTargetProvider
+      choiceGroups={choiceGroups}
+      currentChoice={currentChoice}
+      currentTarget={currentTarget}
+      syncKey={syncKey}
+    >
       <div
         className={cn(
           "grid h-screen bg-background",

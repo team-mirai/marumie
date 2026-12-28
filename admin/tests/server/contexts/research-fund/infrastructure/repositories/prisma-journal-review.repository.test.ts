@@ -490,12 +490,12 @@ describe("書類の差し替え", () => {
     Object.assign(context.tx, { researchFundDocument: document, researchFundScanJob: { count: jest.fn().mockResolvedValue(reading) } });
     return { ...context, document, countEntries };
   }
-  test("書類の行の原本を入れ替え、公開用の版を外して作り直しの対象に戻し、前のファイルのキーを返す", async () => {
+  test("書類の行の原本を入れ替え、公開領収書を外して作り直しの対象に戻し、前のファイルのキーを返す", async () => {
     const { repository, transaction, document } = withDocument();
     await expect(repository.replaceDocument("1", scanned, replacement)).resolves.toEqual({ storageKey: "old-key", maskedKey: "old-masked" });
     expect(transaction).toHaveBeenCalledTimes(1);
     expect(document.findFirst).toHaveBeenCalledWith({ where: { id: BigInt(77), bookId: BigInt(1) }, select: { storageKey: true, maskedKey: true } });
-    expect(document.update).toHaveBeenCalledWith({ where: { id: BigInt(77) }, data: { ...replacement, maskedKey: null, maskingStatus: "pending", maskingStartedAt: null, maskingError: null, maskedRegionCount: null } });
+    expect(document.update).toHaveBeenCalledWith({ where: { id: BigInt(77) }, data: { ...replacement, maskedKey: null, maskingStatus: "pending", maskingStartedAt: null, maskingError: null, maskedRegionCount: null, maskingRegions: Prisma.DbNull, maskingConfirmedAt: null, maskingConfirmedById: null } });
     expect(document.update.mock.calls[0][0].data).not.toHaveProperty("receiptNumber");
   });
   test("仕訳は内容を変えず、照合してから更新時刻だけを進める（同じ書類の別の仕訳も）", async () => {

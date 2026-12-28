@@ -34,12 +34,12 @@ describe("書類を差し替える", () => {
     expect(repository.approveMany).not.toHaveBeenCalled();
     expect(repository.attachDocument).not.toHaveBeenCalled();
   });
-  test("差し替えたら、使われなくなった前の原本と公開用の版を消す", async () => {
+  test("差し替えたら、使われなくなった前の原本と公開領収書を消す", async () => {
     const { storage, usecase } = build();
     await usecase.execute("1", target.id, target.updatedAt, file, owner);
     expect(storage.remove.mock.calls).toEqual([["old-key"], ["old-masked-key"]]);
   });
-  test("前の公開用の版が無ければ、前の原本だけを消す", async () => {
+  test("前の公開領収書が無ければ、前の原本だけを消す", async () => {
     const { repository, storage, usecase } = build();
     repository.replaceDocument.mockResolvedValue({ storageKey: "old-key", maskedKey: null });
     await usecase.execute("1", target.id, target.updatedAt, file, owner);

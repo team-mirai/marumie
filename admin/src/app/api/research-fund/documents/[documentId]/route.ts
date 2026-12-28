@@ -18,7 +18,7 @@ export async function GET(
       ? await loadMaskedDocument(politicianId, bookId, documentId)
       : await loadJournalDocument(politicianId, bookId, documentId);
     if (!document)
-      return new NextResponse(masked ? "公開用の版が見つかりません" : "領収書が見つかりません", {
+      return new NextResponse(masked ? "公開領収書が見つかりません" : "領収書が見つかりません", {
         status: 404,
       });
     return NextResponse.redirect(document.signedUrl, {

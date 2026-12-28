@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { AuthError } from "@/server/contexts/auth/domain/errors/auth-error";
 import { requireRole } from "@/server/contexts/auth/presentation/loaders/require-role";
+import { RefreshPublicReceiptsUsecase } from "@/server/contexts/research-fund/application/usecases/refresh-public-receipts-usecase";
 import { RequestAllDocumentMaskingsUsecase } from "@/server/contexts/research-fund/application/usecases/request-all-document-maskings-usecase";
 import { regenerateAllDocumentMaskings } from "@/server/contexts/research-fund/presentation/actions/regenerate-all-document-maskings";
 
@@ -15,14 +16,22 @@ beforeEach(() => jest.resetAllMocks());
 afterEach(() => jest.restoreAllMocks());
 
 describe("regenerateAllDocumentMaskings", () => {
-  it("admin だけに許し、作り直しの対象に戻した件数を返して再検証する", async () => {
+  it("admin だけに許し、作り直しの対象に戻した件数を返して、まる見えのキャッシュを捨てて再検証する", async () => {
     const execute = jest
       .spyOn(RequestAllDocumentMaskingsUsecase.prototype, "execute")
       .mockResolvedValue({ requested: 12, notified: 3 });
+    const refresh = jest
+      .spyOn(RefreshPublicReceiptsUsecase.prototype, "execute")
+      .mockResolvedValue(null);
 
-    await expect(regenerateAllDocumentMaskings()).resolves.toEqual({ success: true, requested: 12 });
+    await expect(regenerateAllDocumentMaskings()).resolves.toEqual({
+      success: true,
+      requested: 12,
+      cacheWarning: null,
+    });
     expect(requireRole).toHaveBeenCalledWith("admin");
     expect(execute).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledWith({ regeneratedCount: 12 });
     expect(revalidatePath).toHaveBeenCalledWith("/(auth)", "layout");
   });
 
@@ -44,7 +53,7 @@ describe("regenerateAllDocumentMaskings", () => {
 
     await expect(regenerateAllDocumentMaskings()).resolves.toEqual({
       success: false,
-      error: "公開用の版の一括の作り直しを受け付けられませんでした。時間をおいて再度お試しください",
+      error: "公開領収書の一括の作り直しを受け付けられませんでした。時間をおいて再度お試しください",
     });
     expect(revalidatePath).not.toHaveBeenCalled();
   });

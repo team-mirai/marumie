@@ -168,7 +168,7 @@ describe("buildExpenseViews", () => {
     expect(views.find((view) => view.id === "3")?.receiptKind).toBeNull();
   });
 
-  it("公開用の版がまだ無い領収書は準備中として残し、表示の種類を決めない", () => {
+  it("公開領収書がまだ無い領収書は準備中として残し、表示の種類を決めない", () => {
     const [view] = buildExpenseViews(
       [expense({ hasReceipt: true, receiptReady: false, receiptMime: null })],
       accounts,

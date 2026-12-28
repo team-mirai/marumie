@@ -10,13 +10,17 @@ import type { Icon } from "@phosphor-icons/react";
 import {
   AddressBook,
   Bank,
+  CalendarBlank,
   CaretDoubleLeft,
   CaretDoubleRight,
+  ChatText,
   Coins,
   Database,
   DownloadSimple,
   Export,
+  FileText,
   HandHeart,
+  IdentificationCard,
   Link as LinkIcon,
   LinkSimple,
   ListBullets,
@@ -32,8 +36,8 @@ import { BrandWordmark } from "@/client/components/layout/BrandWordmark";
 import { UserRoleBadge } from "@/client/components/user-management/UserRoleBadge";
 import { cn } from "@/client/lib/index";
 import {
+  findActiveNavHref,
   getVisibleNavSections,
-  isNavItemActive,
   type NavIconName,
 } from "@/client/components/layout/sidebar-nav";
 
@@ -52,6 +56,10 @@ const NAV_ICONS: Record<NavIconName, Icon> = {
   export: Export,
   "download-simple": DownloadSimple,
   database: Database,
+  "identification-card": IdentificationCard,
+  "calendar-blank": CalendarBlank,
+  "chat-text": ChatText,
+  "file-text": FileText,
 };
 
 type SidebarProps = {
@@ -92,8 +100,15 @@ export default function Sidebar({
   onToggleCollapsed,
 }: SidebarProps) {
   const pathname = usePathname();
-  const { currentTarget } = useAdminTarget();
-  const navSections = getVisibleNavSections(userRoles, currentTarget, { syncImportEnabled });
+  const { currentChoice, currentTarget } = useAdminTarget();
+  const politicianWithoutBook =
+    currentChoice?.pick.type === "create-book"
+      ? { kind: "politician-without-book" as const, politicianId: currentChoice.pick.politicianId }
+      : null;
+  const navSections = getVisibleNavSections(userRoles, currentTarget ?? politicianWithoutBook, {
+    syncImportEnabled,
+  });
+  const activeHref = findActiveNavHref(pathname, navSections);
   const ToggleIcon = collapsed ? CaretDoubleRight : CaretDoubleLeft;
   const toggleLabel = collapsed ? "サイドバーを開く" : "サイドバーを折りたたむ";
 
@@ -125,7 +140,7 @@ export default function Sidebar({
 
       <nav aria-label="メインナビゲーション" className="flex flex-1 flex-col gap-5">
         {navSections.map((section) => (
-          <div key={section.title}>
+          <section key={section.title} aria-label={section.title}>
             {!collapsed && (
               <div className="mx-3 mb-1.5 text-[11px] font-semibold tracking-[0.12em] text-subtle-foreground">
                 {section.title}
@@ -134,9 +149,13 @@ export default function Sidebar({
             <div className="flex flex-col gap-0.5">
               {section.items.map((item) => {
                 const ItemIcon = NAV_ICONS[item.icon];
-                const active = isNavItemActive(pathname, item.href);
+                const active = item.href === activeHref;
                 return (
-                  <CollapsibleTooltip key={item.href} label={item.label} collapsed={collapsed}>
+                  <CollapsibleTooltip
+                    key={item.href}
+                    label={item.note ? `${item.label}（${item.note}）` : item.label}
+                    collapsed={collapsed}
+                  >
                     <Link
                       href={item.href}
                       aria-current={active ? "page" : undefined}
@@ -150,6 +169,16 @@ export default function Sidebar({
                     >
                       <ItemIcon size={16} className="shrink-0" aria-hidden="true" />
                       <span className={cn(collapsed && "sr-only")}>{item.label}</span>
+                      {item.note && (
+                        <span
+                          className={cn(
+                            "ml-auto rounded-full border border-sidebar-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground",
+                            collapsed && "sr-only",
+                          )}
+                        >
+                          {item.note}
+                        </span>
+                      )}
                       {item.badge !== undefined && item.badge > 0 && (
                         <span
                           className={cn(
@@ -167,7 +196,7 @@ export default function Sidebar({
                 );
               })}
             </div>
-          </div>
+          </section>
         ))}
       </nav>
 

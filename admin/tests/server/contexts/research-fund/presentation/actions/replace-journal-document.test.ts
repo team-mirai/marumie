@@ -45,7 +45,7 @@ beforeEach(() => {
   execute.mockResolvedValue(undefined);
 });
 
-test("ブラウザが置いた書類のキーを、ユーザーと議員とともに usecase に渡し、公開用の版の作成を依頼してレイアウトを再検証する", async () => {
+test("ブラウザが置いた書類のキーを、ユーザーと議員とともに usecase に渡し、公開領収書の作成を依頼してレイアウトを再検証する", async () => {
   await expect(
     replaceJournalDocument("2", "1", "9", "2026-08-01T00:00:00.000Z", pdf),
   ).resolves.toEqual({ success: true });

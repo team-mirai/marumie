@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { clickUntil, clickBulkAction } from "../helpers/interactions";
+import { clearFilter, closeFilter, filterOption, filterTrigger, openFilter } from "../helpers/journal-filter";
+import { selectTarget } from "../helpers/target";
 
 test("手動作成→一覧選択→編集→確認済、月絞り込みと破棄", async ({ page }) => {
   const name = `e2e-journal-${Date.now()}`;
@@ -14,11 +16,7 @@ test("手動作成→一覧選択→編集→確認済、月絞り込みと破�
   await page.getByLabel(/^年度/).fill("2026");
   await page.getByRole("button", { name: "帳簿を作成" }).click();
   await expect(page.getByRole("heading", { name: "2026年度" })).toBeVisible();
-  await page.getByRole("button", { name: "現在の対象を切り替え" }).click();
-  await Promise.all([
-    page.waitForNavigation({ waitUntil: "load" }),
-    page.getByRole("button", { name: `${name}／2026年度` }).click(),
-  ]);
+  await selectTarget(page, name);
   await page.getByRole("link", { name: "仕訳の確認・編集" }).click();
   await expect(page.getByRole("heading", { name: "仕訳の確認・編集" })).toBeVisible();
   for (const [description, date] of [["視察先への移動", "2026-08-01"], ["会議への移動", "2026-09-01"]]) {
@@ -57,13 +55,34 @@ test("手動作成→一覧選択→編集→確認済、月絞り込みと破�
   await expect(page.getByLabel("備考", { exact: true })).toHaveValue("事務所内の確認メモ");
   await row.focus(); await page.keyboard.press("ArrowUp");
   await expect(page.getByLabel("項目名", { exact: true })).toHaveValue("会議への移動");
-  await page.getByLabel("月", { exact: true }).selectOption("08");
+  await openFilter(page, "月");
+  await filterOption(page, /^8月/).click();
   await expect(page.getByRole("row").filter({ hasText: "会議への移動" })).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "確認済 1" })).toBeVisible();
+  await filterOption(page, /^9月/).click();
+  await expect(filterTrigger(page, "月")).toHaveText("月：8〜9月");
+  await expect(page.getByRole("row").filter({ hasText: "会議への移動" })).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await closeFilter(page);
+  await page.getByRole("tab", { name: "確認済 1" }).click();
+  await page.getByLabel("科目・項目・支払先で検索").fill("交通費");
+  await openFilter(page, "科目");
+  await filterOption(page, /^交通費/).click();
+  await closeFilter(page);
+  const filterRegion = page.getByRole("region", { name: "絞り込み" });
+  const overflow = await filterRegion.evaluate((region) => region.scrollWidth - region.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  await filterRegion.getByRole("button", { name: "すべて解除" }).click();
+  await expect(filterRegion.getByRole("button", { name: "すべて解除" })).toHaveCount(0);
+  await expect(page.getByLabel("科目・項目・支払先で検索")).toHaveValue("");
+  await expect(page.getByRole("tab", { name: /^すべて/ })).toHaveAttribute("aria-selected", "true");
+  await openFilter(page, "月");
+  await filterOption(page, /^8月/).click();
+  await closeFilter(page);
   await page.getByRole("button", { name: "破棄", exact: true }).click();
   await page.getByRole("button", { name: "破棄する", exact: true }).click();
   await expect(row).toHaveCount(0);
-  await page.getByLabel("月", { exact: true }).selectOption("");
+  await clearFilter(page, "月");
   for (const [description, date] of [["資料の購入", "2026-10-01"], ["書籍の購入", "2026-10-02"]]) {
     const createDialog = page.getByRole("dialog");
     await clickUntil(page.getByRole("button", { name: "手動で仕訳を作成" }), (options) =>

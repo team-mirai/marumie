@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("[document-masking] 取りこぼしの拾い直しに失敗しました", error);
     return NextResponse.json(
-      { error: "公開用の版の作成の拾い直しに失敗しました" },
+      { error: "公開領収書の作成の拾い直しに失敗しました" },
       { status: 500 },
     );
   }

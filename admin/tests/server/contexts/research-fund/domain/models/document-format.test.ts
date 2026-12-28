@@ -54,7 +54,7 @@ describe("DocumentFormat.unsupportedReason", () => {
   it.each([
     ["upload", "JPG・PNG・PDFのみアップロードできます"],
     ["extraction", "JPG・PNG・PDFのみ読み取れます"],
-    ["masking", "JPG・PNG・PDFのみ公開用の版を作れます"],
+    ["masking", "JPG・PNG・PDFのみ公開領収書を作れます"],
   ] as const)("returns the reason for %s", (operation, message) => {
     expect(DocumentFormat.unsupportedReason("image/gif", operation)).toBe(message);
   });
@@ -69,7 +69,7 @@ describe("DocumentFormat.validate", () => {
   });
   it.each([
     ["extraction", "JPG・PNG・PDFのみ読み取れます"],
-    ["masking", "JPG・PNG・PDFのみ公開用の版を作れます"],
+    ["masking", "JPG・PNG・PDFのみ公開領収書を作れます"],
   ] as const)("rejects an unsupported format for %s", (operation, message) => {
     expect(DocumentFormat.validate("image/gif", operation)).toMatchObject({
       status: "invalid",

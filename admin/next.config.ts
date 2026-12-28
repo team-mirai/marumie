@@ -21,6 +21,7 @@ const nextConfig: NextConfig = {
   // why: Next.js は実行時にパスを組み立てて読むファイルを検出できず、関数に含めない
   outputFileTracingIncludes: {
     "/politicians/[id]/books/[bookId]/**": ["./node_modules/@hyzyla/pdfium/dist/pdfium.wasm"],
+    "/api/research-fund/documents/**": ["./node_modules/@hyzyla/pdfium/dist/pdfium.wasm"],
     "/api/queues/document-masking": DOCUMENT_MASKING_FILES,
     "/api/cron/document-masking": DOCUMENT_MASKING_FILES,
   },

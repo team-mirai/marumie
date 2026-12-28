@@ -21,7 +21,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
     return <NoRoleNotice userEmail={user.email} logoutAction={logout} />;
   }
 
-  const { targets, currentTarget, cookieName } = await loadAdminTargets();
+  const { choiceGroups, currentChoice, currentTarget, cookieName } = await loadAdminTargets();
 
   return (
     <AuthShell
@@ -29,7 +29,8 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
       userRoles={user.roles}
       userEmail={user.email}
       syncImportEnabled={isSyncImportAvailable()}
-      targets={targets}
+      choiceGroups={choiceGroups}
+      currentChoice={currentChoice}
       currentTarget={currentTarget}
       syncKey={cookieName}
     >

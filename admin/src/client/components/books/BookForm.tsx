@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button, Input, Label, Textarea } from "@/client/components/ui";
+import { useUnsavedInput } from "@/client/lib/unsaved-changes";
 import type { Book, BookMetadata } from "@/server/contexts/research-fund/domain/models/book";
 import {
   createBook,
@@ -24,6 +25,7 @@ export function BookForm({
   const [data, setData] = useState<BookMetadata>(
     book ?? { asOfDate: "", nextUpdateNote: "", policyComment: "" },
   );
+  const { markSaved } = useUnsavedInput(book ? data : year);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const prefix = book ? `book-${book.id}` : "new-book";
@@ -43,6 +45,7 @@ export function BookForm({
             toast.error(result.error);
             return;
           }
+          markSaved();
           toast.success(book ? "帳簿情報を保存しました" : "帳簿を作成しました");
           if ("cacheWarning" in result && result.cacheWarning)
             toast.warning(`保存しましたが、まる見えの更新に失敗しました: ${result.cacheWarning}`);

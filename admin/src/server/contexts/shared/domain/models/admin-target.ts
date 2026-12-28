@@ -50,12 +50,6 @@ export function withSavedOrganizationYear(
   ];
 }
 
-export function targetDestination(target: AdminTarget): string {
-  return target.kind === "research-fund"
-    ? `/politicians/${target.politicianId}/books`
-    : "/political-organizations";
-}
-
 export function isTargetAvailableFor(target: AdminTarget, roles: readonly UserRole[]): boolean {
   return UserRoleModel.canUse(
     roles,
