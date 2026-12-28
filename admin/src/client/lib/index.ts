@@ -48,6 +48,7 @@ export {
 export type { ResearchFundDocumentVersion } from "@/client/lib/research-fund-document-url";
 export { MASKING_REVIEW_STATE_LABELS } from "@/client/lib/masking-review-state-label";
 export {
+  isCreatingAnyReceipt,
   lastReviewedEntryId,
   nextUnconfirmedIndex,
   startReceiptReview,

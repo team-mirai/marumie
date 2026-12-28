@@ -14,6 +14,7 @@ import {
   cn,
   formatCurrency,
   formatDate,
+  isCreatingAnyReceipt,
   MASKING_REVIEW_STATE_LABELS,
   nextUnconfirmedIndex,
   type ReceiptReviewSession,
@@ -75,7 +76,7 @@ export function ReceiptReviewDialog({
   );
   const summary = summarizeReceiptReview(documentIds, maskings);
   const last = index === documentIds.length - 1;
-  const creating = masking !== undefined && (state === "pending" || state === "running");
+  const creating = isCreatingAnyReceipt(documentIds, maskings);
   const refreshing = creating || summary.revising > 0;
   const editMode = editing?.image === image ? editing.mode : null;
   const revision = state === "revising" ? null : (masking?.revision ?? null);

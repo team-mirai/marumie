@@ -1,4 +1,5 @@
 import {
+  isCreatingAnyReceipt,
   lastReviewedEntryId,
   nextUnconfirmedIndex,
   startReceiptReview,
@@ -53,6 +54,18 @@ test("未確認の残りには、公開領収書がまだ無いものと修正�
     revising: 1,
     unavailable: 2,
   });
+});
+
+test("表示中でなくても、作成中の領収書が 1 つでもあれば作成中とみなす", () => {
+  const confirmed = masking("succeeded", true);
+  expect(isCreatingAnyReceipt(["a", "b"], { a: confirmed, b: masking("running") })).toBe(true);
+  expect(isCreatingAnyReceipt(["a", "b"], { a: confirmed, b: masking("pending") })).toBe(true);
+  expect(isCreatingAnyReceipt(["a", "b"], { a: confirmed, b: masking("failed") })).toBe(false);
+  expect(isCreatingAnyReceipt(["a", "b"], { a: confirmed, b: masking("succeeded") })).toBe(false);
+});
+
+test("作成を頼んでいない領収書は作成中とみなさない", () => {
+  expect(isCreatingAnyReceipt(["a", "b"], { a: masking("succeeded") })).toBe(false);
 });
 
 test("次の未確認は、いまの後ろから探し、無ければ先頭に戻って探す", () => {
