@@ -66,3 +66,59 @@ test("支給日と金額を指定して確認済登録し、二重生成を拒�
   await page.getByRole("button", { name: "削除する", exact: true }).click();
   await expect(politicianRow).toHaveCount(0);
 });
+
+test("画面の準備が終わるまで入力を受け付けず、入力した金額と支給日のとおりに登録する（#2359）", async ({
+  page,
+}) => {
+  const year = new Date().getFullYear();
+  const name = `e2e-grant-hydration-${Date.now()}`;
+  await page.goto("/politicians/new");
+  await page.getByLabel("氏名").fill(name);
+  await page.getByLabel("スラッグ").fill(name);
+  await page.getByLabel("当選日").fill(`${year}-01-01`);
+  await page.getByRole("button", { name: "作成", exact: true }).click();
+  await expect(page).toHaveURL("/politicians");
+  const politicianRow = targetRow(page, name);
+  await politicianRow.getByRole("link", { name: "年度帳簿を作る" }).click();
+  await page.getByLabel(/^年度/).fill(String(year));
+  await page.getByRole("button", { name: "帳簿を作成" }).click();
+  await expect(page.getByRole("heading", { name: `${year}年度` })).toBeVisible();
+  await selectTarget(page, name);
+  await page.getByRole("link", { name: "支給の登録" }).click();
+  await expect(page.getByRole("heading", { name: "支給の登録" })).toBeVisible();
+
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/_next/static/**/*.js*", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.reload({ waitUntil: "commit" });
+
+  const january = page.getByRole("listitem").filter({ hasText: "1月" }).first();
+  const amount = january.getByLabel("1月分の金額");
+  const entryDate = january.getByLabel("1月分の支給日");
+  const register = january.getByRole("button", { name: "この月を登録" });
+  await expect(amount).toHaveValue("1000000");
+  await expect(amount).toBeDisabled();
+  await expect(entryDate).toBeDisabled();
+  await expect(register).toBeDisabled();
+
+  release();
+  await amount.fill("980000");
+  await entryDate.fill(`${year}-01-15`);
+  await clickUntil(register, (options) => expect(january).toContainText("登録済み", options));
+  await expect(january).toContainText("¥980,000");
+
+  await page.getByRole("link", { name: "仕訳の確認・編集" }).click();
+  const grantRow = page.getByRole("row").filter({ hasText: "調査研究広報滞在費 1月分" });
+  await expect(grantRow).toContainText("01.15");
+  await expect(grantRow).toContainText("980,000");
+
+  await page.goto("/politicians");
+  await politicianRow.getByRole("button", { name: "削除", exact: true }).click();
+  await page.getByRole("button", { name: "削除する", exact: true }).click();
+  await expect(politicianRow).toHaveCount(0);
+});
