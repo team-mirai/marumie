@@ -7,10 +7,13 @@ import { ProcessDocumentMaskingUsecase } from "@/server/contexts/research-fund/a
 import { RecoverDocumentMaskingUsecase } from "@/server/contexts/research-fund/application/usecases/recover-document-masking-usecase";
 import { RenderDocumentPageUsecase } from "@/server/contexts/research-fund/application/usecases/render-document-page-usecase";
 import { RequestAllDocumentMaskingsUsecase } from "@/server/contexts/research-fund/application/usecases/request-all-document-maskings-usecase";
+import { RequestDocumentMaskingRevisionUsecase } from "@/server/contexts/research-fund/application/usecases/request-document-masking-revision-usecase";
 import { RequestDocumentMaskingUsecase } from "@/server/contexts/research-fund/application/usecases/request-document-masking-usecase";
 import { UnconfirmDocumentMaskingUsecase } from "@/server/contexts/research-fund/application/usecases/unconfirm-document-masking-usecase";
+import { ReceiptMaskingRevisionService } from "@/server/contexts/research-fund/application/services/receipt-masking-revision-service";
 import { RefreshPublicReceiptsUsecase } from "@/server/contexts/research-fund/application/usecases/refresh-public-receipts-usecase";
 import { ReceiptMaskingService } from "@/server/contexts/research-fund/application/services/receipt-masking-service";
+import { VercelAIMaskingRevisionAdvisor } from "@/server/contexts/research-fund/infrastructure/llm/vercel-ai-masking-revision-advisor";
 import { VercelAIPersonalInfoRegionDetector } from "@/server/contexts/research-fund/infrastructure/llm/vercel-ai-personal-info-region-detector";
 import { VercelAIPersonalInfoTextSelector } from "@/server/contexts/research-fund/infrastructure/llm/vercel-ai-personal-info-text-selector";
 import { PaddleOcrPageTextReader } from "@/server/contexts/research-fund/infrastructure/ocr/paddle-ocr-page-text-reader";
@@ -33,6 +36,11 @@ function buildProcessDocumentMaskingUsecase(): ProcessDocumentMaskingUsecase {
       new VercelAIPersonalInfoRegionDetector(),
     ),
     buildDocumentMaskingQueue(),
+    new ReceiptMaskingRevisionService(
+      new PdfiumDocumentRasterCodec(),
+      new PaddleOcrPageTextReader(),
+      new VercelAIMaskingRevisionAdvisor(),
+    ),
   );
 }
 
@@ -50,6 +58,10 @@ export async function notifyDocumentMasking(): Promise<void> {
 
 export function buildRequestDocumentMaskingUsecase(): RequestDocumentMaskingUsecase {
   return new RequestDocumentMaskingUsecase(new PrismaDocumentMaskingRepository(prisma));
+}
+
+export function buildRequestDocumentMaskingRevisionUsecase(): RequestDocumentMaskingRevisionUsecase {
+  return new RequestDocumentMaskingRevisionUsecase(new PrismaDocumentMaskingRepository(prisma));
 }
 
 export function buildConfirmDocumentMaskingUsecase(): ConfirmDocumentMaskingUsecase {

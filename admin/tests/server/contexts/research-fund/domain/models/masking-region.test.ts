@@ -24,3 +24,24 @@ describe("DocumentMaskingRegionPolicy", () => {
     expect(DocumentMaskingRegionPolicy.labels([])).toEqual([]);
   });
 });
+
+describe("DocumentMaskingRegionPolicy.onPage", () => {
+  it("そのページの箇所だけを、ページ画像の画素に直す（端は外側へ丸める）", () => {
+    const regions = [
+      { page: 1, x: 0.25, y: 0.125, width: 0.5, height: 0.125, label: "住所" as const },
+      { page: 2, x: 0, y: 0, width: 1, height: 1, label: "電話番号" as const },
+    ];
+
+    expect(DocumentMaskingRegionPolicy.onPage(regions, 0, { width: 200, height: 100 })).toEqual([
+      { x: 50, y: 12, width: 100, height: 13, label: "住所" },
+    ]);
+  });
+
+  it("画素の位置から直した箇所は、画素に戻しても元の位置と大きさのまま", () => {
+    const image = { width: 100, height: 100 };
+    const original = { x: 29, y: 20, width: 20, height: 10, label: "氏名" as const };
+    const stored = DocumentMaskingRegionPolicy.fromPageImage(original, image, 0);
+
+    expect(DocumentMaskingRegionPolicy.onPage([stored], 0, image)).toEqual([original]);
+  });
+});

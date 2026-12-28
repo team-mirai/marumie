@@ -7,7 +7,7 @@ import type { DocumentMaskingRepository } from "@/server/contexts/research-fund/
 
 describe("RecoverDocumentMaskingUsecase", () => {
   const repository: jest.Mocked<DocumentMaskingRepository> = {
-    findImages: jest.fn(), confirm: jest.fn(), unconfirm: jest.fn(), countConfirmed: jest.fn(), findMaskedKey: jest.fn(), hasPublishedEntry: jest.fn(),
+    findImages: jest.fn(), findRevisable: jest.fn(), requestRevision: jest.fn(), settleRevision: jest.fn(), releaseRevision: jest.fn(), confirm: jest.fn(), unconfirm: jest.fn(), countConfirmed: jest.fn(), findMaskedKey: jest.fn(), hasPublishedEntry: jest.fn(),
     listByBook: jest.fn(),
     countUnfinished: jest.fn(),
     countByStatus: jest.fn(),
@@ -32,6 +32,7 @@ describe("RecoverDocumentMaskingUsecase", () => {
     documentId,
     startedAt: new Date("2026-10-19T09:00:00Z"),
     error,
+    revisionInstruction: null as string | null,
   });
 
   describe("キューを使える環境", () => {
@@ -55,6 +56,26 @@ describe("RecoverDocumentMaskingUsecase", () => {
         ["3", "pending"],
       ]);
       expect(result).toMatchObject({ retried: 2, failedStale: 1 });
+    });
+
+    it("修正中のまま止まった書類は、作り直さずに前の公開領収書へ戻し、修正の失敗として記録する", async () => {
+      repository.countUnfinished.mockResolvedValue({ pending: 0, running: 0 });
+      repository.releaseRevision.mockResolvedValue(true);
+      repository.findStalled.mockResolvedValue([
+        { ...stalled("1", null), revisionInstruction: "合計金額のマスクを解除する" },
+      ]);
+
+      const result = await usecase.execute(now);
+
+      expect(repository.release).not.toHaveBeenCalled();
+      expect(repository.releaseRevision).toHaveBeenCalledWith(
+        expect.objectContaining({ documentId: "1" }),
+        {
+          instruction: "合計金額のマスクを解除する",
+          outcome: { kind: "failed", reason: "修正が途中で止まりました。もう一度修正してください" },
+        },
+      );
+      expect(result).toMatchObject({ retried: 0, failedStale: 1 });
     });
 
     it("見つけた後に作成が終わっていて記録できなかった書類は数えない", async () => {

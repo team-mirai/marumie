@@ -9,7 +9,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/client/components/ui";
 import {
-  canRerequestDocumentMasking,
+  canRecreateDocumentMasking,
   DocumentMaskingRequestDialog,
 } from "@/client/components/research-fund/DocumentMaskingStatus";
 import { MaskingReviewBadge } from "@/client/components/research-fund/MaskingReviewBadge";
@@ -156,6 +156,7 @@ function JournalDocumentPanel({
   };
   const maskedLabels =
     status === "succeeded" ? DocumentMaskingRegionPolicy.labels(masking?.regions ?? []) : [];
+  const reviewState = MaskingReview.stateOf(masking);
   const remaking = masking?.hasMaskedVersion && (status === "pending" || status === "running");
 
   function versionActions(version: ResearchFundDocumentVersion) {
@@ -242,7 +243,7 @@ function JournalDocumentPanel({
           label="公開領収書"
           status={
             <>
-              <MaskingReviewBadge state={MaskingReview.stateOf(masking)} />
+              <MaskingReviewBadge state={reviewState} />
               {status === "succeeded" && masking && masking.regionCount !== null && (
                 <span className="text-muted-foreground">
                   マスク <span className="font-latin">{masking.regionCount}</span> 箇所
@@ -266,11 +267,13 @@ function JournalDocumentPanel({
               ) : (
                 remaking && (
                   <p className="text-muted-foreground">
-                    作り直しています。できあがるまでは前の公開領収書を表示します
+                    {reviewState === "revising"
+                      ? "マスク箇所を修正しています。できあがるまでは修正前の公開領収書を表示します"
+                      : "作り直しています。できあがるまでは前の公開領収書を表示します"}
                   </p>
                 )
               )}
-              {canRerequestDocumentMasking(masking) && (
+              {canRecreateDocumentMasking(masking) && (
                 <p className="flex flex-wrap items-center gap-x-1.5 text-muted-foreground">
                   <button
                     type="button"
@@ -279,13 +282,8 @@ function JournalDocumentPanel({
                     className={subtleButtonClassName}
                   >
                     <ArrowClockwise aria-hidden className="size-3" />
-                    {masking?.hasMaskedVersion ? "作り直す" : "作る"}
+                    再作成する
                   </button>
-                  {masking?.hasMaskedVersion && (
-                    <span className="text-[11px]">
-                      （できあがると今の公開領収書は置き換わります）
-                    </span>
-                  )}
                 </p>
               )}
             </>

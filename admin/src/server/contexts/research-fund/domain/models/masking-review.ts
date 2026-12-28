@@ -10,11 +10,14 @@ import {
 } from "@/server/contexts/research-fund/domain/types/validation";
 
 export type MaskingReviewState =
-  "confirmed" | "unconfirmed" | Exclude<DocumentMaskingStatus, "succeeded">;
+  "confirmed" | "unconfirmed" | "revising" | Exclude<DocumentMaskingStatus, "succeeded">;
+
+const REVISING_STATUSES: readonly DocumentMaskingStatus[] = ["pending", "running"];
 
 export const MaskingReview = {
   stateOf(masking: DocumentMasking | undefined): MaskingReviewState {
     if (masking === undefined) return "pending";
+    if (MaskingReview.isRevising(masking)) return "revising";
     return MaskingReview.stateFrom({ ...masking, confirmed: masking.confirmation !== null });
   },
 
@@ -26,6 +29,18 @@ export const MaskingReview = {
     if (DocumentMaskingPolicy.isPublishable(masking.status, masking.hasMaskedVersion))
       return masking.confirmed ? "confirmed" : "unconfirmed";
     return masking.status === "succeeded" ? "pending" : masking.status;
+  },
+
+  isRevising(masking: Pick<DocumentMasking, "status" | "hasMaskedVersion" | "revision">): boolean {
+    return (
+      masking.hasMaskedVersion &&
+      REVISING_STATUSES.includes(masking.status) &&
+      masking.revision?.outcome.kind === "requested"
+    );
+  },
+
+  isReviewable(state: MaskingReviewState): state is "confirmed" | "unconfirmed" {
+    return state === "confirmed" || state === "unconfirmed";
   },
 
   publicPageNotice(state: MaskingReviewState, published: boolean): string | null {

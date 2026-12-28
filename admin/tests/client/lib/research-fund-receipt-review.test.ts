@@ -19,6 +19,7 @@ const masking = (status: DocumentMasking["status"], confirmed = false): Document
   instruction: null,
   imageVersion: "v1",
   confirmation: confirmed ? { confirmedAt: "2026-12-28T00:00:00.000Z", confirmedBy: null } : null,
+  revision: null,
 });
 
 const rows = [entry("e1", "a"), entry("e2", null), entry("e3", "b"), entry("e4", "a"), entry("e5", "c")];
@@ -36,15 +37,21 @@ test("一覧から外れた仕訳の領収書から開いても、その領収�
   expect(startReceiptReview([rows[2]], rows[0])).toMatchObject({ documentIds: ["a", "b"], index: 0 });
 });
 
-test("未確認の残りには、公開領収書がまだ無いものを数えない", () => {
+test("未確認の残りには、公開領収書がまだ無いものと修正中のものを数えず、修正中は別に数える", () => {
   const maskings = {
     a: masking("succeeded", true),
     b: masking("succeeded"),
     c: masking("failed"),
+    e: {
+      ...masking("running"),
+      hasMaskedVersion: true,
+      revision: { instruction: "合計金額のマスクを解除する", outcome: { kind: "requested" as const } },
+    },
   };
-  expect(summarizeReceiptReview(["a", "b", "c", "d"], maskings)).toEqual({
+  expect(summarizeReceiptReview(["a", "b", "c", "d", "e"], maskings)).toEqual({
     confirmed: 1,
     unconfirmed: 1,
+    revising: 1,
     unavailable: 2,
   });
 });

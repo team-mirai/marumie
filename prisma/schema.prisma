@@ -539,6 +539,9 @@ model ResearchFundDocument {
   // 人が原本と公開領収書を見比べて「確認済み」にした日時。NULL = 未確認。公開領収書の画像が変わるときは NULL に戻す（#2326）
   maskingConfirmedAt   DateTime? @map("masking_confirmed_at")
   maskingConfirmedById String?   @map("masking_confirmed_by_id") // 確認した人。利用者を消すと NULL になるが、確認済みは maskingConfirmedAt に残る
+  // 直前のマスク箇所の修正 { instruction, outcome }。outcome は requested（修正待ち・修正中）/ applied（変わった箇所の配列）/ unresolved（特定できなかった）/ failed（失敗理由）。
+  // 利用者が書いた文章を含むので公開サイトに出さない。NULL = 修正していない。書類の差し替えと全体の作り直しで NULL に戻す（#2321）
+  maskingRevision      Json?     @map("masking_revision")
   createdAt        DateTime @default(now()) @map("created_at")
   updatedAt        DateTime @updatedAt @map("updated_at")
 

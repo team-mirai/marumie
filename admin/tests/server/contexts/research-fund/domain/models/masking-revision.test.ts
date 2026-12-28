@@ -1,0 +1,119 @@
+import type { DocumentMasking } from "@/server/contexts/research-fund/domain/models/document-masking";
+import { MASKING_INSTRUCTION_MAX_LENGTH } from "@/server/contexts/research-fund/domain/models/document-masking";
+import type { DocumentMaskingRegion } from "@/server/contexts/research-fund/domain/models/masking-region";
+import { MaskingRevisionPolicy } from "@/server/contexts/research-fund/domain/models/masking-revision";
+import { RF_ERROR_CODES } from "@/server/contexts/research-fund/domain/types/validation";
+
+const ADDRESS: DocumentMaskingRegion = { page: 1, x: 0.1, y: 0.1, width: 0.3, height: 0.05, label: "住所" };
+const AMOUNT: DocumentMaskingRegion = { page: 1, x: 0.5, y: 0.8, width: 0.2, height: 0.05, label: "個人情報" };
+const PHONE: DocumentMaskingRegion = { page: 2, x: 0.1, y: 0.2, width: 0.2, height: 0.05, label: "電話番号" };
+const NAME: DocumentMaskingRegion = { page: 1, x: 0.6, y: 0.1, width: 0.2, height: 0.05, label: "氏名" };
+
+describe("MaskingRevisionPolicy.apply", () => {
+  it("解除を指示した箇所だけを外し、ほかの箇所は位置・種類・順序を変えない", () => {
+    expect(
+      MaskingRevisionPolicy.apply([ADDRESS, AMOUNT, PHONE], {
+        unmask: [{ regionIndex: 1, item: "合計金額" }],
+        mask: [],
+        unresolved: 0,
+      }),
+    ).toEqual({
+      kind: "applied",
+      regions: [ADDRESS, PHONE],
+      changes: [{ action: "unmask", item: "合計金額", region: AMOUNT }],
+    });
+  });
+
+  it("マスクを指示した箇所は後ろに足し、すでにマスクしている箇所は足さない", () => {
+    expect(
+      MaskingRevisionPolicy.apply([ADDRESS], {
+        unmask: [],
+        mask: [
+          { region: NAME, item: "宿泊者の氏名" },
+          { region: { ...ADDRESS }, item: "住所" },
+          { region: { ...NAME }, item: "宿泊者の氏名" },
+        ],
+        unresolved: 0,
+      }),
+    ).toEqual({
+      kind: "applied",
+      regions: [ADDRESS, NAME],
+      changes: [{ action: "mask", item: "宿泊者の氏名", region: NAME }],
+    });
+  });
+
+  it("項目名が空なら、箇所の種類を項目名にする", () => {
+    const result = MaskingRevisionPolicy.apply([ADDRESS], {
+      unmask: [{ regionIndex: 0, item: " " }],
+      mask: [],
+      unresolved: 0,
+    });
+    expect(result.kind === "applied" && result.changes[0].item).toBe("住所");
+  });
+
+  it.each([
+    ["何も変わらない", { unmask: [], mask: [], unresolved: 0 }],
+    ["特定できなかった指示が残っている", { unmask: [{ regionIndex: 0, item: "住所" }], mask: [], unresolved: 1 }],
+    ["今は無い箇所を外そうとした", { unmask: [{ regionIndex: 5, item: "住所" }], mask: [], unresolved: 0 }],
+    ["すでにマスクしている箇所だけを足そうとした", { unmask: [], mask: [{ region: ADDRESS, item: "住所" }], unresolved: 0 }],
+    ["同じ箇所を外して同じ種類で足し直した", { unmask: [{ regionIndex: 0, item: "住所" }], mask: [{ region: { ...ADDRESS }, item: "住所" }], unresolved: 0 }],
+  ])("%s ときは、特定できなかったことにして位置を変えない", (_, edits) => {
+    expect(MaskingRevisionPolicy.apply([ADDRESS, AMOUNT], edits)).toEqual({ kind: "unresolved" });
+  });
+});
+
+describe("MaskingRevisionPolicy の入力と受け付け", () => {
+  it("修正内容は前後の空白を落とし、空欄と長すぎる内容は受け付けない", () => {
+    expect(MaskingRevisionPolicy.validateInstruction("  合計金額のマスクを解除する\n")).toEqual({
+      status: "valid",
+      value: "合計金額のマスクを解除する",
+    });
+    expect(MaskingRevisionPolicy.validateInstruction("   ").status).toBe("invalid");
+    expect(MaskingRevisionPolicy.validateInstruction("あ".repeat(MASKING_INSTRUCTION_MAX_LENGTH + 1)).status).toBe(
+      "invalid",
+    );
+  });
+
+  const current = { status: "succeeded" as const, hasMaskedVersion: true, hasRegions: true, imageVersion: "v1" };
+
+  it.each([
+    ["見ていた画像のまま", current, "valid", undefined],
+    ["見ている間に画像が変わった", { ...current, imageVersion: "v2" }, "invalid", RF_ERROR_CODES.DOCUMENT_IMAGE_REPLACED],
+    ["公開領収書ができていない", { ...current, status: "running" as const }, "invalid", RF_ERROR_CODES.INVALID_DOCUMENT],
+    ["位置が保存されていない", { ...current, hasRegions: false }, "invalid", RF_ERROR_CODES.MASKING_REGIONS_MISSING],
+  ])("%s", (_, target, status, code) => {
+    const result = MaskingRevisionPolicy.validateRequest(target, "v1");
+    expect(result.status).toBe(status);
+    if (result.status === "invalid") expect(result.errors[0].code).toBe(code);
+  });
+
+  const masking = (overrides: Partial<DocumentMasking>): DocumentMasking => ({
+    documentId: "1",
+    status: "succeeded",
+    error: null,
+    regionCount: 1,
+    regions: [ADDRESS],
+    hasMaskedVersion: true,
+    instruction: null,
+    imageVersion: "v1",
+    confirmation: null,
+    revision: null,
+    ...overrides,
+  });
+
+  it("確認済み・未確認の公開領収書だけを修正でき、位置が無ければ先に作り直しが要る", () => {
+    expect(MaskingRevisionPolicy.canRevise(masking({}))).toBe(true);
+    expect(
+      MaskingRevisionPolicy.canRevise(masking({ confirmation: { confirmedAt: "2026-12-28T00:00:00.000Z", confirmedBy: null } })),
+    ).toBe(true);
+    expect(MaskingRevisionPolicy.canRevise(masking({ status: "failed" }))).toBe(false);
+    expect(MaskingRevisionPolicy.canRevise(undefined)).toBe(false);
+    expect(MaskingRevisionPolicy.needsRecreation(masking({ regions: null }))).toBe(true);
+    expect(MaskingRevisionPolicy.needsRecreation(masking({}))).toBe(false);
+  });
+
+  it("変わった箇所を「マスク：項目」「マスクを解除：項目」で表す", () => {
+    expect(MaskingRevisionPolicy.describeChange({ action: "unmask", item: "合計金額" })).toBe("マスクを解除：合計金額");
+    expect(MaskingRevisionPolicy.describeChange({ action: "mask", item: "宿泊者の住所" })).toBe("マスク：宿泊者の住所");
+  });
+});
