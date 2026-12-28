@@ -65,6 +65,7 @@ const organizationReportProfileDetailsSchema = z.object({
   fundManagement: fundManagementSchema.optional(),
   dietMemberRelation: dietMemberRelationSchema.optional(),
   specificPartyDate: z.string().max(LIMITS.date).optional(),
+  previousYearCarryover: z.number().int().min(0).max(LIMITS.previousYearCarryover).optional(),
 });
 
 const organizationReportProfileFormSchema = z.object({

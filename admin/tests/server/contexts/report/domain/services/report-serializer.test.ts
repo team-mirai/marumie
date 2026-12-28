@@ -174,6 +174,19 @@ describe("serializeReportData", () => {
     expect(xml).toContain("<KOUNETU_GK>100000</KOUNETU_GK>");
     expect(xml).toContain("<KEIHI_SKEI_GK>600000</KEIHI_SKEI_GK>");
   });
+
+  it("プロフィールの前年繰越額を収支総括表の前年繰越額・収入総額・翌年繰越額に反映する", () => {
+    const reportData = createEmptyReportData();
+    reportData.profile.details.previousYearCarryover = 300000;
+    reportData.income.businessIncome = { totalAmount: 120000, rows: [] };
+    reportData.expenses.personnelExpenses = { totalAmount: 50000 };
+
+    const xml = serializeReportData(reportData);
+
+    expect(xml).toContain("<ZENNEN_KKS_GK>300000</ZENNEN_KKS_GK>");
+    expect(xml).toContain("<SYUNYU_SGK>420000</SYUNYU_SGK>");
+    expect(xml).toContain("<YOKUNEN_KKS_GK>370000</YOKUNEN_KKS_GK>");
+  });
 });
 
 describe("KNOWN_FORM_IDS", () => {

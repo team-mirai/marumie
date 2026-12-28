@@ -7,6 +7,7 @@ import { XmlExportUsecase } from "@/server/contexts/report/application/usecases/
 import { DonationAssembler } from "@/server/contexts/report/application/services/donation-assembler";
 import { ExpenseAssembler } from "@/server/contexts/report/application/services/expense-assembler";
 import { IncomeAssembler } from "@/server/contexts/report/application/services/income-assembler";
+import { ReportAmountLimitError } from "@/server/contexts/report/domain/errors/report-amount-limit-error";
 import { requireRoleResponse } from "@/server/contexts/auth/presentation/loaders/require-role-response";
 
 export async function GET(request: Request) {
@@ -67,6 +68,10 @@ export async function GET(request: Request) {
       },
     });
   } catch (error) {
+    if (error instanceof ReportAmountLimitError) {
+      return NextResponse.json({ error: error.message }, { status: 422 });
+    }
+
     console.error("Failed to generate XML:", error);
     return NextResponse.json({ error: "Failed to generate XML" }, { status: 500 });
   }

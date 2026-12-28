@@ -40,6 +40,15 @@ export function summarizeReceiptReview(
   return summary;
 }
 
+export function isCreatingAnyReceipt(documentIds: readonly string[], maskings: Maskings): boolean {
+  return documentIds.some((id) => {
+    const masking = maskings[id];
+    if (masking === undefined) return false;
+    const state = MaskingReview.stateOf(masking);
+    return state === "pending" || state === "running";
+  });
+}
+
 export function nextUnconfirmedIndex(
   { documentIds, index }: ReceiptReviewSession,
   maskings: Maskings,

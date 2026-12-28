@@ -1,3 +1,11 @@
+import {
+  type ValidationError,
+  ValidationErrorCode,
+} from "@/server/contexts/report/domain/types/validation";
+
+// why: 様式その2 の金額は NUMBER 12 桁まで（docs/reference/report-format.md）
+export const SUMMARY_AMOUNT_MAX = 999_999_999_999;
+
 // why: 項目名は様式その2 の XML タグ名に合わせている（日本語の項目名は docs/reference/report-format.md）
 export interface SummaryData {
   syunyuSgk: number;
@@ -26,3 +34,22 @@ export interface SummaryData {
   kifuGkeiGk: number;
   kifuGkeiBikou: string | null;
 }
+
+export const SummaryData = {
+  validate: (summary: SummaryData): ValidationError[] => {
+    const totals = [
+      { key: "syunyuSgk", label: "収入総額" },
+      { key: "sisyutuSgk", label: "支出総額" },
+      { key: "yokunenKksGk", label: "翌年繰越額" },
+    ] as const;
+
+    return totals
+      .filter(({ key }) => summary[key] > SUMMARY_AMOUNT_MAX)
+      .map(({ key, label }) => ({
+        path: `summary.${key}`,
+        code: ValidationErrorCode.INVALID_VALUE,
+        message: `${label}が様式の上限（12桁）を超えています。前年繰越額と取引の金額を確認してください`,
+        severity: "error",
+      }));
+  },
+};

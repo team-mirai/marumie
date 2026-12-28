@@ -400,7 +400,7 @@ describe("ReportData", () => {
   describe("getSummary", () => {
     it("空のデータから収支総括表を計算する", () => {
       const data = createEmptyReportData();
-      const summary = ReportData.getSummary(data, 0);
+      const summary = ReportData.getSummary(data);
 
       expect(summary.syunyuSgk).toBe(0);
       expect(summary.zennenKksGk).toBe(0);
@@ -416,7 +416,8 @@ describe("ReportData", () => {
       const data = createEmptyReportData();
       data.donations.personalDonations.totalAmount = 100000;
 
-      const summary = ReportData.getSummary(data, 50000);
+      data.profile.details.previousYearCarryover = 50000;
+      const summary = ReportData.getSummary(data);
 
       expect(summary.zennenKksGk).toBe(50000);
       expect(summary.kojinKifuGk).toBe(100000);
@@ -434,7 +435,7 @@ describe("ReportData", () => {
       data.income.grantIncome.totalAmount = 20000;
       data.income.otherIncome.totalAmount = 10000;
 
-      const summary = ReportData.getSummary(data, 0);
+      const summary = ReportData.getSummary(data);
 
       expect(summary.honnenSyunyuGk).toBe(210000);
       expect(summary.syunyuSgk).toBe(210000);
@@ -474,7 +475,7 @@ describe("ReportData", () => {
         { himoku: "", totalAmount: 120000, underThresholdAmount: 0, rows: [] },
       ];
 
-      const summary = ReportData.getSummary(data, 0);
+      const summary = ReportData.getSummary(data);
 
       expect(summary.sisyutuSgk).toBe(785000);
     });
@@ -490,7 +491,7 @@ describe("ReportData", () => {
         { himoku: "", totalAmount: 100000, underThresholdAmount: 0, rows: [] },
       ];
 
-      const summary = ReportData.getSummary(data, 0);
+      const summary = ReportData.getSummary(data);
       const expenseSummary = ExpenseSummaryData.fromExpenseData(data.expenses);
 
       expect(summary.sisyutuSgk).toBe(1138000);
@@ -508,7 +509,8 @@ describe("ReportData", () => {
         { himoku: "", totalAmount: 200000, underThresholdAmount: 0, rows: [] },
       ];
 
-      const summary = ReportData.getSummary(data, 100000);
+      data.profile.details.previousYearCarryover = 100000;
+      const summary = ReportData.getSummary(data);
 
       expect(summary.syunyuSgk).toBe(600000);
       expect(summary.sisyutuSgk).toBe(300000);
@@ -517,7 +519,7 @@ describe("ReportData", () => {
 
     it("スコープ外の項目はnullを返す", () => {
       const data = createEmptyReportData();
-      const summary = ReportData.getSummary(data, 0);
+      const summary = ReportData.getSummary(data);
 
       expect(summary.kojinFutanKgk).toBeNull();
       expect(summary.kojinFutanSu).toBeNull();

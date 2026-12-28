@@ -63,8 +63,6 @@ const KNOWN_FORM_IDS = [
   "SYUUSHI_KIFUKOUJYO",
 ] as const;
 
-const UNSUPPORTED_PREVIOUS_YEAR_CARRYOVER = 0;
-
 type XmlSectionType = (typeof KNOWN_FORM_IDS)[number];
 
 type XmlSection = {
@@ -80,7 +78,7 @@ export function serializeReportData(reportData: ReportData): string {
     xml: serializeProfileSection(reportData.profile),
   });
 
-  const summaryData = ReportData.getSummary(reportData, UNSUPPORTED_PREVIOUS_YEAR_CARRYOVER);
+  const summaryData = ReportData.getSummary(reportData);
   sections.push({
     formId: "SYUUSHI07_02",
     xml: serializeSummarySection(summaryData),
