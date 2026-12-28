@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { selectTarget } from "../helpers/target";
 
 test("活用方針を保存し、仕訳を束ねた支出群を作って編集し、同じ仕訳の二重紐づけを拒む", async ({ page }) => {
   const name = `e2e-group-${Date.now()}`;
@@ -13,11 +14,7 @@ test("活用方針を保存し、仕訳を束ねた支出群を作って編集�
   await page.getByLabel(/^年度/).fill("2026");
   await page.getByRole("button", { name: "帳簿を作成" }).click();
   await expect(page.getByRole("heading", { name: "2026年度" })).toBeVisible();
-  await page.getByRole("button", { name: "現在の対象を切り替え" }).click();
-  await Promise.all([
-    page.waitForNavigation({ waitUntil: "load" }),
-    page.getByRole("button", { name: `${name}／2026年度` }).click(),
-  ]);
+  await selectTarget(page, name);
 
   await page.getByRole("link", { name: "仕訳の確認・編集" }).click();
   for (const [description, date, amount] of [

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { clickUntil } from "../helpers/interactions";
+import { selectTarget } from "../helpers/target";
 
 test("移る仕訳と表記を確認してから支払先を統合でき、インボイス登録番号が食い違う支払先は統合できない", async ({ page }) => {
   const year = new Date().getFullYear();
@@ -17,11 +18,7 @@ test("移る仕訳と表記を確認してから支払先を統合でき、イ�
   await page.getByLabel(/^年度/).fill(String(year));
   await page.getByRole("button", { name: "帳簿を作成" }).click();
   await expect(page.getByRole("heading", { name: `${year}年度` })).toBeVisible();
-  await page.getByRole("button", { name: "現在の対象を切り替え" }).click();
-  await Promise.all([
-    page.waitForNavigation({ waitUntil: "load" }),
-    page.getByRole("button", { name: `${name}／${year}年度` }).click(),
-  ]);
+  await selectTarget(page, name);
 
   await page.getByRole("link", { name: "支払先", exact: true }).click();
   await expect(page.getByRole("heading", { name: "支払先" })).toBeVisible();

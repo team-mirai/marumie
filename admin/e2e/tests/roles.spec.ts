@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { assignFromDialog } from "../helpers/assignment";
 import { clickUntil } from "../helpers/interactions";
+import { openTargetList, selectTarget } from "../helpers/target";
 import {
 	deleteTransactions,
 	mfCsv,
@@ -21,12 +22,8 @@ async function loginAs(page: Page, email: string) {
 }
 
 async function selectOrganization(page: Page, name: string) {
-	await page.getByRole("button", { name: "現在の対象を切り替え" }).click();
-	await page
-		.getByRole("dialog")
-		.getByRole("button", { name: new RegExp(`^${name}／`) })
-		.first()
-		.click();
+	await page.goto("/political-organizations");
+	await selectTarget(page, name);
 	await expect(page).toHaveURL("/political-organizations");
 }
 
@@ -57,11 +54,33 @@ test.describe("political_fund だけのユーザー", () => {
 	});
 
 	test("対象切り替えに議員室が出ない", async ({ page }) => {
-		await page.getByRole("button", { name: "現在の対象を切り替え" }).click();
-		const dialog = page.getByRole("dialog");
+		const list = await openTargetList(page);
 
-		await expect(dialog.getByRole("button", { name: /^サンプル党／/ }).first()).toBeVisible();
-		await expect(dialog.getByRole("button", { name: /サンプル 太郎/ })).toHaveCount(0);
+		await expect(list.getByRole("button", { name: "サンプル党", exact: true })).toBeVisible();
+		await expect(list.getByRole("button", { name: /サンプル 太郎/ })).toHaveCount(0);
+		await expect(list.getByRole("heading", { name: /議員室/ })).toHaveCount(0);
+	});
+
+	test("担当が先頭に、担当でない団体は閲覧のみとして出て、選んでいる間は切り替え欄にも閲覧のみと出る", async ({ page }) => {
+		const switcher = page.getByRole("region", { name: "現在の対象" });
+		await selectTarget(page, "サンプル党");
+		await expect(switcher).toContainText("サンプル党");
+		await expect(switcher.getByText("閲覧のみ")).toHaveCount(0);
+
+		const list = await openTargetList(page);
+		await expect(list.getByRole("heading").first()).toHaveText("担当");
+		await expect(
+			list.getByRole("region", { name: "担当" }).getByRole("button", { name: "サンプル党", exact: true }),
+		).toBeVisible();
+		await expect(
+			list
+				.getByRole("region", { name: "ほかの政治団体（閲覧のみ）" })
+				.getByRole("button", { name: "E2Eテスト団体", exact: true }),
+		).toBeVisible();
+		await page.keyboard.press("Escape");
+
+		await selectTarget(page, "E2Eテスト団体");
+		await expect(switcher.getByText("閲覧のみ")).toBeVisible();
 	});
 
 	test("調査研究費・admin 限定の画面に入れない", async ({ page }) => {
@@ -144,9 +163,7 @@ function transactionRow(page: Page, description: string) {
 }
 
 async function targetOrganization(page: Page, name: string) {
-	await page.goto("/political-organizations");
 	await selectOrganization(page, name);
-	await expect(page.getByRole("button", { name: "現在の対象を切り替え" })).toContainText(name);
 	await switchTargetYear(page.context(), YEAR_USED_ONLY_BY_THIS_SPEC);
 }
 
@@ -294,11 +311,15 @@ test.describe("research_fund だけのユーザー", () => {
 	});
 
 	test("対象切り替えに政治団体が出ない", async ({ page }) => {
-		await page.getByRole("button", { name: "現在の対象を切り替え" }).click();
-		const dialog = page.getByRole("dialog");
+		const list = await openTargetList(page);
 
-		await expect(dialog.getByRole("button", { name: /サンプル 太郎/ }).first()).toBeVisible();
-		await expect(dialog.getByRole("button", { name: /^サンプル党／/ })).toHaveCount(0);
+		await expect(
+			list
+				.getByRole("region", { name: "ほかの議員室（閲覧のみ）" })
+				.getByRole("button", { name: "サンプル 太郎", exact: true }),
+		).toBeVisible();
+		await expect(list.getByRole("button", { name: "サンプル党", exact: true })).toHaveCount(0);
+		await expect(list.getByRole("heading", { name: /政治団体/ })).toHaveCount(0);
 	});
 
 	test("政治資金・admin 限定の画面に入れない", async ({ page }) => {

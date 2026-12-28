@@ -1,153 +1,313 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { CaretDown, Check, ArrowsLeftRight } from "@phosphor-icons/react/dist/ssr";
+import { usePathname } from "next/navigation";
+import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react";
+import { ArrowsLeftRight, CaretDown, Check } from "@phosphor-icons/react/dist/ssr";
+import { toast } from "sonner";
 import {
   Button,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Input,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
 } from "@/client/components/ui";
 import { cn } from "@/client/lib";
+import { filterAdminTargetChoiceGroups } from "@/client/lib/admin-target-search";
+import { confirmLeavingUnsavedChanges, forgetUnsavedChanges } from "@/client/lib/unsaved-changes";
 import { useAdminTarget } from "@/client/components/layout/AdminTargetProvider";
+import type { AdminTargetChoice } from "@/server/contexts/shared/domain/models/admin-target-choice";
 import { selectAdminTarget } from "@/server/contexts/shared/presentation/actions/select-admin-target";
 
-export function ChangeTargetButton() {
-  const { setOpen } = useAdminTarget();
+const KIND_LABELS: Record<AdminTargetChoice["kind"], string> = {
+  "research-fund": "調査研究費・議員室",
+  "political-organization": "政治資金・政治団体",
+};
+
+const OPTION_CLASS_NAME =
+  "flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] outline-none transition-colors duration-150 ease-out hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:text-disabled-foreground";
+
+function useSwitchTarget() {
+  const { currentTarget, syncKey } = useAdminTarget();
+  const pathname = usePathname();
+  const [busy, setBusy] = useState(false);
+
+  async function switchTo(key: string) {
+    if (busy || key === currentTarget?.key || !confirmLeavingUnsavedChanges()) return;
+    setBusy(true);
+    try {
+      const result = await selectAdminTarget(key, pathname);
+      if (!result.success) {
+        toast.error(result.error);
+        setBusy(false);
+        return;
+      }
+      try {
+        localStorage.setItem(
+          syncKey,
+          JSON.stringify({ destination: result.destination, nonce: Date.now() }),
+        );
+      } catch {
+        // why: ブラウザの設定によっては localStorage に触れるだけで例外になる
+      }
+      forgetUnsavedChanges();
+      window.location.assign(result.destination);
+    } catch {
+      toast.error("切り替えに失敗しました。もう一度お試しください");
+      setBusy(false);
+    }
+  }
+  return { busy, switchTo };
+}
+
+function TargetOption({
+  choice,
+  showKind,
+  busy,
+  onSelect,
+  onLeave,
+}: {
+  choice: AdminTargetChoice;
+  showKind: boolean;
+  busy: boolean;
+  onSelect: (key: string) => void;
+  onLeave: () => void;
+}) {
+  const { currentChoice } = useAdminTarget();
+  const { pick } = choice;
+  const current = choice.id === currentChoice?.id;
+  const label = (
+    <span className="min-w-0 flex-1">
+      <span className="block break-words">{choice.name}</span>
+      {showKind && (
+        <span className="block text-[10px] text-muted-foreground">{KIND_LABELS[choice.kind]}</span>
+      )}
+    </span>
+  );
+  if (pick.type === "create-book")
+    return (
+      <Link
+        href={pick.href}
+        data-target-option
+        className={OPTION_CLASS_NAME}
+        onClick={(event) => {
+          if (confirmLeavingUnsavedChanges()) onLeave();
+          else event.preventDefault();
+        }}
+      >
+        {label}
+        <span className="shrink-0 text-[10px] text-muted-foreground">年度帳簿なし</span>
+      </Link>
+    );
   return (
-    <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-      対象を切り替え
-    </Button>
+    <button
+      type="button"
+      data-target-option
+      disabled={busy}
+      aria-pressed={current}
+      className={cn(OPTION_CLASS_NAME, current && "bg-accent font-bold text-accent-foreground")}
+      onClick={() => (current ? onLeave() : onSelect(pick.key))}
+    >
+      {label}
+      {current && <Check className="shrink-0" aria-hidden="true" />}
+    </button>
+  );
+}
+
+function TargetListPopover({
+  side = "bottom",
+  children,
+}: {
+  side?: "bottom" | "right";
+  children: ReactNode;
+}) {
+  const { choiceGroups } = useAdminTarget();
+  const { busy, switchTo } = useSwitchTarget();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const contentRef = useRef<HTMLDivElement>(null);
+  const headingId = useId();
+  const groups = filterAdminTargetChoiceGroups(choiceGroups, query);
+
+  function onOpenChange(next: boolean) {
+    if (busy) return;
+    setOpen(next);
+    if (next) setQuery("");
+  }
+
+  function moveFocus(event: KeyboardEvent) {
+    if (event.nativeEvent.isComposing || (event.key !== "ArrowDown" && event.key !== "ArrowUp"))
+      return;
+    const stops = [
+      ...(contentRef.current?.querySelectorAll<HTMLElement>("input, [data-target-option]") ?? []),
+    ];
+    const index = stops.findIndex((stop) => stop === document.activeElement);
+    event.preventDefault();
+    stops[index + (event.key === "ArrowDown" ? 1 : -1)]?.focus();
+  }
+
+  return (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger asChild>{children}</PopoverTrigger>
+      <PopoverContent
+        ref={contentRef}
+        side={side}
+        aria-label="対象を選ぶ"
+        className="space-y-3"
+        onKeyDown={moveFocus}
+      >
+        <Input
+          type="search"
+          value={query}
+          aria-label="対象を名前で検索"
+          placeholder="名前で検索"
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        {groups.map((group, index) => (
+          <section key={group.title} aria-labelledby={`${headingId}-${index}`}>
+            <h2
+              id={`${headingId}-${index}`}
+              className="mb-1 px-2.5 text-[11px] font-bold text-muted-foreground"
+            >
+              {group.title}
+            </h2>
+            {group.choices.map((choice) => (
+              <TargetOption
+                key={choice.id}
+                choice={choice}
+                showKind={group.choices.some(({ kind }) => kind !== group.choices[0].kind)}
+                busy={busy}
+                onSelect={switchTo}
+                onLeave={() => setOpen(false)}
+              />
+            ))}
+          </section>
+        ))}
+        {groups.length === 0 && (
+          <p className="px-2.5 text-xs text-muted-foreground">
+            {choiceGroups.length === 0 ? "選べる対象がありません" : "一致する対象がありません"}
+          </p>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function YearMenu({
+  choice,
+  currentYear,
+  collapsed,
+}: {
+  choice: AdminTargetChoice;
+  currentYear: number;
+  collapsed: boolean;
+}) {
+  const { currentTarget } = useAdminTarget();
+  const { busy, switchTo } = useSwitchTarget();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={busy}
+          aria-label={`現在の年度を切り替え：${currentYear}年度`}
+          className={cn("w-full", collapsed ? "px-0 text-[11px]" : "justify-between")}
+        >
+          <span>
+            <span className="font-latin">{currentYear}</span>
+            {!collapsed && "年度"}
+          </span>
+          {!collapsed && <CaretDown className="shrink-0" aria-hidden="true" />}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        side={collapsed ? "right" : "bottom"}
+        className="max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto"
+      >
+        {choice.years.map(({ year, key }) => {
+          const current = key === currentTarget?.key;
+          return (
+            <DropdownMenuItem
+              key={key}
+              role="menuitemradio"
+              aria-checked={current}
+              className={cn(current && "bg-accent text-accent-foreground")}
+              onSelect={() => switchTo(key)}
+            >
+              <span className="flex-1">
+                <span className="font-latin">{year}</span>年度
+              </span>
+              {current && <Check className="shrink-0" aria-hidden="true" />}
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+export function ChangeTargetButton() {
+  return (
+    <TargetListPopover>
+      <Button variant="outline" size="sm">
+        対象を切り替え
+      </Button>
+    </TargetListPopover>
   );
 }
 
 export function TargetSelector({ collapsed }: { collapsed: boolean }) {
-  const { targets, currentTarget, syncKey, open, setOpen } = useAdminTarget();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { currentChoice, currentTarget } = useAdminTarget();
+  const readOnly = currentChoice !== null && !currentChoice.writable;
+  const name = currentTarget?.name ?? "対象を選択してください";
   return (
-    <>
-      <Button
-        variant="outline"
-        aria-label="現在の対象を切り替え"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => setOpen(true)}
-        className={cn(
-          "mb-5 h-auto w-full rounded-lg border-ring bg-accent p-3 text-left text-accent-foreground",
-          collapsed && "px-0",
-        )}
-      >
-        {collapsed ? (
-          <ArrowsLeftRight aria-hidden="true" />
-        ) : (
-          <>
-            <span className="min-w-0 flex-1 space-y-1 whitespace-normal">
-              <span className="block text-[10px]">現在の対象</span>
-              <span className="block text-[10px]">
-                {currentTarget?.kind === "research-fund"
-                  ? "調査研究費・議員室"
-                  : "政治資金・政治団体"}
-              </span>
-              <span className="block truncate text-xs">
-                {currentTarget
-                  ? `${currentTarget.name}／${currentTarget.year}年度`
-                  : "対象を選択してください"}
-              </span>
+    <section
+      aria-label="現在の対象"
+      className={cn(
+        "mb-5 shrink-0 space-y-2 rounded-lg border border-ring bg-accent text-accent-foreground",
+        collapsed ? "p-1" : "p-3",
+      )}
+    >
+      {!collapsed && (
+        <div className="flex items-center justify-between gap-2 text-[10px]">
+          <span>{currentTarget ? KIND_LABELS[currentTarget.kind] : "現在の対象"}</span>
+          {readOnly && (
+            <span className="shrink-0 rounded-full border border-ring bg-card px-2 py-0.5 font-bold">
+              閲覧のみ
             </span>
-            <CaretDown className="shrink-0" aria-hidden="true" />
-          </>
-        )}
-      </Button>
-      <Dialog
-        open={open}
-        onOpenChange={(value) => {
-          if (!busy) setOpen(value);
-        }}
-      >
-        <DialogContent className="max-h-[85vh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>帳簿を切り替え</DialogTitle>
-            <DialogDescription>
-              切り替えるまで、すべての画面はこの対象に対して操作されます。メニューも対象に合わせて変わります。
-            </DialogDescription>
-          </DialogHeader>
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
           )}
-          {(["political-organization", "research-fund"] as const).map((kind) => {
-            const options = targets.filter((target) => target.kind === kind);
-            return (
-              <section key={kind} className="space-y-2">
-                <h2 className="text-xs font-bold text-muted-foreground">
-                  {kind === "research-fund" ? "調査研究費（議員室）" : "政治資金（政治団体）"}
-                </h2>
-                {options.length === 0 && (
-                  <p className="text-sm text-muted-foreground">
-                    {kind === "research-fund"
-                      ? "議員・年度帳簿を作成すると選択できます。"
-                      : "政治団体が登録されていません。"}
-                  </p>
-                )}
-                {options.map((target) => (
-                  <Button
-                    key={target.key}
-                    variant="outline"
-                    disabled={busy}
-                    aria-pressed={target.key === currentTarget?.key}
-                    className={cn(
-                      "h-auto w-full justify-between rounded-lg py-3 text-left whitespace-normal",
-                      target.key === currentTarget?.key &&
-                        "border-ring bg-accent text-accent-foreground",
-                    )}
-                    onClick={async () => {
-                      setBusy(true);
-                      setError(null);
-                      try {
-                        const result = await selectAdminTarget(target.key);
-                        if (!result.success) {
-                          setError(result.error);
-                          setBusy(false);
-                          return;
-                        }
-                        try {
-                          localStorage.setItem(
-                            syncKey,
-                            JSON.stringify({ destination: result.destination, nonce: Date.now() }),
-                          );
-                        } catch {
-                          // why: ブラウザの設定によっては localStorage に触れるだけで例外になる
-                        }
-                        window.location.assign(result.destination);
-                      } catch {
-                        setError("切り替えに失敗しました。もう一度お試しください");
-                        setBusy(false);
-                      }
-                    }}
-                  >
-                    <span>
-                      {target.name}／<span className="font-latin">{target.year}</span>年度
-                    </span>
-                    {target.key === currentTarget?.key && (
-                      <Check className="shrink-0" aria-label="選択中" />
-                    )}
-                  </Button>
-                ))}
-              </section>
-            );
-          })}
-          <Button variant="outline" asChild>
-            <Link href="/politicians" onClick={() => setOpen(false)}>
-              議員一覧・年度帳簿の作成へ
-            </Link>
-          </Button>
-        </DialogContent>
-      </Dialog>
-    </>
+        </div>
+      )}
+      {collapsed && readOnly && (
+        <p className="text-center text-[8px] font-bold whitespace-nowrap">閲覧のみ</p>
+      )}
+      <TargetListPopover side={collapsed ? "right" : "bottom"}>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label={`現在の対象を切り替え：${name}${readOnly ? "（閲覧のみ）" : ""}`}
+          title={name}
+          className={cn("w-full", collapsed ? "px-0" : "justify-between")}
+        >
+          {collapsed ? (
+            <ArrowsLeftRight aria-hidden="true" />
+          ) : (
+            <>
+              <span className="min-w-0 truncate">{name}</span>
+              <CaretDown className="shrink-0" aria-hidden="true" />
+            </>
+          )}
+        </Button>
+      </TargetListPopover>
+      {currentChoice && currentTarget && (
+        <YearMenu choice={currentChoice} currentYear={currentTarget.year} collapsed={collapsed} />
+      )}
+    </section>
   );
 }

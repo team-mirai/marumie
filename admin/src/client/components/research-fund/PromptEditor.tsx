@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { CircleNotch, Play } from "@phosphor-icons/react/dist/ssr";
 import { Button, Card, CardContent, Label, NativeSelect, Textarea } from "@/client/components/ui";
 import { cn } from "@/client/lib";
+import { useUnsavedChanges } from "@/client/lib/unsaved-changes";
 import type {
   PromptKind,
   PromptOverview,
@@ -61,6 +62,7 @@ export function PromptEditor({
   const [testing, startTesting] = useTransition();
   const [testResult, setTestResult] = useState<{ json: string } | { error: string } | null>(null);
   const dirty = body !== savedBody;
+  useUnsavedChanges(dirty);
   const savable = body.trim().length > 0 && (dirty || activeVersion === null);
 
   function run(mutation: Parameters<typeof mutatePrompt>[2], onSuccess: (message: string) => void) {

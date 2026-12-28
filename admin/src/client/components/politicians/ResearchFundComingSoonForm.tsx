@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { Button, Label, Switch, Textarea } from "@/client/components/ui";
+import { useUnsavedChanges } from "@/client/lib/unsaved-changes";
 import { RESEARCH_FUND_COMING_SOON_NOTE_MAX_LENGTH } from "@/shared/models/politician";
 import { setPoliticianResearchFundComingSoon } from "@/server/contexts/shared/presentation/actions/manage-politician";
 
@@ -21,6 +22,7 @@ export function ResearchFundComingSoonForm({
   const [busy, setBusy] = useState(false);
   const dirty =
     enabled !== (comingSoonNote !== null) || (enabled && note !== (comingSoonNote ?? ""));
+  useUnsavedChanges(dirty);
 
   const save = async (nextEnabled: boolean, nextNote: string): Promise<boolean> => {
     setBusy(true);

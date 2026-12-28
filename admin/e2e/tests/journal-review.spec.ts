@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { clickUntil, clickBulkAction } from "../helpers/interactions";
 import { clearFilter, closeFilter, filterOption, filterTrigger, openFilter } from "../helpers/journal-filter";
+import { selectTarget } from "../helpers/target";
 
 test("手動作成→一覧選択→編集→確認済、月絞り込みと破棄", async ({ page }) => {
   const name = `e2e-journal-${Date.now()}`;
@@ -15,11 +16,7 @@ test("手動作成→一覧選択→編集→確認済、月絞り込みと破�
   await page.getByLabel(/^年度/).fill("2026");
   await page.getByRole("button", { name: "帳簿を作成" }).click();
   await expect(page.getByRole("heading", { name: "2026年度" })).toBeVisible();
-  await page.getByRole("button", { name: "現在の対象を切り替え" }).click();
-  await Promise.all([
-    page.waitForNavigation({ waitUntil: "load" }),
-    page.getByRole("button", { name: `${name}／2026年度` }).click(),
-  ]);
+  await selectTarget(page, name);
   await page.getByRole("link", { name: "仕訳の確認・編集" }).click();
   await expect(page.getByRole("heading", { name: "仕訳の確認・編集" })).toBeVisible();
   for (const [description, date] of [["視察先への移動", "2026-08-01"], ["会議への移動", "2026-09-01"]]) {

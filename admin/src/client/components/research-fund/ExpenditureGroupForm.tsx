@@ -8,6 +8,7 @@ import { PageHeader } from "@/client/components/layout/PageHeader";
 import { DeleteExpenditureGroupButton } from "@/client/components/research-fund/DeleteExpenditureGroupButton";
 import { ExpenditureGroupEntryPicker } from "@/client/components/research-fund/ExpenditureGroupEntryPicker";
 import { Button, Card, CardContent, Input, Label, Textarea } from "@/client/components/ui";
+import { useUnsavedInput } from "@/client/lib/unsaved-changes";
 import type { DocumentMasking } from "@/server/contexts/research-fund/domain/models/document-masking";
 import type {
   ExpenditureGroupRecord,
@@ -55,6 +56,12 @@ export function ExpenditureGroupForm({
   const [description, setDescription] = useState(group?.description ?? "");
   const [outcomes, setOutcomes] = useState<OutcomeDraft[]>(() => initialOutcomes(group));
   const [entryIds, setEntryIds] = useState<readonly string[]>(group?.entryIds ?? []);
+  useUnsavedInput({
+    title,
+    description,
+    outcomes: outcomes.map(({ label, url }) => ({ label, url })),
+    entryIds,
+  });
   const [pending, startTransition] = useTransition();
   const listPath = `/politicians/${target.politicianId}/books/${target.bookId}/expenditure-groups`;
 

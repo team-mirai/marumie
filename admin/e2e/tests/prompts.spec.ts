@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { clickUntil } from "../helpers/interactions";
+import { selectTarget } from "../helpers/target";
 
 async function openPromptsPage(page: Page, name: string) {
   await page.goto("/politicians/new");
@@ -13,11 +14,7 @@ async function openPromptsPage(page: Page, name: string) {
   await page.getByLabel(/^年度/).fill("2026");
   await page.getByRole("button", { name: "帳簿を作成" }).click();
   await expect(page.getByRole("heading", { name: "2026年度" })).toBeVisible();
-  await page.getByRole("button", { name: "現在の対象を切り替え" }).click();
-  await Promise.all([
-    page.waitForNavigation({ waitUntil: "load" }),
-    page.getByRole("button", { name: `${name}／2026年度` }).click(),
-  ]);
+  await selectTarget(page, name);
   await page.getByRole("link", { name: "読み取りプロンプト" }).click();
   await expect(page.getByRole("heading", { name: "読み取りプロンプト" })).toBeVisible();
 }

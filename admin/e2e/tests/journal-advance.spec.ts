@@ -8,6 +8,7 @@ import {
   filterTrigger,
   openFilter,
 } from "../helpers/journal-filter";
+import { selectTarget } from "../helpers/target";
 
 const YEAR = new Date().getFullYear() - 1;
 const dotted = (isoDate: string) => isoDate.replaceAll("-", ".");
@@ -27,11 +28,7 @@ test("立替者の入力→一括設定→確認済→一括精算、未精算�
   await page.getByLabel(/^年度/).fill(String(YEAR));
   await page.getByRole("button", { name: "帳簿を作成" }).click();
   await expect(page.getByRole("heading", { name: `${YEAR}年度` })).toBeVisible();
-  await page.getByRole("button", { name: "現在の対象を切り替え" }).click();
-  await Promise.all([
-    page.waitForNavigation({ waitUntil: "load" }),
-    page.getByRole("button", { name: `${name}／${YEAR}年度` }).click(),
-  ]);
+  await selectTarget(page, name);
   await page.getByRole("link", { name: "仕訳の確認・編集" }).click();
   await expect(page.getByRole("heading", { name: "仕訳の確認・編集" })).toBeVisible();
 

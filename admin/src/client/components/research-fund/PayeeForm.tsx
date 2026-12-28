@@ -5,6 +5,7 @@ import {
   AddressInput,
   type CounterpartSearchResult,
 } from "@/client/components/counterparts/AddressInput";
+import { useUnsavedInput } from "@/client/lib/unsaved-changes";
 import {
   PAYEE_ADDRESS_MAX_LENGTH,
   PAYEE_INVOICE_NUMBER_INPUT_MAX_LENGTH,
@@ -40,6 +41,7 @@ export function PayeeForm({
   const [invoiceRegistrationNumber, setInvoiceRegistrationNumber] = useState(
     initial?.invoiceRegistrationNumber ?? "",
   );
+  useUnsavedInput({ name, postalCode, address, invoiceRegistrationNumber });
   function select(result: CounterpartSearchResult) {
     setName(result.name);
     setPostalCode(result.postalCode ?? "");

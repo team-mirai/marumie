@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { clickUntil } from "../helpers/interactions";
+import { selectTarget } from "../helpers/target";
 
 test("確認済の仕訳を選んでbefore/afterを見比べ、公開して公開範囲を更新する", async ({ page }) => {
   const year = new Date().getFullYear();
@@ -15,11 +16,7 @@ test("確認済の仕訳を選んでbefore/afterを見比べ、公開して公�
   await page.getByLabel(/^年度/).fill(String(year));
   await page.getByRole("button", { name: "帳簿を作成" }).click();
   await expect(page.getByRole("heading", { name: `${year}年度` })).toBeVisible();
-  await page.getByRole("button", { name: "現在の対象を切り替え" }).click();
-  await Promise.all([
-    page.waitForNavigation({ waitUntil: "load" }),
-    page.getByRole("button", { name: `${name}／${year}年度` }).click(),
-  ]);
+  await selectTarget(page, name);
 
   await page.getByRole("link", { name: "支給の登録" }).click();
   await expect(page.getByRole("heading", { name: "支給の登録" })).toBeVisible();
