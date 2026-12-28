@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { clickUntil, clickBulkAction } from "../helpers/interactions";
 import { clearFilter, closeFilter, filterOption, filterTrigger, openFilter } from "../helpers/journal-filter";
-import { selectTarget } from "../helpers/target";
+import { selectTarget, targetRow } from "../helpers/target";
 
 test("手動作成→一覧選択→編集→確認済、月絞り込みと破棄", async ({ page }) => {
   const name = `e2e-journal-${Date.now()}`;
@@ -11,8 +11,8 @@ test("手動作成→一覧選択→編集→確認済、月絞り込みと破�
   await page.getByLabel("当選日").fill("2026-02-08");
   await page.getByRole("button", { name: "作成", exact: true }).click();
   await expect(page).toHaveURL("/politicians");
-  const politicianCard = page.locator('[data-slot="card"]').filter({ has: page.getByRole("heading", { name, exact: true }) });
-  await politicianCard.getByRole("link", { name: "年度帳簿" }).click();
+  const politicianRow = targetRow(page, name);
+  await politicianRow.getByRole("link", { name: "年度帳簿を作る" }).click();
   await page.getByLabel(/^年度/).fill("2026");
   await page.getByRole("button", { name: "帳簿を作成" }).click();
   await expect(page.getByRole("heading", { name: "2026年度" })).toBeVisible();
@@ -134,7 +134,7 @@ test("手動作成→一覧選択→編集→確認済、月絞り込みと破�
   await expect(page.getByRole("tab", { name: /^下書き 2$/ })).toBeVisible();
   await expect(page.getByRole("tab", { name: /^確認済 0$/ })).toBeVisible();
   await page.goto("/politicians");
-  await politicianCard.getByRole("button", { name: "削除", exact: true }).click();
+  await politicianRow.getByRole("button", { name: "削除", exact: true }).click();
   await page.getByRole("button", { name: "削除する", exact: true }).click();
-  await expect(politicianCard).toHaveCount(0);
+  await expect(politicianRow).toHaveCount(0);
 });

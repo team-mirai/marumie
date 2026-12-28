@@ -30,9 +30,9 @@ export function useUnsavedChanges(dirty: boolean): void {
   }, [dirty]);
 }
 
-export function useUnsavedInput(input: unknown): { markSaved: () => void } {
+export function useUnsavedInput<T>(input: T): { markSaved: (savedInput?: T) => void } {
   const current = JSON.stringify(input);
   const [saved, setSaved] = useState(current);
   useUnsavedChanges(current !== saved);
-  return { markSaved: () => setSaved(current) };
+  return { markSaved: (savedInput = input) => setSaved(JSON.stringify(savedInput)) };
 }

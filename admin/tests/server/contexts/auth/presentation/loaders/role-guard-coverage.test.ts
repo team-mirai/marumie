@@ -25,7 +25,7 @@ const PUBLIC_ENTRIES: Record<string, string> = {
   "app/api/auth/callback/route.ts#GET": "認証のコールバック（ログイン前）",
   "app/api/cron/document-masking/route.ts#GET":
     "Vercel Cron から呼ばれる（利用者のログインはない）。最初に requireCronResponse で CRON_SECRET を確かめる",
-  "app/(auth)/page.tsx#default": "ダッシュボード。データを持たず、どのロールでも開ける",
+  "app/(auth)/page.tsx#default": "ログイン直後の入口。最初の画面へ移すだけでデータを持たず、どのロールでも開ける",
 };
 
 const POLITICAL_FUND_WRITER_GUARDS = [

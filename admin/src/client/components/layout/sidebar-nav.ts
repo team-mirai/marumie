@@ -40,42 +40,45 @@ type NavTarget = AdminTarget | { kind: "politician-without-book"; politicianId: 
 
 const SHARED_BY_ALL_ORGANIZATIONS = "全団体共通";
 
-const TARGET_MANAGEMENT_SECTION: NavSection = {
-  title: "対象の管理",
-  items: [
-    { href: "/political-organizations", label: "政治団体", icon: "bank", role: "political_fund" },
-    { href: "/politicians", label: "議員", icon: "user", role: "research_fund" },
-    { href: "/users", label: "ユーザー管理", icon: "users", role: "admin" },
-  ],
-};
-
-const RESEARCH_FUND_SYNC_EXPORT_ITEM: NavItem = {
-  href: "/research-fund-sync-export",
-  label: "調研費の同期用エクスポート",
-  icon: "database",
-  role: "admin",
-};
-
-const RESEARCH_FUND_SYNC_IMPORT_ITEM: NavItem = {
-  href: "/research-fund-sync-import",
-  label: "調研費の同期用インポート",
-  icon: "database",
-  role: "admin",
-  syncImportOnly: true,
-};
-
-const RESEARCH_FUND_SYNC_SECTION: NavSection = {
-  title: "データ同期",
-  items: [RESEARCH_FUND_SYNC_EXPORT_ITEM, RESEARCH_FUND_SYNC_IMPORT_ITEM],
-};
-
-const POLITICIAN_MANAGEMENT_SECTION: NavSection = {
-  title: "議員室",
-  items: [
-    { href: "/politicians", label: "議員", icon: "user", role: "research_fund" },
-    { href: "/users", label: "ユーザー管理", icon: "users", role: "admin" },
-  ],
-};
+const GLOBAL_ADMIN_SECTIONS: NavSection[] = [
+  {
+    title: "対象",
+    items: [
+      { href: "/politicians", label: "議員室", icon: "user", role: "admin" },
+      { href: "/political-organizations", label: "政治団体", icon: "bank", role: "admin" },
+    ],
+  },
+  {
+    title: "人",
+    items: [{ href: "/users", label: "ユーザーと権限", icon: "users", role: "admin" }],
+  },
+  {
+    title: "データ",
+    items: [
+      { href: "/sync-export", label: "同期用エクスポート", icon: "database", role: "admin" },
+      {
+        href: "/research-fund-sync-export",
+        label: "調研費の同期用エクスポート",
+        icon: "database",
+        role: "admin",
+      },
+      {
+        href: "/sync-import",
+        label: "同期用インポート",
+        icon: "database",
+        role: "admin",
+        syncImportOnly: true,
+      },
+      {
+        href: "/research-fund-sync-import",
+        label: "調研費の同期用インポート",
+        icon: "database",
+        role: "admin",
+        syncImportOnly: true,
+      },
+    ],
+  },
+];
 
 const ORGANIZATION_SECTIONS: NavSection[] = [
   {
@@ -130,22 +133,6 @@ const ORGANIZATION_SECTIONS: NavSection[] = [
     ],
   },
 ];
-
-const ORGANIZATION_SYNC_SECTION: NavSection = {
-  title: "データ同期",
-  items: [
-    { href: "/sync-export", label: "同期用エクスポート", icon: "database", role: "admin" },
-    RESEARCH_FUND_SYNC_EXPORT_ITEM,
-    {
-      href: "/sync-import",
-      label: "同期用インポート",
-      icon: "database",
-      role: "admin",
-      syncImportOnly: true,
-    },
-    RESEARCH_FUND_SYNC_IMPORT_ITEM,
-  ],
-};
 
 function politicianSettingsSection(politicianId: string, bookId: string | null): NavSection {
   const base = `/politicians/${politicianId}`;
@@ -244,35 +231,27 @@ function navSectionsOf(target: NavTarget | null): NavSection[] {
   switch (target?.kind) {
     case "research-fund":
       return [
-        POLITICIAN_MANAGEMENT_SECTION,
         researchFundSection(target),
         politicianSettingsSection(target.politicianId, target.bookId),
-        RESEARCH_FUND_SYNC_SECTION,
       ];
     case "politician-without-book":
-      return [
-        POLITICIAN_MANAGEMENT_SECTION,
-        politicianSettingsSection(target.politicianId, null),
-        RESEARCH_FUND_SYNC_SECTION,
-      ];
+      return [politicianSettingsSection(target.politicianId, null)];
     case "political-organization":
       return [
-        TARGET_MANAGEMENT_SECTION,
         ...ORGANIZATION_SECTIONS,
         organizationSettingsSection(target.organizationId, target.year),
-        ORGANIZATION_SYNC_SECTION,
       ];
     default:
-      return [TARGET_MANAGEMENT_SECTION, RESEARCH_FUND_SYNC_SECTION];
+      return [];
   }
 }
 
-export function getVisibleNavSections(
+function visibleSections(
+  sections: readonly NavSection[],
   userRoles: readonly UserRole[],
-  target: NavTarget | null = null,
   environment: NavEnvironment = {},
 ): NavSection[] {
-  return navSectionsOf(target)
+  return sections
     .map((section) => ({
       ...section,
       items: section.items.filter(
@@ -284,13 +263,22 @@ export function getVisibleNavSections(
     .filter((section) => section.items.length > 0);
 }
 
+export function getLedgerNavSections(
+  userRoles: readonly UserRole[],
+  target: NavTarget | null,
+): NavSection[] {
+  return visibleSections(navSectionsOf(target), userRoles);
+}
+
+export function getGlobalAdminNavSections(
+  userRoles: readonly UserRole[],
+  environment: NavEnvironment = {},
+): NavSection[] {
+  return visibleSections(GLOBAL_ADMIN_SECTIONS, userRoles, environment);
+}
+
 export function isNavItemActive(pathname: string, href: string): boolean {
-  if (href === "/politicians")
-    return (
-      pathname === href ||
-      pathname === `${href}/new` ||
-      /^\/politicians\/[^/]+\/edit$/.test(pathname)
-    );
+  if (href === "/politicians") return pathname === href || pathname === `${href}/new`;
   if (/^\/politicians\/[^/]+\/books$/.test(href)) return pathname === href;
   if (href === "/") {
     return pathname === "/";

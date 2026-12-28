@@ -68,7 +68,7 @@ test("種類が変わると決まった画面に移り、選択はリロード�
 }) => {
   await page.goto("/transactions");
   const otherTab = await context.newPage();
-  await otherTab.goto("/politicians");
+  await otherTab.goto("/balance-snapshots");
   await expect(targetSwitcher(otherTab)).toContainText(ORGANIZATION);
 
   await selectTarget(page, POLITICIAN);
@@ -106,6 +106,7 @@ test("年度帳簿の無い議員室を選ぶと年度帳簿の画面に移り�
 }) => {
   const name = `e2e-bookless-${Date.now()}`;
   await createPolitician(page, name);
+  await page.goto("/transactions");
 
   let list = await openTargetList(page);
   await list.getByRole("link", { name: new RegExp(`${name}.*年度帳簿なし`) }).click();

@@ -22,7 +22,7 @@ import { sameOriginUrl } from "@/client/lib/same-origin-url";
 import { confirmLeavingUnsavedChanges, forgetUnsavedChanges } from "@/client/lib/unsaved-changes";
 import { useAdminTarget } from "@/client/components/layout/AdminTargetProvider";
 import type { AdminTargetChoice } from "@/server/contexts/shared/domain/models/admin-target-choice";
-import type { BookScreen } from "@/server/contexts/shared/domain/models/admin-target-destination";
+import type { TargetScreen } from "@/server/contexts/shared/domain/models/admin-target-destination";
 import { selectAdminTarget } from "@/server/contexts/shared/presentation/actions/select-admin-target";
 
 const KIND_LABELS: Record<AdminTargetChoice["kind"], string> = {
@@ -38,8 +38,8 @@ export function useSwitchTarget() {
   const pathname = usePathname();
   const [busy, setBusy] = useState(false);
 
-  async function switchTo(key: string, open?: BookScreen) {
-    if (busy || key === currentTarget?.key || !confirmLeavingUnsavedChanges()) return;
+  async function switchTo(key: string, open?: TargetScreen) {
+    if (busy || !confirmLeavingUnsavedChanges()) return;
     setBusy(true);
     try {
       const result = await selectAdminTarget(key, pathname, open);
@@ -49,10 +49,11 @@ export function useSwitchTarget() {
         return;
       }
       try {
-        localStorage.setItem(
-          syncKey,
-          JSON.stringify({ destination: result.destination, nonce: Date.now() }),
-        );
+        if (key !== currentTarget?.key)
+          localStorage.setItem(
+            syncKey,
+            JSON.stringify({ destination: result.destination, nonce: Date.now() }),
+          );
       } catch {
         // why: ブラウザの設定によっては localStorage に触れるだけで例外になる
       }
@@ -242,7 +243,9 @@ function YearMenu({
               role="menuitemradio"
               aria-checked={current}
               className={cn(current && "bg-accent text-accent-foreground")}
-              onSelect={() => switchTo(key)}
+              onSelect={() => {
+                if (!current) switchTo(key);
+              }}
             >
               <span className="flex-1">
                 <span className="font-latin">{year}</span>年度

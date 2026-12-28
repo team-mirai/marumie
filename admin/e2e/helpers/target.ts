@@ -36,3 +36,9 @@ export async function selectYear(page: Page, year: number): Promise<void> {
   await Promise.all([page.waitForNavigation({ waitUntil: "load" }), option.click()]);
   await expect(switcher).toContainText(`${year}年度`);
 }
+
+export function targetRow(page: Page, name: string): Locator {
+  return page
+    .getByRole("row")
+    .filter({ has: page.getByRole("rowheader", { name, exact: true }) });
+}

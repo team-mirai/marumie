@@ -1,6 +1,6 @@
-import { cn } from "@/client/lib";
 import { ResearchFundComingSoonForm } from "@/client/components/politicians/ResearchFundComingSoonForm";
 import { ResearchFundPageUrl } from "@/client/components/politicians/ResearchFundPageUrl";
+import { ResearchFundPublicationBadge } from "@/client/components/politicians/ResearchFundPublicationBadge";
 import { ResearchFundPublicSwitch } from "@/client/components/politicians/ResearchFundPublicSwitch";
 import type { ResearchFundPageUrl as ResearchFundPageUrlValue } from "@/server/contexts/shared/domain/services/research-fund-page-url";
 
@@ -22,21 +22,10 @@ export function ResearchFundPublication({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h3 className="text-xs font-bold">調研費の公開</h3>
-          <span
-            className={cn(
-              "inline-block rounded-full border-[1.5px] px-3 py-[3px] text-[11px] font-bold leading-none whitespace-nowrap",
-              isResearchFundPublic
-                ? "border-primary-active bg-accent text-primary-active"
-                : "border-subtle-foreground bg-secondary text-muted-foreground",
-            )}
-          >
-            {isResearchFundPublic ? "公開中" : "非公開"}
-          </span>
-          {!isResearchFundPublic && researchFundComingSoonNote !== null && (
-            <span className="inline-block rounded-full border-[1.5px] border-subtle-foreground bg-secondary px-3 py-[3px] text-[11px] font-bold leading-none whitespace-nowrap text-muted-foreground">
-              準備中として表示
-            </span>
-          )}
+          <ResearchFundPublicationBadge
+            isResearchFundPublic={isResearchFundPublic}
+            researchFundComingSoonNote={researchFundComingSoonNote}
+          />
         </div>
         {canManage && (
           <ResearchFundPublicSwitch id={id} isResearchFundPublic={isResearchFundPublic} />

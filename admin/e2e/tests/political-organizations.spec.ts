@@ -1,30 +1,31 @@
 import { test, expect } from "@playwright/test";
+import { clickUntil } from "../helpers/interactions";
+import { targetRow } from "../helpers/target";
 
 test.describe("政治団体管理", () => {
 	test.describe("読み込み", () => {
-		test("政治団体一覧ページが正常に表示される", async ({ page }) => {
+		test("政治団体ページが正常に表示される", async ({ page }) => {
 			await page.goto("/political-organizations");
 
-			await expect(page.getByRole("heading", { name: "政治団体一覧" })).toBeVisible();
-			await expect(page.getByRole("link", { name: "新規作成" })).toBeVisible();
+			await expect(page.getByRole("heading", { name: "政治団体", level: 1 })).toBeVisible();
+			await expect(page.getByRole("link", { name: "政治団体を追加" })).toBeVisible();
 		});
 
 		test("既存の政治団体が一覧に表示される", async ({ page }) => {
 			await page.goto("/political-organizations");
 
-			await expect(page.getByRole("main").getByText("サンプル党")).toBeVisible();
+			await expect(targetRow(page, "サンプル党")).toBeVisible();
 		});
 
 		test("政治団体の編集ページが正常に表示される", async ({ page }) => {
 			await page.goto("/political-organizations");
 
-			const samplePartyCard = page
-				.locator("h3")
-				.filter({ hasText: "サンプル党" })
-				.locator("xpath=ancestor::div[contains(@class, 'border')]");
-			await samplePartyCard.getByRole("link", { name: "編集" }).click();
+			await clickUntil(
+				targetRow(page, "サンプル党").getByRole("button", { name: "設定" }),
+				(options) => expect(page.getByLabel(/表示名/)).toBeVisible(options),
+			);
 
-			await expect(page.getByText(/を編集/).first()).toBeVisible();
+			await expect(page.getByRole("heading", { name: /」を編集$/ })).toBeVisible();
 			await expect(page.getByLabel(/表示名/)).toBeVisible();
 			await expect(page.getByLabel(/スラッグ/)).toBeVisible();
 		});
@@ -32,11 +33,10 @@ test.describe("政治団体管理", () => {
 		test("編集ページで既存の政治団体データが読み込まれる", async ({ page }) => {
 			await page.goto("/political-organizations");
 
-			const samplePartyCard = page
-				.locator("h3")
-				.filter({ hasText: "サンプル党" })
-				.locator("xpath=ancestor::div[contains(@class, 'border')]");
-			await samplePartyCard.getByRole("link", { name: "編集" }).click();
+			await clickUntil(
+				targetRow(page, "サンプル党").getByRole("button", { name: "設定" }),
+				(options) => expect(page.getByLabel(/表示名/)).toBeVisible(options),
+			);
 
 			const displayNameInput = page.getByLabel(/表示名/);
 			await expect(displayNameInput).toHaveValue("サンプル党");
@@ -78,20 +78,31 @@ test.describe("政治団体管理", () => {
 			await expect(page).toHaveURL("/political-organizations");
 			await expect(page.getByText(originalName)).toBeVisible();
 
-			const orgHeading = page.locator("h3").filter({ hasText: originalName });
-			const orgCard = orgHeading.locator("xpath=ancestor::div[contains(@class, 'border')]");
-			await orgCard.getByRole("link", { name: "編集" }).click();
-
-			await expect(page.getByText(/を編集/).first()).toBeVisible();
+			await clickUntil(
+				targetRow(page, originalName).getByRole("button", { name: "設定" }),
+				(options) =>
+					expect(page.getByRole("heading", { name: /」を編集$/ })).toBeVisible(options),
+			);
 
 			const updatedName = `${originalName} (更新済み)`;
 			await page.getByLabel(/表示名/).fill(updatedName);
 			await page.getByLabel("説明（任意）").fill("E2Eテストで更新された説明");
 
-			await page.getByRole("button", { name: "更新" }).click();
+			await page.getByRole("button", { name: "更新", exact: true }).click();
 
-			await expect(page).toHaveURL("/political-organizations");
-			await expect(page.getByText(updatedName)).toBeVisible();
+			await expect(
+				page.getByRole("heading", { name: `「${updatedName}」を編集` }),
+			).toBeVisible();
+			await expect(
+				page.getByRole("complementary").getByRole("region", { name: "現在の対象" }),
+			).toContainText(updatedName);
+
+			await page.goto("/political-organizations");
+			page.on("dialog", (dialog) => void dialog.accept());
+			await clickUntil(
+				targetRow(page, updatedName).getByRole("button", { name: "削除" }),
+				(options) => expect(targetRow(page, updatedName)).toHaveCount(0, options),
+			);
 		});
 
 		test("公式サイト・SNS を保存でき、編集画面を開き直すと表示される", async ({ page }) => {
@@ -104,14 +115,15 @@ test.describe("政治団体管理", () => {
 			await page.getByRole("button", { name: "作成" }).click();
 			await expect(page).toHaveURL("/political-organizations");
 
-			const orgHeading = page.locator("h3").filter({ hasText: name });
-			const orgCard = orgHeading.locator("xpath=ancestor::div[contains(@class, 'border')]");
-			await orgCard.getByRole("link", { name: "編集" }).click();
-			await expect(page.getByText(/を編集/).first()).toBeVisible();
+			await clickUntil(
+				targetRow(page, name).getByRole("button", { name: "設定" }),
+				(options) =>
+					expect(page.getByRole("heading", { name: /」を編集$/ })).toBeVisible(options),
+			);
 			const editUrl = page.url();
 
 			await page.getByLabel("公式サイトの URL").fill("ftp://example.jp");
-			await page.getByRole("button", { name: "更新" }).click();
+			await page.getByRole("button", { name: "更新", exact: true }).click();
 			await expect(page.getByText("公式サイトの URL を正しく入力してください")).toBeVisible();
 			await expect(page).toHaveURL(editUrl);
 
@@ -120,8 +132,11 @@ test.describe("政治団体管理", () => {
 			await page.getByLabel("SNS の URL（1件目）").fill("https://x.com/example");
 			await page.getByRole("button", { name: "SNS を追加" }).click();
 			await page.getByLabel("SNS の URL（2件目）").fill("https://www.youtube.com/@example");
-			await page.getByRole("button", { name: "更新" }).click();
-			await expect(page).toHaveURL("/political-organizations");
+			await page.getByRole("button", { name: "SNS を追加" }).click();
+			await expect(page.getByLabel("SNS の URL（3件目）")).toBeVisible();
+			await page.getByRole("button", { name: "更新", exact: true }).click();
+			await expect(page.getByText(/^(政治団体を更新しました|保存しましたが)/)).toBeVisible();
+			await expect(page.getByLabel("SNS の URL（3件目）")).toHaveCount(0);
 
 			await page.goto(editUrl);
 			await expect(page.getByLabel("公式サイトの URL")).toHaveValue("https://example.jp");

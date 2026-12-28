@@ -18,7 +18,7 @@ export default async function NewPoliticalOrganizationPage() {
 
   return (
     <div>
-      <BackLink href="/political-organizations">政治団体一覧に戻る</BackLink>
+      <BackLink href="/political-organizations">政治団体に戻る</BackLink>
 
       <PageHeader label="Organizations" title="新しい政治団体を作成" />
 

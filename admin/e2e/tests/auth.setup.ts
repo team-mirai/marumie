@@ -7,8 +7,9 @@ setup("ログインしてグローバル対象を選び storageState を保存�
 	await page.getByLabel("Email").fill("foo@example.com");
 	await page.getByLabel("Password").fill("foo@example.com");
 	await page.getByRole("button", { name: "ログイン" }).click();
-	await expect(page).toHaveURL("/");
+	await expect(page).toHaveURL("/politicians");
 
+	await page.goto("/transactions");
 	await selectTarget(page, "サンプル党", 2025);
 	await expect(page).toHaveURL("/transactions");
 

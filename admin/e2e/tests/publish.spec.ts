@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { clickUntil } from "../helpers/interactions";
-import { selectTarget } from "../helpers/target";
+import { selectTarget, targetRow } from "../helpers/target";
 
 const JPEG = Buffer.from(
   "/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==",
@@ -16,8 +16,8 @@ test("確認済の仕訳を選んでbefore/afterを見比べ、公開して公�
   await page.getByLabel("当選日").fill(`${year}-01-01`);
   await page.getByRole("button", { name: "作成", exact: true }).click();
   await expect(page).toHaveURL("/politicians");
-  const politicianCard = page.locator('[data-slot="card"]').filter({ has: page.getByRole("heading", { name, exact: true }) });
-  await politicianCard.getByRole("link", { name: "年度帳簿" }).click();
+  const politicianRow = targetRow(page, name);
+  await politicianRow.getByRole("link", { name: "年度帳簿を作る" }).click();
   await page.getByLabel(/^年度/).fill(String(year));
   await page.getByRole("button", { name: "帳簿を作成" }).click();
   await expect(page.getByRole("heading", { name: `${year}年度` })).toBeVisible();
@@ -147,7 +147,7 @@ test("確認済の仕訳を選んでbefore/afterを見比べ、公開して公�
   await expect(bookCard).toContainText(`${year}.01.31まで`);
 
   await page.goto("/politicians");
-  await politicianCard.getByRole("button", { name: "削除", exact: true }).click();
+  await politicianRow.getByRole("button", { name: "削除", exact: true }).click();
   await page.getByRole("button", { name: "削除する", exact: true }).click();
-  await expect(politicianCard).toHaveCount(0);
+  await expect(politicianRow).toHaveCount(0);
 });

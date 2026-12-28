@@ -18,25 +18,36 @@ async function loginAs(page: Page, email: string) {
 	await page.getByLabel("Email").fill(email);
 	await page.getByLabel("Password").fill(email);
 	await page.getByRole("button", { name: "ログイン" }).click();
-	await expect(page).toHaveURL("/");
+	await expect(page).not.toHaveURL(/\/login/);
 }
 
 async function selectOrganization(page: Page, name: string) {
-	await page.goto("/political-organizations");
+	await page.goto("/transactions");
 	await selectTarget(page, name);
-	await expect(page).toHaveURL("/political-organizations");
+	await expect(page).toHaveURL("/transactions");
 }
 
-function organizationCard(page: Page, name: string) {
-	return page
-		.getByRole("heading", { name, exact: true })
-		.locator("xpath=ancestor::div[contains(@class, 'border')][1]");
+async function openOrganizationSettings(page: Page) {
+	await page.getByRole("complementary").getByRole("link", { name: "団体情報" }).click();
+	await expect(page.getByRole("heading", { name: /を編集$/ })).toBeVisible();
 }
 
-async function expectRedirectedToDashboard(page: Page, path: string) {
+const GLOBAL_ADMIN_SCREENS = [
+	"/politicians",
+	"/politicians/new",
+	"/political-organizations",
+	"/political-organizations/new",
+	"/users",
+	"/sync-export",
+	"/sync-import",
+	"/research-fund-sync-export",
+	"/research-fund-sync-import",
+];
+
+async function expectAskedToSelectTarget(page: Page, path: string) {
 	await page.goto(path);
 	await expect(page).toHaveURL("/");
-	await expect(page.getByRole("heading", { name: "ダッシュボード" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "対象を選んでください" })).toBeVisible();
 }
 
 test.describe("political_fund だけのユーザー", () => {
@@ -44,13 +55,23 @@ test.describe("political_fund だけのユーザー", () => {
 		await loginAs(page, "bar@example.com");
 	});
 
-	test("メニューに政治団体は出るが、議員（調査研究費）とユーザー管理は出ない", async ({ page }) => {
+	test("ログインすると対象を選ぶよう促され、選ぶとその帳簿が開く。全体の管理は出ない", async ({ page }) => {
 		const sidebar = page.getByRole("complementary");
+		await expect(page.getByRole("heading", { name: "対象を選んでください" })).toBeVisible();
+		await expect(sidebar.getByRole("link")).toHaveCount(0);
 
-		await expect(sidebar.getByRole("link", { name: "政治団体" })).toBeVisible();
-		await expect(sidebar.getByRole("link", { name: "議員", exact: true })).toHaveCount(0);
-		await expect(sidebar.getByRole("link", { name: "ユーザー管理" })).toHaveCount(0);
-		await expect(sidebar.getByText("政治資金", { exact: true })).toBeVisible();
+		const list = page.getByRole("dialog", { name: "対象を選ぶ" });
+		await clickUntil(
+			page.getByRole("main").getByRole("button", { name: "対象を切り替え" }),
+			(options) => expect(list).toBeVisible(options),
+		);
+		await list.getByRole("button", { name: "サンプル党", exact: true }).click();
+		await expect(page).toHaveURL("/transactions");
+		await expect(sidebar.getByRole("link", { name: "取引一覧" })).toBeVisible();
+		await expect(sidebar.getByRole("link", { name: "全体の管理" })).toHaveCount(0);
+
+		await page.goto("/");
+		await expect(page).toHaveURL("/transactions");
 	});
 
 	test("対象切り替えに議員室が出ない", async ({ page }) => {
@@ -84,13 +105,12 @@ test.describe("political_fund だけのユーザー", () => {
 	});
 
 	test("調査研究費・admin 限定の画面に入れない", async ({ page }) => {
-		await expectRedirectedToDashboard(page, "/politicians");
-		await expectRedirectedToDashboard(page, "/politicians/1/books");
-		await expectRedirectedToDashboard(page, "/politicians/1/books/1/entries");
-		await expectRedirectedToDashboard(page, "/users");
-		await expectRedirectedToDashboard(page, "/sync-export");
-		await expectRedirectedToDashboard(page, "/research-fund-sync-export");
-		await expectRedirectedToDashboard(page, "/research-fund-sync-import");
+		for (const path of [
+			...GLOBAL_ADMIN_SCREENS,
+			"/politicians/1/books",
+			"/politicians/1/books/1/entries",
+		])
+			await expectAskedToSelectTarget(page, path);
 	});
 
 	test("調査研究費の Route Handler は 403 で拒否される", async ({ page }) => {
@@ -101,21 +121,13 @@ test.describe("political_fund だけのユーザー", () => {
 	});
 
 	test("政治資金の画面は開ける", async ({ page }) => {
-		await page.goto("/political-organizations");
-		await expect(page).toHaveURL("/political-organizations");
-	});
-
-	test("政治団体の新規作成と削除はできない（#2249）", async ({ page }) => {
-		await page.goto("/political-organizations");
-		await expect(page.getByRole("heading", { name: "政治団体一覧" })).toBeVisible();
-		await expect(page.getByRole("link", { name: "新規作成" })).toHaveCount(0);
-		await expect(page.getByRole("button", { name: "削除" })).toHaveCount(0);
-		await expectRedirectedToDashboard(page, "/political-organizations/new");
+		await page.goto("/political-organizations/1");
+		await expect(page).toHaveURL("/political-organizations/1");
 	});
 
 	test("担当の政治団体には書き込める（#2249）", async ({ page }) => {
 		await selectOrganization(page, "サンプル党");
-		await organizationCard(page, "サンプル党").getByRole("link", { name: "編集" }).click();
+		await openOrganizationSettings(page);
 		await expect(page.getByLabel(/表示名/)).toBeEnabled();
 		await expect(page.getByRole("button", { name: "更新" })).toBeEnabled();
 		await expect(page.getByText("担当外のため閲覧のみ")).toHaveCount(0);
@@ -129,7 +141,7 @@ test.describe("political_fund だけのユーザー", () => {
 		await selectOrganization(page, "E2Eテスト団体");
 		const notice = page.getByText("担当外のため閲覧のみ");
 
-		await organizationCard(page, "E2Eテスト団体").getByRole("link", { name: "閲覧" }).click();
+		await openOrganizationSettings(page);
 		await expect(notice).toBeVisible();
 		await expect(page.getByLabel(/表示名/)).toBeDisabled();
 		await expect(page.getByRole("button", { name: "更新" })).toBeDisabled();
@@ -301,13 +313,14 @@ test.describe("research_fund だけのユーザー", () => {
 		await loginAs(page, "baz@example.com");
 	});
 
-	test("メニューに議員は出るが、政治団体とユーザー管理は出ない", async ({ page }) => {
+	test("担当が無ければログイン後に対象を選ぶよう促され、全体の管理は出ない", async ({ page }) => {
 		const sidebar = page.getByRole("complementary");
+		await expect(page.getByRole("heading", { name: "対象を選んでください" })).toBeVisible();
+		await expect(sidebar.getByRole("link")).toHaveCount(0);
 
-		await expect(sidebar.getByRole("link", { name: "議員", exact: true })).toBeVisible();
-		await expect(sidebar.getByRole("link", { name: "政治団体" })).toHaveCount(0);
-		await expect(sidebar.getByRole("link", { name: "ユーザー管理" })).toHaveCount(0);
-		await expect(sidebar.getByText("調査研究費", { exact: true })).toBeVisible();
+		await selectTarget(page, "サンプル 太郎");
+		await expect(page).toHaveURL(/\/politicians\/\d+\/books\/\d+\/entries$/);
+		await expect(sidebar.getByRole("link", { name: "全体の管理" })).toHaveCount(0);
 	});
 
 	test("対象切り替えに政治団体が出ない", async ({ page }) => {
@@ -323,14 +336,13 @@ test.describe("research_fund だけのユーザー", () => {
 	});
 
 	test("政治資金・admin 限定の画面に入れない", async ({ page }) => {
-		await expectRedirectedToDashboard(page, "/political-organizations");
-		await expectRedirectedToDashboard(page, "/transactions");
-		await expectRedirectedToDashboard(page, "/upload-csv");
-		await expectRedirectedToDashboard(page, "/export-report");
-		await expectRedirectedToDashboard(page, "/users");
-		await expectRedirectedToDashboard(page, "/politicians/new");
-		await expectRedirectedToDashboard(page, "/research-fund-sync-export");
-		await expectRedirectedToDashboard(page, "/research-fund-sync-import");
+		for (const path of [
+			...GLOBAL_ADMIN_SCREENS,
+			"/transactions",
+			"/upload-csv",
+			"/export-report",
+		])
+			await expectAskedToSelectTarget(page, path);
 	});
 
 	test("政治資金の Route Handler は 403 で拒否される", async ({ page }) => {
@@ -341,15 +353,6 @@ test.describe("research_fund だけのユーザー", () => {
 	test("調研費の同期用エクスポートの Route Handler は 403 で拒否される", async ({ page }) => {
 		const response = await page.request.get("/api/export-research-fund-sync?politicianId=1");
 		expect(response.status()).toBe(403);
-	});
-
-	test("議員一覧は開けるが、議員の追加・編集・削除はできない", async ({ page }) => {
-		await page.goto("/politicians");
-		await expect(page.getByRole("heading", { name: "議員一覧" })).toBeVisible();
-		await expect(page.getByRole("link", { name: "年度帳簿" }).first()).toBeVisible();
-		await expect(page.getByRole("link", { name: "議員を追加" })).toHaveCount(0);
-		await expect(page.getByRole("link", { name: "編集" })).toHaveCount(0);
-		await expect(page.getByRole("button", { name: "削除" })).toHaveCount(0);
 	});
 
 	test("担当外の議員のプロフィールは閲覧のみで開け、公開の設定は変えられない（#2333）", async ({ page }) => {
@@ -369,9 +372,32 @@ test.describe("research_fund だけのユーザー", () => {
 		await expect(page.getByRole("heading", { name: "年度帳簿" })).toBeVisible();
 		await expect(page.getByText("担当外のため閲覧のみ")).toBeVisible();
 		await expect(page.getByRole("button", { name: "帳簿を作成" })).toBeDisabled();
+	});
+});
 
-		await page.goto("/politicians");
-		await expect(page.getByRole("heading", { name: "調研費の公開" }).first()).toBeVisible();
-		await expect(page.getByRole("switch")).toHaveCount(0);
+test.describe("担当の議員室がある research_fund のユーザー", () => {
+	test.beforeEach(async ({ page }) => {
+		await loginAs(page, "qux@example.com");
+	});
+
+	test("担当の議員室が 1 つなら、ログインするとその帳簿が開く。全体の管理は出ない", async ({ page }) => {
+		const sidebar = page.getByRole("complementary");
+
+		await expect(page).toHaveURL(/\/politicians\/\d+\/books\/\d+\/entries$/);
+		await expect(sidebar.getByRole("region", { name: "調査研究費" })).toBeVisible();
+		await expect(sidebar.getByRole("link", { name: "全体の管理" })).toHaveCount(0);
+	});
+
+	test("担当の議員室のプロフィールを設定のメニューから編集でき、保存しても同じ画面に残る", async ({ page }) => {
+		await page.getByRole("complementary").getByRole("link", { name: "プロフィール" }).click();
+		await expect(page.getByRole("heading", { name: /のプロフィールを編集$/ })).toBeVisible();
+		const editUrl = page.url();
+		await expect(page.getByRole("heading", { name: "調研費の公開" })).toBeVisible();
+		await page.getByRole("button", { name: "更新", exact: true }).click();
+		await expect(page.getByText("プロフィールを更新しました")).toBeVisible();
+		await expect(page).toHaveURL(editUrl);
+
+		await page.getByRole("complementary").getByRole("link", { name: "年度帳簿" }).click();
+		await expect(page.getByRole("button", { name: "帳簿を作成" })).toBeEnabled();
 	});
 });

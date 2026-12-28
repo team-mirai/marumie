@@ -7,7 +7,7 @@ import { Button, Card, CardContent, Input, Label, NativeSelect } from "@/client/
 import {
   POLITICIAN_HOUSE_LABELS,
   POLITICIAN_HOUSES,
-  type Politician,
+  Politician,
   type PoliticianInput,
 } from "@/shared/models/politician";
 import {
@@ -85,7 +85,9 @@ export function PoliticianForm({
                 toast.error(result.error);
                 return;
               }
-              markSaved();
+              const savedData = Politician.normalize(data);
+              setData(savedData);
+              markSaved(savedData);
               const successMessage = profileOnly
                 ? "プロフィールを更新しました"
                 : politician
@@ -96,7 +98,7 @@ export function PoliticianForm({
                   `${successMessage}が、まる見えの更新に失敗しました: ${result.cacheWarning}`,
                 );
               else toast.success(successMessage);
-              router.push("/politicians");
+              if (!politician) router.push("/politicians");
               router.refresh();
             } catch {
               const message = "保存に失敗しました。もう一度お試しください";
@@ -257,9 +259,11 @@ export function PoliticianForm({
             <Button type="submit" disabled={busy}>
               {busy ? "保存中..." : politician ? "更新" : "作成"}
             </Button>
-            <Button variant="outline" asChild>
-              <Link href="/politicians">キャンセル</Link>
-            </Button>
+            {!politician && (
+              <Button variant="outline" asChild>
+                <Link href="/politicians">キャンセル</Link>
+              </Button>
+            )}
           </div>
         </form>
       </CardContent>

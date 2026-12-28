@@ -17,8 +17,8 @@ test.describe("ログインページ", () => {
 		await page.getByLabel("Password").fill("foo@example.com");
 		await page.getByRole("button", { name: "ログイン" }).click();
 
-		await expect(page).toHaveURL("/");
-		await expect(page.getByRole("heading", { name: "ダッシュボード" })).toBeVisible();
+		await expect(page).toHaveURL("/politicians");
+		await expect(page.getByRole("heading", { name: "議員室", level: 1 })).toBeVisible();
 	});
 
 	test("間違ったパスワードでログインに失敗する", async ({ page }) => {

@@ -2,62 +2,47 @@ import "server-only";
 
 import Link from "next/link";
 import { Plus } from "@phosphor-icons/react/dist/ssr";
-import { loadPoliticalOrganizationsData } from "@/server/contexts/shared/presentation/loaders/load-political-organizations-data";
-import { PoliticalOrganizationCard } from "@/client/components/political-organizations/PoliticalOrganizationCard";
 import { PageHeader } from "@/client/components/layout/PageHeader";
+import { DeletePoliticalOrganizationButton } from "@/client/components/political-organizations/DeletePoliticalOrganizationButton";
+import { TargetTable } from "@/client/components/targets/TargetTable";
 import { Button } from "@/client/components/ui";
-import { UserRoleModel } from "@/server/contexts/auth/domain/models/user-role";
-import { loadPoliticalFundWritePermission } from "@/server/contexts/auth/presentation/loaders/require-political-fund-writer";
+import { loadAllUsers } from "@/server/contexts/auth/presentation/loaders/load-all-users";
 import { requireRolePage } from "@/server/contexts/auth/presentation/loaders/require-role-page";
+import { assignedEditorEmails } from "@/server/contexts/shared/domain/models/admin-target-choice";
+import { loadAdminTargets } from "@/server/contexts/shared/presentation/loaders/load-admin-targets";
 
 export default async function PoliticalOrganizationsPage() {
-  const user = await requireRolePage("political_fund");
-  const canManageOrganizations = UserRoleModel.isAdmin(user.roles);
-  const [organizations, canWriteFor] = await Promise.all([
-    loadPoliticalOrganizationsData(),
-    loadPoliticalFundWritePermission(),
-  ]);
+  await requireRolePage("admin");
+  const [{ choices }, users] = await Promise.all([loadAdminTargets(), loadAllUsers()]);
+  const rows = choices
+    .filter(({ kind }) => kind === "political-organization")
+    .map((choice) => ({
+      choice,
+      editorEmails: assignedEditorEmails(choice, users),
+      deleteButton: (
+        <DeletePoliticalOrganizationButton orgId={BigInt(choice.ownerId)} orgName={choice.name} />
+      ),
+    }));
 
   return (
     <div>
       <PageHeader
         label="Organizations"
-        title="政治団体一覧"
+        title="政治団体"
+        description="管理者は、担当でなくてもすべての政治団体を編集できます。"
         actions={
-          canManageOrganizations && (
-            <Button className="text-[13px] tracking-[0.06em]" asChild>
-              <Link href="/political-organizations/new">
-                <Plus />
-                新規作成
-              </Link>
-            </Button>
-          )
+          <Button asChild>
+            <Link href="/political-organizations/new">
+              <Plus />
+              政治団体を追加
+            </Link>
+          </Button>
         }
       />
-
-      {organizations.length === 0 ? (
-        <div className="rounded-lg border border-border bg-card px-6 py-10 text-center">
-          <p className="text-sm text-muted-foreground">政治団体が登録されていません</p>
-          {canManageOrganizations && (
-            <Button className="mt-4" asChild>
-              <Link href="/political-organizations/new">
-                <Plus />
-                最初の政治団体を作成
-              </Link>
-            </Button>
-          )}
-        </div>
+      {rows.length === 0 ? (
+        <p className="text-muted-foreground">政治団体が登録されていません</p>
       ) : (
-        <div className="flex flex-col gap-4">
-          {organizations.map((org) => (
-            <PoliticalOrganizationCard
-              key={org.id}
-              organization={org}
-              canEdit={canWriteFor(org.id)}
-              canDelete={canManageOrganizations}
-            />
-          ))}
-        </div>
+        <TargetTable label="政治団体" rows={rows} />
       )}
     </div>
   );

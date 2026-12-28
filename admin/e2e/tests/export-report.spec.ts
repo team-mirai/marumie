@@ -93,9 +93,8 @@ test.describe("報告書エクスポート", () => {
 		await expect(page).toHaveURL("/political-organizations");
 
 		const year = new Date().getFullYear();
-		await selectTarget(page, orgName, year);
-
 		await page.goto("/export-report");
+		await selectTarget(page, orgName, year);
 		await page.getByRole("link", { name: "プロフィール登録ページへ" }).click();
 		await expect(page.locator(`form[data-financial-year="${year}"]`)).toBeVisible();
 
@@ -136,6 +135,7 @@ test.describe("報告書エクスポート", () => {
 		await expect(page).toHaveURL("/political-organizations");
 
 		const year = new Date().getFullYear();
+		await page.goto("/export-report");
 		await selectTarget(page, orgName, year);
 
 		const row = `1,${year}/01/01,普通預金,,,,対象外,,1,個人からの寄附,,,,対象外,,1,E2E桁数超過 寄附,寄附,`;
@@ -179,9 +179,8 @@ test.describe("報告書エクスポート", () => {
 		await expect(page).toHaveURL("/political-organizations");
 
 		const year = new Date().getFullYear();
-		await selectTarget(page, orgName, year);
-
 		await page.goto("/export-report");
+		await selectTarget(page, orgName, year);
 
 		const main = page.getByRole("main");
 		await expect(main).toContainText(

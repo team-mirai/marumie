@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { clickUntil } from "../helpers/interactions";
-import { selectTarget } from "../helpers/target";
+import { selectTarget, targetRow } from "../helpers/target";
 
 test("支給日と金額を指定して確認済登録し、二重生成を拒み、仕訳一覧に並べる", async ({ page }) => {
   const year = new Date().getFullYear();
@@ -12,8 +12,8 @@ test("支給日と金額を指定して確認済登録し、二重生成を拒�
   await page.getByLabel("当選日").fill(`${year}-01-01`);
   await page.getByRole("button", { name: "作成", exact: true }).click();
   await expect(page).toHaveURL("/politicians");
-  const politicianCard = page.locator('[data-slot="card"]').filter({ has: page.getByRole("heading", { name, exact: true }) });
-  await politicianCard.getByRole("link", { name: "年度帳簿" }).click();
+  const politicianRow = targetRow(page, name);
+  await politicianRow.getByRole("link", { name: "年度帳簿を作る" }).click();
   await page.getByLabel(/^年度/).fill(String(year));
   await page.getByRole("button", { name: "帳簿を作成" }).click();
   await expect(page.getByRole("heading", { name: `${year}年度` })).toBeVisible();
@@ -61,7 +61,7 @@ test("支給日と金額を指定して確認済登録し、二重生成を拒�
   await expect(grantRow).toContainText("01.20");
 
   await page.goto("/politicians");
-  await politicianCard.getByRole("button", { name: "削除", exact: true }).click();
+  await politicianRow.getByRole("button", { name: "削除", exact: true }).click();
   await page.getByRole("button", { name: "削除する", exact: true }).click();
-  await expect(politicianCard).toHaveCount(0);
+  await expect(politicianRow).toHaveCount(0);
 });

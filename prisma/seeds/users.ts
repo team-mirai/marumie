@@ -8,6 +8,7 @@ interface UserSeedData {
   password: string;
   roles: ('admin' | 'political_fund' | 'research_fund')[];
   assignedOrganizationSlugs?: string[];
+  assignedPoliticianSlugs?: string[];
 }
 
 const data: UserSeedData[] = [
@@ -26,6 +27,12 @@ const data: UserSeedData[] = [
     email: 'baz@example.com',
     password: 'baz@example.com',
     roles: ['research_fund'],
+  },
+  {
+    email: 'qux@example.com',
+    password: 'qux@example.com',
+    roles: ['research_fund'],
+    assignedPoliticianSlugs: ['sample-hanako'],
   },
 ];
 
@@ -91,12 +98,26 @@ async function ensurePoliticalOrganizationAssignments(
   });
 }
 
+async function ensurePoliticianAssignments(
+  prisma: PrismaClient,
+  authId: string,
+  slugs: string[]
+): Promise<void> {
+  const user = await prisma.user.findUniqueOrThrow({ where: { authId } });
+  const politicians = await prisma.politician.findMany({ where: { slug: { in: slugs } } });
+  await prisma.userPoliticianAssignment.createMany({
+    data: politicians.map((politician) => ({ userId: user.id, politicianId: politician.id })),
+    skipDuplicates: true,
+  });
+}
+
 function printLoginCredentials(): void {
   console.log('');
   console.log('📋 Login credentials:');
   console.log(`   Admin:          ${data[0].email} / ${data[0].password}`);
   console.log(`   Political fund: ${data[1].email} / ${data[1].password}`);
   console.log(`   Research fund:  ${data[2].email} / ${data[2].password}`);
+  console.log(`   Office staff:   ${data[3].email} / ${data[3].password}`);
   console.log(`   URL:   http://localhost:3001/login`);
 }
 
@@ -130,6 +151,7 @@ export const usersSeeder: Seeder = {
           authId,
           userData.assignedOrganizationSlugs ?? []
         );
+        await ensurePoliticianAssignments(prisma, authId, userData.assignedPoliticianSlugs ?? []);
       }
 
       printLoginCredentials();

@@ -45,6 +45,19 @@ test("保存した入力は未保存として扱わない", () => {
   unmount();
 });
 
+test("保存のときに整えられた値を基準にすると、その値を未保存として扱わない", () => {
+  const { result, rerender, unmount } = renderHook(({ input }) => useUnsavedInput(input), {
+    initialProps: { input: "a" },
+  });
+  rerender({ input: " b " });
+  act(() => result.current.markSaved("b"));
+  rerender({ input: "b" });
+  expect(confirmLeavingUnsavedChanges()).toBe(true);
+  rerender({ input: " b " });
+  expect(confirmLeavingUnsavedChanges()).toBe(false);
+  unmount();
+});
+
 test("破棄すると決めた後は、ブラウザの確認を重ねて出さない", () => {
   const { rerender, unmount } = renderHook(({ input }) => useUnsavedInput(input), {
     initialProps: { input: "a" },
