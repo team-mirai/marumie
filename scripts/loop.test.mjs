@@ -8,11 +8,16 @@ import { fileURLToPath } from "node:url";
 
 const loopDir = fileURLToPath(new URL("./loop/", import.meta.url));
 
+// why: git のフックの中では GIT_DIR などが設定されていて、引き継ぐと一時ディレクトリの git 操作が本物のリポジトリを書き換える
+const cleanEnv = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")),
+);
+
 function run(script, input, env = {}) {
   const result = spawnSync("bash", [join(loopDir, script)], {
     input: JSON.stringify(input),
     encoding: "utf8",
-    env: { ...process.env, ...env },
+    env: { ...cleanEnv, ...env },
   });
   assert.equal(result.status, 0, result.stderr);
   return result.stdout.trim();
@@ -125,10 +130,11 @@ test("待機中は、状態が変わらなくても催促の時刻が来たら�
     for (const file of ["loop.sh", "loop-once.sh", "loop/state.sh", "loop/decide.sh"]) {
       chmodSync(join(scripts, file), 0o755);
     }
-    spawnSync("git", ["init", "-q", "-b", "main"], { cwd: dir });
+    const init = spawnSync("git", ["init", "-q", "-b", "main"], { cwd: dir, env: cleanEnv });
+    assert.equal(init.status, 0);
     const result = spawnSync("bash", [join(scripts, "loop.sh"), "1"], {
       encoding: "utf8",
-      env: { ...process.env, LOOP_WAIT_SECONDS: "1", LOOP_MAX_WAIT_SECONDS: "3" },
+      env: { ...cleanEnv, LOOP_WAIT_SECONDS: "1", LOOP_MAX_WAIT_SECONDS: "3" },
     });
     assert.match(result.stdout, /時間の経過でランナーの仕事ができました/);
     assert.match(result.stdout, /LOOP_RUN_RESULT: NO_TASK/);
