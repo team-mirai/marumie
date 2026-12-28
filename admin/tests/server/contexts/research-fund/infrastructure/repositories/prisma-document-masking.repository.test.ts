@@ -1,4 +1,5 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
+import { DocumentImageVersion } from "@/server/contexts/research-fund/domain/models/document-image-version";
 import { PrismaDocumentMaskingRepository } from "@/server/contexts/research-fund/infrastructure/repositories/prisma-document-masking.repository";
 
 describe("PrismaDocumentMaskingRepository", () => {
@@ -7,7 +8,10 @@ describe("PrismaDocumentMaskingRepository", () => {
     findFirst: jest.fn(),
     groupBy: jest.fn(),
     updateMany: jest.fn(),
+    count: jest.fn(),
   };
+  const unconfirmed = { maskingConfirmedAt: null, maskingConfirmedById: null };
+  const files = { storageKey: "original", ...unconfirmed, maskingConfirmedBy: null };
   type Run = (tx: unknown) => unknown;
   const prisma: { researchFundDocument: typeof delegate; $transaction: jest.Mock } = {
     researchFundDocument: delegate,
@@ -29,6 +33,8 @@ describe("PrismaDocumentMaskingRepository", () => {
     { page: 2, x: 0, y: 0.5, width: 1, height: 0.1, label: "電話番号" as const },
   ];
 
+  const version = (maskedKey: string | null) => DocumentImageVersion.of({ storageKey: "original", maskedKey });
+
   beforeEach(() => {
     jest.clearAllMocks();
     prisma.$transaction.mockImplementation(async (run: Run) => run(prisma));
@@ -36,15 +42,15 @@ describe("PrismaDocumentMaskingRepository", () => {
 
   it("帳簿の書類の状態を返す（版のファイルの有無は masked_key で判断する）", async () => {
     delegate.findMany.mockResolvedValue([
-      { id: BigInt(1), maskingStatus: "succeeded", maskingError: null, maskedRegionCount: 2, maskingRegions: regions, maskedKey: "m", maskingInstruction: "氏名も塗る" },
-      { id: BigInt(2), maskingStatus: "failed", maskingError: "理由", maskedRegionCount: null, maskingRegions: null, maskedKey: null, maskingInstruction: null },
-      { id: BigInt(3), maskingStatus: "pending", maskingError: "作り直しの印", maskedRegionCount: null, maskingRegions: null, maskedKey: null, maskingInstruction: null },
+      { id: BigInt(1), maskingStatus: "succeeded", maskingError: null, maskedRegionCount: 2, maskingRegions: regions, maskedKey: "m", maskingInstruction: "氏名も塗る", ...files },
+      { id: BigInt(2), maskingStatus: "failed", maskingError: "理由", maskedRegionCount: null, maskingRegions: null, maskedKey: null, maskingInstruction: null, ...files },
+      { id: BigInt(3), maskingStatus: "pending", maskingError: "作り直しの印", maskedRegionCount: null, maskingRegions: null, maskedKey: null, maskingInstruction: null, ...files },
     ]);
 
     expect(await repository.listByBook("12")).toEqual([
-      { documentId: "1", status: "succeeded", error: null, regionCount: 2, regions, hasMaskedVersion: true, instruction: "氏名も塗る" },
-      { documentId: "2", status: "failed", error: "理由", regionCount: null, regions: null, hasMaskedVersion: false, instruction: null },
-      { documentId: "3", status: "pending", error: null, regionCount: null, regions: null, hasMaskedVersion: false, instruction: null },
+      { documentId: "1", status: "succeeded", error: null, regionCount: 2, regions, hasMaskedVersion: true, instruction: "氏名も塗る", imageVersion: version("m"), confirmation: null },
+      { documentId: "2", status: "failed", error: "理由", regionCount: null, regions: null, hasMaskedVersion: false, instruction: null, imageVersion: version(null), confirmation: null },
+      { documentId: "3", status: "pending", error: null, regionCount: null, regions: null, hasMaskedVersion: false, instruction: null, imageVersion: version(null), confirmation: null },
     ]);
     expect(delegate.findMany.mock.calls[0][0].where).toEqual({ bookId: BigInt(12) });
   });
@@ -55,7 +61,7 @@ describe("PrismaDocumentMaskingRepository", () => {
     ["読めない形の値は null", [{ page: 1, label: "住所" }], null],
   ])("%s を返す", async (_, stored, expected) => {
     delegate.findMany.mockResolvedValue([
-      { id: BigInt(1), maskingStatus: "succeeded", maskingError: null, maskedRegionCount: 0, maskingRegions: stored, maskedKey: "m", maskingInstruction: null },
+      { id: BigInt(1), maskingStatus: "succeeded", maskingError: null, maskedRegionCount: 0, maskingRegions: stored, maskedKey: "m", maskingInstruction: null, ...files },
     ]);
 
     expect((await repository.listByBook("12"))[0].regions).toEqual(expected);
@@ -121,6 +127,7 @@ describe("PrismaDocumentMaskingRepository", () => {
         maskingError: destination.error,
         maskedRegionCount: null,
         maskingRegions: Prisma.DbNull,
+        ...unconfirmed,
       },
     });
   });
@@ -184,6 +191,7 @@ describe("PrismaDocumentMaskingRepository", () => {
         maskedRegionCount: 2,
         maskingRegions: regions,
         maskingError: null,
+        ...unconfirmed,
       },
     });
   });
@@ -202,7 +210,7 @@ describe("PrismaDocumentMaskingRepository", () => {
 
     expect(delegate.updateMany).toHaveBeenCalledWith({
       where: stillClaimed,
-      data: { maskingStatus: "failed", maskingError: "理由", maskedRegionCount: null, maskingRegions: Prisma.DbNull },
+      data: { maskingStatus: "failed", maskingError: "理由", maskedRegionCount: null, maskingRegions: Prisma.DbNull, ...unconfirmed },
     });
   });
 
@@ -220,6 +228,7 @@ describe("PrismaDocumentMaskingRepository", () => {
           maskingError: null,
           maskedRegionCount: null,
           maskingRegions: Prisma.DbNull,
+        ...unconfirmed,
           maskingInstruction: instruction,
         },
       });
@@ -267,7 +276,67 @@ describe("PrismaDocumentMaskingRepository", () => {
       maskingError: null,
       maskedRegionCount: null,
       maskingRegions: Prisma.DbNull,
+        ...unconfirmed,
     });
     expect(args.data).not.toHaveProperty("maskingInstruction");
+  });
+
+  it.each([
+    ["確認した人の名前", { email: "foo@example.com" }, "foo@example.com"],
+    ["確認した人が削除されていても確認済みのまま", null, null],
+  ])("確認の記録を返す（%s）", async (_, maskingConfirmedBy, confirmedBy) => {
+    delegate.findMany.mockResolvedValue([
+      { id: BigInt(1), maskingStatus: "succeeded", maskingError: null, maskedRegionCount: 0, maskingRegions: [], maskedKey: "m", maskingInstruction: null, storageKey: "original", maskingConfirmedAt: startedAt, maskingConfirmedBy },
+    ]);
+
+    expect((await repository.listByBook("12"))[0].confirmation).toEqual({
+      confirmedAt: startedAt.toISOString(),
+      confirmedBy,
+    });
+  });
+
+  it.each([[1, true], [0, false]])("見ていた画像のままの書類 1 件だけを確認済みにする: %p", async (count, expected) => {
+    delegate.updateMany.mockResolvedValue({ count });
+
+    expect(
+      await repository.confirm({
+        bookId: "12",
+        documentId: "42",
+        images: { storageKey: "original", mime: "image/png", maskedKey: "m", status: "succeeded" },
+        userId: "user",
+        confirmedAt: startedAt,
+      }),
+    ).toBe(expected);
+    expect(delegate.updateMany).toHaveBeenCalledWith({
+      where: { id: BigInt(42), bookId: BigInt(12), storageKey: "original", maskedKey: "m", maskingStatus: "succeeded" },
+      data: { maskingConfirmedAt: startedAt, maskingConfirmedById: "user" },
+    });
+  });
+
+  it("指定した書類だけを未確認に戻す", async () => {
+    delegate.updateMany.mockResolvedValue({ count: 1 });
+
+    expect(await repository.unconfirm("12", "42")).toBe(true);
+    expect(delegate.updateMany).toHaveBeenCalledWith({
+      where: { id: BigInt(42), bookId: BigInt(12) },
+      data: unconfirmed,
+    });
+  });
+
+  it("指定した状態の書類のうち、確認済みの数を数える", async () => {
+    delegate.count.mockResolvedValue(4);
+
+    expect(await repository.countConfirmed(["succeeded", "failed"])).toBe(4);
+    expect(delegate.count).toHaveBeenCalledWith({
+      where: { maskingStatus: { in: ["succeeded", "failed"] }, maskingConfirmedAt: { not: null } },
+    });
+  });
+
+  it("書類の画像の置き場所と状態を帳簿の範囲で引く", async () => {
+    delegate.findFirst.mockResolvedValueOnce({ storageKey: "original", mime: "image/png", maskedKey: "m", maskingStatus: "succeeded" }).mockResolvedValueOnce(null);
+
+    expect(await repository.findImages("12", "42")).toEqual({ storageKey: "original", mime: "image/png", maskedKey: "m", status: "succeeded" });
+    expect(await repository.findImages("12", "42")).toBeNull();
+    expect(delegate.findFirst.mock.calls[0][0].where).toEqual({ id: BigInt(42), bookId: BigInt(12) });
   });
 });

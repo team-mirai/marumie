@@ -1,0 +1,325 @@
+"use client";
+import { type ReactNode, useCallback, useEffect, useId, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { CaretDown, CaretLeft, CaretRight, Check } from "@phosphor-icons/react/dist/ssr";
+import { toast } from "sonner";
+import { Button, Dialog, DialogContent, DialogTitle } from "@/client/components/ui";
+import {
+  canRerequestDocumentMasking,
+  DocumentMaskingRequestDialog,
+} from "@/client/components/research-fund/DocumentMaskingStatus";
+import { ReceiptComparison } from "@/client/components/research-fund/ReceiptComparison";
+import { useResearchFundReadOnly } from "@/client/components/research-fund/ResearchFundWriteAccess";
+import {
+  cn,
+  formatCurrency,
+  formatDate,
+  MASKING_REVIEW_STATE_LABELS,
+  nextUnconfirmedIndex,
+  type ReceiptReviewSession,
+  summarizeReceiptReview,
+} from "@/client/lib";
+import type { DocumentMasking } from "@/server/contexts/research-fund/domain/models/document-masking";
+import type { ReviewEntry } from "@/server/contexts/research-fund/domain/models/journal-review";
+import {
+  MaskingReview,
+  type MaskingReviewState,
+} from "@/server/contexts/research-fund/domain/models/masking-review";
+import {
+  confirmDocumentMasking,
+  unconfirmDocumentMasking,
+} from "@/server/contexts/research-fund/presentation/actions/manage-document-masking";
+
+const REFRESH_INTERVAL_MS = 5000;
+
+export function ReceiptReviewDialog({
+  session,
+  entries,
+  maskings,
+  target,
+  onMove,
+  onClose,
+}: {
+  session: ReceiptReviewSession;
+  entries: readonly ReviewEntry[];
+  maskings: Readonly<Record<string, DocumentMasking>>;
+  target: { politicianId: string; bookId: string };
+  onMove: (index: number) => void;
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  const readOnly = useResearchFundReadOnly();
+  const [pending, startTransition] = useTransition();
+  const [requesting, setRequesting] = useState(false);
+  const [viewed, setViewed] = useState<string | null>(null);
+  const [rejection, setRejection] = useState<{ image: string; message: string } | null>(null);
+  const { documentIds, index } = session;
+  const documentId = documentIds[index];
+  const masking = maskings[documentId];
+  const state = MaskingReview.stateOf(masking);
+  const image = `${documentId}:${masking?.imageVersion ?? ""}`;
+  const used = entries.filter((e) => e.documentId === documentId);
+  const summary = summarizeReceiptReview(documentIds, maskings);
+  const last = index === documentIds.length - 1;
+  const creating = masking !== undefined && (state === "pending" || state === "running");
+
+  useEffect(() => {
+    if (!creating) return;
+    const timer = window.setInterval(() => router.refresh(), REFRESH_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [creating, router]);
+
+  const markViewed = useCallback(() => setViewed(image), [image]);
+
+  function run(action: () => Promise<{ success: true } | { success: false; error: string }>) {
+    return new Promise<boolean>((resolve) => {
+      setRejection(null);
+      startTransition(async () => {
+        try {
+          const result = await action();
+          if (!result.success) setRejection({ image, message: result.error });
+          resolve(result.success);
+        } catch {
+          toast.error("通信に失敗しました。再度お試しください");
+          resolve(false);
+        }
+      });
+    });
+  }
+  async function confirm() {
+    if (!masking) return;
+    const confirmed = await run(() =>
+      confirmDocumentMasking(target.politicianId, target.bookId, documentId, masking.imageVersion),
+    );
+    if (confirmed && !last) onMove(index + 1);
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && !pending && onClose()}>
+      <DialogContent
+        aria-describedby={undefined}
+        className="flex h-[94vh] w-[min(1440px,96vw)] max-w-none flex-col gap-2.5 p-4 sm:max-w-none"
+      >
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pr-8">
+          <DialogTitle className="text-sm font-bold">領収書の確認</DialogTitle>
+          <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+            {used[0] && (
+              <>
+                <span className="font-latin">{used[0].entryDate.replaceAll("-", ".")}</span>{" "}
+                <span className="font-bold text-foreground">{used[0].description}</span>{" "}
+                <span className="font-latin">{formatCurrency(used[0].amount)}</span>
+                {used.length > 1 && `（ほか ${used.length - 1} 件の仕訳で使用）`}
+              </>
+            )}
+          </p>
+          <div className="flex items-center gap-3 text-xs">
+            {summary.unconfirmed > 0 ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                disabled={pending}
+                title="次の未確認へ移ります"
+                onClick={() => {
+                  const next = nextUnconfirmedIndex(session, maskings);
+                  if (next !== null) onMove(next);
+                }}
+              >
+                <span>
+                  未確認 残り <span className="font-latin">{summary.unconfirmed}</span> 枚
+                </span>
+              </Button>
+            ) : (
+              summary.confirmed > 0 && (
+                <span className="font-bold text-primary-active">すべて確認済み</span>
+              )
+            )}
+            {summary.unavailable > 0 && (
+              <span className="text-muted-foreground">
+                公開領収書がまだ無いもの <span className="font-latin">{summary.unavailable}</span>{" "}
+                枚
+              </span>
+            )}
+          </div>
+        </div>
+        <MaskingPolicyNote />
+        <ReceiptComparison
+          key={image}
+          target={target}
+          documentId={documentId}
+          masking={masking}
+          onViewed={markViewed}
+          unavailable={
+            state === "confirmed" || state === "unconfirmed" ? null : (
+              <UnavailableReason
+                state={state}
+                error={masking?.error ?? null}
+                action={
+                  state === "failed" &&
+                  canRerequestDocumentMasking(masking) && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={readOnly}
+                      onClick={() => setRequesting(true)}
+                    >
+                      再作成する
+                    </Button>
+                  )
+                }
+              />
+            )
+          }
+        />
+        {rejection?.image === image && (
+          <div role="alert" className="flex items-center gap-3 text-sm text-destructive">
+            <p>{rejection.message}</p>
+            <Button type="button" variant="outline" size="xs" onClick={() => router.refresh()}>
+              読み直す
+            </Button>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {state === "confirmed" && masking?.confirmation && (
+            <div className="mr-auto flex min-w-0 items-center gap-3 text-xs text-muted-foreground">
+              <span className="truncate">
+                {masking.confirmation.confirmedBy ?? "削除された利用者"}が
+                <span className="font-latin">{formatDate(masking.confirmation.confirmedAt)}</span>
+                に確認
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={pending || readOnly}
+                onClick={() =>
+                  run(() =>
+                    unconfirmDocumentMasking(target.politicianId, target.bookId, documentId),
+                  )
+                }
+              >
+                未確認に戻す
+              </Button>
+            </div>
+          )}
+          {state === "unconfirmed" && viewed !== image && (
+            <p className="mr-auto text-xs text-muted-foreground">
+              最後のページまで見ると、確認済みにできます
+            </p>
+          )}
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              aria-label="前の領収書"
+              disabled={pending || index === 0}
+              onClick={() => onMove(index - 1)}
+            >
+              <CaretLeft aria-hidden />
+            </Button>
+            <span className="min-w-20 text-center font-latin text-xs">
+              {index + 1} / {documentIds.length}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              aria-label="次の領収書"
+              disabled={pending || last}
+              onClick={() => onMove(index + 1)}
+            >
+              <CaretRight aria-hidden />
+            </Button>
+          </div>
+          <div className="flex h-8 w-44 shrink-0 items-center justify-center">
+            {state === "confirmed" ? (
+              <span className="inline-flex items-center gap-1 text-sm font-bold text-primary-active">
+                <Check aria-hidden weight="bold" className="size-4" />
+                確認済み
+              </span>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                className="w-full"
+                disabled={pending || readOnly || state !== "unconfirmed" || viewed !== image}
+                onClick={confirm}
+              >
+                {last ? "確認済みにする" : "確認済みにして次へ"}
+              </Button>
+            )}
+          </div>
+        </div>
+        <DocumentMaskingRequestDialog
+          target={target}
+          documentId={documentId}
+          masking={masking}
+          open={requesting}
+          onOpenChange={setRequesting}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function UnavailableReason({
+  state,
+  error,
+  action,
+}: {
+  state: Exclude<MaskingReviewState, "confirmed" | "unconfirmed">;
+  error: string | null;
+  action: ReactNode;
+}) {
+  if (state !== "failed")
+    return <p className="text-muted-foreground">{MASKING_REVIEW_STATE_LABELS[state]}</p>;
+  return (
+    <>
+      <p className="text-destructive">作成に失敗しました（{error ?? "理由は不明です"}）</p>
+      {action}
+    </>
+  );
+}
+
+const MASKING_POLICY = [
+  {
+    term: "マスクするもの",
+    description:
+      "個人情報の特定につながりうる情報：自宅の住所・周辺の地名、電話番号、メール・ID、カード・口座番号、予約・顧客番号、取引先社員の氏名",
+  },
+  {
+    term: "マスクしないもの",
+    description:
+      "個人情報の特定につながらないすべての情報：金額、日付、店名・品目、会社や議員会館の住所・電話番号、口座残高など",
+  },
+];
+
+function MaskingPolicyNote() {
+  const [open, setOpen] = useState(false);
+  const contentId = useId();
+  return (
+    <section className="rounded-md border border-border-soft text-xs">
+      <h3>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={contentId}
+          onClick={() => setOpen(!open)}
+          className="flex w-full cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <CaretDown aria-hidden className={cn("size-3", !open && "-rotate-90")} />
+          マスクのポリシー
+        </button>
+      </h3>
+      <dl id={contentId} hidden={!open} className="space-y-1 px-2.5 pb-2">
+        {MASKING_POLICY.map(({ term, description }) => (
+          <div key={term}>
+            <dt className="inline font-bold">{term}</dt> <dd className="inline">{description}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
