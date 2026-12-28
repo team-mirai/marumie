@@ -1,10 +1,11 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Globe } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRight, Globe, Warning } from "@phosphor-icons/react/dist/ssr";
 import { toast } from "sonner";
 import { PageHeader } from "@/client/components/layout/PageHeader";
-import { DocumentMaskingBadge } from "@/client/components/research-fund/DocumentMaskingStatus";
+import { MaskingReviewBadge } from "@/client/components/research-fund/MaskingReviewBadge";
 import { ResearchFundSankey } from "@/client/components/research-fund/ResearchFundSankey";
 import { WriteFieldset } from "@/client/components/research-fund/ResearchFundWriteAccess";
 import { Button, Card, CardContent, Checkbox } from "@/client/components/ui";
@@ -15,9 +16,10 @@ import {
   publishSelectionOf,
   toggleAllPublishCandidates,
 } from "@/client/lib";
-import type {
-  PublicationSnapshot,
-  PublishCandidate,
+import {
+  Publication,
+  type PublicationSnapshot,
+  type PublishCandidate,
 } from "@/server/contexts/research-fund/domain/models/publication";
 import type { AdminTarget } from "@/server/contexts/shared/domain/models/admin-target";
 import { publishJournalEntries } from "@/server/contexts/research-fund/presentation/actions/publish-journal-entries";
@@ -81,14 +83,7 @@ export function JournalPublication({
   const router = useRouter();
   const [checked, setChecked] = useState<readonly string[]>([]);
   const [pending, startTransition] = useTransition();
-  const candidateIds = useMemo(
-    () =>
-      candidates
-        .filter((candidate) => candidate.documentRejection === null)
-        .map((candidate) => candidate.id),
-    [candidates],
-  );
-  const blockedCount = candidates.length - candidateIds.length;
+  const candidateIds = useMemo(() => candidates.map((candidate) => candidate.id), [candidates]);
   const selectedIds = useMemo(
     () => checked.filter((id) => candidateIds.includes(id)),
     [checked, candidateIds],
@@ -103,9 +98,10 @@ export function JournalPublication({
   );
   const delta = before && after ? describePublishDelta(before, after) : null;
   const selection = publishSelectionOf(candidateIds, selectedIds);
+  const unconfirmed = Publication.unconfirmedReceipts(selected);
+  const unconfirmedNotice = Publication.unconfirmedReceiptsNotice(unconfirmed.count);
 
   function toggle(candidate: PublishCandidate) {
-    if (candidate.documentRejection !== null) return;
     setChecked((current) =>
       current.includes(candidate.id)
         ? current.filter((id) => id !== candidate.id)
@@ -170,65 +166,65 @@ export function JournalPublication({
               </label>
             </div>
             <ul className="grid gap-0.5">
-              {candidates.map((candidate) => {
-                const blocked = candidate.documentRejection !== null;
-                return (
-                  <li key={candidate.id}>
-                    <label
-                      htmlFor={`publish-${candidate.id}`}
-                      className={cn(
-                        "grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 rounded-lg px-2.5 py-2",
-                        blocked ? "cursor-not-allowed" : "cursor-pointer",
-                        selectedIds.includes(candidate.id) && "bg-accent",
+              {candidates.map((candidate) => (
+                <li key={candidate.id}>
+                  <label
+                    htmlFor={`publish-${candidate.id}`}
+                    className={cn(
+                      "grid cursor-pointer grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 rounded-lg px-2.5 py-2",
+                      selectedIds.includes(candidate.id) && "bg-accent",
+                    )}
+                  >
+                    <Checkbox
+                      id={`publish-${candidate.id}`}
+                      checked={selectedIds.includes(candidate.id)}
+                      onCheckedChange={() => toggle(candidate)}
+                      disabled={pending}
+                      aria-label={`${candidate.description}を公開対象にする`}
+                    />
+                    <span className="font-latin w-12 shrink-0 text-[11.5px] text-muted-foreground">
+                      {candidate.date.slice(5).replace("-", "/")}
+                    </span>
+                    <span className="text-[13px]">{candidate.description}</span>
+                    <span className="font-latin text-[12.5px] font-semibold">
+                      {formatCurrency(candidate.amount)}
+                    </span>
+                    <span className="col-start-3 col-end-5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">
+                      {candidate.receipt ? (
+                        <>
+                          公開領収書
+                          <MaskingReviewBadge state={candidate.receipt.state} />
+                        </>
+                      ) : (
+                        "書類なし"
                       )}
-                    >
-                      <Checkbox
-                        id={`publish-${candidate.id}`}
-                        checked={selectedIds.includes(candidate.id)}
-                        onCheckedChange={() => toggle(candidate)}
-                        disabled={pending || blocked}
-                        aria-label={`${candidate.description}を公開対象にする`}
-                      />
-                      <span className="font-latin w-12 shrink-0 text-[11.5px] text-muted-foreground">
-                        {candidate.date.slice(5).replace("-", "/")}
-                      </span>
-                      <span className={cn("text-[13px]", blocked && "text-muted-foreground")}>
-                        {candidate.description}
-                      </span>
-                      <span className="font-latin text-[12.5px] font-semibold">
-                        {formatCurrency(candidate.amount)}
-                      </span>
-                      <span className="col-start-3 col-end-5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">
-                        {candidate.document ? (
-                          <>
-                            公開領収書
-                            <DocumentMaskingBadge status={candidate.document.maskingStatus} />
-                          </>
-                        ) : (
-                          "書類なし"
-                        )}
-                      </span>
-                      {candidate.documentRejection && (
-                        <span className="col-start-3 col-end-5 text-[11.5px] text-destructive">
-                          {candidate.documentRejection}
-                        </span>
-                      )}
-                    </label>
-                  </li>
-                );
-              })}
+                    </span>
+                  </label>
+                </li>
+              ))}
             </ul>
             {candidates.length === 0 && (
               <p className="py-6 text-center text-sm text-muted-foreground">
                 公開できる確認済の仕訳はありません
               </p>
             )}
-            {blockedCount > 0 && (
-              <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
-                書類の公開領収書（個人情報をマスクした PDF）が作成済みでない{" "}
-                <span className="font-latin">{blockedCount}</span>
-                件は公開できません。まる見えには原本ではなく公開領収書を表示します。
-              </p>
+            {unconfirmedNotice && (
+              <div
+                role="note"
+                className="mt-2.5 flex gap-2 rounded-lg border border-destructive bg-destructive-hover p-3 text-xs leading-relaxed text-destructive"
+              >
+                <Warning aria-hidden className="mt-0.5 size-4 shrink-0" />
+                <div className="grid gap-1.5">
+                  <p>{unconfirmedNotice}</p>
+                  <Link
+                    href={`/politicians/${target.politicianId}/books/${target.bookId}/entries?ids=${unconfirmed.entryIds.join(",")}`}
+                    className="inline-flex items-center gap-1 font-bold underline underline-offset-2"
+                  >
+                    帳簿で確認する
+                    <ArrowRight aria-hidden className="size-3.5" />
+                  </Link>
+                </div>
+              </div>
             )}
             <WriteFieldset>
               <Button

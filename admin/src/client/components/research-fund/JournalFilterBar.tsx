@@ -110,6 +110,22 @@ export function JournalFilterBar({
               onChange={(event) => onChange({ ...filter, query: event.target.value })}
             />
           </div>
+          {filter.entryIds.length > 0 && (
+            <div className="inline-flex h-8 items-center rounded-md border border-primary-active bg-accent text-xs font-bold text-accent-foreground">
+              <span className="pl-3">
+                指定した仕訳 <span className="font-latin">{filter.entryIds.length}</span>件
+              </span>
+              <button
+                type="button"
+                aria-label="指定した仕訳の条件を外す"
+                disabled={disabled}
+                onClick={() => onChange({ ...filter, entryIds: [] })}
+                className="flex h-full shrink-0 cursor-pointer items-center rounded-md pr-2 pl-1 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:text-disabled-foreground"
+              >
+                <X aria-hidden className="size-3.5" />
+              </button>
+            </div>
+          )}
           {hasJournalFilter(filter) && (
             <Button
               variant="link"

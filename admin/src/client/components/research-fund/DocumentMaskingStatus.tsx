@@ -31,7 +31,7 @@ const STATUS_STYLES: Record<MaskingStatus, string> = {
   failed: "border-destructive bg-destructive text-white",
 };
 
-export function DocumentMaskingBadge({
+function DocumentMaskingBadge({
   status,
   className,
 }: {
@@ -127,6 +127,8 @@ function DocumentMaskingRequestForm({
           return;
         }
         toast.success("公開領収書を作り直します");
+        if (result.cacheWarning)
+          toast.warning(`受け付けましたが、まる見えの更新に失敗しました: ${result.cacheWarning}`);
         onDone();
         router.refresh();
       } catch {

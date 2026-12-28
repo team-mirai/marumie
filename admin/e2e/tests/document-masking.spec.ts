@@ -241,6 +241,32 @@ test.describe("原本と公開領収書を見比べて確認する（#2326）", 
     await expect(dialog.getByText(/公開領収書がまだ無いもの \d+ 枚/)).toBeVisible();
   });
 
+  test("公開中の仕訳の領収書は、確認の状態に応じて公開ページでの出方が出る（#2320）", async ({ page }) => {
+    await stubPageImages(page, 1);
+    await openLedger(page);
+    await resetToUnconfirmed(page, "イヤホン代");
+
+    await receiptCell(page, "イヤホン代").click();
+    const dialog = viewer(page);
+    const preparing = dialog.getByText("公開ページでは「準備中」と表示しています", { exact: true });
+    const published = dialog.getByText(
+      "公開中です。変更すると、再確認が終わるまで「準備中」と表示されます",
+      { exact: true },
+    );
+    await expect(preparing).toBeVisible();
+    await expect(published).toHaveCount(0);
+
+    await dialog.getByRole("button", { name: /^確認済みに/ }).click();
+    await expect(dialog.getByText("イヤホン代", { exact: true })).toHaveCount(0);
+    await dialog.getByRole("button", { name: "前の領収書" }).click();
+    await expect(dialog.getByText("イヤホン代", { exact: true })).toBeVisible();
+    await expect(published).toBeVisible();
+    await expect(preparing).toHaveCount(0);
+
+    await dialog.getByRole("button", { name: "未確認に戻す" }).click();
+    await expect(preparing).toBeVisible();
+  });
+
   test("一括の作り直しの確認ダイアログに、未確認に戻る枚数が出る", async ({ page }) => {
     await stubPageImages(page, 1);
     await openLedger(page);

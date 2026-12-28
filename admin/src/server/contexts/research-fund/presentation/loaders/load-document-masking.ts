@@ -9,6 +9,7 @@ import { RenderDocumentPageUsecase } from "@/server/contexts/research-fund/appli
 import { RequestAllDocumentMaskingsUsecase } from "@/server/contexts/research-fund/application/usecases/request-all-document-maskings-usecase";
 import { RequestDocumentMaskingUsecase } from "@/server/contexts/research-fund/application/usecases/request-document-masking-usecase";
 import { UnconfirmDocumentMaskingUsecase } from "@/server/contexts/research-fund/application/usecases/unconfirm-document-masking-usecase";
+import { RefreshPublicReceiptsUsecase } from "@/server/contexts/research-fund/application/usecases/refresh-public-receipts-usecase";
 import { ReceiptMaskingService } from "@/server/contexts/research-fund/application/services/receipt-masking-service";
 import { VercelAIPersonalInfoRegionDetector } from "@/server/contexts/research-fund/infrastructure/llm/vercel-ai-personal-info-region-detector";
 import { VercelAIPersonalInfoTextSelector } from "@/server/contexts/research-fund/infrastructure/llm/vercel-ai-personal-info-text-selector";
@@ -19,6 +20,7 @@ import { PrismaDocumentMaskingRepository } from "@/server/contexts/research-fund
 import { buildDocumentStorage } from "@/server/contexts/research-fund/infrastructure/storage/build-document-storage";
 import { requireJournalTarget } from "@/server/contexts/research-fund/presentation/loaders/load-journal-review";
 import { prisma } from "@/server/contexts/shared/infrastructure/prisma";
+import { WebappCacheInvalidator } from "@/server/contexts/shared/infrastructure/services/webapp-cache-invalidator";
 
 function buildProcessDocumentMaskingUsecase(): ProcessDocumentMaskingUsecase {
   return new ProcessDocumentMaskingUsecase(
@@ -56,6 +58,13 @@ export function buildConfirmDocumentMaskingUsecase(): ConfirmDocumentMaskingUsec
 
 export function buildUnconfirmDocumentMaskingUsecase(): UnconfirmDocumentMaskingUsecase {
   return new UnconfirmDocumentMaskingUsecase(new PrismaDocumentMaskingRepository(prisma));
+}
+
+export function buildRefreshPublicReceiptsUsecase(): RefreshPublicReceiptsUsecase {
+  return new RefreshPublicReceiptsUsecase(
+    new PrismaDocumentMaskingRepository(prisma),
+    new WebappCacheInvalidator(),
+  );
 }
 
 export function buildRequestAllDocumentMaskingsUsecase(): RequestAllDocumentMaskingsUsecase {

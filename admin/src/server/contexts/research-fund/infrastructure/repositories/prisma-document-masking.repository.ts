@@ -51,6 +51,13 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
     return row ? row.maskedKey : undefined;
   }
 
+  async hasPublishedEntry(bookId: string, documentId: string): Promise<boolean> {
+    const count = await this.prisma.researchFundJournalEntry.count({
+      where: { bookId: BigInt(bookId), documentId: BigInt(documentId), status: "published" },
+    });
+    return count > 0;
+  }
+
   async findImages(bookId: string, documentId: string): Promise<DocumentImages | null> {
     const row = await this.prisma.researchFundDocument.findFirst({
       where: { id: BigInt(documentId), bookId: BigInt(bookId) },

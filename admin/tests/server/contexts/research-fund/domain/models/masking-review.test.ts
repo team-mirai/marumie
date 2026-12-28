@@ -45,3 +45,37 @@ describe("MaskingReview.validateConfirm", () => {
     expect(result.status === "invalid" && result.errors[0].message).toContain(message);
   });
 });
+
+describe("MaskingReview.stateFrom（#2320）", () => {
+  it.each([
+    ["作成済みで確認済み", { status: "succeeded", hasMaskedVersion: true, confirmed: true }, "confirmed"],
+    ["作成済みで未確認", { status: "succeeded", hasMaskedVersion: true, confirmed: false }, "unconfirmed"],
+    ["作成済みなのにファイルが無い", { status: "succeeded", hasMaskedVersion: false, confirmed: true }, "pending"],
+    ["作成中", { status: "running", hasMaskedVersion: true, confirmed: false }, "running"],
+    ["失敗", { status: "failed", hasMaskedVersion: true, confirmed: false }, "failed"],
+  ] as const)("%s の書類は %s", (_label, input, expected) => {
+    expect(MaskingReview.stateFrom(input)).toBe(expected);
+  });
+});
+
+describe("MaskingReview.publicPageNotice（#2320）", () => {
+  it("公開中の仕訳の書類で確認済みなら、変更すると「準備中」に戻ることを知らせる", () => {
+    expect(MaskingReview.publicPageNotice("confirmed", true)).toBe(
+      "公開中です。変更すると、再確認が終わるまで「準備中」と表示されます",
+    );
+  });
+
+  it.each(["unconfirmed", "pending", "running", "failed"] as const)(
+    "公開中の仕訳の書類で %s なら、公開ページでは「準備中」と出ていることを知らせる",
+    (state) => {
+      expect(MaskingReview.publicPageNotice(state, true)).toBe(
+        "公開ページでは「準備中」と表示しています",
+      );
+    },
+  );
+
+  it("公開中の仕訳に使われていない書類には何も出さない", () => {
+    expect(MaskingReview.publicPageNotice("confirmed", false)).toBeNull();
+    expect(MaskingReview.publicPageNotice("unconfirmed", false)).toBeNull();
+  });
+});

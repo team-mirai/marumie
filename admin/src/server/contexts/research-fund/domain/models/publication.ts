@@ -1,21 +1,22 @@
-import {
-  DocumentMaskingPolicy,
-  type DocumentMaskingStatus,
-} from "@/server/contexts/research-fund/domain/models/document-masking";
 import { isSerialId } from "@/server/contexts/research-fund/domain/models/entity-id";
 import { JournalEntry } from "@/server/contexts/research-fund/domain/models/journal-entry";
+import type { MaskingReviewState } from "@/server/contexts/research-fund/domain/models/masking-review";
 import type { ResearchFundCategory, ResearchFundRow } from "@/shared/research-fund/aggregation";
 
-export interface PublicationDocument {
-  maskingStatus: DocumentMaskingStatus;
-  hasMaskedVersion: boolean;
+export interface PublicationReceipt {
+  documentId: string;
+  state: MaskingReviewState;
 }
 
 export interface PublishCandidate extends ResearchFundRow {
   id: string;
   description: string;
-  document: PublicationDocument | null;
-  documentRejection: string | null;
+  receipt: PublicationReceipt | null;
+}
+
+interface UnconfirmedReceipts {
+  count: number;
+  entryIds: string[];
 }
 
 export interface PublicationSnapshot {
@@ -29,7 +30,6 @@ export interface PublishableEntry extends JournalEntry {
   id: string;
   entryDate: string;
   description: string;
-  document: PublicationDocument | null;
   rowCount: number;
 }
 
@@ -52,23 +52,24 @@ export const Publication = {
       return "確認済の仕訳だけを公開できます。下書きは先に確認済にしてください";
     if (!Publication.isPublishable(entry.rowCount))
       return "この画面で公開できない仕訳が含まれています。画面を再読み込みしてください";
-    return Publication.documentRejection(entry.document);
+    return null;
   },
 
-  documentRejection(document: PublicationDocument | null): string | null {
-    if (document === null) return null;
-    if (DocumentMaskingPolicy.isPublishable(document.maskingStatus, document.hasMaskedVersion))
-      return null;
-    switch (document.maskingStatus) {
-      case "running":
-        return "書類の公開領収書を作成中です。できあがるまで公開できません";
-      case "failed":
-        return "書類の公開領収書の作成に失敗しています。仕訳の詳細から作り直してください";
-      case "succeeded":
-        return "書類の公開領収書のファイルが見つかりません。仕訳の詳細から作り直してください";
-      default:
-        return "書類の公開領収書がまだ作られていません。帳簿の画面を開いたままにすると順に作られます";
-    }
+  unconfirmedReceipts(
+    entries: readonly { id: string; receipt: PublicationReceipt | null }[],
+  ): UnconfirmedReceipts {
+    const unconfirmed = entries.filter(
+      (entry) => entry.receipt !== null && entry.receipt.state !== "confirmed",
+    );
+    return {
+      count: new Set(unconfirmed.map((entry) => entry.receipt?.documentId)).size,
+      entryIds: unconfirmed.map((entry) => entry.id),
+    };
+  },
+
+  unconfirmedReceiptsNotice(count: number): string | null {
+    if (count === 0) return null;
+    return `確認済みでない公開領収書が ${count} 枚あります。公開しても、確認が終わるまで領収書は「準備中」と表示されます。`;
   },
 
   isPublishable(rowCount: number): boolean {

@@ -27,6 +27,7 @@ export {
   filterJournalEntries,
   hasJournalFilter,
   journalAccountLabel,
+  journalEntryIdsOf,
   journalFilterOptions,
   summarizeJournalFilterValues,
   toggleJournalFilterValue,

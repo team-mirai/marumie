@@ -6,11 +6,11 @@ export default async function JournalReviewPage({
   searchParams,
 }: {
   params: Promise<{ id: string; bookId: string }>;
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; ids?: string | string[] }>;
 }) {
   await requireRolePage("research_fund");
   const { id, bookId } = await params;
-  const { status } = await searchParams;
+  const { status, ids } = await searchParams;
   const data = await loadJournalReview(id, bookId);
-  return <JournalReview key={bookId} initialStatus={status} {...data} />;
+  return <JournalReview key={bookId} initialStatus={status} initialIds={ids} {...data} />;
 }
