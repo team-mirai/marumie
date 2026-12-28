@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { clickUntil } from "../helpers/interactions";
 import { openTargetList, selectTarget, targetRow, targetSwitcher } from "../helpers/target";
 
 test("活用方針を保存し、仕訳を束ねた支出群を作って編集し、同じ仕訳の二重紐づけを拒む", async ({ page }) => {
@@ -154,4 +155,36 @@ test("活用方針を保存し、仕訳を束ねた支出群を作って編集�
   await politicianRow.getByRole("button", { name: "削除", exact: true }).click();
   await page.getByRole("button", { name: "削除する", exact: true }).click();
   await expect(politicianRow).toHaveCount(0);
+});
+
+test("仕訳の詳細で、公開領収書の状態が分かり、作成済みのときだけ公開領収書を開ける", async ({ page }) => {
+  await page.goto("/");
+  await selectTarget(page, "サンプル 太郎", 2026);
+  await page.getByRole("link", { name: "支出群と成果" }).click();
+  await page.getByRole("link", { name: "支出群を作る" }).click();
+  await expect(page.getByRole("heading", { name: "支出群を作る" })).toBeVisible();
+
+  const detail = page.getByRole("complementary", { name: "仕訳の詳細" });
+  const openLink = detail.getByRole("link", { name: "開く", exact: true });
+  const candidate = (name: string) =>
+    page
+      .getByRole("listitem")
+      .filter({ hasText: name })
+      .filter({ hasText: "領収書あり" })
+      .getByRole("button", { name: `${name}の詳細を表示` });
+
+  await clickUntil(candidate("イヤホン代"), (options) =>
+    expect(detail.getByText("作成済み", { exact: true })).toBeVisible(options),
+  );
+  await expect(detail).toContainText("マスク 3 箇所");
+  await expect(openLink).toHaveAttribute(
+    "href",
+    /^\/api\/research-fund\/documents\/[^/?]+\?.*version=masked/,
+  );
+  await expect(detail.getByRole("button", { name: "再作成する" })).toHaveCount(0);
+
+  await candidate("新聞購読料").click();
+  await expect(detail.getByText("未作成", { exact: true })).toBeVisible();
+  await expect(openLink).toHaveCount(0);
+  await expect(detail.getByRole("button", { name: "再作成する" })).toHaveCount(0);
 });
