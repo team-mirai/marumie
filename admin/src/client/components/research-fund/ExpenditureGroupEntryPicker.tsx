@@ -12,6 +12,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/client/components/ui";
+import { DocumentMaskingStatus } from "@/client/components/research-fund/DocumentMaskingStatus";
 import { JournalDocumentPreview } from "@/client/components/research-fund/JournalDocumentPreview";
 import { cn, formatCurrency, formatLinkedPeriod } from "@/client/lib";
 import {
@@ -411,12 +412,10 @@ function CandidateDetail({
           {entry.memo ? <span className="whitespace-pre-wrap">{entry.memo}</span> : empty}
         </DetailRow>
       </dl>
-      <JournalDocumentPreview
-        grant={false}
-        target={target}
-        documentId={entry.documentId}
-        masking={masking}
-      />
+      <JournalDocumentPreview grant={false} target={target} documentId={entry.documentId} />
+      {entry.documentId !== null && (
+        <DocumentMaskingStatus target={target} documentId={entry.documentId} masking={masking} />
+      )}
       {takenByOther ? (
         <p className="text-xs text-muted-foreground">
           「{entry.groupTitle}」に紐づいているため選べません。

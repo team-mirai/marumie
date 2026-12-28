@@ -11,6 +11,11 @@ import {
   detailLabelClassName,
   JournalPublicFields,
 } from "@/client/components/research-fund/JournalPublicFields";
+import { JournalReceiptRow } from "@/client/components/research-fund/JournalReceiptRow";
+import {
+  journalSectionClassName,
+  JournalSectionHeading,
+} from "@/client/components/research-fund/JournalSectionHeading";
 import {
   JournalReceiptAbsenceField,
   JournalReceiptAbsentField,
@@ -151,7 +156,6 @@ export function JournalEditor({
           grant={grant}
           target={target}
           documentId={entry.documentId}
-          masking={documentMasking}
           pending={pending}
           onAttach={JournalOperation.attachDocument(entry) === null ? onAttachDocument : undefined}
           onReplace={
@@ -159,52 +163,64 @@ export function JournalEditor({
           }
           onCompare={onCompareDocument}
         />
-        {published && (
-          <div className="flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-[7px] text-xs">
-            <LockSimple aria-hidden className="size-3.5 shrink-0" />
-            <span className="min-w-0 flex-1">公開中のため、公開される内容は編集できません</span>
-            <TextButton className="underline" disabled={pending} onClick={onUnpublish}>
-              確認済に戻す
-            </TextButton>
-          </div>
-        )}
-        <fieldset disabled={pending} className="min-w-0">
-          <JournalPublicFields
-            fieldId={fieldId}
-            entry={entry}
-            input={input}
-            accounts={accounts}
-            year={target.year}
-            readOnly={published}
-            onChange={change}
-          />
-        </fieldset>
-        {!grant && (legalCategoryOverrideAllowed || entry.legalCategoryOverride !== null) && (
-          <JournalLegalCategoryOverrideField
-            entry={entry}
-            accounts={accounts}
-            allowed={legalCategoryOverrideAllowed}
-            pending={pending}
-            onSave={onSetLegalCategoryOverride}
-          />
-        )}
+        <JournalPublicFields
+          fieldId={fieldId}
+          entry={entry}
+          input={input}
+          accounts={accounts}
+          year={target.year}
+          readOnly={published}
+          disabled={pending}
+          notice={
+            published && (
+              <div className="flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-[7px] text-xs">
+                <LockSimple aria-hidden className="size-3.5 shrink-0" />
+                <span className="min-w-0 flex-1">公開中は、領収書以外を編集できません</span>
+                <TextButton className="underline" disabled={pending} onClick={onUnpublish}>
+                  確認済に戻す
+                </TextButton>
+              </div>
+            )
+          }
+          onChange={change}
+        >
+          {!grant && (
+            <JournalReceiptRow
+              entry={entry}
+              target={target}
+              masking={documentMasking}
+              onCompare={onCompareDocument}
+            />
+          )}
+          {!grant && (legalCategoryOverrideAllowed || entry.legalCategoryOverride !== null) && (
+            <JournalLegalCategoryOverrideField
+              entry={entry}
+              accounts={accounts}
+              allowed={legalCategoryOverrideAllowed}
+              pending={pending}
+              onSave={onSetLegalCategoryOverride}
+            />
+          )}
+        </JournalPublicFields>
         {!grant && (
-          <section aria-labelledby={`${fieldId}-office`} className="space-y-0.5">
-            <div className="flex items-center gap-2">
-              <h3
-                id={`${fieldId}-office`}
-                className="flex items-center gap-1 text-[11px] font-bold text-foreground"
-              >
-                <LockKey aria-hidden className="size-[13px]" />
-                事務所内の管理
-              </h3>
-              <span
-                title="支払先・立替者・徴難・書類の事情・備考は事務所内の管理と議員課に提出する帳簿に使う情報で、公開ページには出ません。支払先・立替者・徴難・書類の事情は公開中の仕訳でも変更できます"
-                className="rounded-full border border-disabled-border px-1.5 text-[10px] leading-4 text-muted-foreground"
-              >
-                公開されない・公開中も編集可
-              </span>
-            </div>
+          <section
+            aria-labelledby={`${fieldId}-office`}
+            className={cn(journalSectionClassName, "space-y-0.5")}
+          >
+            <JournalSectionHeading
+              id={`${fieldId}-office`}
+              icon={<LockKey aria-hidden className="size-[13px]" />}
+              note={
+                <span
+                  title="支払先・立替者・徴難・書類の事情・備考は事務所内の管理と議員課に提出する帳簿に使う情報で、公開ページには出ません。支払先・立替者・徴難・書類の事情は公開中の仕訳でも変更できます"
+                  className="rounded-full border border-disabled-border px-1.5 text-[10px] leading-4 text-muted-foreground"
+                >
+                  公開されない・公開中も編集可
+                </span>
+              }
+            >
+              事務所内の管理
+            </JournalSectionHeading>
             <JournalPayeeField
               entry={entry}
               entries={entries}

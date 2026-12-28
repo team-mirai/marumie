@@ -14,6 +14,7 @@ import {
 
 // why: Vercel の関数が返せる本文は 4.5MB までなので、JPEG がそれに収まる大きさにする
 const VIEW_MAX_EDGE = 2000;
+const THUMBNAIL_MAX_EDGE = 320;
 
 interface RenderedDocumentPage {
   jpeg: Uint8Array;
@@ -33,6 +34,7 @@ export class RenderDocumentPageUsecase {
     version: "original" | "masked";
     imageVersion: string;
     page: number;
+    thumbnail: boolean;
   }): Promise<ResearchFundResult<RenderedDocumentPage>> {
     for (const result of [
       ResearchFundDocument.validateId(input.bookId),
@@ -59,9 +61,10 @@ export class RenderDocumentPageUsecase {
       if (!Number.isInteger(input.page) || input.page < 1 || input.page > pageCount)
         return notFound("ページが見つかりません");
       const image = await document.renderPage(input.page - 1);
+      const maxEdge = input.thumbnail ? THUMBNAIL_MAX_EDGE : VIEW_MAX_EDGE;
       return {
         status: "valid",
-        value: { jpeg: this.codec.toJpeg(this.codec.shrink(image, VIEW_MAX_EDGE)), pageCount },
+        value: { jpeg: this.codec.toJpeg(this.codec.shrink(image, maxEdge)), pageCount },
       };
     } finally {
       document.close();

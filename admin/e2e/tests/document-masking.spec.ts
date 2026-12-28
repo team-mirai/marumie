@@ -3,7 +3,7 @@ import { clickUntil } from "../helpers/interactions";
 import { closeFilter, filterOption, openFilter } from "../helpers/journal-filter";
 import { selectTarget } from "../helpers/target";
 
-test("仕訳の書類で、公開領収書でマスクした種類が分かり、位置が保存されていない書類は箇所数だけが出る", async ({
+test("詳細カードの領収書の行で、個人情報をマスクした箇所の数が分かる", async ({
   page,
 }) => {
   await page.goto("/");
@@ -12,19 +12,17 @@ test("仕訳の書類で、公開領収書でマスクした種類が分かり�
   await expect(page.getByRole("heading", { name: "仕訳の確認・編集" })).toBeVisible();
 
   const search = page.getByLabel("科目・項目・支払先で検索");
-  const documentPanel = page.getByRole("region", { name: "書類", exact: true });
+  const receipt = receiptRow(page);
 
   await search.fill("イヤホン代");
   await clickUntil(page.getByRole("row").filter({ hasText: "イヤホン代" }), (options) =>
-    expect(documentPanel).toContainText("マスク 3 箇所", options),
+    expect(receipt).toContainText("個人情報を 3 箇所マスク", options),
   );
-  await expect(documentPanel.getByText("マスク箇所：住所、電話番号", { exact: true })).toBeVisible();
 
   await search.fill("ボネクタ利用料");
   await clickUntil(page.getByRole("row").filter({ hasText: "ボネクタ利用料" }), (options) =>
-    expect(documentPanel).toContainText("マスク 2 箇所", options),
+    expect(receipt).toContainText("個人情報を 2 箇所マスク", options),
   );
-  await expect(documentPanel.getByText(/マスク箇所：/)).toHaveCount(0);
 });
 
 const PAGE_IMAGES = "**/api/research-fund/documents/*/pages/**";
@@ -49,6 +47,10 @@ async function openLedger(page: Page) {
   await expect(page.getByRole("heading", { name: "仕訳の確認・編集" })).toBeVisible();
 }
 
+const receiptRow = (page: Page) =>
+  page
+    .getByRole("region", { name: "公開ページの項目" })
+    .getByRole("region", { name: "領収書", exact: true });
 const viewer = (page: Page) => page.getByRole("dialog", { name: "領収書の確認" });
 const row = (page: Page, name: string) => page.getByRole("row").filter({ hasText: name });
 const receiptCell = (page: Page, name: string) =>
@@ -139,16 +141,25 @@ test.describe("原本と公開領収書を見比べて確認する（#2326）", 
 
     await expect(row(page, "イヤホン代")).toHaveAttribute("aria-selected", "true");
     await expect(receiptCell(page, "イヤホン代")).toHaveAttribute("title", "公開領収書 確認済み");
-    const documentPanel = page.getByRole("region", { name: "書類", exact: true });
-    await expect(documentPanel.getByText("確認済み", { exact: true })).toBeVisible();
+    const receipt = receiptRow(page);
+    await expect(receipt.getByText("公開ページに表示中", { exact: true })).toBeVisible();
+    await expect(receipt.getByText("確認済み", { exact: true })).toBeVisible();
 
-    await documentPanel.getByRole("button", { name: "拡大して比較" }).click();
+    await receipt.getByRole("button", { name: "拡大して比較" }).click();
     await dialog.getByRole("button", { name: "未確認に戻す" }).click();
     await expect(dialog.getByRole("button", { name: /^確認済みに/ })).toBeEnabled();
     await page.keyboard.press("Escape");
-    await expect(documentPanel.getByText("未確認", { exact: true })).toBeVisible();
+    await expect(receipt.getByText("未確認", { exact: true })).toBeVisible();
+    await expect(receipt.getByText("公開ページでは「準備中」と表示中", { exact: true })).toBeVisible();
 
-    await documentPanel.getByRole("button", { name: /^プレビューを押して/ }).click();
+    await receipt.getByRole("button", { name: "公開領収書を拡大して原本と見比べる" }).click();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await page
+      .getByRole("region", { name: "書類", exact: true })
+      .getByRole("button", { name: /^プレビューを押して/ })
+      .click();
     await expect(dialog).toBeVisible();
   });
 
@@ -328,12 +339,12 @@ test.describe("マスクの直したい所だけを、言葉で伝えて修正�
     await stubPageImages(page, 1);
     await openLedger(page);
 
-    const documentPanel = page.getByRole("region", { name: "書類", exact: true });
+    const receipt = receiptRow(page);
     await page.getByLabel("科目・項目・支払先で検索").fill("イヤホン代");
     await clickUntil(row(page, "イヤホン代"), (options) =>
-      expect(documentPanel).toContainText("マスク 3 箇所", options),
+      expect(receipt).toContainText("個人情報を 3 箇所マスク", options),
     );
-    await expect(documentPanel.getByRole("button", { name: /作り直す|再作成する/ })).toHaveCount(0);
+    await expect(receipt.getByRole("button", { name: /作り直す|再作成する/ })).toHaveCount(0);
 
     await clickUntil(receiptCell(page, "イヤホン代"), (options) => expect(viewer(page)).toBeVisible(options));
     const dialog = viewer(page);
@@ -411,4 +422,68 @@ test.describe("マスクの直したい所だけを、言葉で伝えて修正�
     const masked = dialog.getByRole("region", { name: "公開領収書" });
     await expect(masked.locator("[data-masking-change]")).toHaveAttribute("title", "マスクを解除：合計金額");
   });
+});
+
+test.describe("詳細カードで、領収書を公開ページの項目として見せる（#2322）", () => {
+  test("原本は上部にだけ出て、領収書の行の縮小画像はマスクした画像から作られる", async ({ page }) => {
+    await stubPageImages(page, 1);
+    await openLedger(page);
+    await clickUntil(row(page, "イヤホン代"), (options) =>
+      expect(receiptRow(page)).toContainText("個人情報を 3 箇所マスク", options),
+    );
+
+    const original = page.getByRole("region", { name: "書類", exact: true });
+    await expect(original).toContainText("原本");
+    await expect(original).toContainText("公開ページには出ません");
+    await expect(original).not.toContainText("公開領収書");
+    await expect(page.getByText("公開中は、領収書以外を編集できません", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "確認済に戻す", exact: true })).toBeVisible();
+
+    const thumbnail = receiptRow(page).getByRole("img", { name: "公開領収書の 1 ページ目" });
+    await expect(thumbnail).toBeVisible();
+    await expect(thumbnail).toHaveAttribute("src", /\/pages\/1\?.*version=masked/);
+  });
+
+  test("公開領収書がまだ無い書類は、縮小画像の代わりに空枠が出る", async ({ page }) => {
+    await stubPageImages(page, 1);
+    await openLedger(page);
+    await clickUntil(row(page, "新聞購読料").first(), (options) =>
+      expect(receiptRow(page).getByText("未作成", { exact: true })).toBeVisible(options),
+    );
+    await expect(receiptRow(page).getByTitle("公開領収書はまだありません")).toBeVisible();
+    await expect(receiptRow(page).getByRole("img")).toHaveCount(0);
+  });
+
+  for (const width of [1280, 1440]) {
+    test(`一覧の列は状態・公開領収書の順に並び、${width}px 幅で重ならない`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openLedger(page);
+      const table = page.getByRole("table", { name: "仕訳の一覧" });
+      await expect(table.getByRole("columnheader").nth(-2)).toHaveText("状態");
+      await expect(table.getByRole("columnheader").last()).toContainText("公開領収書");
+      await expect(row(page, "イヤホン代")).toBeVisible();
+
+      const overlaps = await table.getByRole("row").evaluateAll((rows) =>
+        rows.flatMap((line) => {
+          const boxes = [...line.children].flatMap((cell) => {
+            const range = document.createRange();
+            range.selectNodeContents(cell);
+            const content = range.getBoundingClientRect();
+            const box = cell.getBoundingClientRect();
+            if (content.width === 0) return [];
+            const clipped = getComputedStyle(cell).overflowX === "hidden";
+            return [
+              clipped
+                ? { left: Math.max(content.left, box.left), right: Math.min(content.right, box.right) }
+                : { left: content.left, right: content.right },
+            ];
+          });
+          return boxes.some((box, i) => i > 0 && box.left < boxes[i - 1].right - 0.5)
+            ? [line.textContent]
+            : [];
+        }),
+      );
+      expect(overlaps).toEqual([]);
+    });
+  }
 });

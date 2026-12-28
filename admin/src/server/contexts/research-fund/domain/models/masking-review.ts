@@ -50,6 +50,11 @@ export const MaskingReview = {
       : "公開ページでは「準備中」と表示しています";
   },
 
+  publicPageAppearance(state: MaskingReviewState, published: boolean): string {
+    if (state === "confirmed") return published ? "公開ページに表示中" : "公開すると表示";
+    return published ? "公開ページでは「準備中」と表示中" : "公開しても「準備中」と表示";
+  },
+
   imagesReplaced(): ResearchFundResult<never> {
     return invalidResearchFundResult(
       "imageVersion",

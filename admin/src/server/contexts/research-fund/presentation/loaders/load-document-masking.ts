@@ -109,6 +109,7 @@ export async function loadDocumentPage(
     version: "original" | "masked";
     imageVersion: string;
     page: number;
+    thumbnail: boolean;
   },
 ) {
   if (!(await requireJournalTarget(politicianId, input.bookId))) return null;

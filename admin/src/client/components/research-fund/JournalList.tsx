@@ -23,7 +23,7 @@ import {
 const statusLabels = { draft: "下書き", approved: "確認済", published: "公開中" };
 
 const columns =
-  "grid grid-cols-[36px_52px_116px_minmax(0,1fr)_130px_84px_84px_60px_64px] items-center pr-3 xl:max-[1440px]:grid-cols-[36px_52px_96px_minmax(92px,1fr)_88px_40px_84px_20px_64px]";
+  "grid grid-cols-[36px_52px_116px_minmax(0,1fr)_130px_84px_84px_64px_64px] items-center pr-3 xl:max-[1440px]:grid-cols-[36px_52px_96px_minmax(92px,1fr)_88px_40px_84px_64px_20px]";
 
 type Chip = {
   label: ReactNode;
@@ -251,14 +251,14 @@ export function JournalList({
             <th scope="col" className="text-right">
               金額
             </th>
+            <th scope="col" className="text-center">
+              状態
+            </th>
             <th scope="col" className="whitespace-nowrap text-center">
               <span className="xl:max-[1440px]:hidden">公開領収書</span>
               <span className="hidden xl:max-[1440px]:inline" title="公開領収書">
                 公
               </span>
-            </th>
-            <th scope="col" className="text-center">
-              状態
             </th>
           </tr>
         </thead>
@@ -361,6 +361,9 @@ export function JournalList({
                 >
                   ¥{entry.amount.toLocaleString("ja-JP")}
                 </td>
+                <td className="flex justify-center">
+                  <JournalStatusPill status={entry.status} />
+                </td>
                 <td
                   className="flex justify-center"
                   onClick={(event) => {
@@ -373,9 +376,6 @@ export function JournalList({
                     masking={masking}
                     onOpen={() => onOpenReceipt(entry)}
                   />
-                </td>
-                <td className="flex justify-center">
-                  <JournalStatusPill status={entry.status} />
                 </td>
               </tr>
             );

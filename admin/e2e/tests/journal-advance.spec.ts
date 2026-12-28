@@ -52,10 +52,11 @@ test("立替者の入力→一括設定→確認済→一括精算、未精算�
   await clickUntil(meeting, (options) =>
     expect(page.getByLabel("項目名", { exact: true })).toHaveValue("会議室の利用料", options),
   );
-  const publicGroup = page.getByRole("region", { name: "公開される内容" });
+  const publicGroup = page.getByRole("region", { name: "公開ページの項目" });
   const officeGroup = page.getByRole("region", { name: "事務所内の管理" });
   await expect(publicGroup.getByLabel("項目名", { exact: true })).toBeVisible();
   await expect(publicGroup.getByLabel("立替者", { exact: true })).toHaveCount(0);
+  await expect(publicGroup.getByRole("region", { name: "領収書", exact: true })).toContainText("書類なし");
   await expect(officeGroup.getByLabel("立替者", { exact: true })).toBeVisible();
   await expect(officeGroup.getByLabel("備考", { exact: true })).toBeVisible();
   await expect(officeGroup.getByLabel("項目名", { exact: true })).toHaveCount(0);

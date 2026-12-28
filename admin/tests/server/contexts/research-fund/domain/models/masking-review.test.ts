@@ -87,3 +87,16 @@ describe("MaskingReview.publicPageNotice（#2320）", () => {
     expect(MaskingReview.publicPageNotice("unconfirmed", false)).toBeNull();
   });
 });
+
+describe("MaskingReview.publicPageAppearance（#2322）", () => {
+  it.each([
+    ["公開中・確認済み", "confirmed", true, "公開ページに表示中"],
+    ["公開中・未確認", "unconfirmed", true, "公開ページでは「準備中」と表示中"],
+    ["公開中・失敗", "failed", true, "公開ページでは「準備中」と表示中"],
+    ["公開前・確認済み", "confirmed", false, "公開すると表示"],
+    ["公開前・未作成", "pending", false, "公開しても「準備中」と表示"],
+    ["公開前・修正中", "revising", false, "公開しても「準備中」と表示"],
+  ] as const)("%s", (_label, state, published, expected) => {
+    expect(MaskingReview.publicPageAppearance(state, published)).toBe(expected);
+  });
+});
