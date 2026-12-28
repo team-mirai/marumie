@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { clickUntil, clickBulkAction } from "../helpers/interactions";
 import {
   clearFilter,
@@ -12,6 +12,19 @@ import { selectTarget, targetRow } from "../helpers/target";
 
 const YEAR = new Date().getFullYear() - 1;
 const dotted = (isoDate: string) => isoDate.replaceAll("-", ".");
+
+async function expectArrowKeysKeepSelection(page: Page) {
+  const selected = page.locator('tr[aria-selected="true"]');
+  const entryId = await selected.getAttribute("data-entry-id");
+  expect(entryId).not.toBeNull();
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  });
+  for (const key of ["ArrowDown", "ArrowUp"]) {
+    await page.keyboard.press(key);
+    await expect(selected).toHaveAttribute("data-entry-id", entryId ?? "");
+  }
+}
 
 test("立替者の入力→一括設定→確認済→一括精算、未精算の絞り込みと集計", async ({ page }) => {
   const name = `e2e-advance-${Date.now()}`;
@@ -76,6 +89,8 @@ test("立替者の入力→一括設定→確認済→一括精算、未精算�
   await expect(page.getByRole("button", { name: "まとめて精算" })).toHaveCount(0);
   await clickBulkAction(page, "立替者をまとめて設定");
   const assignDialog = page.getByRole("dialog");
+  await expect(assignDialog).toBeVisible();
+  await expectArrowKeysKeepSelection(page);
   await assignDialog.getByLabel("立替者", { exact: true }).fill("秘書B");
   await assignDialog.getByRole("button", { name: "設定する" }).click();
   await expect(page.getByText("2件の立替者を「秘書B」にしました")).toBeVisible();
@@ -101,6 +116,7 @@ test("立替者の入力→一括設定→確認済→一括精算、未精算�
   await expect(settleDialog).toContainText("選択中の2件の立替");
   await expect(settleDialog).toContainText("秘書B：¥5,000");
   await expect(settleDialog).toContainText("（2件）");
+  await expectArrowKeysKeepSelection(page);
   const settledAt = `${YEAR}-09-30`;
   await settleDialog.getByLabel("精算日").fill(settledAt);
   await settleDialog.getByRole("button", { name: "精算済にする" }).click();

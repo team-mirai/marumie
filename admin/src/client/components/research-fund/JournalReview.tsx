@@ -172,6 +172,8 @@ export function JournalReview({
         edit.creating ||
         reread.rereading ||
         payee.linkingChecked ||
+        advance.assigning ||
+        advance.settling ||
         status.discarding ||
         status.discardingChecked ||
         status.unpublishing ||
