@@ -95,7 +95,7 @@ export function ReceiptReviewDialog({
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !pending && onClose()}>
       <DialogContent
         aria-describedby={undefined}
         className="flex h-[94vh] w-[min(1440px,96vw)] max-w-none flex-col gap-2.5 p-4 sm:max-w-none"

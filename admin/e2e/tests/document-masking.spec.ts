@@ -73,7 +73,7 @@ async function resetToUnconfirmed(page: Page, name: string) {
   const undo = viewer(page).getByRole("button", { name: "未確認に戻す" });
   await expect(next.or(undo)).toBeVisible();
   if (await undo.isVisible()) await undo.click();
-  await expect(next).toBeVisible();
+  await expect(next).toBeEnabled();
   await page.keyboard.press("Escape");
   await expect(viewer(page)).toHaveCount(0);
 }
@@ -157,7 +157,7 @@ test.describe("原本と公開領収書を見比べて確認する（#2326）", 
 
     await documentPanel.getByRole("button", { name: "拡大して比較" }).click();
     await dialog.getByRole("button", { name: "未確認に戻す" }).click();
-    await expect(dialog.getByRole("button", { name: /^確認済みに/ })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: /^確認済みに/ })).toBeEnabled();
     await page.keyboard.press("Escape");
     await expect(documentPanel.getByText("未確認", { exact: true })).toBeVisible();
 
@@ -182,6 +182,65 @@ test.describe("原本と公開領収書を見比べて確認する（#2326）", 
     await expect(confirm).toBeEnabled();
   });
 
+  test("画像を表示できないうちは確認済みにできず、読み直すと確認済みにできる", async ({ page }) => {
+    await stubPageImages(page, 1);
+    await openLedger(page);
+    await resetToUnconfirmed(page, "イヤホン代");
+    await page.route(PAGE_IMAGES, (route) =>
+      route.fulfill({
+        contentType: "image/jpeg",
+        headers: { "X-Page-Count": "1" },
+        body: "broken",
+      }),
+    );
+    await receiptCell(page, "イヤホン代").click();
+    const dialog = viewer(page);
+    const confirm = dialog.getByRole("button", { name: /^確認済みに/ });
+
+    await expect(dialog.getByText("書類の画像を表示できませんでした")).toHaveCount(2);
+    await expect(confirm).toBeDisabled();
+
+    await stubPageImages(page, 1);
+    for (const name of ["原本", "公開領収書"]) {
+      const pane = dialog.getByRole("region", { name });
+      await pane.getByRole("button", { name: "読み直す" }).click();
+      await expect(pane.getByRole("img", { name })).toBeVisible();
+    }
+    await expect(confirm).toBeEnabled();
+  });
+
+  test("確認済みにする処理の途中では閉じず、終わると次の領収書へ移る", async ({ page }) => {
+    await stubPageImages(page, 1);
+    await openLedger(page);
+    await resetToUnconfirmed(page, "イヤホン代");
+    await receiptCell(page, "イヤホン代").click();
+    const dialog = viewer(page);
+    const confirm = dialog.getByRole("button", { name: "確認済みにして次へ" });
+    await expect(confirm).toBeEnabled();
+
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/*", async (route) => {
+      if (route.request().method() === "POST") await held;
+      await route.fallback();
+    });
+    await confirm.click();
+    await expect(confirm).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeVisible();
+    release();
+
+    await expect(dialog.getByText("イヤホン代", { exact: true })).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "前の領収書" }).click();
+    await dialog.getByRole("button", { name: "未確認に戻す" }).click();
+    await expect(confirm).toBeEnabled();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+  });
+
   test("公開領収書がまだ無い書類は、状態だけが出て確認済みにできない", async ({ page }) => {
     await stubPageImages(page, 1);
     await openLedger(page);
@@ -196,12 +255,31 @@ test.describe("原本と公開領収書を見比べて確認する（#2326）", 
   });
 
   test("一括の作り直しの確認ダイアログに、未確認に戻る枚数が出る", async ({ page }) => {
+    await stubPageImages(page, 1);
+    await openLedger(page);
+    await resetToUnconfirmed(page, "ボネクタ利用料");
+    await resetToUnconfirmed(page, "イヤホン代");
+    await receiptCell(page, "イヤホン代").click();
+    const review = viewer(page);
+    await review.getByRole("button", { name: "確認済みにして次へ" }).click();
+    await expect(review.getByText("イヤホン代", { exact: true })).toHaveCount(0);
+    await expect(review.getByRole("button", { name: "前の領収書" })).toBeEnabled();
+    await page.keyboard.press("Escape");
+    await expect(review).toHaveCount(0);
+    await expect(receiptCell(page, "イヤホン代")).toHaveAttribute("title", "公開領収書 確認済み");
+
     await page.goto("/politicians");
     const dialog = page.getByRole("dialog");
     await clickUntil(page.getByRole("button", { name: "一括で作り直す" }), (options) =>
       expect(dialog).toBeVisible(options),
     );
-    await expect(dialog.getByText(/^確認済みの公開領収書\d+枚は、未確認に戻ります。$/)).toBeVisible();
+    await expect(
+      dialog.getByText("確認済みの公開領収書1枚は、未確認に戻ります。", { exact: true }),
+    ).toBeVisible();
+    await expect(dialog.getByRole("heading")).not.toHaveText(/^1件/);
+
+    await openLedger(page);
+    await resetToUnconfirmed(page, "イヤホン代");
   });
 
   test.describe("担当外の議員室を見る人", () => {

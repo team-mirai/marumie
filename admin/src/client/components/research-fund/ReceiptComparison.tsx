@@ -24,7 +24,9 @@ import {
 const ZOOMS = [1, 1.5, 2, 3];
 
 type PageImage =
-  { status: "loading" } | { status: "ready"; src: string } | { status: "error"; message: string };
+  | { status: "loading" }
+  | { status: "ready"; src: string; displayed: boolean }
+  | { status: "error"; message: string };
 
 const DOCUMENT_MISSING: PageImage = { status: "error", message: "書類が見つかりません" };
 
@@ -58,7 +60,7 @@ function useDocumentPage(url: string | null) {
         setLoaded({
           url: target,
           attempt,
-          image: { status: "ready", src },
+          image: { status: "ready", src, displayed: false },
           pageCount: Number(response.headers.get("X-Page-Count")) || 1,
         });
       } catch {
@@ -73,8 +75,15 @@ function useDocumentPage(url: string | null) {
   }, [url, attempt]);
   const current = loaded !== null && loaded.url === url && loaded.attempt === attempt;
   const image: PageImage = current ? loaded.image : { status: "loading" };
+  const settle = (src: string, next: PageImage) =>
+    setLoaded((old) =>
+      old?.image.status === "ready" && old.image.src === src ? { ...old, image: next } : old,
+    );
   return {
     image,
+    onDisplayed: (src: string) => settle(src, { status: "ready", src, displayed: true }),
+    onBroken: (src: string) =>
+      settle(src, { status: "error", message: "書類の画像を表示できませんでした" }),
     pageCount: loaded?.pageCount ?? 0,
     retry: () => setAttempt((value) => value + 1),
   };
@@ -111,7 +120,7 @@ export function ReceiptComparison({
   const masked = useDocumentPage(maskedAvailable ? urlOf("masked") : null);
   const pageCount = Math.max(original.pageCount, masked.pageCount);
   const sawLastPage =
-    original.image.status === "ready" && masked.image.status === "ready" && page === pageCount;
+    isDisplayed(original.image) && isDisplayed(masked.image) && page === pageCount;
   const regions = maskedAvailable ? (masking?.regions ?? null) : null;
 
   useEffect(() => {
@@ -210,6 +219,8 @@ export function ReceiptComparison({
             image={masking === undefined ? DOCUMENT_MISSING : original.image}
             zoom={zoom}
             regions={regions?.filter((region) => region.page === page) ?? []}
+            onDisplayed={original.onDisplayed}
+            onBroken={original.onBroken}
             onRetry={original.retry}
           />
         </ComparisonPane>
@@ -225,6 +236,8 @@ export function ReceiptComparison({
               image={masked.image}
               zoom={zoom}
               regions={[]}
+              onDisplayed={masked.onDisplayed}
+              onBroken={masked.onBroken}
               onRetry={masked.retry}
             />
           ) : (
@@ -234,6 +247,10 @@ export function ReceiptComparison({
       </div>
     </div>
   );
+}
+
+function isDisplayed(image: PageImage): boolean {
+  return image.status === "ready" && image.displayed;
 }
 
 function scaled(position: number, max: number, otherMax: number): number {
@@ -297,12 +314,16 @@ function PageView({
   image,
   zoom,
   regions,
+  onDisplayed,
+  onBroken,
   onRetry,
 }: {
   label: string;
   image: PageImage;
   zoom: number;
   regions: readonly DocumentMaskingRegion[];
+  onDisplayed: (src: string) => void;
+  onBroken: (src: string) => void;
   onRetry: () => void;
 }) {
   const router = useRouter();
@@ -335,7 +356,13 @@ function PageView({
     );
   return (
     <div className="relative" style={{ width: `${zoom * 100}%` }}>
-      <img src={image.src} alt={label} className="block w-full" />
+      <img
+        src={image.src}
+        alt={label}
+        className="block w-full"
+        onLoad={() => onDisplayed(image.src)}
+        onError={() => onBroken(image.src)}
+      />
       {regions.map((region, index) => (
         <span
           key={`${index}:${region.label}`}
