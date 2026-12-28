@@ -111,13 +111,22 @@ export class ReceiptMaskingService {
     page: RasterImage,
     index: number,
   ): Promise<PageText> {
-    const embedded = await source.readEmbeddedText(index);
-    if (PageTextPolicy.isEmbeddedTextUsable(embedded)) return embedded;
-    try {
-      return await this.reader.read(page);
-    } catch (error) {
-      throw new Error(`Failed to read text on page ${index + 1}: ${errorMessage(error)}`);
-    }
+    return await readPageText(this.reader, source, page, index);
+  }
+}
+
+export async function readPageText(
+  reader: PageTextReader,
+  source: RasterDocument,
+  page: RasterImage,
+  index: number,
+): Promise<PageText> {
+  const embedded = await source.readEmbeddedText(index);
+  if (PageTextPolicy.isEmbeddedTextUsable(embedded)) return embedded;
+  try {
+    return await reader.read(page);
+  } catch (error) {
+    throw new Error(`Failed to read text on page ${index + 1}: ${errorMessage(error)}`);
   }
 }
 

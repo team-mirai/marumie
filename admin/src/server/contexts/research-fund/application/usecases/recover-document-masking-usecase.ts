@@ -1,5 +1,6 @@
 import "server-only";
 import { DocumentMaskingPolicy } from "@/server/contexts/research-fund/domain/models/document-masking";
+import { MaskingRevisionPolicy } from "@/server/contexts/research-fund/domain/models/masking-revision";
 import type { DocumentMaskingQueue } from "@/server/contexts/research-fund/domain/repositories/document-masking-queue.interface";
 import type { DocumentMaskingRepository } from "@/server/contexts/research-fund/domain/repositories/document-masking-repository.interface";
 
@@ -44,6 +45,11 @@ export class RecoverDocumentMaskingUsecase {
     let retried = 0;
     let failedStale = 0;
     for (const document of stalled) {
+      if (document.revisionInstruction !== null) {
+        const revision = MaskingRevisionPolicy.stalled(document.revisionInstruction);
+        if (await this.repository.releaseRevision(document, revision)) failedStale += 1;
+        continue;
+      }
       const destination = DocumentMaskingPolicy.stalledDestination(document.error);
       if (!(await this.repository.release(document, destination))) continue;
       if (destination.status === "failed") failedStale += 1;

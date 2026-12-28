@@ -11,6 +11,7 @@ const masking = (overrides: Partial<DocumentMasking>): DocumentMasking => ({
   instruction: null,
   imageVersion: "v1",
   confirmation: null,
+  revision: null,
   ...overrides,
 });
 const confirmation = { confirmedAt: "2026-12-28T00:00:00.000Z", confirmedBy: null };
@@ -24,6 +25,13 @@ describe("MaskingReview.stateOf", () => {
     ["失敗", masking({ status: "failed" }), "failed"],
     ["作成済みなのにファイルが無い", masking({ hasMaskedVersion: false }), "pending"],
     ["状態が無い", undefined, "pending"],
+    [
+      "マスク箇所の修正待ち（修正前の公開領収書が残っている）",
+      masking({ status: "pending", revision: { instruction: "i", outcome: { kind: "requested" } } }),
+      "revising",
+    ],
+    ["マスク箇所の修正中", masking({ status: "running", revision: { instruction: "i", outcome: { kind: "requested" } } }), "revising"],
+    ["修正を終えて未確認", masking({ revision: { instruction: "i", outcome: { kind: "unresolved" } } }), "unconfirmed"],
   ])("%s", (_, target, expected) => {
     expect(MaskingReview.stateOf(target)).toBe(expected);
   });

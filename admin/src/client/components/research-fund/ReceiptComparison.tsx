@@ -20,6 +20,10 @@ import {
   type DocumentMaskingRegion,
   DocumentMaskingRegionPolicy,
 } from "@/server/contexts/research-fund/domain/models/masking-region";
+import {
+  type MaskingRevisionChange,
+  MaskingRevisionPolicy,
+} from "@/server/contexts/research-fund/domain/models/masking-revision";
 
 const ZOOMS = [1, 1.5, 2, 3];
 
@@ -94,12 +98,16 @@ export function ReceiptComparison({
   documentId,
   masking,
   unavailable,
+  maskedNote = null,
+  changes = [],
   onViewed,
 }: {
   target: { politicianId: string; bookId: string };
   documentId: string;
   masking: DocumentMasking | undefined;
   unavailable: ReactNode;
+  maskedNote?: string | null;
+  changes?: readonly MaskingRevisionChange[];
   onViewed: () => void;
 }) {
   const [page, setPage] = useState(1);
@@ -219,6 +227,7 @@ export function ReceiptComparison({
             image={masking === undefined ? DOCUMENT_MISSING : original.image}
             zoom={zoom}
             regions={regions?.filter((region) => region.page === page) ?? []}
+            changes={[]}
             onDisplayed={original.onDisplayed}
             onBroken={original.onBroken}
             onRetry={original.retry}
@@ -226,6 +235,7 @@ export function ReceiptComparison({
         </ComparisonPane>
         <ComparisonPane
           label="公開領収書"
+          note={maskedNote}
           href={maskedAvailable ? researchFundDocumentUrl(target, documentId, "masked") : null}
           scrollRef={maskedRef}
           onScroll={(source) => follow(source, originalRef.current)}
@@ -236,6 +246,7 @@ export function ReceiptComparison({
               image={masked.image}
               zoom={zoom}
               regions={[]}
+              changes={changes.filter((change) => change.region.page === page)}
               onDisplayed={masked.onDisplayed}
               onBroken={masked.onBroken}
               onRetry={masked.retry}
@@ -265,12 +276,14 @@ function describeRegions(regions: readonly DocumentMaskingRegion[] | null): stri
 
 function ComparisonPane({
   label,
+  note = null,
   href,
   scrollRef,
   onScroll,
   children,
 }: {
   label: string;
+  note?: string | null;
   href: string | null;
   scrollRef: RefObject<HTMLElement | null>;
   onScroll: (source: HTMLElement) => void;
@@ -282,6 +295,11 @@ function ComparisonPane({
         <span className="rounded-full border border-primary-active bg-accent px-2.5 py-0.5 font-bold text-accent-foreground">
           {label}
         </span>
+        {note !== null && (
+          <span className="rounded-full border border-ring px-2.5 py-0.5 font-bold text-accent-foreground">
+            {note}
+          </span>
+        )}
         {href !== null && (
           <a
             href={href}
@@ -314,6 +332,7 @@ function PageView({
   image,
   zoom,
   regions,
+  changes,
   onDisplayed,
   onBroken,
   onRetry,
@@ -322,6 +341,7 @@ function PageView({
   image: PageImage;
   zoom: number;
   regions: readonly DocumentMaskingRegion[];
+  changes: readonly MaskingRevisionChange[];
   onDisplayed: (src: string) => void;
   onBroken: (src: string) => void;
   onRetry: () => void;
@@ -369,16 +389,29 @@ function PageView({
           title={region.label}
           data-masking-region
           className="absolute border-2 border-primary"
-          style={{
-            left: `${region.x * 100}%`,
-            top: `${region.y * 100}%`,
-            width: `${region.width * 100}%`,
-            height: `${region.height * 100}%`,
-          }}
+          style={regionStyle(region)}
+        />
+      ))}
+      {changes.map((change, index) => (
+        <span
+          key={`change:${index}`}
+          title={MaskingRevisionPolicy.describeChange(change)}
+          data-masking-change={change.action}
+          className="absolute border-2 border-dashed border-destructive"
+          style={regionStyle(change.region)}
         />
       ))}
     </div>
   );
+}
+
+function regionStyle(region: DocumentMaskingRegion) {
+  return {
+    left: `${region.x * 100}%`,
+    top: `${region.y * 100}%`,
+    width: `${region.width * 100}%`,
+    height: `${region.height * 100}%`,
+  };
 }
 
 function Centered({ children }: { children: ReactNode }) {

@@ -4,6 +4,7 @@ import type { MaskingReviewState } from "@/server/contexts/research-fund/domain/
 
 const STATE_STYLES: Record<Exclude<MaskingReviewState, "confirmed">, string> = {
   unconfirmed: "border-destructive text-destructive",
+  revising: "border-ring text-accent-foreground",
   pending: "border-border-soft text-muted-foreground",
   running: "border-ring text-accent-foreground",
   failed: "border-destructive bg-destructive text-white",

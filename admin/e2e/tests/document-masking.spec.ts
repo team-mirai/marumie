@@ -289,3 +289,100 @@ test.describe("原本と公開領収書を見比べて確認する（#2326）", 
     });
   });
 });
+
+test.describe("マスクの直したい所だけを、言葉で伝えて修正する（#2321）", () => {
+  async function openMisakiLedger(page: Page) {
+    await page.goto("/");
+    await selectTarget(page, "サンプル 美咲", 2026);
+    await page.getByRole("link", { name: "仕訳の確認・編集" }).click();
+    await expect(page.getByRole("heading", { name: "仕訳の確認・編集" })).toBeVisible();
+  }
+
+  test("修正内容の入力欄はキャンセルと Esc で元に戻り、詳細カードには作り直しのボタンが無い", async ({ page }) => {
+    await stubPageImages(page, 1);
+    await openLedger(page);
+
+    const documentPanel = page.getByRole("region", { name: "書類", exact: true });
+    await page.getByLabel("科目・項目・支払先で検索").fill("イヤホン代");
+    await clickUntil(row(page, "イヤホン代"), (options) =>
+      expect(documentPanel).toContainText("マスク 3 箇所", options),
+    );
+    await expect(documentPanel.getByRole("button", { name: /作り直す|再作成する/ })).toHaveCount(0);
+
+    await clickUntil(receiptCell(page, "イヤホン代"), (options) => expect(viewer(page)).toBeVisible(options));
+    const dialog = viewer(page);
+    const input = dialog.getByRole("textbox", { name: "修正内容" });
+
+    await dialog.getByRole("button", { name: "マスク箇所を修正する" }).click();
+    await expect(input).toBeFocused();
+    await expect(input).toHaveAttribute("placeholder", "例：宿泊者の住所をマスクする。合計金額のマスクを解除する");
+    await expect(dialog.getByRole("button", { name: /^修正/ })).toBeDisabled();
+    await input.fill("合計金額のマスクを解除する");
+    await page.keyboard.press("Escape");
+    await expect(input).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "前の領収書" })).toBeVisible();
+
+    await dialog.getByRole("button", { name: "マスク箇所を修正する" }).click();
+    await expect(input).toHaveValue("");
+    await dialog.getByRole("button", { name: "キャンセル" }).click();
+    await expect(input).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: "マスク箇所を修正する" })).toBeVisible();
+  });
+
+  test("位置が保存されていない公開領収書は、先に作り直しが要ると伝え、その場で作り直せる", async ({ page }) => {
+    await stubPageImages(page, 1);
+    await openLedger(page);
+    await clickUntil(receiptCell(page, "ボネクタ利用料"), (options) => expect(viewer(page)).toBeVisible(options));
+    const dialog = viewer(page);
+
+    await dialog.getByRole("button", { name: "マスク箇所を修正する" }).click();
+    await expect(dialog.getByRole("alert")).toHaveText(
+      "この公開領収書はマスク箇所の位置が保存されていないため、修正する前に作り直す必要があります",
+    );
+    await expect(dialog.getByRole("textbox", { name: "修正内容" })).toHaveCount(0);
+    await dialog.getByRole("button", { name: "作り直す" }).click();
+    await expect(page.getByRole("dialog", { name: "公開領収書を作り直しますか？" })).toBeVisible();
+  });
+
+  test("修正を送ると修正中になり、修正前の公開領収書が表示付きで見られる", async ({ page }) => {
+    await stubPageImages(page, 1);
+    await openMisakiLedger(page);
+    await clickUntil(receiptCell(page, "書籍代"), (options) => expect(viewer(page)).toBeVisible(options));
+    const dialog = viewer(page);
+    await expect(dialog.getByText("書籍代", { exact: true })).toBeVisible();
+
+    const revise = dialog.getByRole("button", { name: "マスク箇所を修正する" });
+    // why: CI は失敗したテストをやり直すので、前の試行で送った修正が残っていても続けられるようにする
+    if (await revise.isVisible()) {
+      await revise.click();
+      await dialog.getByRole("textbox", { name: "修正内容" }).fill("合計金額のマスクを解除する");
+      await dialog.getByRole("button", { name: /^修正(して次へ|する)$/ }).click();
+      await expect(dialog.getByRole("textbox", { name: "修正内容" })).toHaveCount(0);
+    }
+    await expect(dialog.getByText(/^修正中 \d+ 枚$/)).toBeVisible();
+    if (!(await dialog.getByText("書籍代", { exact: true }).isVisible()))
+      await dialog.getByRole("button", { name: "前の領収書" }).click();
+
+    await expect(dialog.getByText("書籍代", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("修正中・修正前を表示", { exact: true })).toBeVisible();
+    await expect(dialog.getByRole("img", { name: "公開領収書" })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "マスク箇所を修正する" })).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: /^確認済みに/ })).toBeDisabled();
+  });
+
+  test("修正が終わった公開領収書は未確認に戻り、伝えた内容と変わった箇所が枠付きで出る", async ({ page }) => {
+    await stubPageImages(page, 1);
+    await openMisakiLedger(page);
+    await expect(receiptCell(page, "チラシ印刷代")).toHaveAttribute("title", "公開領収書 未確認");
+    await clickUntil(receiptCell(page, "チラシ印刷代"), (options) => expect(viewer(page)).toBeVisible(options));
+    const dialog = viewer(page);
+    const result = dialog.getByRole("region", { name: "マスク箇所の修正" });
+
+    await expect(result.getByText("修正済み・再確認", { exact: true })).toBeVisible();
+    await expect(result).toContainText("伝えた内容 合計金額のマスクを解除する");
+    await expect(result.getByText("マスクを解除：合計金額", { exact: true })).toBeVisible();
+    const masked = dialog.getByRole("region", { name: "公開領収書" });
+    await expect(masked.locator("[data-masking-change]")).toHaveAttribute("title", "マスクを解除：合計金額");
+  });
+});

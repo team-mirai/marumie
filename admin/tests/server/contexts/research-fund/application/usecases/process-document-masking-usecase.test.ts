@@ -15,11 +15,12 @@ const DOCUMENT: ClaimedMaskingDocument = {
   mime: "application/pdf",
   instruction: null,
   startedAt: STARTED_AT,
+  revision: null,
 };
 
 describe("ProcessDocumentMaskingUsecase", () => {
   const repository: jest.Mocked<DocumentMaskingRepository> = {
-    findImages: jest.fn(), confirm: jest.fn(), unconfirm: jest.fn(), countConfirmed: jest.fn(), findMaskedKey: jest.fn(),
+    findImages: jest.fn(), findRevisable: jest.fn(), requestRevision: jest.fn(), settleRevision: jest.fn(), releaseRevision: jest.fn(), confirm: jest.fn(), unconfirm: jest.fn(), countConfirmed: jest.fn(), findMaskedKey: jest.fn(),
     listByBook: jest.fn(),
     countUnfinished: jest.fn(),
     countByStatus: jest.fn(),
@@ -38,8 +39,9 @@ describe("ProcessDocumentMaskingUsecase", () => {
     remove: jest.fn(),
   };
   const masking = { mask: jest.fn() };
+  const reviser = { revise: jest.fn() };
   const queue = { enabled: true, notify: jest.fn() };
-  const usecase = new ProcessDocumentMaskingUsecase(repository, storage, masking, queue);
+  const usecase = new ProcessDocumentMaskingUsecase(repository, storage, masking, queue, reviser);
   const masked = new Uint8Array([9, 9]);
   const regions = [{ page: 1, x: 0.1, y: 0.2, width: 0.3, height: 0.05, label: "住所" as const }];
 
@@ -221,5 +223,90 @@ describe("ProcessDocumentMaskingUsecase", () => {
 
     expect(masking.mask).not.toHaveBeenCalled();
     expect(repository.fail).toHaveBeenCalledWith(DOCUMENT, "原本がありません");
+  });
+
+  describe("マスク箇所の修正", () => {
+    const current = [
+      { page: 1, x: 0.1, y: 0.1, width: 0.2, height: 0.05, label: "住所" as const },
+      { page: 1, x: 0.5, y: 0.8, width: 0.2, height: 0.05, label: "個人情報" as const },
+    ];
+    const REVISING: ClaimedMaskingDocument = {
+      ...DOCUMENT,
+      instruction: "最初の作成で添えた指示",
+      revision: { instruction: "合計金額のマスクを解除する", regions: current },
+    };
+    const change = { action: "unmask" as const, item: "合計金額", region: current[1] };
+
+    beforeEach(() => repository.claimNext.mockResolvedValue(REVISING));
+
+    it("今のマスク箇所と修正内容を渡し、変わった箇所を記録して公開領収書を置き換える", async () => {
+      reviser.revise.mockResolvedValue({
+        kind: "applied",
+        bytes: masked,
+        mime: "application/pdf",
+        regions: [current[0]],
+        changes: [change],
+      });
+      repository.complete.mockResolvedValue({ recorded: true, replacedKey: "old-masked" });
+
+      const result = await usecase.execute();
+
+      expect(masking.mask).not.toHaveBeenCalled();
+      expect(reviser.revise).toHaveBeenCalledWith({
+        bytes: new Uint8Array([1, 2]),
+        mime: "application/pdf",
+        regions: current,
+        instruction: "合計金額のマスクを解除する",
+      });
+      expect(repository.complete).toHaveBeenCalledWith({
+        claimed: REVISING,
+        maskedKey: "masked-key",
+        regions: [current[0]],
+        revision: {
+          instruction: "合計金額のマスクを解除する",
+          outcome: { kind: "applied", changes: [change] },
+        },
+      });
+      expect(storage.remove).toHaveBeenCalledWith("old-masked");
+      expect(result).toEqual({ processed: 1, succeeded: 1, failed: 0, remaining: 0 });
+    });
+
+    it("修正箇所を特定できなければ、公開領収書を置き換えずにそのことを記録する", async () => {
+      reviser.revise.mockResolvedValue({ kind: "unresolved" });
+
+      await usecase.execute();
+
+      expect(storage.upload).not.toHaveBeenCalled();
+      expect(repository.complete).not.toHaveBeenCalled();
+      expect(repository.settleRevision).toHaveBeenCalledWith(REVISING, {
+        instruction: "合計金額のマスクを解除する",
+        outcome: { kind: "unresolved" },
+      });
+    });
+
+    it("修正に失敗したら、前の公開領収書を残して理由を記録する（失敗の状態にはしない）", async () => {
+      reviser.revise.mockRejectedValue(new Error("Failed to revise masking on page 1: timeout"));
+
+      const result = await usecase.execute();
+
+      expect(repository.fail).not.toHaveBeenCalled();
+      expect(repository.settleRevision).toHaveBeenCalledWith(REVISING, {
+        instruction: "合計金額のマスクを解除する",
+        outcome: { kind: "failed", reason: "Failed to revise masking on page 1: timeout" },
+      });
+      expect(result.failed).toBe(1);
+    });
+
+    it("位置が保存されていなければ、原本を取り出さずに失敗として記録する", async () => {
+      repository.claimNext.mockResolvedValue({
+        ...REVISING,
+        revision: { instruction: "合計金額のマスクを解除する", regions: null },
+      });
+
+      await usecase.execute();
+
+      expect(storage.download).not.toHaveBeenCalled();
+      expect(repository.settleRevision.mock.calls[0][1].outcome.kind).toBe("failed");
+    });
   });
 });

@@ -1,0 +1,154 @@
+import { ReceiptMaskingRevisionService } from "@/server/contexts/research-fund/application/services/receipt-masking-revision-service";
+import type { DocumentMaskingRegion, RasterImage } from "@/server/contexts/research-fund/domain/models/masking-region";
+import type { PageText, TextChar } from "@/server/contexts/research-fund/domain/models/page-text";
+import type { DocumentRasterCodec } from "@/server/contexts/research-fund/domain/repositories/document-raster-codec.interface";
+import type {
+  MaskingRevisionAdvisor,
+  MaskingRevisionAnswer,
+} from "@/server/contexts/research-fund/domain/repositories/masking-revision-advisor.interface";
+import type { PageTextReader } from "@/server/contexts/research-fund/domain/repositories/page-text-reader.interface";
+
+const WIDTH = 200;
+const HEIGHT = 100;
+
+function line(text: string, y: number): { chars: TextChar[] } {
+  return {
+    chars: Array.from(text, (char, index) => ({ text: char, box: { x: 10 + index * 8, y, width: 8, height: 10 } })),
+  };
+}
+
+const TEXT: PageText = {
+  lines: [line("宿泊者 東京都架空区1-2-3", 10), line("合計金額 12,345円", 40), line("担当 山田太郎", 70)],
+};
+
+const ADDRESS: DocumentMaskingRegion = { page: 1, x: 0.25, y: 0.125, width: 0.5, height: 0.125, label: "住所" };
+const AMOUNT: DocumentMaskingRegion = { page: 1, x: 0.5, y: 0.375, width: 0.25, height: 0.125, label: "個人情報" };
+
+function fakeCodec() {
+  const written: RasterImage[][] = [];
+  const codec: DocumentRasterCodec = {
+    open: async () => ({
+      pageCount: 1,
+      renderPage: async () => ({ width: WIDTH, height: HEIGHT, rgba: new Uint8Array(WIDTH * HEIGHT * 4).fill(255) }),
+      readEmbeddedText: async () => TEXT,
+      close: () => {},
+    }),
+    shrink: (image) => image,
+    toJpeg: (image) => image.rgba.slice(),
+    createImagePdf: async () => {
+      const pages: RasterImage[] = [];
+      written.push(pages);
+      return {
+        addPage: async (page) => {
+          pages.push(page);
+        },
+        save: async () => new Uint8Array([1]),
+      };
+    },
+  };
+  return { codec, written };
+}
+
+const unusedReader: PageTextReader = {
+  read: async () => {
+    throw new Error("OCR should not be used");
+  },
+};
+
+function advisorAnswering(...answers: MaskingRevisionAnswer[]) {
+  const advise = jest.fn<ReturnType<MaskingRevisionAdvisor["advise"]>, Parameters<MaskingRevisionAdvisor["advise"]>>();
+  for (const answer of answers) advise.mockResolvedValueOnce(answer);
+  return { advise };
+}
+
+function isBlack(image: RasterImage, x: number, y: number): boolean {
+  const offset = (y * image.width + x) * 4;
+  return image.rgba[offset] === 0 && image.rgba[offset + 1] === 0 && image.rgba[offset + 2] === 0;
+}
+
+const document = { bytes: new Uint8Array([0]), mime: "application/pdf" as const };
+
+describe("ReceiptMaskingRevisionService", () => {
+  it("原本・今の公開領収書・今のマスク箇所の一覧・修正内容を AI に渡す", async () => {
+    const { codec } = fakeCodec();
+    const advisor = advisorAnswering({ unmask: [{ id: 2, item: "合計金額" }], mask: [] });
+    const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisor);
+
+    await service.revise({ ...document, regions: [ADDRESS, AMOUNT], instruction: "合計金額のマスクを解除する" });
+
+    const input = advisor.advise.mock.calls[0][0];
+    expect(input.instruction).toBe("合計金額のマスクを解除する");
+    expect(input.lines).toEqual(["宿泊者 東京都架空区1-2-3", "合計金額 12,345円", "担当 山田太郎"]);
+    expect(input.regions).toEqual([
+      { id: 1, x: 50, y: 12, width: 100, height: 13, label: "住所" },
+      { id: 2, x: 100, y: 37, width: 50, height: 13, label: "個人情報" },
+    ]);
+    expect(input.original).not.toEqual(input.masked);
+  });
+
+  it("指示した箇所だけを解除し、指示していない箇所は位置も種類も変えない", async () => {
+    const { codec, written } = fakeCodec();
+    const advisor = advisorAnswering({ unmask: [{ id: 2, item: "合計金額" }], mask: [] });
+    const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisor);
+
+    const result = await service.revise({ ...document, regions: [ADDRESS, AMOUNT], instruction: "合計金額のマスクを解除する" });
+
+    expect(result).toMatchObject({
+      kind: "applied",
+      regions: [ADDRESS],
+      changes: [{ action: "unmask", item: "合計金額", region: AMOUNT }],
+    });
+    const [page] = written[0];
+    expect(isBlack(page, 51, 13)).toBe(true);
+    expect(isBlack(page, 110, 45)).toBe(false);
+  });
+
+  it("新しくマスクする箇所は原本の文字の位置から決め、既存の箇所はそのまま残す", async () => {
+    const { codec, written } = fakeCodec();
+    const advisor = advisorAnswering({
+      unmask: [],
+      mask: [{ lineIndex: 2, text: "山田太郎", label: "氏名", item: "担当者の氏名" }],
+    });
+    const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisor);
+
+    const result = await service.revise({ ...document, regions: [ADDRESS, AMOUNT], instruction: "担当者の氏名をマスクする" });
+
+    if (result.kind !== "applied") throw new Error("applied expected");
+    expect(result.regions.slice(0, 2)).toEqual([ADDRESS, AMOUNT]);
+    expect(result.regions).toHaveLength(3);
+    expect(result.changes).toEqual([{ action: "mask", item: "担当者の氏名", region: result.regions[2] }]);
+    expect(isBlack(written[0][0], 33, 69)).toBe(true);
+  });
+
+  it("続けて修正しても、前回までの修正は残る", async () => {
+    const { codec } = fakeCodec();
+    const advisor = advisorAnswering(
+      { unmask: [{ id: 2, item: "合計金額" }], mask: [] },
+      { unmask: [], mask: [{ lineIndex: 2, text: "山田太郎", label: "氏名", item: "担当者の氏名" }] },
+    );
+    const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisor);
+
+    const first = await service.revise({ ...document, regions: [ADDRESS, AMOUNT], instruction: "合計金額のマスクを解除する" });
+    if (first.kind !== "applied") throw new Error("applied expected");
+    const second = await service.revise({ ...document, regions: first.regions, instruction: "担当者の氏名をマスクする" });
+
+    if (second.kind !== "applied") throw new Error("applied expected");
+    expect(second.regions[0]).toEqual(ADDRESS);
+    expect(second.regions).not.toContainEqual(AMOUNT);
+    expect(second.regions).toHaveLength(2);
+  });
+
+  it.each([
+    ["AI が何も選ばない", { unmask: [], mask: [] }],
+    ["今は無い箇所の id を答える", { unmask: [{ id: 9, item: "合計金額" }], mask: [] }],
+    ["マスクする値が原本のどこにも見当たらない", { unmask: [], mask: [{ lineIndex: null, text: "存在しない値", label: "氏名" as const, item: "氏名" }] }],
+  ])("場所を特定できないとき（%s）は、画像を作らない", async (_, answer) => {
+    const { codec, written } = fakeCodec();
+    const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisorAnswering(answer));
+
+    const result = await service.revise({ ...document, regions: [ADDRESS, AMOUNT], instruction: "ここを直して" });
+
+    expect(result).toEqual({ kind: "unresolved" });
+    expect(written).toHaveLength(0);
+  });
+});

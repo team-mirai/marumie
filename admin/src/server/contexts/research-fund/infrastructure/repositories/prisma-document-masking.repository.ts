@@ -11,10 +11,12 @@ import {
 import { DocumentImageVersion } from "@/server/contexts/research-fund/domain/models/document-image-version";
 import { MASKING_LABELS } from "@/server/contexts/research-fund/domain/models/masking-label";
 import type { DocumentMaskingRegion } from "@/server/contexts/research-fund/domain/models/masking-region";
+import type { MaskingRevision } from "@/server/contexts/research-fund/domain/models/masking-revision";
 import type {
   ClaimedMaskingDocument,
   DocumentImages,
   DocumentMaskingRepository,
+  RevisableDocument,
   StalledMaskingDocument,
 } from "@/server/contexts/research-fund/domain/repositories/document-masking-repository.interface";
 
@@ -25,20 +27,38 @@ const CLEARED_CONFIRMATION = { maskingConfirmedAt: null, maskingConfirmedById: n
 const CLEARED_RESULT = {
   maskedRegionCount: null,
   maskingRegions: Prisma.DbNull,
+  maskingRevision: Prisma.DbNull,
   ...CLEARED_CONFIRMATION,
 };
 
 const ratio = z.number().min(0).max(1);
-const storedRegionsSchema = z.array(
-  z.object({
-    page: z.number().int().positive(),
-    x: ratio,
-    y: ratio,
-    width: ratio,
-    height: ratio,
-    label: z.enum(MASKING_LABELS),
-  }),
-);
+const storedRegionSchema = z.object({
+  page: z.number().int().positive(),
+  x: ratio,
+  y: ratio,
+  width: ratio,
+  height: ratio,
+  label: z.enum(MASKING_LABELS),
+});
+const storedRegionsSchema = z.array(storedRegionSchema);
+const storedRevisionSchema = z.object({
+  instruction: z.string(),
+  outcome: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("requested") }),
+    z.object({
+      kind: z.literal("applied"),
+      changes: z.array(
+        z.object({
+          action: z.enum(["mask", "unmask"]),
+          item: z.string(),
+          region: storedRegionSchema,
+        }),
+      ),
+    }),
+    z.object({ kind: z.literal("unresolved") }),
+    z.object({ kind: z.literal("failed"), reason: z.string() }),
+  ]),
+});
 
 export class PrismaDocumentMaskingRepository implements DocumentMaskingRepository {
   constructor(private prisma: PrismaClient) {}
@@ -59,6 +79,83 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
     if (!row) return null;
     const { maskingStatus, ...files } = row;
     return { ...files, status: maskingStatus };
+  }
+
+  async findRevisable(bookId: string, documentId: string): Promise<RevisableDocument | null> {
+    const row = await this.prisma.researchFundDocument.findFirst({
+      where: { id: BigInt(documentId), bookId: BigInt(bookId) },
+      select: {
+        storageKey: true,
+        mime: true,
+        maskedKey: true,
+        maskingStatus: true,
+        maskingRegions: true,
+      },
+    });
+    if (!row) return null;
+    const { maskingStatus, maskingRegions, ...files } = row;
+    return {
+      images: { ...files, status: maskingStatus },
+      hasRegions: toRegions(maskingRegions) !== null,
+    };
+  }
+
+  async requestRevision(input: {
+    bookId: string;
+    documentId: string;
+    images: DocumentImages;
+    revision: MaskingRevision;
+  }): Promise<boolean> {
+    const { storageKey, maskedKey, status } = input.images;
+    const result = await this.prisma.researchFundDocument.updateMany({
+      where: {
+        id: BigInt(input.documentId),
+        bookId: BigInt(input.bookId),
+        storageKey,
+        maskedKey,
+        maskingStatus: status,
+        maskingRegions: { not: Prisma.DbNull },
+      },
+      data: {
+        maskingStatus: "pending",
+        maskingStartedAt: null,
+        maskingError: null,
+        maskingRevision: toStoredRevision(input.revision),
+        ...CLEARED_CONFIRMATION,
+      },
+    });
+    return result.count === 1;
+  }
+
+  async settleRevision(claimed: ClaimedMaskingDocument, revision: MaskingRevision): Promise<void> {
+    await this.prisma.researchFundDocument.updateMany({
+      where: stillClaimed(claimed),
+      data: {
+        maskingStatus: "succeeded",
+        maskingError: null,
+        maskingRevision: toStoredRevision(revision),
+      },
+    });
+  }
+
+  async releaseRevision(
+    stalled: StalledMaskingDocument,
+    revision: MaskingRevision,
+  ): Promise<boolean> {
+    const result = await this.prisma.researchFundDocument.updateMany({
+      where: {
+        id: BigInt(stalled.documentId),
+        maskingStatus: "running",
+        maskingStartedAt: stalled.startedAt,
+      },
+      data: {
+        maskingStatus: "succeeded",
+        maskingStartedAt: null,
+        maskingError: null,
+        maskingRevision: toStoredRevision(revision),
+      },
+    });
+    return result.count === 1;
   }
 
   async confirm(input: {
@@ -110,6 +207,7 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
         storageKey: true,
         maskingConfirmedAt: true,
         maskingConfirmedBy: { select: { email: true } },
+        maskingRevision: true,
       },
       orderBy: { id: "asc" },
     });
@@ -129,6 +227,7 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
               confirmedAt: row.maskingConfirmedAt.toISOString(),
               confirmedBy: row.maskingConfirmedBy?.email ?? null,
             },
+      revision: toRevision(row.maskingRevision),
     }));
   }
 
@@ -173,12 +272,13 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
         OR: [{ maskingStartedAt: null }, { maskingStartedAt: { lt: staleBefore } }],
       },
       orderBy: { id: "asc" },
-      select: { id: true, maskingStartedAt: true, maskingError: true },
+      select: { id: true, maskingStartedAt: true, maskingError: true, maskingRevision: true },
     });
     return rows.map((row) => ({
       documentId: row.id.toString(),
       startedAt: row.maskingStartedAt,
       error: row.maskingError,
+      revisionInstruction: requestedRevision(row.maskingRevision)?.instruction ?? null,
     }));
   }
 
@@ -207,7 +307,14 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
       where: { maskingStatus: "pending" },
       orderBy: { id: "asc" },
       take: CLAIM_CANDIDATES,
-      select: { id: true, storageKey: true, mime: true, maskingInstruction: true },
+      select: {
+        id: true,
+        storageKey: true,
+        mime: true,
+        maskingInstruction: true,
+        maskingRegions: true,
+        maskingRevision: true,
+      },
     });
     for (const document of candidates) {
       const startedAt = new Date();
@@ -222,6 +329,7 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
         mime: document.mime,
         instruction: document.maskingInstruction,
         startedAt,
+        revision: claimedRevision(document.maskingRevision, document.maskingRegions),
       };
     }
     return null;
@@ -231,6 +339,7 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
     claimed: ClaimedMaskingDocument;
     maskedKey: string;
     regions: DocumentMaskingRegion[];
+    revision?: MaskingRevision;
   }): Promise<{ recorded: true; replacedKey: string | null } | { recorded: false }> {
     const where = stillClaimed(input.claimed);
     return await this.prisma.$transaction(async (tx) => {
@@ -246,6 +355,8 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
           maskedKey: input.maskedKey,
           maskedRegionCount: input.regions.length,
           maskingRegions: input.regions.map(toStoredRegion),
+          maskingRevision:
+            input.revision === undefined ? Prisma.DbNull : toStoredRevision(input.revision),
           maskingError: null,
           ...CLEARED_CONFIRMATION,
         },
@@ -296,6 +407,48 @@ function toRegions(stored: unknown): DocumentMaskingRegion[] | null {
 function toStoredRegion(region: DocumentMaskingRegion) {
   const { page, x, y, width, height, label } = region;
   return { page, x, y, width, height, label };
+}
+
+function toRevision(stored: unknown): MaskingRevision | null {
+  const parsed = storedRevisionSchema.safeParse(stored);
+  return parsed.success ? parsed.data : null;
+}
+
+function requestedRevision(stored: unknown): MaskingRevision | null {
+  const revision = toRevision(stored);
+  return revision?.outcome.kind === "requested" ? revision : null;
+}
+
+function claimedRevision(storedRevision: unknown, storedRegions: unknown) {
+  const revision = requestedRevision(storedRevision);
+  return revision === null
+    ? null
+    : { instruction: revision.instruction, regions: toRegions(storedRegions) };
+}
+
+function toStoredRevision(revision: MaskingRevision) {
+  const { outcome } = revision;
+  switch (outcome.kind) {
+    case "applied":
+      return {
+        instruction: revision.instruction,
+        outcome: {
+          kind: outcome.kind,
+          changes: outcome.changes.map(({ action, item, region }) => ({
+            action,
+            item,
+            region: toStoredRegion(region),
+          })),
+        },
+      };
+    case "failed":
+      return {
+        instruction: revision.instruction,
+        outcome: { kind: outcome.kind, reason: outcome.reason },
+      };
+    default:
+      return { instruction: revision.instruction, outcome: { kind: outcome.kind } };
+  }
 }
 
 function stillClaimed(claimed: ClaimedMaskingDocument) {

@@ -65,6 +65,7 @@ const masking = (documentId: string, status: DocumentMaskingStatus): DocumentMas
   instruction: null,
   imageVersion: "v1",
   confirmation: null,
+  revision: null,
 });
 const context = {
   payees: [payee("p1", "日本交通株式会社"), payee("p2", "Amazon")],

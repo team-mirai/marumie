@@ -67,6 +67,7 @@ const RECEIPT_LABELS: Record<string, string> = {
   confirmed: MASKING_REVIEW_STATE_LABELS.confirmed,
   pending: MASKING_REVIEW_STATE_LABELS.pending,
   running: MASKING_REVIEW_STATE_LABELS.running,
+  revising: MASKING_REVIEW_STATE_LABELS.revising,
   [RECEIPT_ABSENT]: "徴難",
 };
 const SETTLEMENT_LABELS: Record<string, string> = { [UNSETTLED]: "未精算", [SETTLED]: "精算済" };

@@ -2,12 +2,13 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import type { Seeder } from "./lib/types";
 
 interface ReceiptSeedData {
+  politicianSlug?: string;
   hash: string;
   mime: string;
   originalFilename: string;
   masking?: Pick<
     Prisma.ResearchFundDocumentCreateWithoutBookInput,
-    "maskingStatus" | "maskedKey" | "maskedRegionCount" | "maskingRegions"
+    "maskingStatus" | "maskedKey" | "maskedRegionCount" | "maskingRegions" | "maskingRevision"
   >;
 }
 
@@ -38,25 +39,65 @@ const data: ReceiptSeedData[] = [
       maskedRegionCount: 2,
     },
   },
+  {
+    politicianSlug: "sample-misaki",
+    hash: "seed:choken-misaki:2026:row:1",
+    mime: "image/png",
+    originalFilename: "books.png",
+    masking: {
+      maskingStatus: "succeeded",
+      maskedKey: "seed/receipts/books-masked.pdf",
+      maskedRegionCount: 2,
+      maskingRegions: [
+        { page: 1, x: 0.1, y: 0.12, width: 0.4, height: 0.03, label: "住所" },
+        { page: 1, x: 0.5, y: 0.7, width: 0.3, height: 0.04, label: "個人情報" },
+      ],
+    },
+  },
+  {
+    politicianSlug: "sample-misaki",
+    hash: "seed:choken-misaki:2026:row:5",
+    mime: "image/png",
+    originalFilename: "flyer.png",
+    masking: {
+      maskingStatus: "succeeded",
+      maskedKey: "seed/receipts/flyer-masked.pdf",
+      maskedRegionCount: 1,
+      maskingRegions: [{ page: 1, x: 0.1, y: 0.12, width: 0.4, height: 0.03, label: "住所" }],
+      maskingRevision: {
+        instruction: "合計金額のマスクを解除する",
+        outcome: {
+          kind: "applied",
+          changes: [
+            {
+              action: "unmask",
+              item: "合計金額",
+              region: { page: 1, x: 0.5, y: 0.7, width: 0.3, height: 0.04, label: "個人情報" },
+            },
+          ],
+        },
+      },
+    },
+  },
 ];
 
 export const researchFundDocumentsSeeder: Seeder = {
   name: "Research Fund Documents",
   async seed(prisma: PrismaClient) {
-    const politician = await prisma.politician.findUnique({ where: { slug: "sample-taro" } });
-    if (!politician) {
-      console.log("⚠️  Politician not found: sample-taro, skipping");
-      return;
-    }
-    const book = await prisma.researchFundBook.findUnique({
-      where: { politicianId_financialYear: { politicianId: politician.id, financialYear: 2026 } },
-    });
-    if (!book) {
-      console.log("⚠️  Research fund book not found: sample-taro (2026), skipping");
-      return;
-    }
-
     for (const item of data) {
+      const slug = item.politicianSlug ?? "sample-taro";
+      const politician = await prisma.politician.findUnique({ where: { slug } });
+      if (!politician) {
+        console.log(`⚠️  Politician not found: ${slug}, skipping`);
+        continue;
+      }
+      const book = await prisma.researchFundBook.findUnique({
+        where: { politicianId_financialYear: { politicianId: politician.id, financialYear: 2026 } },
+      });
+      if (!book) {
+        console.log(`⚠️  Research fund book not found: ${slug} (2026), skipping`);
+        continue;
+      }
       const entry = await prisma.researchFundJournalEntry.findFirst({
         where: { bookId: book.id, hash: item.hash },
         select: { id: true, documentId: true, description: true },

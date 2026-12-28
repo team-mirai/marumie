@@ -5,6 +5,7 @@ import { requireResearchFundWriter } from "@/server/contexts/auth/presentation/l
 import { requireJournalTarget } from "@/server/contexts/research-fund/presentation/loaders/load-journal-review";
 import {
   buildConfirmDocumentMaskingUsecase,
+  buildRequestDocumentMaskingRevisionUsecase,
   buildRequestDocumentMaskingUsecase,
   buildUnconfirmDocumentMaskingUsecase,
   notifyDocumentMasking,
@@ -34,6 +35,36 @@ export async function requestDocumentMasking(
     return {
       success: false as const,
       error: "公開領収書の作成を受け付けられませんでした。時間をおいて再度お試しください",
+    };
+  }
+}
+
+export async function requestDocumentMaskingRevision(
+  politicianId: string,
+  bookId: string,
+  documentId: string,
+  imageVersion: string,
+  instruction: string,
+) {
+  await requireResearchFundWriter(politicianId);
+  if (!(await requireJournalTarget(politicianId, bookId)))
+    return { success: false as const, error: "現在の対象帳簿を選択し直してください" };
+  try {
+    const result = await buildRequestDocumentMaskingRevisionUsecase().execute({
+      bookId,
+      documentId,
+      imageVersion,
+      instruction,
+    });
+    if (result.status === "invalid")
+      return { success: false as const, error: result.errors[0].message };
+    await notifyDocumentMasking();
+    revalidatePath("/(auth)", "layout");
+    return { success: true as const };
+  } catch {
+    return {
+      success: false as const,
+      error: "マスク箇所の修正を受け付けられませんでした。時間をおいて再度お試しください",
     };
   }
 }

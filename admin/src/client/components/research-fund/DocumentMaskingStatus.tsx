@@ -51,9 +51,8 @@ export function DocumentMaskingBadge({
   );
 }
 
-export function canRerequestDocumentMasking(masking: DocumentMasking | undefined): boolean {
-  const status = masking?.status ?? "pending";
-  return status !== "pending" && DocumentMaskingPolicy.canRequest(status);
+export function canRecreateDocumentMasking(masking: DocumentMasking | undefined): boolean {
+  return masking !== undefined && DocumentMaskingPolicy.canRecreate(masking.status);
 }
 
 export function DocumentMaskingRequestDialog({
@@ -206,7 +205,7 @@ export function DocumentMaskingStatus({
   const readOnly = useResearchFundReadOnly();
   const [requesting, setRequesting] = useState(false);
   const status = masking?.status ?? "pending";
-  const requestable = canRerequestDocumentMasking(masking);
+  const requestable = canRecreateDocumentMasking(masking);
 
   return (
     <div className={cn("flex flex-col gap-1 text-xs", className)}>
@@ -240,7 +239,7 @@ export function DocumentMaskingStatus({
             onClick={() => setRequesting(true)}
           >
             <ArrowClockwise aria-hidden />
-            {masking?.hasMaskedVersion ? "作り直す" : "作る"}
+            再作成する
           </Button>
         )}
       </div>

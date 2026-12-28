@@ -1,4 +1,5 @@
 import type { DocumentMaskingRegion } from "@/server/contexts/research-fund/domain/models/masking-region";
+import type { MaskingRevision } from "@/server/contexts/research-fund/domain/models/masking-revision";
 import {
   invalidResearchFundResult,
   RF_ERROR_CODES,
@@ -22,6 +23,7 @@ export interface DocumentMasking {
   instruction: string | null;
   imageVersion: string;
   confirmation: DocumentMaskingConfirmation | null;
+  revision: MaskingRevision | null;
 }
 
 export const MASKING_INSTRUCTION_MAX_LENGTH = 1000;
@@ -104,6 +106,10 @@ export const DocumentMaskingPolicy = {
       failedCount: counts.failed,
       confirmedCount,
     };
+  },
+
+  canRecreate(status: DocumentMaskingStatus): boolean {
+    return status === "failed";
   },
 
   publishableStatus: PUBLISHABLE_STATUS,

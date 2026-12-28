@@ -13,6 +13,7 @@ export interface ReceiptReviewSession {
 interface ReceiptReviewSummary {
   confirmed: number;
   unconfirmed: number;
+  revising: number;
   unavailable: number;
 }
 
@@ -32,10 +33,15 @@ export function summarizeReceiptReview(
   documentIds: readonly string[],
   maskings: Maskings,
 ): ReceiptReviewSummary {
-  const summary: ReceiptReviewSummary = { confirmed: 0, unconfirmed: 0, unavailable: 0 };
+  const summary: ReceiptReviewSummary = {
+    confirmed: 0,
+    unconfirmed: 0,
+    revising: 0,
+    unavailable: 0,
+  };
   for (const id of documentIds) {
     const state = MaskingReview.stateOf(maskings[id]);
-    summary[state === "confirmed" || state === "unconfirmed" ? state : "unavailable"] += 1;
+    summary[MaskingReview.isReviewable(state) || state === "revising" ? state : "unavailable"] += 1;
   }
   return summary;
 }
