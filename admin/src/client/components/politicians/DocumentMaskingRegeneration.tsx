@@ -124,6 +124,10 @@ export function DocumentMaskingRegeneration({
                     return;
                   }
                   toast.success(`${result.requested}件の書類の作り直しを受け付けました`);
+                  if (result.cacheWarning)
+                    toast.warning(
+                      `受け付けましたが、まる見えの更新に失敗しました: ${result.cacheWarning}`,
+                    );
                   setOpen(false);
                   router.refresh();
                 } catch {

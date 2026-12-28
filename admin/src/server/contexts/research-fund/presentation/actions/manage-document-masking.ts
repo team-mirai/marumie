@@ -6,6 +6,7 @@ import { requireJournalTarget } from "@/server/contexts/research-fund/presentati
 import {
   buildConfirmDocumentMaskingUsecase,
   buildRequestDocumentMaskingRevisionUsecase,
+  buildRefreshPublicReceiptsUsecase,
   buildRequestDocumentMaskingUsecase,
   buildUnconfirmDocumentMaskingUsecase,
   notifyDocumentMasking,
@@ -29,8 +30,12 @@ export async function requestDocumentMasking(
     if (result.status === "invalid")
       return { success: false as const, error: result.errors[0].message };
     await notifyDocumentMasking();
+    const cacheWarning = await buildRefreshPublicReceiptsUsecase().execute({
+      bookId,
+      documentId,
+    });
     revalidatePath("/(auth)", "layout");
-    return { success: true as const };
+    return { success: true as const, cacheWarning };
   } catch {
     return {
       success: false as const,
@@ -59,8 +64,12 @@ export async function requestDocumentMaskingRevision(
     if (result.status === "invalid")
       return { success: false as const, error: result.errors[0].message };
     await notifyDocumentMasking();
+    const cacheWarning = await buildRefreshPublicReceiptsUsecase().execute({
+      bookId,
+      documentId,
+    });
     revalidatePath("/(auth)", "layout");
-    return { success: true as const };
+    return { success: true as const, cacheWarning };
   } catch {
     return {
       success: false as const,
@@ -87,8 +96,12 @@ export async function confirmDocumentMasking(
     });
     if (result.status === "invalid")
       return { success: false as const, error: result.errors[0].message };
+    const cacheWarning = await buildRefreshPublicReceiptsUsecase().execute({
+      bookId,
+      documentId,
+    });
     revalidatePath("/(auth)", "layout");
-    return { success: true as const };
+    return { success: true as const, cacheWarning };
   } catch {
     return {
       success: false as const,
@@ -109,8 +122,12 @@ export async function unconfirmDocumentMasking(
     const result = await buildUnconfirmDocumentMaskingUsecase().execute({ bookId, documentId });
     if (result.status === "invalid")
       return { success: false as const, error: result.errors[0].message };
+    const cacheWarning = await buildRefreshPublicReceiptsUsecase().execute({
+      bookId,
+      documentId,
+    });
     revalidatePath("/(auth)", "layout");
-    return { success: true as const };
+    return { success: true as const, cacheWarning };
   } catch {
     return {
       success: false as const,

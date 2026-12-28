@@ -18,8 +18,16 @@ export const MaskingReview = {
   stateOf(masking: DocumentMasking | undefined): MaskingReviewState {
     if (masking === undefined) return "pending";
     if (MaskingReview.isRevising(masking)) return "revising";
+    return MaskingReview.stateFrom({ ...masking, confirmed: masking.confirmation !== null });
+  },
+
+  stateFrom(masking: {
+    status: DocumentMaskingStatus;
+    hasMaskedVersion: boolean;
+    confirmed: boolean;
+  }): MaskingReviewState {
     if (DocumentMaskingPolicy.isPublishable(masking.status, masking.hasMaskedVersion))
-      return masking.confirmation === null ? "unconfirmed" : "confirmed";
+      return masking.confirmed ? "confirmed" : "unconfirmed";
     return masking.status === "succeeded" ? "pending" : masking.status;
   },
 
@@ -33,6 +41,13 @@ export const MaskingReview = {
 
   isReviewable(state: MaskingReviewState): state is "confirmed" | "unconfirmed" {
     return state === "confirmed" || state === "unconfirmed";
+  },
+
+  publicPageNotice(state: MaskingReviewState, published: boolean): string | null {
+    if (!published) return null;
+    return state === "confirmed"
+      ? "公開中です。変更すると、再確認が終わるまで「準備中」と表示されます"
+      : "公開ページでは「準備中」と表示しています";
   },
 
   imagesReplaced(): ResearchFundResult<never> {

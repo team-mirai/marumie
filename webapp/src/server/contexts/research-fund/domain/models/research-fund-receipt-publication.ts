@@ -12,3 +12,19 @@ export function discloseReceipt<T extends ReceiptFields>(
   if (receiptsPublished) return expense;
   return { ...expense, hasReceipt: false, receiptReady: false, receiptMime: null };
 }
+
+export interface ReceiptDocument {
+  maskingStatus: "pending" | "running" | "succeeded" | "failed";
+  maskedKey: string | null;
+  maskingConfirmedAt: Date | null;
+}
+
+export const ReceiptDisclosure = {
+  documentSelect: { maskingStatus: true, maskedKey: true, maskingConfirmedAt: true },
+
+  disclosedKeyOf(document: ReceiptDocument | null): string | null {
+    if (document === null || document.maskingStatus !== "succeeded") return null;
+    if (document.maskingConfirmedAt === null) return null;
+    return document.maskedKey;
+  },
+} as const;

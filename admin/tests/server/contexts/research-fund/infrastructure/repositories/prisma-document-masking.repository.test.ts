@@ -13,8 +13,14 @@ describe("PrismaDocumentMaskingRepository", () => {
   const unconfirmed = { maskingConfirmedAt: null, maskingConfirmedById: null };
   const files = { storageKey: "original", ...unconfirmed, maskingConfirmedBy: null };
   type Run = (tx: unknown) => unknown;
-  const prisma: { researchFundDocument: typeof delegate; $transaction: jest.Mock } = {
+  const entries = { count: jest.fn() };
+  const prisma: {
+    researchFundDocument: typeof delegate;
+    researchFundJournalEntry: typeof entries;
+    $transaction: jest.Mock;
+  } = {
     researchFundDocument: delegate,
+    researchFundJournalEntry: entries,
     $transaction: jest.fn(),
   };
   const repository = new PrismaDocumentMaskingRepository(prisma as unknown as PrismaClient);
@@ -263,6 +269,16 @@ describe("PrismaDocumentMaskingRepository", () => {
     expect(await repository.findMaskedKey("12", "42")).toBeNull();
     expect(await repository.findMaskedKey("12", "42")).toBeUndefined();
     expect(delegate.findFirst.mock.calls[0][0].where).toEqual({ id: BigInt(42), bookId: BigInt(12) });
+  });
+
+  it("帳簿の書類が公開中の仕訳に使われているかを判定する（#2320）", async () => {
+    entries.count.mockResolvedValueOnce(2).mockResolvedValueOnce(0);
+
+    expect(await repository.hasPublishedEntry("12", "42")).toBe(true);
+    expect(await repository.hasPublishedEntry("12", "42")).toBe(false);
+    expect(entries.count).toHaveBeenCalledWith({
+      where: { bookId: BigInt(12), documentId: BigInt(42), status: "published" },
+    });
   });
 
   it("すべての帳簿の書類を状態ごとに数え、書類の無い状態は 0 にする", async () => {

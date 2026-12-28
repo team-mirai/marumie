@@ -69,6 +69,7 @@ import { rereadScanDocuments } from "@/server/contexts/research-fund/presentatio
 import {
   EMPTY_JOURNAL_FILTER,
   filterJournalEntries,
+  journalEntryIdsOf,
   journalFilterOptions,
   type JournalListFilter,
   lastReviewedEntryId,
@@ -90,6 +91,7 @@ export function JournalReview({
   maskings,
   target,
   initialStatus,
+  initialIds,
 }: {
   entries: ReviewEntry[];
   accounts: ReviewAccount[];
@@ -100,11 +102,13 @@ export function JournalReview({
   maskings: Record<string, DocumentMasking>;
   target: Extract<AdminTarget, { kind: "research-fund" }>;
   initialStatus?: string;
+  initialIds?: string | readonly string[];
 }) {
   const router = useRouter();
   const [filter, setFilter] = useState<JournalListFilter>({
     ...EMPTY_JOURNAL_FILTER,
     status: isJournalStatusFilter(initialStatus) ? initialStatus : "all",
+    entryIds: journalEntryIdsOf(initialIds),
   });
   const [linkingChecked, setLinkingChecked] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);

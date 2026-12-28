@@ -26,6 +26,7 @@ export interface JournalListFilter {
   status: JournalStatusFilter;
   query: string;
   values: Readonly<Record<JournalFilterKey, readonly string[]>>;
+  entryIds: readonly string[];
 }
 
 interface JournalFilterContext {
@@ -47,7 +48,16 @@ export const EMPTY_JOURNAL_FILTER: JournalListFilter = {
   status: "all",
   query: "",
   values: { month: [], receipt: [], payee: [], settlement: [], advancer: [], account: [] },
+  entryIds: [],
 };
+
+export function journalEntryIdsOf(
+  param: string | readonly string[] | undefined,
+): readonly string[] {
+  if (param === undefined) return [];
+  const ids = (typeof param === "string" ? [param] : param).flatMap((value) => value.split(","));
+  return [...new Set(ids.filter((id) => /^[1-9]\d*$/.test(id)))];
+}
 
 const FILTER_KEYS = Object.keys(EMPTY_JOURNAL_FILTER.values) as JournalFilterKey[];
 
@@ -151,6 +161,7 @@ export function filterJournalEntries(
   return entries.filter(
     (entry) =>
       (filter.status === "all" || entry.status === filter.status) &&
+      (filter.entryIds.length === 0 || filter.entryIds.includes(entry.id)) &&
       FILTER_KEYS.every(
         (key) =>
           filter.values[key].length === 0 ||
@@ -257,6 +268,7 @@ export function hasJournalFilter(filter: JournalListFilter): boolean {
   return (
     filter.status !== "all" ||
     filter.query !== "" ||
+    filter.entryIds.length > 0 ||
     FILTER_KEYS.some((key) => filter.values[key].length > 0)
   );
 }

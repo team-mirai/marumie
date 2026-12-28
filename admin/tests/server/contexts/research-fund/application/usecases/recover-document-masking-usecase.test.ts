@@ -7,7 +7,7 @@ import type { DocumentMaskingRepository } from "@/server/contexts/research-fund/
 
 describe("RecoverDocumentMaskingUsecase", () => {
   const repository: jest.Mocked<DocumentMaskingRepository> = {
-    findImages: jest.fn(), findRevisable: jest.fn(), requestRevision: jest.fn(), settleRevision: jest.fn(), releaseRevision: jest.fn(), confirm: jest.fn(), unconfirm: jest.fn(), countConfirmed: jest.fn(), findMaskedKey: jest.fn(),
+    findImages: jest.fn(), findRevisable: jest.fn(), requestRevision: jest.fn(), settleRevision: jest.fn(), releaseRevision: jest.fn(), confirm: jest.fn(), unconfirm: jest.fn(), countConfirmed: jest.fn(), findMaskedKey: jest.fn(), hasPublishedEntry: jest.fn(),
     listByBook: jest.fn(),
     countUnfinished: jest.fn(),
     countByStatus: jest.fn(),

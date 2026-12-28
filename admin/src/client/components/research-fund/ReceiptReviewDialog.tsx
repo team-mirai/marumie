@@ -69,6 +69,10 @@ export function ReceiptReviewDialog({
   const state = MaskingReview.stateOf(masking);
   const image = `${documentId}:${masking?.imageVersion ?? ""}`;
   const used = entries.filter((e) => e.documentId === documentId);
+  const publicNotice = MaskingReview.publicPageNotice(
+    state,
+    used.some((e) => e.status === "published"),
+  );
   const summary = summarizeReceiptReview(documentIds, maskings);
   const last = index === documentIds.length - 1;
   const creating = masking !== undefined && (state === "pending" || state === "running");
@@ -86,13 +90,19 @@ export function ReceiptReviewDialog({
   const markViewed = useCallback(() => setViewed(image), [image]);
   const revisionInputId = useId();
 
-  function run(action: () => Promise<{ success: true } | { success: false; error: string }>) {
+  function run(
+    action: () => Promise<
+      { success: true; cacheWarning: string | null } | { success: false; error: string }
+    >,
+  ) {
     return new Promise<boolean>((resolve) => {
       setRejection(null);
       startTransition(async () => {
         try {
           const result = await action();
           if (!result.success) setRejection({ image, message: result.error });
+          else if (result.cacheWarning)
+            toast.warning(`記録しましたが、まる見えの更新に失敗しました: ${result.cacheWarning}`);
           resolve(result.success);
         } catch {
           toast.error("通信に失敗しました。再度お試しください");
@@ -195,6 +205,19 @@ export function ReceiptReviewDialog({
             )}
           </div>
         </div>
+        {publicNotice && (
+          <p
+            role="status"
+            className={cn(
+              "rounded-md border px-2.5 py-1.5 text-xs font-bold",
+              state === "confirmed"
+                ? "border-primary-active bg-accent text-accent-foreground"
+                : "border-destructive bg-destructive-hover text-destructive",
+            )}
+          >
+            {publicNotice}
+          </p>
+        )}
         <MaskingPolicyNote />
         <ReceiptComparison
           key={image}
