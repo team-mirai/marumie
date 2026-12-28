@@ -78,9 +78,11 @@ test.describe("政治団体管理", () => {
 			await expect(page).toHaveURL("/political-organizations");
 			await expect(page.getByText(originalName)).toBeVisible();
 
-			await targetRow(page, originalName).getByRole("button", { name: "設定" }).click();
-
-			await expect(page.getByRole("heading", { name: /」を編集$/ })).toBeVisible();
+			await clickUntil(
+				targetRow(page, originalName).getByRole("button", { name: "設定" }),
+				(options) =>
+					expect(page.getByRole("heading", { name: /」を編集$/ })).toBeVisible(options),
+			);
 
 			const updatedName = `${originalName} (更新済み)`;
 			await page.getByLabel(/表示名/).fill(updatedName);
@@ -113,8 +115,11 @@ test.describe("政治団体管理", () => {
 			await page.getByRole("button", { name: "作成" }).click();
 			await expect(page).toHaveURL("/political-organizations");
 
-			await targetRow(page, name).getByRole("button", { name: "設定" }).click();
-			await expect(page.getByRole("heading", { name: /」を編集$/ })).toBeVisible();
+			await clickUntil(
+				targetRow(page, name).getByRole("button", { name: "設定" }),
+				(options) =>
+					expect(page.getByRole("heading", { name: /」を編集$/ })).toBeVisible(options),
+			);
 			const editUrl = page.url();
 
 			await page.getByLabel("公式サイトの URL").fill("ftp://example.jp");

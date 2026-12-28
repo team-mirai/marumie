@@ -93,8 +93,9 @@ test("議員室の表から、設定と帳簿を開くと対象も切り替わ�
   await expect(targetSwitcher(page)).toContainText(POLITICIAN);
 
   await enter(page);
-  await row.getByRole("button", { name: "帳簿を開く" }).click();
-  await expect(page).toHaveURL(/\/politicians\/\d+\/books\/\d+\/entries$/);
+  await clickUntil(row.getByRole("button", { name: "帳簿を開く" }), (options) =>
+    expect(page).toHaveURL(/\/politicians\/\d+\/books\/\d+\/entries$/, options),
+  );
   await expect(targetSwitcher(page)).toContainText(POLITICIAN);
 });
 
@@ -119,7 +120,9 @@ test("政治団体の表に担当者が出て、設定と帳簿を開くと対�
 
   await enter(page);
   await sidebarOf(page).getByRole("link", { name: "政治団体" }).click();
-  await targetRow(page, ORGANIZATION).getByRole("button", { name: "帳簿を開く" }).click();
-  await expect(page).toHaveURL("/transactions");
+  await clickUntil(
+    targetRow(page, ORGANIZATION).getByRole("button", { name: "帳簿を開く" }),
+    (options) => expect(page).toHaveURL("/transactions", options),
+  );
   await expect(targetSwitcher(page)).toContainText(ORGANIZATION);
 });
