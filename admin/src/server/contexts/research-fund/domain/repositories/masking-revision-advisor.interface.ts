@@ -5,7 +5,14 @@ export interface MaskedRegionOnPage extends LabeledMaskingRegion {
   id: number;
 }
 
+export const MASKING_REVISION_PAGE_STATUSES = [
+  "resolved",
+  "nothing_to_change",
+  "unresolved",
+] as const;
+
 export interface MaskingRevisionAnswer {
+  status: (typeof MASKING_REVISION_PAGE_STATUSES)[number];
   unmask: { id: number; item: string }[];
   mask: (MaskingTarget & { item: string })[];
 }

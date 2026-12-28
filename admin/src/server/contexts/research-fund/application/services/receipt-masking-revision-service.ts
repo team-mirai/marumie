@@ -105,7 +105,10 @@ export class ReceiptMaskingRevisionService {
       regions: onPage,
       instruction,
     });
-    const edits: MaskingRevisionEdits = { unmask: [], mask: [], unresolved: 0 };
+    const nothingSelected = answer.unmask.length === 0 && answer.mask.length === 0;
+    const incomplete =
+      answer.status === "unresolved" || (answer.status === "resolved" && nothingSelected);
+    const edits: MaskingRevisionEdits = { unmask: [], mask: [], unresolved: incomplete ? 1 : 0 };
     for (const { id, item } of answer.unmask) {
       const known = onPage.some((region) => region.id === id);
       edits.unmask.push({ regionIndex: known ? id - 1 : -1, item });

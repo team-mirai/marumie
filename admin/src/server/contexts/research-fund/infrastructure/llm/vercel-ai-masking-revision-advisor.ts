@@ -3,10 +3,11 @@ import { anthropic } from "@ai-sdk/anthropic";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { MaskingLabelPolicy } from "@/server/contexts/research-fund/domain/models/masking-label";
-import type {
-  MaskedRegionOnPage,
-  MaskingRevisionAdvisor,
-  MaskingRevisionAnswer,
+import {
+  MASKING_REVISION_PAGE_STATUSES,
+  type MaskedRegionOnPage,
+  type MaskingRevisionAdvisor,
+  type MaskingRevisionAnswer,
 } from "@/server/contexts/research-fund/domain/repositories/masking-revision-advisor.interface";
 import {
   buildMaskingRevisionPrompt,
@@ -15,6 +16,7 @@ import {
 import { maskingModel } from "@/server/contexts/research-fund/infrastructure/llm/vercel-ai-personal-info-region-detector";
 
 const answerSchema = z.object({
+  status: z.enum(MASKING_REVISION_PAGE_STATUSES),
   unmask: z.array(z.object({ id: z.number().int(), item: z.string() })),
   mask: z.array(
     z.object({
@@ -55,6 +57,7 @@ export class VercelAIMaskingRevisionAdvisor implements MaskingRevisionAdvisor {
       abortSignal: AbortSignal.timeout(120_000),
     });
     return {
+      status: output.status,
       unmask: output.unmask,
       mask: output.mask.map(({ line, text, label, item }) => ({
         lineIndex: line === null || line < 1 || line > page.lines.length ? null : line - 1,
