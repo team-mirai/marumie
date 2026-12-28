@@ -185,6 +185,32 @@ describe("XmlExportUsecase", () => {
       expect(result.xml).toContain(expectedFlagStart);
     });
 
+    it.each([
+      { businessIncome: 0, exceeds: false },
+      { businessIncome: 1, exceeds: true },
+    ])(
+      "前年繰越額が上限のとき、本年収入 $businessIncome 円なら桁数超過エラー: $exceeds",
+      async ({ businessIncome, exceeds }) => {
+        mockProfileRepository.findByOrganizationIdAndYear.mockResolvedValue(
+          createMockProfile({ details: { previousYearCarryover: 999_999_999_999 } }),
+        );
+        mockIncomeAssembler.assemble.mockResolvedValue({
+          businessIncome: { totalAmount: businessIncome, rows: [] },
+          loanIncome: { totalAmount: 0, rows: [] },
+          grantIncome: { totalAmount: 0, rows: [] },
+          otherIncome: { totalAmount: 0, underThresholdAmount: 0, rows: [] },
+        });
+
+        const execution = usecase.execute({ politicalOrganizationId: "123", financialYear: 2024 });
+
+        if (exceeds) {
+          await expect(execution).rejects.toThrow("収入総額が様式の上限（12桁）を超えています");
+        } else {
+          expect((await execution).xml).toContain("<SYUNYU_SGK>999999999999</SYUNYU_SGK>");
+        }
+      },
+    );
+
     it("properly escapes special XML characters", async () => {
       const mockIncomeData: IncomeData = {
         businessIncome: {
