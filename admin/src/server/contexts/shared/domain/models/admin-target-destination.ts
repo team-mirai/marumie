@@ -1,8 +1,5 @@
 import { type UserRole, UserRoleModel } from "@/server/contexts/auth/domain/models/user-role";
-import {
-  type AdminTarget,
-  AdminTargetKey,
-} from "@/server/contexts/shared/domain/models/admin-target";
+import type { AdminTarget } from "@/server/contexts/shared/domain/models/admin-target";
 import type { AdminTargetChoice } from "@/server/contexts/shared/domain/models/admin-target-choice";
 import {
   isGlobalAdminScreen,
@@ -71,10 +68,13 @@ function canReturnTo(
   const [root, ownerId, , bookId] = segmentsOf(pathname);
   if (root !== "politicians" && root !== "political-organizations")
     return kind === null || kind === currentTarget?.kind;
-  const owner = choices.find((choice) => choice.kind === kind && choice.ownerId === ownerId);
-  if (owner === undefined) return false;
-  if (kind !== "research-fund" || bookId === undefined) return true;
-  return owner.years.some(({ key }) => key === AdminTargetKey.book(bookId));
+  if (root === "politicians" && bookId !== undefined)
+    return (
+      currentTarget?.kind === "research-fund" &&
+      currentTarget.politicianId === ownerId &&
+      currentTarget.bookId === bookId
+    );
+  return choices.some((choice) => choice.kind === kind && choice.ownerId === ownerId);
 }
 
 export function ledgerScreenToReturnTo({

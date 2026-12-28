@@ -148,7 +148,6 @@ describe("ledgerScreenToReturnTo", () => {
 
   it.each([
     "/transactions?page=2",
-    "/politicians/3/books/7/payees/55",
     "/politicians/5/books",
     "/political-organizations/1/report-profile?year=2025",
   ])("入る前に見ていた %s に戻る", (lastScreen) => {
@@ -161,6 +160,15 @@ describe("ledgerScreenToReturnTo", () => {
     "/political-organizations/99?tab=1",
     "/political-organizations/3",
   ])("見ていた対象がもう無ければ（%s）、選んでいる対象の最初の画面に戻る", (lastScreen) => {
+    expect(returnTo(lastScreen, org("1"))).toBe("/transactions");
+    expect(returnTo(lastScreen, null)).toBeNull();
+  });
+
+  it("年度帳簿の中の画面には、その帳簿を選んでいるときだけ、絞り込みごと戻る", () => {
+    const lastScreen = "/politicians/3/books/7/entries?status=draft";
+    expect(returnTo(lastScreen, book("3", "7"))).toBe(lastScreen);
+    expect(returnTo(lastScreen, book("3", "8"))).toBe("/politicians/3/books/8/entries");
+    expect(returnTo(lastScreen, book("4", "9"))).toBe("/politicians/4/books/9/entries");
     expect(returnTo(lastScreen, org("1"))).toBe("/transactions");
     expect(returnTo(lastScreen, null)).toBeNull();
   });
