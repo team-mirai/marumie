@@ -27,6 +27,20 @@ describe("DataSyncTabs", () => {
     expect(push).toHaveBeenLastCalledWith("/data-sync?direction=import&kind=political-fund");
   });
 
+  it.each([
+    ["取り込み", "書き出し"],
+    ["政治資金", "調査研究費"],
+  ])("遷移が終わる前に「%s」から「%s」に選び直すと、元の表示の URL に移る", (first, original) => {
+    render(<DataSyncTabs view={{ direction: "export", kind: "research-fund" }} />);
+
+    select(first);
+    expect(screen.getByRole("tab", { name: first }).getAttribute("aria-selected")).toBe("true");
+
+    select(original);
+    expect(screen.getByRole("tab", { name: original }).getAttribute("aria-selected")).toBe("true");
+    expect(push).toHaveBeenLastCalledWith("/data-sync?direction=export&kind=research-fund");
+  });
+
   it("戻る操作などで表示が変わったあとは、その表示を基に URL を組み立てる", () => {
     const { rerender } = render(
       <DataSyncTabs view={{ direction: "export", kind: "research-fund" }} />,
