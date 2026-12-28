@@ -5,7 +5,6 @@ import Link from "next/link";
 import { PoliticalOrganizationForm } from "@/client/components/political-organizations/PoliticalOrganizationForm";
 import { PhotoField } from "@/client/components/common/PhotoField";
 import { PageHeader } from "@/client/components/layout/PageHeader";
-import { BackLink } from "@/client/components/layout/BackLink";
 import { Button } from "@/client/components/ui";
 import {
   loadPoliticalOrganizationData,
@@ -55,8 +54,6 @@ export default async function EditPoliticalOrganizationPage({
 
   return (
     <div>
-      <BackLink href="/political-organizations">政治団体一覧に戻る</BackLink>
-
       {readOnly && <ReadOnlyNotice scope="政治団体" />}
 
       <PageHeader label="Organizations" title={`「${organization.displayName}」を編集`} />

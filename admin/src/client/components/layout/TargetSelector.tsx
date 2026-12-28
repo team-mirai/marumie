@@ -32,26 +32,27 @@ const KIND_LABELS: Record<AdminTargetChoice["kind"], string> = {
 const OPTION_CLASS_NAME =
   "flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] outline-none transition-colors duration-150 ease-out hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:text-disabled-foreground";
 
-function useSwitchTarget() {
+export function useSwitchTarget() {
   const { currentTarget, syncKey } = useAdminTarget();
   const pathname = usePathname();
   const [busy, setBusy] = useState(false);
 
-  async function switchTo(key: string) {
-    if (busy || key === currentTarget?.key || !confirmLeavingUnsavedChanges()) return;
+  async function switchTo(key: string, open?: "settings") {
+    if (busy || !confirmLeavingUnsavedChanges()) return;
     setBusy(true);
     try {
-      const result = await selectAdminTarget(key, pathname);
+      const result = await selectAdminTarget(key, pathname, open);
       if (!result.success) {
         toast.error(result.error);
         setBusy(false);
         return;
       }
       try {
-        localStorage.setItem(
-          syncKey,
-          JSON.stringify({ destination: result.destination, nonce: Date.now() }),
-        );
+        if (key !== currentTarget?.key)
+          localStorage.setItem(
+            syncKey,
+            JSON.stringify({ destination: result.destination, nonce: Date.now() }),
+          );
       } catch {
         // why: ブラウザの設定によっては localStorage に触れるだけで例外になる
       }
@@ -241,7 +242,9 @@ function YearMenu({
               role="menuitemradio"
               aria-checked={current}
               className={cn(current && "bg-accent text-accent-foreground")}
-              onSelect={() => switchTo(key)}
+              onSelect={() => {
+                if (!current) switchTo(key);
+              }}
             >
               <span className="flex-1">
                 <span className="font-latin">{year}</span>年度

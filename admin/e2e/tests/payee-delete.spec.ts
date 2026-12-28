@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { clickUntil, clickBulkAction } from "../helpers/interactions";
-import { selectTarget } from "../helpers/target";
+import { selectTarget, targetRow } from "../helpers/target";
 
 test("公開中の仕訳に紐づく支払先は削除できず、下書きだけに紐づく支払先は紐づけを外して削除できる", async ({ page }) => {
   const year = new Date().getFullYear();
@@ -11,10 +11,8 @@ test("公開中の仕訳に紐づく支払先は削除できず、下書きだ�
   await page.getByLabel("当選日").fill(`${year}-01-01`);
   await page.getByRole("button", { name: "作成", exact: true }).click();
   await expect(page).toHaveURL("/politicians");
-  const politicianCard = page
-    .locator('[data-slot="card"]')
-    .filter({ has: page.getByRole("heading", { name, exact: true }) });
-  await politicianCard.getByRole("link", { name: "年度帳簿" }).click();
+  const politicianRow = targetRow(page, name);
+  await politicianRow.getByRole("link", { name: "年度帳簿を作る" }).click();
   await page.getByLabel(/^年度/).fill(String(year));
   await page.getByRole("button", { name: "帳簿を作成" }).click();
   await expect(page.getByRole("heading", { name: `${year}年度` })).toBeVisible();

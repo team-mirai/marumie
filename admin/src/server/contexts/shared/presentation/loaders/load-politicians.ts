@@ -29,10 +29,6 @@ function withResearchFundPageUrl(politician: Politician) {
   };
 }
 
-export async function loadPoliticiansWithResearchFundPageUrl() {
-  return (await loadPoliticians()).map(withResearchFundPageUrl);
-}
-
 export async function loadPolitician(id: string) {
   await requireRole("research_fund");
   return new GetPoliticianUsecase(new PrismaPoliticianRepository(prisma)).execute(id);

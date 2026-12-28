@@ -1,13 +1,15 @@
+import { type UserRole, UserRoleModel } from "@/server/contexts/auth/domain/models/user-role";
 import type { AdminTarget } from "@/server/contexts/shared/domain/models/admin-target";
+import type { AdminTargetChoice } from "@/server/contexts/shared/domain/models/admin-target-choice";
+import {
+  isGlobalAdminScreen,
+  POLITICIAN_LIST_SCREEN,
+} from "@/server/contexts/shared/domain/models/global-admin-screen";
 
 type ResearchFundTarget = Extract<AdminTarget, { kind: "research-fund" }>;
 type OrganizationTarget = Extract<AdminTarget, { kind: "political-organization" }>;
 
-const RESEARCH_FUND_ROOTS = [
-  "politicians",
-  "research-fund-sync-export",
-  "research-fund-sync-import",
-];
+const RESEARCH_FUND_ROOTS = ["politicians"];
 const POLITICAL_FUND_ROOTS = [
   "political-organizations",
   "transactions",
@@ -19,8 +21,6 @@ const POLITICAL_FUND_ROOTS = [
   "assign",
   "import-donors",
   "export-report",
-  "sync-export",
-  "sync-import",
 ];
 
 function segmentsOf(pathname: string): string[] {
@@ -40,10 +40,50 @@ function defaultScreenOf(target: AdminTarget): string {
     : "/transactions";
 }
 
+export function politicianSettingsScreen(politicianId: string): string {
+  return `/politicians/${politicianId}/edit`;
+}
+
+export function settingsScreenOf(target: AdminTarget): string {
+  return target.kind === "research-fund"
+    ? politicianSettingsScreen(target.politicianId)
+    : `/political-organizations/${target.organizationId}`;
+}
+
+export function landingScreenOf(
+  roles: readonly UserRole[],
+  currentTarget: AdminTarget | null,
+): string | null {
+  if (currentTarget !== null) return defaultScreenOf(currentTarget);
+  return UserRoleModel.isAdmin(roles) ? POLITICIAN_LIST_SCREEN : null;
+}
+
+function isScreenOfExistingOwner(screen: string, choices: readonly AdminTargetChoice[]): boolean {
+  const pathname = screen.split("?")[0];
+  const [root, ownerId] = segmentsOf(pathname);
+  if (root !== "politicians" && root !== "political-organizations") return true;
+  return choices.some(
+    (choice) => choice.kind === kindOfScreen(pathname) && choice.ownerId === ownerId,
+  );
+}
+
+export function ledgerScreenToReturnTo({
+  lastScreen,
+  choices,
+  currentTarget,
+}: {
+  lastScreen: string | null;
+  choices: readonly AdminTargetChoice[];
+  currentTarget: AdminTarget | null;
+}): string | null {
+  if (lastScreen !== null && isScreenOfExistingOwner(lastScreen, choices)) return lastScreen;
+  return currentTarget && defaultScreenOf(currentTarget);
+}
+
 function sameResearchFundScreen(pathname: string, to: ResearchFundTarget): string {
   const [root, politicianId, section, bookId, screen, item] = segmentsOf(pathname);
   if (root !== "politicians" || section === undefined) return pathname;
-  if (section === "edit") return `/politicians/${to.politicianId}/edit`;
+  if (section === "edit") return politicianSettingsScreen(to.politicianId);
   const books = `/politicians/${to.politicianId}/books`;
   if (bookId === undefined || screen === undefined) return books;
   const list = `${books}/${to.bookId}/${screen}`;
@@ -54,7 +94,6 @@ function sameResearchFundScreen(pathname: string, to: ResearchFundTarget): strin
 function sameOrganizationScreen(pathname: string, to: OrganizationTarget): string {
   const [root, organizationId, section] = segmentsOf(pathname);
   if (root !== "political-organizations" || organizationId === undefined) return pathname;
-  if (organizationId === "new") return pathname;
   const detail = `/political-organizations/${to.organizationId}`;
   return section === "report-profile" ? `${detail}/report-profile?year=${to.year}` : detail;
 }
@@ -68,6 +107,7 @@ export function destinationAfterSwitch({
   from: AdminTarget | null;
   to: AdminTarget;
 }): string {
+  if (isGlobalAdminScreen(pathname)) return defaultScreenOf(to);
   const screenKind = kindOfScreen(pathname);
   const kindBefore = from?.kind ?? screenKind;
   const showsOtherKind = screenKind !== null && screenKind !== to.kind;

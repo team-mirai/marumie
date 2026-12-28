@@ -30,9 +30,6 @@ export default async function BooksPage({ params }: { params: Promise<{ id: stri
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <h2 className="font-bold">{politician.name}の帳簿一覧</h2>
         <ChangeTargetButton />
-        <Link href="/politicians" className="text-sm text-primary-active underline">
-          議員一覧へ
-        </Link>
       </div>
       <p className="mb-4 text-sm text-muted-foreground">
         累計は確認済み・公開済みの仕訳を集計しています。

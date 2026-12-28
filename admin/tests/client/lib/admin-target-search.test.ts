@@ -3,6 +3,7 @@ import type { AdminTargetChoice } from "@/server/contexts/shared/domain/models/a
 
 const choice = (name: string): AdminTargetChoice => ({
   id: name,
+  ownerId: name,
   kind: "research-fund",
   name,
   writable: true,

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { clickUntil } from "../helpers/interactions";
-import { selectTarget } from "../helpers/target";
+import { selectTarget, targetRow } from "../helpers/target";
 
 async function openPromptsPage(page: Page, name: string) {
   await page.goto("/politicians/new");
@@ -9,8 +9,8 @@ async function openPromptsPage(page: Page, name: string) {
   await page.getByLabel("当選日").fill("2026-02-08");
   await page.getByRole("button", { name: "作成", exact: true }).click();
   await expect(page).toHaveURL("/politicians");
-  const politicianCard = page.locator('[data-slot="card"]').filter({ has: page.getByRole("heading", { name, exact: true }) });
-  await politicianCard.getByRole("link", { name: "年度帳簿" }).click();
+  const politicianRow = targetRow(page, name);
+  await politicianRow.getByRole("link", { name: "年度帳簿を作る" }).click();
   await page.getByLabel(/^年度/).fill("2026");
   await page.getByRole("button", { name: "帳簿を作成" }).click();
   await expect(page.getByRole("heading", { name: "2026年度" })).toBeVisible();

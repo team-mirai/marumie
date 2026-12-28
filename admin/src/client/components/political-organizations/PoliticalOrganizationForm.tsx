@@ -30,19 +30,19 @@ interface PoliticalOrganizationFormProps {
 }
 
 export function PoliticalOrganizationForm({
-  initialData = { displayName: "", orgName: "", slug: "", description: "" },
+  initialData,
   onSubmit,
   submitButtonText,
   withLinks = false,
 }: PoliticalOrganizationFormProps) {
   const router = useRouter();
   const [formData, setFormData] = useState<PoliticalOrganizationFormData>({
-    displayName: initialData.displayName || "",
-    orgName: initialData.orgName || "",
-    slug: initialData.slug || "",
-    description: initialData.description || "",
-    websiteUrl: initialData.websiteUrl || "",
-    snsUrls: initialData.snsUrls ?? [],
+    displayName: initialData?.displayName || "",
+    orgName: initialData?.orgName || "",
+    slug: initialData?.slug || "",
+    description: initialData?.description || "",
+    websiteUrl: initialData?.websiteUrl || "",
+    snsUrls: initialData?.snsUrls ?? [],
   });
   const { markSaved } = useUnsavedInput(formData);
   const [isLoading, setIsLoading] = useState(false);
@@ -62,7 +62,9 @@ export function PoliticalOrganizationForm({
         markSaved();
         if (result.cacheWarning)
           toast.warning(`保存しましたが、まる見えの更新に失敗しました: ${result.cacheWarning}`);
-        router.push("/political-organizations");
+        else toast.success(initialData ? "政治団体を更新しました" : "政治団体を作成しました");
+        if (initialData) router.refresh();
+        else router.push("/political-organizations");
       } else if (result.error) {
         setError(result.error);
       }
@@ -186,9 +188,11 @@ export function PoliticalOrganizationForm({
               {isLoading ? "処理中..." : submitButtonText}
             </Button>
 
-            <Button variant="outline" asChild>
-              <Link href="/political-organizations">キャンセル</Link>
-            </Button>
+            {!initialData && (
+              <Button variant="outline" asChild>
+                <Link href="/political-organizations">キャンセル</Link>
+              </Button>
+            )}
           </div>
         </form>
       </CardContent>

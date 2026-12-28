@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openTargetList, selectTarget, targetSwitcher } from "../helpers/target";
+import { openTargetList, selectTarget, targetRow, targetSwitcher } from "../helpers/target";
 
 test("活用方針を保存し、仕訳を束ねた支出群を作って編集し、同じ仕訳の二重紐づけを拒む", async ({ page }) => {
   const name = `e2e-group-${Date.now()}`;
@@ -9,8 +9,8 @@ test("活用方針を保存し、仕訳を束ねた支出群を作って編集�
   await page.getByLabel("当選日").fill("2026-02-08");
   await page.getByRole("button", { name: "作成", exact: true }).click();
   await expect(page).toHaveURL("/politicians");
-  const politicianCard = page.locator('[data-slot="card"]').filter({ has: page.getByRole("heading", { name, exact: true }) });
-  await politicianCard.getByRole("link", { name: "年度帳簿" }).click();
+  const politicianRow = targetRow(page, name);
+  await politicianRow.getByRole("link", { name: "年度帳簿を作る" }).click();
   await page.getByLabel(/^年度/).fill("2026");
   await page.getByRole("button", { name: "帳簿を作成" }).click();
   await expect(page.getByRole("heading", { name: "2026年度" })).toBeVisible();
@@ -151,7 +151,7 @@ test("活用方針を保存し、仕訳を束ねた支出群を作って編集�
   ).toBeEnabled();
 
   await page.goto("/politicians");
-  await politicianCard.getByRole("button", { name: "削除", exact: true }).click();
+  await politicianRow.getByRole("button", { name: "削除", exact: true }).click();
   await page.getByRole("button", { name: "削除する", exact: true }).click();
-  await expect(politicianCard).toHaveCount(0);
+  await expect(politicianRow).toHaveCount(0);
 });

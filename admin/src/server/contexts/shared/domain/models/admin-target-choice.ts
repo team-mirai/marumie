@@ -10,6 +10,7 @@ export type AdminTargetAssignments = {
 
 export type AdminTargetChoice = {
   id: string;
+  ownerId: string;
   kind: AdminTarget["kind"];
   name: string;
   writable: boolean;
@@ -60,11 +61,13 @@ export function buildAdminTargetChoices({
       .sort((left, right) => right.year - left.year);
     const { key } = years.find(({ year }) => year === currentYear) ?? years[0];
     const [{ kind, name }] = owned;
+    const ownerId = ownerIdOf(owned[0]);
     return {
       id,
+      ownerId,
       kind,
       name,
-      writable: isWritable(kind, ownerIdOf(owned[0]), roles, assignments),
+      writable: isWritable(kind, ownerId, roles, assignments),
       years,
       pick: { type: "select", key },
     };
@@ -74,6 +77,7 @@ export function buildAdminTargetChoices({
     .map(
       ({ politicianId, name }): AdminTargetChoice => ({
         id: `research-fund:${politicianId}`,
+        ownerId: politicianId,
         kind: "research-fund",
         name,
         writable: isWritable("research-fund", politicianId, roles, assignments),
@@ -110,6 +114,32 @@ export function groupAdminTargetChoices(
         },
       ];
   return groups.filter((group) => group.choices.length > 0);
+}
+
+type AssignedUser = {
+  email: string;
+  roles: readonly UserRole[];
+  assignedPoliticianIds: readonly string[];
+  assignedPoliticalOrganizationIds: readonly string[];
+};
+
+export function assignedEditorEmails(
+  { kind, ownerId }: Pick<AdminTargetChoice, "kind" | "ownerId">,
+  users: readonly AssignedUser[],
+): string[] {
+  return users
+    .filter(({ roles, assignedPoliticianIds, assignedPoliticalOrganizationIds }) => {
+      const assignedIds =
+        kind === "research-fund" ? assignedPoliticianIds : assignedPoliticalOrganizationIds;
+      return (
+        assignedIds.includes(ownerId) &&
+        isWritable(kind, ownerId, roles, {
+          politicianIds: assignedPoliticianIds,
+          politicalOrganizationIds: assignedPoliticalOrganizationIds,
+        })
+      );
+    })
+    .map(({ email }) => email);
 }
 
 export function findChoiceOf(

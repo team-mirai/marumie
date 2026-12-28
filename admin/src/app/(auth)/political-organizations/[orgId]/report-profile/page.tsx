@@ -6,7 +6,6 @@ import { loadOrganizationProfileData } from "@/server/contexts/report/presentati
 import { ReportProfileForm } from "@/client/components/report-profile/ReportProfileForm";
 import { YearSelector } from "@/client/components/report-profile/YearSelector";
 import { PageHeader } from "@/client/components/layout/PageHeader";
-import { BackLink } from "@/client/components/layout/BackLink";
 import { loadPoliticalFundWritePermission } from "@/server/contexts/auth/presentation/loaders/require-political-fund-writer";
 import { requireRolePage } from "@/server/contexts/auth/presentation/loaders/require-role-page";
 import { currentYearInJst } from "@/shared/date/jst";
@@ -47,8 +46,6 @@ export default async function ReportProfilePage({ params, searchParams }: Report
 
   return (
     <div>
-      <BackLink href="/political-organizations">政治団体一覧に戻る</BackLink>
-
       {readOnly && <ReadOnlyNotice scope="政治団体" />}
 
       <PageHeader

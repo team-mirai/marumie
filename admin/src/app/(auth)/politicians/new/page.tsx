@@ -9,7 +9,7 @@ export default async function NewPoliticianPage() {
   const organizations = await loadPoliticalOrganizationsData();
   return (
     <div>
-      <PageHeader label="Politicians" title="議員を追加" />
+      <PageHeader label="Politicians" title="議員室を追加" />
       <PoliticianForm
         organizations={organizations.map(({ id, displayName }) => ({ id, displayName }))}
       />

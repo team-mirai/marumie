@@ -75,7 +75,7 @@ export const ENTRIES_WITHOUT_GUARD = {
   "admin/src/app/api/queues/document-masking/route.ts#POST":
     "Vercel Queues が呼ぶ。メッセージの中身は使わず、作成待ちの書類の処理を進めるだけで、データも返さない",
   "admin/src/app/(auth)/page.tsx#default":
-    "固定の文言だけでデータを出さない。requireRolePage が権限の無い利用者を戻す先でもある",
+    "利用者自身の対象に応じて最初の画面へ移すだけで、データを出さない。requireRolePage が権限の無い利用者を戻す先なので、そのガードを呼ぶと転送が止まらなくなる",
 };
 
 const isFunctionWithBody = (node) => ts.isFunctionLike(node) && node.body !== undefined;

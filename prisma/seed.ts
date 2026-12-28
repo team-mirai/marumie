@@ -19,12 +19,12 @@ const prisma = new PrismaClient();
 const seedersInDependencyOrder: Seeder[] = [
   politicalOrganizationsSeeder,
   reportProfilesSeeder,
-  usersSeeder,
   counterpartsSeeder,
   donorsSeeder,
   transactionsSeeder,
   balanceSnapshotsSeeder,
   politiciansSeeder,
+  usersSeeder,
   researchFundBooksSeeder,
   researchFundJournalEntriesSeeder,
   researchFundDocumentsSeeder,

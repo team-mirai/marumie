@@ -1,5 +1,6 @@
 import type { AdminTarget } from "@/server/contexts/shared/domain/models/admin-target";
 import {
+  assignedEditorEmails,
   buildAdminTargetChoices,
   findChoiceOf,
   findChoiceWithoutBookAt,
@@ -120,5 +121,30 @@ describe("findChoiceWithoutBookAt", () => {
     expect(nameAt("/politicians")).toBeUndefined();
     expect(nameAt("/politicians/new")).toBeUndefined();
     expect(nameAt("/political-organizations/5")).toBeUndefined();
+  });
+});
+
+describe("assignedEditorEmails", () => {
+  const user = (
+    email: string,
+    roles: UserRole[],
+    assignedPoliticianIds: string[] = [],
+    assignedPoliticalOrganizationIds: string[] = [],
+  ) => ({ email, roles, assignedPoliticianIds, assignedPoliticalOrganizationIds });
+  const users = [
+    user("office@example.com", ["research_fund"], ["3"]),
+    user("organization@example.com", ["political_fund"], [], ["3"]),
+    user("role-removed@example.com", ["political_fund"], ["3"]),
+    user("other-office@example.com", ["research_fund"], ["4"]),
+    user("admin@example.com", ["admin"]),
+  ];
+
+  it("担当していて、その種類を編集できる権限もある人だけを出す", () => {
+    expect(assignedEditorEmails({ kind: "research-fund", ownerId: "3" }, users)).toEqual([
+      "office@example.com",
+    ]);
+    expect(assignedEditorEmails({ kind: "political-organization", ownerId: "3" }, users)).toEqual([
+      "organization@example.com",
+    ]);
   });
 });

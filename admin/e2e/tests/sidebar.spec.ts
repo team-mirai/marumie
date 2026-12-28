@@ -5,14 +5,12 @@ test.describe("サイドバー", () => {
 		await page.goto("/");
 	});
 
-	test("対象を選んでいるときは対象の管理・データ取り込み・報告書が並ぶ", async ({ page }) => {
+	test("対象を選んでいるときは、その対象の項目だけが並ぶ", async ({ page }) => {
 		const sidebar = page.getByRole("complementary");
 
-		await expect(sidebar.getByText("対象の管理")).toBeVisible();
-		await expect(sidebar.getByText("データ取り込み")).toBeVisible();
-		await expect(sidebar.getByText("報告書", { exact: true })).toBeVisible();
-		await expect(sidebar.getByRole("link", { name: "政治団体" })).toBeVisible();
-		await expect(sidebar.getByRole("link", { name: "議員", exact: true })).toBeVisible();
+		await expect(sidebar.getByRole("region")).toHaveCount(4);
+		for (const name of ["現在の対象", "データ取り込み", "報告書", "この政治団体の設定"])
+			await expect(sidebar.getByRole("region", { name, exact: true })).toBeVisible();
 	});
 
 	test("ログインユーザーのメールアドレス・ロールとログアウトボタンが表示される", async ({ page }) => {
@@ -44,19 +42,13 @@ test.describe("サイドバー", () => {
 	});
 });
 test.describe("サイドバー（対象が未選択）", () => {
-	test("対象の管理とデータ同期だけを出し、データ取り込み・報告書は出さない", async ({ page, context }) => {
+	test("対象の項目は出さず、全体の管理へだけ移れる", async ({ page, context }) => {
 		await context.clearCookies({ name: /^admin-target-/ });
-		await page.goto("/");
+		await page.goto("/transactions");
 		const sidebar = page.getByRole("complementary");
 
-		await expect(sidebar.getByText("対象の管理")).toBeVisible();
-		await expect(sidebar.getByText("データ取り込み")).toHaveCount(0);
-		await expect(sidebar.getByText("報告書", { exact: true })).toHaveCount(0);
-		await expect(sidebar.getByRole("link", { name: "取引一覧" })).toHaveCount(0);
-		await expect(sidebar.getByRole("link", { name: "取引先マスタ" })).toHaveCount(0);
-		await expect(sidebar.getByRole("link", { name: "報告書エクスポート" })).toHaveCount(0);
-
-		const navLinks = sidebar.getByRole("navigation").getByRole("link");
-		await expect(navLinks).toHaveText(["政治団体", "議員", "ユーザー管理", "調研費の同期用エクスポート"]);
+		await expect(sidebar.getByRole("region", { name: "現在の対象" })).toBeVisible();
+		await expect(sidebar.getByRole("navigation").getByRole("link")).toHaveCount(0);
+		await expect(sidebar.getByRole("link")).toHaveText(["全体の管理"]);
 	});
 });

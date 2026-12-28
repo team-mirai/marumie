@@ -96,7 +96,7 @@ export function PoliticianForm({
                   `${successMessage}が、まる見えの更新に失敗しました: ${result.cacheWarning}`,
                 );
               else toast.success(successMessage);
-              router.push("/politicians");
+              if (!politician) router.push("/politicians");
               router.refresh();
             } catch {
               const message = "保存に失敗しました。もう一度お試しください";
@@ -257,9 +257,11 @@ export function PoliticianForm({
             <Button type="submit" disabled={busy}>
               {busy ? "保存中..." : politician ? "更新" : "作成"}
             </Button>
-            <Button variant="outline" asChild>
-              <Link href="/politicians">キャンセル</Link>
-            </Button>
+            {!politician && (
+              <Button variant="outline" asChild>
+                <Link href="/politicians">キャンセル</Link>
+              </Button>
+            )}
           </div>
         </form>
       </CardContent>

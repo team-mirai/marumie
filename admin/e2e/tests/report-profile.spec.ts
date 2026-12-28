@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { targetRow } from "../helpers/target";
 
 // why: App Router の遷移では URL が先に変わり、フォームが前の年度のまま残る瞬間がある
 async function expectFormForYear(page: Page, year: string) {
@@ -17,11 +18,7 @@ test.describe("報告書プロフィール", () => {
 			await page.getByRole("button", { name: "作成" }).click();
 			await expect(page).toHaveURL("/political-organizations");
 
-			const orgCard = page
-				.locator("h3")
-				.filter({ hasText: orgName })
-				.locator("xpath=ancestor::div[contains(@class, 'border')]");
-			await orgCard.getByRole("link", { name: "編集" }).click();
+			await targetRow(page, orgName).getByRole("button", { name: "設定" }).click();
 			await page.getByRole("main").getByRole("link", { name: "報告書プロフィール" }).click();
 
 			await expect(
@@ -82,11 +79,7 @@ test.describe("報告書プロフィール", () => {
 			await page.getByRole("button", { name: "作成" }).click();
 			await expect(page).toHaveURL("/political-organizations");
 
-			const orgCard = page
-				.locator("h3")
-				.filter({ hasText: orgName })
-				.locator("xpath=ancestor::div[contains(@class, 'border')]");
-			await orgCard.getByRole("link", { name: "編集" }).click();
+			await targetRow(page, orgName).getByRole("button", { name: "設定" }).click();
 			await page.getByRole("main").getByRole("link", { name: "報告書プロフィール" }).click();
 			await expect(page).toHaveURL(/\/report-profile/);
 

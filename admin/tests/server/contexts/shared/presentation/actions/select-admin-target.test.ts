@@ -34,3 +34,7 @@ test("どちらの業務ロールも持たない場合は選択状態を更新�
   expect(loadAdminTargets).not.toHaveBeenCalled();
   expect(set).not.toHaveBeenCalled();
 });
+test("設定を開くときは、対象を保存してその対象の設定の画面に移る", async () => {
+  expect(await selectAdminTarget("book:7", "/politicians", "settings")).toEqual({ success: true, destination: "/politicians/3/edit" });
+  expect(set).toHaveBeenCalledWith("admin-target-user1", "book:7", expect.anything());
+});

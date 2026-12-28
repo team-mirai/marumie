@@ -92,9 +92,8 @@ test.describe("報告書エクスポート", () => {
 		await expect(page).toHaveURL("/political-organizations");
 
 		const year = new Date().getFullYear();
-		await selectTarget(page, orgName, year);
-
 		await page.goto("/export-report");
+		await selectTarget(page, orgName, year);
 
 		const main = page.getByRole("main");
 		await expect(main).toContainText(

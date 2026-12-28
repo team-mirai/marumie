@@ -1,0 +1,125 @@
+import { expect, type Page, test } from "@playwright/test";
+import { clickUntil } from "../helpers/interactions";
+import { selectTarget, targetRow, targetSwitcher } from "../helpers/target";
+
+const ORGANIZATION = "サンプル党";
+const OTHER_ORGANIZATION = "E2Eテスト団体";
+const POLITICIAN = "サンプル 太郎";
+const MENU = ["対象", "人", "データ"];
+
+const sidebarOf = (page: Page) => page.getByRole("complementary");
+const enter = (page: Page) => sidebarOf(page).getByRole("link", { name: "全体の管理" }).click();
+const goBack = (page: Page) => sidebarOf(page).getByRole("link", { name: "帳簿に戻る" }).click();
+
+async function expectGlobalAdminMenu(page: Page) {
+  const sidebar = sidebarOf(page);
+  await expect(targetSwitcher(page)).toHaveCount(0);
+  await expect(sidebar.getByRole("region")).toHaveCount(MENU.length);
+  for (const name of MENU)
+    await expect(sidebar.getByRole("region", { name, exact: true })).toBeVisible();
+  const links = sidebar.getByRole("navigation").getByRole("link");
+  expect((await links.allInnerTexts()).slice(0, 5)).toEqual([
+    "議員室",
+    "政治団体",
+    "ユーザーと権限",
+    "同期用エクスポート",
+    "調研費の同期用エクスポート",
+  ]);
+}
+
+test("全体の管理のメニューは選んだ対象で変わらず、帳簿に戻ると入る前の画面に戻る", async ({
+  page,
+}) => {
+  await page.goto("/counterparts?q=%E6%9D%B1%E4%BA%AC");
+  await enter(page);
+  await expect(page).toHaveURL("/politicians");
+  await expectGlobalAdminMenu(page);
+  await sidebarOf(page).getByRole("link", { name: "ユーザーと権限" }).click();
+  await expect(page.getByRole("heading", { name: "ユーザー管理" })).toBeVisible();
+  await expectGlobalAdminMenu(page);
+  await goBack(page);
+  await expect(page).toHaveURL("/counterparts?q=%E6%9D%B1%E4%BA%AC");
+  await expect(targetSwitcher(page)).toContainText(ORGANIZATION);
+
+  await selectTarget(page, POLITICIAN);
+  await sidebarOf(page).getByRole("link", { name: "支払先" }).click();
+  await expect(page).toHaveURL(/\/payees$/);
+  const payees = page.url();
+  await enter(page);
+  await expect(page).toHaveURL("/politicians");
+  await expectGlobalAdminMenu(page);
+  await goBack(page);
+  await expect(page).toHaveURL(payees);
+});
+
+test("対象を選んでいなければ、入口は全体の管理になる", async ({ page, context }) => {
+  await context.clearCookies({ name: /^admin-target-/ });
+  await page.goto("/");
+  await expect(page).toHaveURL("/politicians");
+  await expectGlobalAdminMenu(page);
+  await expect(sidebarOf(page).getByRole("link", { name: "帳簿に戻る" })).toHaveCount(0);
+});
+
+test("対象を選んでいれば、入口はその帳簿になる", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveURL("/transactions");
+});
+
+for (const path of ["/politicians/new", "/political-organizations", "/users", "/sync-export"])
+  test(`${path} を直接開いても全体の管理のメニューが出て、選んでいる対象の帳簿に戻れる`, async ({
+    page,
+  }) => {
+    await page.goto(path);
+    await expectGlobalAdminMenu(page);
+    await goBack(page);
+    await expect(page).toHaveURL("/transactions");
+  });
+
+test("議員室の表から、設定と帳簿を開くと対象も切り替わる", async ({ page }) => {
+  await page.goto("/politicians");
+  await expect(page.getByRole("columnheader")).toHaveText([
+    "名前",
+    "年度",
+    "編集できる担当者",
+    "調研費のページ",
+    "操作",
+  ]);
+  await expect(targetRow(page, "サンプル 花子")).toContainText("qux@example.com");
+  const row = targetRow(page, POLITICIAN);
+  await expect(row).toContainText(/公開中|非公開/);
+  await clickUntil(row.getByRole("button", { name: "設定" }), (options) =>
+    expect(page.getByRole("heading", { name: `${POLITICIAN} を編集` })).toBeVisible(options),
+  );
+  await expect(targetSwitcher(page)).toContainText(POLITICIAN);
+
+  await enter(page);
+  await row.getByRole("button", { name: "帳簿を開く" }).click();
+  await expect(page).toHaveURL(/\/politicians\/\d+\/books\/\d+\/entries$/);
+  await expect(targetSwitcher(page)).toContainText(POLITICIAN);
+});
+
+test("政治団体の表に担当者が出て、設定と帳簿を開くと対象も切り替わる", async ({ page }) => {
+  await page.goto("/political-organizations");
+  await expect(page.getByRole("columnheader")).toHaveText([
+    "名前",
+    "年度",
+    "編集できる担当者",
+    "操作",
+  ]);
+  await expect(targetRow(page, ORGANIZATION)).toContainText("bar@example.com");
+  await expect(targetRow(page, ORGANIZATION)).toContainText("2025");
+
+  const row = targetRow(page, OTHER_ORGANIZATION);
+  await clickUntil(row.getByRole("button", { name: "設定" }), (options) =>
+    expect(
+      page.getByRole("heading", { name: `「${OTHER_ORGANIZATION}」を編集` }),
+    ).toBeVisible(options),
+  );
+  await expect(targetSwitcher(page)).toContainText(OTHER_ORGANIZATION);
+
+  await enter(page);
+  await sidebarOf(page).getByRole("link", { name: "政治団体" }).click();
+  await targetRow(page, ORGANIZATION).getByRole("button", { name: "帳簿を開く" }).click();
+  await expect(page).toHaveURL("/transactions");
+  await expect(targetSwitcher(page)).toContainText(ORGANIZATION);
+});

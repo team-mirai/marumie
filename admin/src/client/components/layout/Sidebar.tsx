@@ -5,10 +5,16 @@ import { TargetSelector } from "@/client/components/layout/TargetSelector";
 import { useAdminTarget } from "@/client/components/layout/AdminTargetProvider";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { UserRole } from "@/server/contexts/auth/domain/models/user-role";
+import { type UserRole, UserRoleModel } from "@/server/contexts/auth/domain/models/user-role";
+import { ledgerScreenToReturnTo } from "@/server/contexts/shared/domain/models/admin-target-destination";
+import {
+  isGlobalAdminScreen,
+  POLITICIAN_LIST_SCREEN,
+} from "@/server/contexts/shared/domain/models/global-admin-screen";
 import type { Icon } from "@phosphor-icons/react";
 import {
   AddressBook,
+  ArrowLeft,
   Bank,
   CalendarBlank,
   CaretDoubleLeft,
@@ -19,6 +25,7 @@ import {
   DownloadSimple,
   Export,
   FileText,
+  GearSix,
   HandHeart,
   IdentificationCard,
   Link as LinkIcon,
@@ -35,9 +42,11 @@ import { Button, Tooltip, TooltipContent, TooltipTrigger } from "@/client/compon
 import { BrandWordmark } from "@/client/components/layout/BrandWordmark";
 import { UserRoleBadge } from "@/client/components/user-management/UserRoleBadge";
 import { cn } from "@/client/lib/index";
+import { useLastLedgerScreen } from "@/client/lib/last-ledger-screen";
 import {
   findActiveNavHref,
-  getVisibleNavSections,
+  getGlobalAdminNavSections,
+  getLedgerNavSections,
   type NavIconName,
 } from "@/client/components/layout/sidebar-nav";
 
@@ -61,6 +70,9 @@ const NAV_ICONS: Record<NavIconName, Icon> = {
   "chat-text": ChatText,
   "file-text": FileText,
 };
+
+const NAV_LINK_CLASS_NAME =
+  "flex items-center gap-2.5 whitespace-nowrap rounded-full text-[13px] font-medium text-sidebar-foreground no-underline outline-none transition-colors duration-150 ease-out hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
 type SidebarProps = {
   logoutAction: (formData: FormData) => Promise<void>;
@@ -91,6 +103,33 @@ function CollapsibleTooltip({
   );
 }
 
+function ModeLink({
+  href,
+  label,
+  icon: ModeIcon,
+  collapsed,
+}: {
+  href: string;
+  label: string;
+  icon: Icon;
+  collapsed: boolean;
+}) {
+  return (
+    <CollapsibleTooltip label={label} collapsed={collapsed}>
+      <Link
+        href={href}
+        className={cn(
+          NAV_LINK_CLASS_NAME,
+          collapsed ? "justify-center px-0 py-[9px]" : "px-3.5 py-2",
+        )}
+      >
+        <ModeIcon size={16} className="shrink-0" aria-hidden="true" />
+        <span className={cn(collapsed && "sr-only")}>{label}</span>
+      </Link>
+    </CollapsibleTooltip>
+  );
+}
+
 export default function Sidebar({
   logoutAction,
   userRoles,
@@ -100,14 +139,21 @@ export default function Sidebar({
   onToggleCollapsed,
 }: SidebarProps) {
   const pathname = usePathname();
-  const { currentChoice, currentTarget } = useAdminTarget();
+  const { choiceGroups, currentChoice, currentTarget, syncKey } = useAdminTarget();
+  const isAdmin = UserRoleModel.isAdmin(userRoles);
+  const inGlobalAdmin = isAdmin && isGlobalAdminScreen(pathname);
+  const ledgerScreen = ledgerScreenToReturnTo({
+    lastScreen: useLastLedgerScreen(`${syncKey}:last-ledger-screen`),
+    choices: choiceGroups.flatMap(({ choices }) => choices),
+    currentTarget,
+  });
   const politicianWithoutBook =
     currentChoice?.pick.type === "create-book"
       ? { kind: "politician-without-book" as const, politicianId: currentChoice.pick.politicianId }
       : null;
-  const navSections = getVisibleNavSections(userRoles, currentTarget ?? politicianWithoutBook, {
-    syncImportEnabled,
-  });
+  const navSections = inGlobalAdmin
+    ? getGlobalAdminNavSections(userRoles, { syncImportEnabled })
+    : getLedgerNavSections(userRoles, currentTarget ?? politicianWithoutBook);
   const activeHref = findActiveNavHref(pathname, navSections);
   const ToggleIcon = collapsed ? CaretDoubleRight : CaretDoubleLeft;
   const toggleLabel = collapsed ? "サイドバーを開く" : "サイドバーを折りたたむ";
@@ -136,7 +182,21 @@ export default function Sidebar({
         </button>
       </div>
 
-      <TargetSelector collapsed={collapsed} />
+      {inGlobalAdmin ? (
+        <div className="mb-5 space-y-3">
+          {ledgerScreen && (
+            <ModeLink
+              href={ledgerScreen}
+              label="帳簿に戻る"
+              icon={ArrowLeft}
+              collapsed={collapsed}
+            />
+          )}
+          {!collapsed && <p className="mx-3 text-sm font-bold">全体の管理</p>}
+        </div>
+      ) : (
+        <TargetSelector collapsed={collapsed} />
+      )}
 
       <nav aria-label="メインナビゲーション" className="flex flex-1 flex-col gap-5">
         {navSections.map((section) => (
@@ -160,11 +220,9 @@ export default function Sidebar({
                       href={item.href}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex items-center gap-2.5 whitespace-nowrap rounded-full text-[13px] no-underline outline-none transition-colors duration-150 ease-out hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                        NAV_LINK_CLASS_NAME,
                         collapsed ? "justify-center px-0 py-[9px]" : "px-3.5 py-2",
-                        active
-                          ? "bg-sidebar-accent font-bold text-sidebar-accent-foreground"
-                          : "font-medium text-sidebar-foreground",
+                        active && "bg-sidebar-accent font-bold text-sidebar-accent-foreground",
                       )}
                     >
                       <ItemIcon size={16} className="shrink-0" aria-hidden="true" />
@@ -201,6 +259,14 @@ export default function Sidebar({
       </nav>
 
       <div className="mt-4 flex flex-col gap-2.5 border-t border-sidebar-border pt-4">
+        {isAdmin && !inGlobalAdmin && (
+          <ModeLink
+            href={POLITICIAN_LIST_SCREEN}
+            label="全体の管理"
+            icon={GearSix}
+            collapsed={collapsed}
+          />
+        )}
         <div
           className={cn("flex items-center gap-2 px-2.5", collapsed && "justify-center px-0")}
           title={userEmail}

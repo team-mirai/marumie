@@ -7,7 +7,7 @@ import {
   filterOption,
   openFilter,
 } from "../helpers/journal-filter";
-import { selectTarget } from "../helpers/target";
+import { selectTarget, targetRow } from "../helpers/target";
 
 const YEAR = new Date().getFullYear() - 1;
 
@@ -21,10 +21,8 @@ test("支出に徴難を付けて徴し難かった事情を書き、徴難を�
   await page.getByLabel("当選日").fill(`${YEAR}-02-08`);
   await page.getByRole("button", { name: "作成", exact: true }).click();
   await expect(page).toHaveURL("/politicians");
-  const politicianCard = page
-    .locator('[data-slot="card"]')
-    .filter({ has: page.getByRole("heading", { name, exact: true }) });
-  await politicianCard.getByRole("link", { name: "年度帳簿" }).click();
+  const politicianRow = targetRow(page, name);
+  await politicianRow.getByRole("link", { name: "年度帳簿を作る" }).click();
   await page.getByLabel(/^年度/).fill(String(YEAR));
   await page.getByRole("button", { name: "帳簿を作成" }).click();
   await expect(page.getByRole("heading", { name: `${YEAR}年度` })).toBeVisible();
