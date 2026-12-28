@@ -34,10 +34,24 @@ export interface MaskingRevision {
   outcome: MaskingRevisionOutcome;
 }
 
+export const MASKING_REQUEST_PAGE_STATUSES = [
+  "resolved",
+  "already_satisfied",
+  "not_on_page",
+  "unresolved",
+] as const;
+
+export type MaskingRequestPageStatus = (typeof MASKING_REQUEST_PAGE_STATUSES)[number];
+
+export interface MaskingRequestAnswer {
+  requestIndex: number;
+  status: MaskingRequestPageStatus;
+}
+
 export interface MaskingRevisionEdits {
   unmask: { regionIndex: number; item: string }[];
   mask: { region: DocumentMaskingRegion; item: string }[];
-  unresolved: number;
+  requests: MaskingRequestPageStatus[][];
 }
 
 type AppliedMaskingRevision =
@@ -116,11 +130,29 @@ export const MaskingRevisionPolicy = {
     return { instruction, outcome: { kind: "requested" } };
   },
 
+  pageStatuses(
+    requestCount: number,
+    answers: readonly MaskingRequestAnswer[],
+    editedRequestIndexes: readonly number[],
+  ): MaskingRequestPageStatus[] {
+    const known = (index: number) => Number.isInteger(index) && index >= 0 && index < requestCount;
+    const consistent =
+      answers.every(({ requestIndex }) => known(requestIndex)) && editedRequestIndexes.every(known);
+    return Array.from({ length: requestCount }, (_, index) => {
+      const own = answers.filter(({ requestIndex }) => requestIndex === index);
+      if (!consistent || own.length !== 1) return "unresolved";
+      const [{ status }] = own;
+      return (status === "resolved") === editedRequestIndexes.includes(index)
+        ? status
+        : "unresolved";
+    });
+  },
+
   apply(
     current: readonly DocumentMaskingRegion[],
     edits: MaskingRevisionEdits,
   ): AppliedMaskingRevision {
-    if (edits.unresolved > 0) return { kind: "unresolved" };
+    if (!allRequestsSatisfied(edits.requests)) return { kind: "unresolved" };
     const removed = new Map<number, string>();
     for (const { regionIndex, item } of edits.unmask) {
       if (!Number.isInteger(regionIndex) || current[regionIndex] === undefined)
@@ -129,15 +161,12 @@ export const MaskingRevisionPolicy = {
     }
     const added: { region: DocumentMaskingRegion; item: string }[] = [];
     for (const edit of edits.mask) {
-      const restored = [...removed.keys()].find(
+      const contradictsUnmask = [...removed.keys()].some(
         (index) =>
           DocumentMaskingRegionPolicy.same(current[index], edit.region) &&
           current[index].label === edit.region.label,
       );
-      if (restored !== undefined) {
-        removed.delete(restored);
-        continue;
-      }
+      if (contradictsUnmask) return { kind: "unresolved" };
       const known = [
         ...current.filter((_, index) => !removed.has(index)),
         ...added.map((entry) => entry.region),
@@ -193,6 +222,17 @@ export const MaskingRevisionPolicy = {
     return `${ACTION_LABELS[change.action]}：${change.item}`;
   },
 };
+
+function allRequestsSatisfied(requests: readonly MaskingRequestPageStatus[][]): boolean {
+  return (
+    requests.length > 0 &&
+    requests.every(
+      (pages) =>
+        !pages.includes("unresolved") &&
+        pages.some((status) => status === "resolved" || status === "already_satisfied"),
+    )
+  );
+}
 
 function itemName(answer: string, region: DocumentMaskingRegion): string {
   const item = answer.trim().slice(0, MASKING_REVISION_ITEM_MAX_LENGTH);

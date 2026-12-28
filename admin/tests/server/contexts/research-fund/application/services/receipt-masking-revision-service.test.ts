@@ -1,5 +1,6 @@
 import { ReceiptMaskingRevisionService } from "@/server/contexts/research-fund/application/services/receipt-masking-revision-service";
 import type { DocumentMaskingRegion, RasterImage } from "@/server/contexts/research-fund/domain/models/masking-region";
+import type { MaskingRequestPageStatus } from "@/server/contexts/research-fund/domain/models/masking-revision";
 import type { PageText, TextChar } from "@/server/contexts/research-fund/domain/models/page-text";
 import type { DocumentRasterCodec } from "@/server/contexts/research-fund/domain/repositories/document-raster-codec.interface";
 import type {
@@ -58,7 +59,8 @@ const unusedReader: PageTextReader = {
 function advisorAnswering(...answers: MaskingRevisionAnswer[]) {
   const advise = jest.fn<ReturnType<MaskingRevisionAdvisor["advise"]>, Parameters<MaskingRevisionAdvisor["advise"]>>();
   for (const answer of answers) advise.mockResolvedValueOnce(answer);
-  return { advise };
+  const splitRequests = jest.fn(async (instruction: string) => [instruction]);
+  return { advise, splitRequests };
 }
 
 function isBlack(image: RasterImage, x: number, y: number): boolean {
@@ -71,7 +73,7 @@ const document = { bytes: new Uint8Array([0]), mime: "application/pdf" as const 
 describe("ReceiptMaskingRevisionService", () => {
   it("原本・今の公開領収書・今のマスク箇所の一覧・修正内容を AI に渡す", async () => {
     const { codec } = fakeCodec();
-    const advisor = advisorAnswering({ status: "resolved" as const, unmask: [{ id: 2, item: "合計金額" }], mask: [] });
+    const advisor = advisorAnswering({ requests: [{ requestIndex: 0, status: "resolved" as const }], unmask: [{ requestIndex: 0, id: 2, item: "合計金額" }], mask: [] });
     const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisor);
 
     await service.revise({ ...document, regions: [ADDRESS, AMOUNT], instruction: "合計金額のマスクを解除する" });
@@ -89,7 +91,7 @@ describe("ReceiptMaskingRevisionService", () => {
 
   it("同じ内容のページが続いても、ページの指定を区別できるよう何ページ目かを AI に渡す", async () => {
     const { codec } = fakeCodec(2);
-    const empty = { status: "nothing_to_change" as const, unmask: [], mask: [] };
+    const empty = { requests: [{ requestIndex: 0, status: "not_on_page" as const }], unmask: [], mask: [] };
     const advisor = advisorAnswering(empty, empty);
     const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisor);
 
@@ -103,7 +105,7 @@ describe("ReceiptMaskingRevisionService", () => {
 
   it("指示した箇所だけを解除し、指示していない箇所は位置も種類も変えない", async () => {
     const { codec, written } = fakeCodec();
-    const advisor = advisorAnswering({ status: "resolved" as const, unmask: [{ id: 2, item: "合計金額" }], mask: [] });
+    const advisor = advisorAnswering({ requests: [{ requestIndex: 0, status: "resolved" as const }], unmask: [{ requestIndex: 0, id: 2, item: "合計金額" }], mask: [] });
     const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisor);
 
     const result = await service.revise({ ...document, regions: [ADDRESS, AMOUNT], instruction: "合計金額のマスクを解除する" });
@@ -121,9 +123,9 @@ describe("ReceiptMaskingRevisionService", () => {
   it("新しくマスクする箇所は原本の文字の位置から決め、既存の箇所はそのまま残す", async () => {
     const { codec, written } = fakeCodec();
     const advisor = advisorAnswering({
-      status: "resolved",
+      requests: [{ requestIndex: 0, status: "resolved" }],
       unmask: [],
-      mask: [{ lineIndex: 2, text: "山田太郎", occurrence: 1, label: "氏名", item: "担当者の氏名" }],
+      mask: [{ requestIndex: 0, lineIndex: 2, text: "山田太郎", occurrence: 1, label: "氏名", item: "担当者の氏名" }],
     });
     const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisor);
 
@@ -141,9 +143,9 @@ describe("ReceiptMaskingRevisionService", () => {
 
     function answering(occurrence: number | null): MaskingRevisionAnswer {
       return {
-        status: "resolved",
+        requests: [{ requestIndex: 0, status: "resolved" }],
         unmask: [],
-        mask: [{ lineIndex: 0, text: "1234", occurrence, label: "カード番号", item: "カード末尾" }],
+        mask: [{ requestIndex: 0, lineIndex: 0, text: "1234", occurrence, label: "カード番号", item: "カード末尾" }],
       };
     }
 
@@ -176,8 +178,8 @@ describe("ReceiptMaskingRevisionService", () => {
   it("続けて修正しても、前回までの修正は残る", async () => {
     const { codec } = fakeCodec();
     const advisor = advisorAnswering(
-      { status: "resolved" as const, unmask: [{ id: 2, item: "合計金額" }], mask: [] },
-      { status: "resolved" as const, unmask: [], mask: [{ lineIndex: 2, text: "山田太郎", occurrence: 1, label: "氏名", item: "担当者の氏名" }] },
+      { requests: [{ requestIndex: 0, status: "resolved" as const }], unmask: [{ requestIndex: 0, id: 2, item: "合計金額" }], mask: [] },
+      { requests: [{ requestIndex: 0, status: "resolved" as const }], unmask: [], mask: [{ requestIndex: 0, lineIndex: 2, text: "山田太郎", occurrence: 1, label: "氏名", item: "担当者の氏名" }] },
     );
     const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisor);
 
@@ -192,14 +194,15 @@ describe("ReceiptMaskingRevisionService", () => {
   });
 
   it.each([
-    ["AI が何も選ばない", { status: "nothing_to_change" as const, unmask: [], mask: [] }],
-    ["AI が箇所を選ばずに特定できたと答える", { status: "resolved" as const, unmask: [], mask: [] }],
-    ["変えるところが無いと答えたのに箇所を選んでいる", { status: "nothing_to_change" as const, unmask: [{ id: 2, item: "合計金額" }], mask: [] }],
-    ["原本に無い行番号を答える（ほかの行から探さない）", { status: "resolved" as const, unmask: [], mask: [{ lineIndex: 3, text: "山田太郎", occurrence: 1, label: "氏名" as const, item: "氏名" }] }],
-    ["行番号に 0 を答える（ほかの行から探さない）", { status: "resolved" as const, unmask: [], mask: [{ lineIndex: -1, text: "山田太郎", occurrence: 1, label: "氏名" as const, item: "氏名" }] }],
-    ["今は無い箇所の id を答える", { status: "resolved" as const, unmask: [{ id: 9, item: "合計金額" }], mask: [] }],
-    ["マスクする値が原本のどこにも見当たらない", { status: "resolved" as const, unmask: [], mask: [{ lineIndex: null, text: "存在しない値", occurrence: null, label: "氏名" as const, item: "氏名" }] }],
-    ["マスクする値が指定した行に見当たらない（行全体は塗らない）", { status: "resolved" as const, unmask: [], mask: [{ lineIndex: 2, text: "山田太朗", occurrence: 1, label: "氏名" as const, item: "氏名" }] }],
+    ["AI が何も選ばない", { requests: [{ requestIndex: 0, status: "not_on_page" as const }], unmask: [], mask: [] }],
+    ["AI が箇所を選ばずに特定できたと答える", { requests: [{ requestIndex: 0, status: "resolved" as const }], unmask: [], mask: [] }],
+    ["変えるところが無いと答えたのに箇所を選んでいる", { requests: [{ requestIndex: 0, status: "not_on_page" as const }], unmask: [{ requestIndex: 0, id: 2, item: "合計金額" }], mask: [] }],
+    ["原本に無い行番号を答える（ほかの行から探さない）", { requests: [{ requestIndex: 0, status: "resolved" as const }], unmask: [], mask: [{ requestIndex: 0, lineIndex: 3, text: "山田太郎", occurrence: 1, label: "氏名" as const, item: "氏名" }] }],
+    ["行番号に 0 を答える（ほかの行から探さない）", { requests: [{ requestIndex: 0, status: "resolved" as const }], unmask: [], mask: [{ requestIndex: 0, lineIndex: -1, text: "山田太郎", occurrence: 1, label: "氏名" as const, item: "氏名" }] }],
+    ["一覧に無い依頼の番号で、原本に見当たらない値を答える", { requests: [{ requestIndex: 0, status: "resolved" as const }], unmask: [], mask: [{ requestIndex: 1, lineIndex: 2, text: "存在しない値", occurrence: 1, label: "氏名" as const, item: "氏名" }] }],
+    ["今は無い箇所の id を答える", { requests: [{ requestIndex: 0, status: "resolved" as const }], unmask: [{ requestIndex: 0, id: 9, item: "合計金額" }], mask: [] }],
+    ["マスクする値が原本のどこにも見当たらない", { requests: [{ requestIndex: 0, status: "resolved" as const }], unmask: [], mask: [{ requestIndex: 0, lineIndex: null, text: "存在しない値", occurrence: null, label: "氏名" as const, item: "氏名" }] }],
+    ["マスクする値が指定した行に見当たらない（行全体は塗らない）", { requests: [{ requestIndex: 0, status: "resolved" as const }], unmask: [], mask: [{ requestIndex: 0, lineIndex: 2, text: "山田太朗", occurrence: 1, label: "氏名" as const, item: "氏名" }] }],
   ])("場所を特定できないとき（%s）は、画像を作らない", async (_, answer) => {
     const { codec, written } = fakeCodec();
     const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisorAnswering(answer));
@@ -213,8 +216,8 @@ describe("ReceiptMaskingRevisionService", () => {
   it("特定できない依頼が残るページが 1 つでもあれば、ほかのページで特定できた修正も適用しない", async () => {
     const { codec, written } = fakeCodec(2);
     const advisor = advisorAnswering(
-      { status: "resolved", unmask: [{ id: 2, item: "合計金額" }], mask: [] },
-      { status: "unresolved", unmask: [], mask: [] },
+      { requests: [{ requestIndex: 0, status: "resolved" }], unmask: [{ requestIndex: 0, id: 2, item: "合計金額" }], mask: [] },
+      { requests: [{ requestIndex: 0, status: "unresolved" }], unmask: [], mask: [] },
     );
     const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisor);
 
@@ -231,8 +234,8 @@ describe("ReceiptMaskingRevisionService", () => {
   it("修正内容に関係しないページがあっても、特定できたページの修正は適用する", async () => {
     const { codec } = fakeCodec(2);
     const advisor = advisorAnswering(
-      { status: "resolved", unmask: [{ id: 2, item: "合計金額" }], mask: [] },
-      { status: "nothing_to_change", unmask: [], mask: [] },
+      { requests: [{ requestIndex: 0, status: "resolved" }], unmask: [{ requestIndex: 0, id: 2, item: "合計金額" }], mask: [] },
+      { requests: [{ requestIndex: 0, status: "not_on_page" }], unmask: [], mask: [] },
     );
     const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisor);
 
@@ -243,5 +246,85 @@ describe("ReceiptMaskingRevisionService", () => {
     });
 
     expect(result).toMatchObject({ kind: "applied", regions: [ADDRESS] });
+  });
+
+  describe("1 つの修正内容に複数の依頼があるとき", () => {
+    const instruction = "合計金額のマスクを解除し、担当者の電話番号をマスクする";
+    const requests = ["合計金額のマスクを解除する", "担当者の電話番号をマスクする"];
+    const unmaskAmount = { requestIndex: 0, id: 2, item: "合計金額" };
+
+    function answering(statuses: [MaskingRequestPageStatus, MaskingRequestPageStatus][]) {
+      const advisor = advisorAnswering(
+        ...statuses.map(
+          (page): MaskingRevisionAnswer => ({
+            requests: page.map((status, requestIndex) => ({ requestIndex, status })),
+            unmask: page[0] === "resolved" ? [unmaskAmount] : [],
+            mask: [],
+          }),
+        ),
+      );
+      advisor.splitRequests.mockResolvedValue(requests);
+      return advisor;
+    }
+
+    it("修正内容を 1 度だけ依頼に分け、すべてのページに同じ一覧を渡す", async () => {
+      const { codec } = fakeCodec(2);
+      const advisor = answering([
+        ["resolved", "not_on_page"],
+        ["not_on_page", "not_on_page"],
+      ]);
+      const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisor);
+
+      await service.revise({ ...document, regions: [ADDRESS, AMOUNT], instruction });
+
+      expect(advisor.splitRequests.mock.calls).toEqual([[instruction]]);
+      expect(advisor.advise.mock.calls.map(([input]) => input.requests)).toEqual([requests, requests]);
+    });
+
+    it("どのページにも見当たらない依頼が残れば、特定できた依頼も適用しない", async () => {
+      const { codec, written } = fakeCodec(2);
+      const service = new ReceiptMaskingRevisionService(
+        codec,
+        unusedReader,
+        answering([
+          ["resolved", "not_on_page"],
+          ["not_on_page", "not_on_page"],
+        ]),
+      );
+
+      const result = await service.revise({ ...document, regions: [ADDRESS, AMOUNT], instruction });
+
+      expect(result).toEqual({ kind: "unresolved" });
+      expect(written).toHaveLength(0);
+    });
+
+    it("求められた状態にもうなっている依頼は満たされたものとして、残りの依頼を適用する", async () => {
+      const { codec } = fakeCodec(2);
+      const service = new ReceiptMaskingRevisionService(
+        codec,
+        unusedReader,
+        answering([
+          ["resolved", "not_on_page"],
+          ["not_on_page", "already_satisfied"],
+        ]),
+      );
+
+      const result = await service.revise({ ...document, regions: [ADDRESS, AMOUNT], instruction });
+
+      expect(result).toMatchObject({ kind: "applied", regions: [ADDRESS] });
+    });
+
+    it("依頼が 1 件も読み取れなければ、ページを見ずに特定できなかったことにする", async () => {
+      const { codec, written } = fakeCodec();
+      const advisor = advisorAnswering();
+      advisor.splitRequests.mockResolvedValue([]);
+      const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisor);
+
+      const result = await service.revise({ ...document, regions: [ADDRESS], instruction: "よろしくお願いします" });
+
+      expect(result).toEqual({ kind: "unresolved" });
+      expect(advisor.advise).not.toHaveBeenCalled();
+      expect(written).toHaveLength(0);
+    });
   });
 });
