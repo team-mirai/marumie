@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import * as iconv from "iconv-lite";
 import { clickUntil } from "../helpers/interactions";
+import { selectTarget } from "../helpers/target";
 
 function keyValueCell(page: Page, label: string): Locator {
 	return page
@@ -91,16 +92,7 @@ test.describe("報告書エクスポート", () => {
 		await expect(page).toHaveURL("/political-organizations");
 
 		const year = new Date().getFullYear();
-		await clickUntil(page.getByRole("button", { name: "現在の対象を切り替え" }), (options) =>
-			expect(page.getByRole("dialog")).toBeVisible(options),
-		);
-		await page
-			.getByRole("dialog")
-			.getByRole("button", { name: `${orgName}／${year}年度` })
-			.click();
-		await expect(page.getByRole("button", { name: "現在の対象を切り替え" })).toContainText(
-			`${orgName}／${year}年度`,
-		);
+		await selectTarget(page, orgName, year);
 
 		await page.goto("/export-report");
 

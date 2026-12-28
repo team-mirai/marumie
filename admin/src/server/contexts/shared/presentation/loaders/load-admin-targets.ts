@@ -11,15 +11,17 @@ import { currentYearInJst } from "@/shared/date/jst";
 export const loadAdminTargets = cache(async () => {
   const user = await requireRole("political_fund", "research_fund");
   const cookieName = `admin-target-${user.id}`;
-  const [key, assignedPoliticianIds] = await Promise.all([
+  const users = new PrismaUserRepository(prisma);
+  const [key, politicianIds, politicalOrganizationIds] = await Promise.all([
     cookies().then((store) => store.get(cookieName)?.value),
-    new PrismaUserRepository(prisma).findAssignedPoliticianIds(user.id),
+    users.findAssignedPoliticianIds(user.id),
+    users.findAssignedPoliticalOrganizationIds(user.id),
   ]);
   const data = await new GetAdminTargetsUsecase(new PrismaAdminTargetRepository(prisma)).execute(
     key,
     currentYearInJst(),
     user.roles,
-    assignedPoliticianIds,
+    { politicianIds, politicalOrganizationIds },
   );
   return { ...data, cookieName };
 });

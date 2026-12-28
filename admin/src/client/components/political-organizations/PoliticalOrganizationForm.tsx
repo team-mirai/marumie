@@ -7,6 +7,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button, Input, Card, CardContent, Label, Textarea } from "@/client/components/ui";
 import { SnsUrlsField } from "@/client/components/common/SnsUrlsField";
+import { useUnsavedInput } from "@/client/lib/unsaved-changes";
 import { PoliticalOrganizationInput } from "@/shared/models/political-organization";
 
 interface PoliticalOrganizationFormData {
@@ -43,6 +44,7 @@ export function PoliticalOrganizationForm({
     websiteUrl: initialData.websiteUrl || "",
     snsUrls: initialData.snsUrls ?? [],
   });
+  const { markSaved } = useUnsavedInput(formData);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const hasRequired = PoliticalOrganizationInput.validateRequired(formData) === null;
@@ -57,6 +59,7 @@ export function PoliticalOrganizationForm({
       const { websiteUrl, snsUrls, ...basics } = formData;
       const result = await onSubmit(withLinks ? { ...basics, websiteUrl, snsUrls } : basics);
       if (result.success) {
+        markSaved();
         if (result.cacheWarning)
           toast.warning(`保存しましたが、まる見えの更新に失敗しました: ${result.cacheWarning}`);
         router.push("/political-organizations");

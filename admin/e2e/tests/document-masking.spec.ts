@@ -1,19 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
 import { clickUntil } from "../helpers/interactions";
 import { closeFilter, filterOption, openFilter } from "../helpers/journal-filter";
+import { selectTarget } from "../helpers/target";
 
 test("仕訳の書類で、公開領収書でマスクした種類が分かり、位置が保存されていない書類は箇所数だけが出る", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "現在の対象を切り替え" }).click();
-  await Promise.all([
-    page.waitForNavigation({ waitUntil: "load" }),
-    page
-      .getByRole("dialog")
-      .getByRole("button", { name: /サンプル 太郎.*／2026年度/ })
-      .click(),
-  ]);
+  await selectTarget(page, "サンプル 太郎", 2026);
   await page.getByRole("link", { name: "仕訳の確認・編集" }).click();
   await expect(page.getByRole("heading", { name: "仕訳の確認・編集" })).toBeVisible();
 
@@ -50,14 +44,7 @@ async function stubPageImages(page: Page, pageCount: number) {
 
 async function openLedger(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: "現在の対象を切り替え" }).click();
-  await Promise.all([
-    page.waitForNavigation({ waitUntil: "load" }),
-    page
-      .getByRole("dialog")
-      .getByRole("button", { name: /サンプル 太郎.*／2026年度/ })
-      .click(),
-  ]);
+  await selectTarget(page, "サンプル 太郎", 2026);
   await page.getByRole("link", { name: "仕訳の確認・編集" }).click();
   await expect(page.getByRole("heading", { name: "仕訳の確認・編集" })).toBeVisible();
 }

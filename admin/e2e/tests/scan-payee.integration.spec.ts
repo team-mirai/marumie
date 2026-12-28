@@ -2,6 +2,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { test, expect } from "@playwright/test";
 import { clickUntil, clickBulkAction } from "../helpers/interactions";
+import { selectTarget } from "../helpers/target";
 
 test.skip(process.env.INTEGRATION_TEST !== "true", "INTEGRATION_TEST=true のときだけ動かす");
 
@@ -29,11 +30,7 @@ test("2 枚の Amazon の領収書を読み取ると、Amazon の支払先が 1 
   await page.getByLabel(/^年度/).fill("2026");
   await page.getByRole("button", { name: "帳簿を作成" }).click();
   await expect(page.getByRole("heading", { name: "2026年度" })).toBeVisible();
-  await page.getByRole("button", { name: "現在の対象を切り替え" }).click();
-  await Promise.all([
-    page.waitForNavigation({ waitUntil: "load" }),
-    page.getByRole("button", { name: `${name}／2026年度` }).click(),
-  ]);
+  await selectTarget(page, name);
 
   await page.getByRole("link", { name: "読み取りプロンプト" }).click();
   const receiptPrompt = page.getByRole("region", { name: "領収書の読み取り" });

@@ -9,7 +9,7 @@ jest.mock("@/server/contexts/shared/presentation/loaders/load-admin-targets", ()
 jest.mock("@/server/contexts/shared/infrastructure/prisma", () => ({ prisma: {} }));
 const target: AdminTarget = { kind: "research-fund", key: "book:1", name: "議員", year: 2026, politicianId: "2", bookId: "1", draftCount: 0 };
 function select(currentTarget: AdminTarget | null) {
-  jest.mocked(loadAdminTargets).mockResolvedValue({ targets: currentTarget ? [currentTarget] : [], currentTarget, cookieName: "admin-target-user" });
+  jest.mocked(loadAdminTargets).mockResolvedValue({ targets: currentTarget ? [currentTarget] : [], currentTarget, choices: [], choiceGroups: [], currentChoice: null, cookieName: "admin-target-user" });
 }
 afterEach(() => jest.restoreAllMocks());
 beforeEach(() => jest.clearAllMocks());

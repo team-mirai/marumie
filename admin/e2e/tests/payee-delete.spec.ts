@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { clickUntil, clickBulkAction } from "../helpers/interactions";
+import { selectTarget } from "../helpers/target";
 
 test("公開中の仕訳に紐づく支払先は削除できず、下書きだけに紐づく支払先は紐づけを外して削除できる", async ({ page }) => {
   const year = new Date().getFullYear();
@@ -17,11 +18,7 @@ test("公開中の仕訳に紐づく支払先は削除できず、下書きだ�
   await page.getByLabel(/^年度/).fill(String(year));
   await page.getByRole("button", { name: "帳簿を作成" }).click();
   await expect(page.getByRole("heading", { name: `${year}年度` })).toBeVisible();
-  await page.getByRole("button", { name: "現在の対象を切り替え" }).click();
-  await Promise.all([
-    page.waitForNavigation({ waitUntil: "load" }),
-    page.getByRole("button", { name: `${name}／${year}年度` }).click(),
-  ]);
+  await selectTarget(page, name);
 
   await page.getByRole("link", { name: "仕訳の確認・編集" }).click();
   await expect(page.getByRole("heading", { name: "仕訳の確認・編集" })).toBeVisible();

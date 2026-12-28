@@ -55,3 +55,4 @@ export {
   DropdownMenuCheckboxItem,
   DropdownMenuGroup,
 } from "@/client/components/ui/dropdown-menu";
+export { Popover, PopoverTrigger, PopoverContent } from "@/client/components/ui/popover";
