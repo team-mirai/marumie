@@ -15,6 +15,8 @@ describe("公開領収書の状態の取得", () => {
       regions: null,
       hasMaskedVersion: true,
       instruction: null,
+      imageVersion: "v1",
+      confirmation: null,
     };
     repository.listByBook.mockResolvedValue([masking]);
 

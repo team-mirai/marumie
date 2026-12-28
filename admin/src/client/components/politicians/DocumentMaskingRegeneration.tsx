@@ -97,6 +97,11 @@ export function DocumentMaskingRegeneration({
               全議員室・全帳簿の、作成済みと失敗の書類が対象です（作成中の書類は対象外です）。作り直しが終わるまで、その書類の公開領収書は公開に使われません。書類ごとに付けた追加の指示はそのまま使われます。
             </DialogDescription>
           </DialogHeader>
+          <p className="text-sm">
+            確認済みの公開領収書
+            <span className="font-latin font-bold">{progress.confirmedCount}</span>
+            枚は、未確認に戻ります。
+          </p>
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}
@@ -119,6 +124,10 @@ export function DocumentMaskingRegeneration({
                     return;
                   }
                   toast.success(`${result.requested}件の書類の作り直しを受け付けました`);
+                  if (result.cacheWarning)
+                    toast.warning(
+                      `受け付けましたが、まる見えの更新に失敗しました: ${result.cacheWarning}`,
+                    );
                   setOpen(false);
                   router.refresh();
                 } catch {

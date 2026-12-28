@@ -26,6 +26,21 @@ const org = (organizationId: string): AdminTarget => ({
 
 describe("destinationAfterSwitch", () => {
   it.each([
+    ["同じ議員室の別の年度", book("3", "7")],
+    ["政治団体", org("1")],
+    ["未選択", null],
+  ])("開く画面を指定すると、%sから替えてもその帳簿の指定した画面に移る", (_, from) => {
+    const pathname = "/politicians/3/books";
+    const to = book("3", "8");
+    expect(destinationAfterSwitch({ pathname, from, to, open: "scan" })).toBe(
+      "/politicians/3/books/8/scan",
+    );
+    expect(destinationAfterSwitch({ pathname, from, to, open: "entries" })).toBe(
+      "/politicians/3/books/8/entries",
+    );
+  });
+
+  it.each([
     ["/politicians/3/books", "/politicians/4/books"],
     ["/politicians/3/books/7/entries", "/politicians/4/books/9/entries"],
     ["/politicians/3/books/7/payees/new", "/politicians/4/books/9/payees/new"],

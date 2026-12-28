@@ -7,6 +7,7 @@ const repository = {
   requestAll: jest.fn(),
   countUnfinished: jest.fn(),
   countByStatus: jest.fn(),
+  countConfirmed: jest.fn(),
 } as unknown as jest.Mocked<DocumentMaskingRepository>;
 
 beforeEach(() => jest.resetAllMocks());
@@ -73,11 +74,14 @@ describe("RequestAllDocumentMaskingsUsecase", () => {
 describe("GetDocumentMaskingRegenerationProgressUsecase", () => {
   it("すべての帳簿の状態ごとの件数から、対象・残り・失敗の件数を返す", async () => {
     repository.countByStatus.mockResolvedValue({ pending: 3, running: 1, succeeded: 10, failed: 2 });
+    repository.countConfirmed.mockResolvedValue(6);
 
     expect(await new GetDocumentMaskingRegenerationProgressUsecase(repository).execute()).toEqual({
       targetCount: 12,
       remainingCount: 4,
       failedCount: 2,
+      confirmedCount: 6,
     });
+    expect(repository.countConfirmed).toHaveBeenCalledWith(["succeeded", "failed"]);
   });
 });

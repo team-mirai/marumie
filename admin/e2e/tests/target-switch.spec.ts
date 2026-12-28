@@ -182,6 +182,8 @@ test("折りたたんだサイドバーでも、キーボードだけで開く�
   await expect(page.getByRole("menuitemradio").first()).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menuitemradio")).toHaveCount(0);
+  // why: Radix はメニューが DOM から消えた後に非同期でフォーカスを戻すので、待たずに一覧を開くとフォーカスを奪われて閉じる
+  await expect(yearSwitcher(page)).toBeFocused();
 
   await targetSwitcher(page).focus();
   await page.keyboard.press("Enter");

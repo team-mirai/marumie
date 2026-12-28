@@ -34,10 +34,18 @@ function kindOfScreen(pathname: string): AdminTarget["kind"] | null {
   return null;
 }
 
+export type BookScreen = "scan" | "entries";
+export type TargetScreen = BookScreen | "settings";
+
+export function bookScreenPath(
+  { politicianId, bookId }: Pick<ResearchFundTarget, "politicianId" | "bookId">,
+  screen: BookScreen,
+): string {
+  return `/politicians/${politicianId}/books/${bookId}/${screen}`;
+}
+
 function defaultScreenOf(target: AdminTarget): string {
-  return target.kind === "research-fund"
-    ? `/politicians/${target.politicianId}/books/${target.bookId}/entries`
-    : "/transactions";
+  return target.kind === "research-fund" ? bookScreenPath(target, "entries") : "/transactions";
 }
 
 export function politicianSettingsScreen(politicianId: string): string {
@@ -112,11 +120,14 @@ export function destinationAfterSwitch({
   pathname,
   from,
   to,
+  open,
 }: {
   pathname: string;
   from: AdminTarget | null;
   to: AdminTarget;
+  open?: BookScreen;
 }): string {
+  if (open !== undefined && to.kind === "research-fund") return bookScreenPath(to, open);
   if (isGlobalAdminScreen(pathname)) return defaultScreenOf(to);
   const screenKind = kindOfScreen(pathname);
   const kindBefore = from?.kind ?? screenKind;

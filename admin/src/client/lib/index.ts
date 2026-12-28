@@ -27,6 +27,7 @@ export {
   filterJournalEntries,
   hasJournalFilter,
   journalAccountLabel,
+  journalEntryIdsOf,
   journalFilterOptions,
   summarizeJournalFilterValues,
   toggleJournalFilterValue,
@@ -40,5 +41,17 @@ export { DOCUMENT_MASKING_STATUS_LABELS } from "@/client/lib/document-masking-st
 export { layoutResearchFundSankey } from "@/client/lib/research-fund-sankey";
 export { formatLinkedPeriod } from "@/client/lib/research-fund-groups";
 export { saveBlobAsFile } from "@/client/lib/download-blob";
-export { researchFundDocumentUrl } from "@/client/lib/research-fund-document-url";
+export {
+  researchFundDocumentPageUrl,
+  researchFundDocumentUrl,
+} from "@/client/lib/research-fund-document-url";
+export type { ResearchFundDocumentVersion } from "@/client/lib/research-fund-document-url";
+export { MASKING_REVIEW_STATE_LABELS } from "@/client/lib/masking-review-state-label";
+export {
+  lastReviewedEntryId,
+  nextUnconfirmedIndex,
+  startReceiptReview,
+  summarizeReceiptReview,
+} from "@/client/lib/research-fund-receipt-review";
+export type { ReceiptReviewSession } from "@/client/lib/research-fund-receipt-review";
 export { assignedNames, toggleAssignment } from "@/client/lib/assignment-selection";

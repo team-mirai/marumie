@@ -60,6 +60,7 @@ export function JournalEditor({
   onSetLegalCategoryOverride,
   onAttachDocument,
   onReplaceDocument,
+  onCompareDocument,
   onLinkPayee,
   onCreatePayee,
 }: {
@@ -86,6 +87,7 @@ export function JournalEditor({
   onSetLegalCategoryOverride: (override: LegalCategoryOverrideInput | null) => void;
   onAttachDocument: (file: File) => void;
   onReplaceDocument: (file: File) => void;
+  onCompareDocument: () => void;
   onLinkPayee: (targets: readonly ReviewEntry[], payeeId: string | null) => void;
   onCreatePayee: (targets: readonly ReviewEntry[], input: PayeeFormInput) => void;
 }) {
@@ -155,6 +157,7 @@ export function JournalEditor({
           onReplace={
             JournalOperation.replaceDocument(entry) === null ? onReplaceDocument : undefined
           }
+          onCompare={onCompareDocument}
         />
         {published && (
           <div className="flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-[7px] text-xs">

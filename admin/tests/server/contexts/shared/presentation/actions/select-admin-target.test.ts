@@ -19,6 +19,10 @@ test("実在する選択肢だけユーザーごとのcookieに保存しシェ�
   expect(revalidatePath).toHaveBeenCalledWith("/(auth)", "layout");
   expect(requireRole).toHaveBeenCalledWith("political_fund", "research_fund");
 });
+test("開く画面を指定すると、選択を保存してその帳簿の画面を移り先にする", async () => {
+  expect(await selectAdminTarget("book:7", "/politicians/3/books", "scan")).toEqual({ success: true, destination: "/politicians/3/books/7/scan" });
+  expect(set).toHaveBeenCalledWith("admin-target-user1", "book:7", expect.anything());
+});
 test("削除された対象ではcookieを上書きしない", async () => {
   expect(await selectAdminTarget("book:99", "/politicians/3/books/6/payees")).toMatchObject({ success: false });
   expect(set).not.toHaveBeenCalled();

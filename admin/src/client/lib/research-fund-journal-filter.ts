@@ -1,4 +1,4 @@
-import { DOCUMENT_MASKING_STATUS_LABELS } from "@/client/lib/document-masking-status-label";
+import { MASKING_REVIEW_STATE_LABELS } from "@/client/lib/masking-review-state-label";
 import {
   isSettledAdvance,
   isUnsettledAdvance,
@@ -8,6 +8,7 @@ import {
   isAccountUnconfirmed,
   type ReviewEntry,
 } from "@/server/contexts/research-fund/domain/models/journal-review";
+import { MaskingReview } from "@/server/contexts/research-fund/domain/models/masking-review";
 import {
   isPayeeUnset,
   sortPayees,
@@ -25,6 +26,7 @@ export interface JournalListFilter {
   status: JournalStatusFilter;
   query: string;
   values: Readonly<Record<JournalFilterKey, readonly string[]>>;
+  entryIds: readonly string[];
 }
 
 interface JournalFilterContext {
@@ -46,7 +48,16 @@ export const EMPTY_JOURNAL_FILTER: JournalListFilter = {
   status: "all",
   query: "",
   values: { month: [], receipt: [], payee: [], settlement: [], advancer: [], account: [] },
+  entryIds: [],
 };
+
+export function journalEntryIdsOf(
+  param: string | readonly string[] | undefined,
+): readonly string[] {
+  if (param === undefined) return [];
+  const ids = (typeof param === "string" ? [param] : param).flatMap((value) => value.split(","));
+  return [...new Set(ids.filter((id) => /^[1-9]\d*$/.test(id)))];
+}
 
 const FILTER_KEYS = Object.keys(EMPTY_JOURNAL_FILTER.values) as JournalFilterKey[];
 
@@ -60,11 +71,12 @@ const UNCONFIRMED_ACCOUNT_LABEL = "要確認";
 const GRANT_ACCOUNT_LABEL = "支給";
 
 const RECEIPT_LABELS: Record<string, string> = {
-  failed: DOCUMENT_MASKING_STATUS_LABELS.failed,
+  unconfirmed: MASKING_REVIEW_STATE_LABELS.unconfirmed,
+  failed: MASKING_REVIEW_STATE_LABELS.failed,
   [RECEIPT_MISSING]: "書類なし・徴難なし",
-  succeeded: DOCUMENT_MASKING_STATUS_LABELS.succeeded,
-  pending: DOCUMENT_MASKING_STATUS_LABELS.pending,
-  running: DOCUMENT_MASKING_STATUS_LABELS.running,
+  confirmed: MASKING_REVIEW_STATE_LABELS.confirmed,
+  pending: MASKING_REVIEW_STATE_LABELS.pending,
+  running: MASKING_REVIEW_STATE_LABELS.running,
   [RECEIPT_ABSENT]: "徴難",
 };
 const SETTLEMENT_LABELS: Record<string, string> = { [UNSETTLED]: "未精算", [SETTLED]: "精算済" };
@@ -76,7 +88,7 @@ const ACCOUNT_LABELS: string[] = [
 
 const NEEDS_ACTION: Record<JournalFilterKey, readonly string[]> = {
   month: [],
-  receipt: ["failed", RECEIPT_MISSING],
+  receipt: ["unconfirmed", "failed", RECEIPT_MISSING],
   payee: [PAYEE_UNSET],
   settlement: [UNSETTLED],
   advancer: [],
@@ -96,7 +108,7 @@ function receiptValuesOf(
   maskings: JournalFilterContext["maskings"],
 ): readonly string[] {
   const values: string[] = [];
-  if (entry.documentId !== null) values.push(maskings[entry.documentId]?.status ?? "pending");
+  if (entry.documentId !== null) values.push(MaskingReview.stateOf(maskings[entry.documentId]));
   if (isReceiptMissing(entry)) values.push(RECEIPT_MISSING);
   if (entry.receiptAbsent) values.push(RECEIPT_ABSENT);
   return values;
@@ -148,6 +160,7 @@ export function filterJournalEntries(
   return entries.filter(
     (entry) =>
       (filter.status === "all" || entry.status === filter.status) &&
+      (filter.entryIds.length === 0 || filter.entryIds.includes(entry.id)) &&
       FILTER_KEYS.every(
         (key) =>
           filter.values[key].length === 0 ||
@@ -254,6 +267,7 @@ export function hasJournalFilter(filter: JournalListFilter): boolean {
   return (
     filter.status !== "all" ||
     filter.query !== "" ||
+    filter.entryIds.length > 0 ||
     FILTER_KEYS.some((key) => filter.values[key].length > 0)
   );
 }

@@ -98,7 +98,7 @@ describe("DocumentMaskingPolicy", () => {
 
   it("状態ごとの件数から、一括の作り直しの対象・残り・失敗の件数を求める", () => {
     expect(
-      DocumentMaskingPolicy.regenerationProgress({ pending: 4, running: 2, succeeded: 300, failed: 7 }),
-    ).toEqual({ targetCount: 307, remainingCount: 6, failedCount: 7 });
+      DocumentMaskingPolicy.regenerationProgress({ pending: 4, running: 2, succeeded: 300, failed: 7 }, 120),
+    ).toEqual({ targetCount: 307, remainingCount: 6, failedCount: 7, confirmedCount: 120 });
   });
 });

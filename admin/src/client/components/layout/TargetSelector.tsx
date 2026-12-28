@@ -22,6 +22,7 @@ import { sameOriginUrl } from "@/client/lib/same-origin-url";
 import { confirmLeavingUnsavedChanges, forgetUnsavedChanges } from "@/client/lib/unsaved-changes";
 import { useAdminTarget } from "@/client/components/layout/AdminTargetProvider";
 import type { AdminTargetChoice } from "@/server/contexts/shared/domain/models/admin-target-choice";
+import type { TargetScreen } from "@/server/contexts/shared/domain/models/admin-target-destination";
 import { selectAdminTarget } from "@/server/contexts/shared/presentation/actions/select-admin-target";
 
 const KIND_LABELS: Record<AdminTargetChoice["kind"], string> = {
@@ -37,7 +38,7 @@ export function useSwitchTarget() {
   const pathname = usePathname();
   const [busy, setBusy] = useState(false);
 
-  async function switchTo(key: string, open?: "settings") {
+  async function switchTo(key: string, open?: TargetScreen) {
     if (busy || !confirmLeavingUnsavedChanges()) return;
     setBusy(true);
     try {
