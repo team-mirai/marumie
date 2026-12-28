@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/client/components/layout/PageHeader";
 import { Card, CardContent, Button, Input } from "@/client/components/ui";
 import { useUnsavedChanges } from "@/client/lib/unsaved-changes";
+import { useHydrated } from "@/client/lib/use-hydrated";
 import { grantEntryDateRange } from "@/server/contexts/research-fund/domain/models/grant-registration";
 import {
   MONTHLY_GRANT_AMOUNT,
@@ -37,6 +38,7 @@ export function GrantRegistration({
   const [entryDates, setEntryDates] = useState<Record<string, string>>({});
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
+  const disabled = !useHydrated() || pending;
 
   useUnsavedChanges(
     grants.some(({ month, status, amount }) => {
@@ -123,7 +125,7 @@ export function GrantRegistration({
                       value={amount}
                       min={1}
                       step={1}
-                      disabled={pending}
+                      disabled={disabled}
                       onChange={(event) =>
                         setAmounts((current) => ({
                           ...current,
@@ -144,7 +146,7 @@ export function GrantRegistration({
                       value={entryDate}
                       min={entryDateRange.first}
                       max={entryDateRange.last}
-                      disabled={pending}
+                      disabled={disabled}
                       onChange={(event) =>
                         setEntryDates((current) => ({
                           ...current,
@@ -167,7 +169,7 @@ export function GrantRegistration({
                   {grant.status === "available" && (
                     <Button
                       size="xs"
-                      disabled={pending}
+                      disabled={disabled}
                       onClick={() => register(grant.month, entryDate, amount)}
                     >
                       {pending && pendingMonth === grant.month ? "登録中…" : "この月を登録"}
