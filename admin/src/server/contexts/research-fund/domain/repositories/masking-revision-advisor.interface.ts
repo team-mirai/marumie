@@ -1,23 +1,19 @@
 import type { LabeledMaskingRegion } from "@/server/contexts/research-fund/domain/models/masking-region";
+import type { MaskingRequestAnswer } from "@/server/contexts/research-fund/domain/models/masking-revision";
 import type { MaskingOccurrenceTarget } from "@/server/contexts/research-fund/domain/services/masking-target-locator";
 
 export interface MaskedRegionOnPage extends LabeledMaskingRegion {
   id: number;
 }
 
-export const MASKING_REVISION_PAGE_STATUSES = [
-  "resolved",
-  "nothing_to_change",
-  "unresolved",
-] as const;
-
 export interface MaskingRevisionAnswer {
-  status: (typeof MASKING_REVISION_PAGE_STATUSES)[number];
-  unmask: { id: number; item: string }[];
-  mask: (MaskingOccurrenceTarget & { item: string })[];
+  requests: MaskingRequestAnswer[];
+  unmask: { requestIndex: number; id: number; item: string }[];
+  mask: (MaskingOccurrenceTarget & { requestIndex: number; item: string })[];
 }
 
 export interface MaskingRevisionAdvisor {
+  splitRequests(instruction: string): Promise<string[]>;
   advise(page: {
     original: Uint8Array;
     masked: Uint8Array;
@@ -28,5 +24,6 @@ export interface MaskingRevisionAdvisor {
     lines: string[];
     regions: MaskedRegionOnPage[];
     instruction: string;
+    requests: string[];
   }): Promise<MaskingRevisionAnswer>;
 }

@@ -15,6 +15,7 @@ import {
 } from "@/server/contexts/research-fund/domain/models/masking-region";
 import { PageTextPolicy } from "@/server/contexts/research-fund/domain/models/page-text";
 import {
+  type MaskingRequestPageStatus,
   type MaskingRevisionChange,
   type MaskingRevisionEdits,
   MaskingRevisionPolicy,
@@ -37,6 +38,10 @@ type RevisedReceipt =
     }
   | { kind: "unresolved" };
 
+interface PageEdits extends Omit<MaskingRevisionEdits, "requests"> {
+  statuses: MaskingRequestPageStatus[];
+}
+
 export class ReceiptMaskingRevisionService {
   constructor(
     private readonly codec: DocumentRasterCodec,
@@ -54,15 +59,23 @@ export class ReceiptMaskingRevisionService {
     try {
       const pageLimit = DocumentMaskingPolicy.pageLimitRejection(source.pageCount);
       if (pageLimit !== null) throw new MaskingPageLimitError(source.pageCount, pageLimit);
-      const edits: MaskingRevisionEdits = { unmask: [], mask: [], unresolved: 0 };
+      const requests = await this.advisor.splitRequests(document.instruction);
+      if (requests.length === 0) return { kind: "unresolved" };
+      const edits: MaskingRevisionEdits = {
+        unmask: [],
+        mask: [],
+        requests: requests.map(() => []),
+      };
       for (let index = 0; index < source.pageCount; index += 1) {
         const page = await source.renderPage(index);
         const pageEdits = await withPageError(index, () =>
-          this.decidePage(source, page, index, document.regions, document.instruction),
+          this.decidePage(source, page, index, document.regions, document.instruction, requests),
         );
         edits.unmask.push(...pageEdits.unmask);
         edits.mask.push(...pageEdits.mask);
-        edits.unresolved += pageEdits.unresolved;
+        edits.requests.forEach((pages, request) => {
+          pages.push(pageEdits.statuses[request]);
+        });
       }
       const revised = MaskingRevisionPolicy.apply(document.regions, edits);
       if (revised.kind === "unresolved") return revised;
@@ -84,7 +97,8 @@ export class ReceiptMaskingRevisionService {
     index: number,
     regions: readonly DocumentMaskingRegion[],
     instruction: string,
-  ): Promise<MaskingRevisionEdits> {
+    requests: string[],
+  ): Promise<PageEdits> {
     const text = await readPageText(this.reader, source, page, index);
     const edge = detectionMaxEdge(page);
     const original = this.codec.shrink(page, edge);
@@ -104,23 +118,25 @@ export class ReceiptMaskingRevisionService {
       lines: text.lines.map((line) => PageTextPolicy.lineText(line)),
       regions: onPage,
       instruction,
+      requests,
     });
-    const nothingSelected = answer.unmask.length === 0 && answer.mask.length === 0;
-    const incomplete =
-      answer.status === "unresolved" ||
-      (answer.status === "resolved") === nothingSelected ||
-      answer.mask.some(
-        ({ lineIndex }) => lineIndex !== null && text.lines[lineIndex] === undefined,
-      );
-    const edits: MaskingRevisionEdits = { unmask: [], mask: [], unresolved: incomplete ? 1 : 0 };
+    const edits: PageEdits = {
+      unmask: [],
+      mask: [],
+      statuses: MaskingRevisionPolicy.pageStatuses(
+        requests.length,
+        answer.requests,
+        [...answer.unmask, ...answer.mask].map(({ requestIndex }) => requestIndex),
+      ),
+    };
     for (const { id, item } of answer.unmask) {
       const known = onPage.some((region) => region.id === id);
       edits.unmask.push({ regionIndex: known ? id - 1 : -1, item });
     }
-    for (const { item, ...target } of answer.mask) {
+    for (const { requestIndex, item, ...target } of answer.mask) {
       const region = locateMaskingOccurrence(text, target, page);
       if (region === null) {
-        edits.unresolved += 1;
+        edits.statuses[requestIndex] = "unresolved";
         continue;
       }
       edits.mask.push({
