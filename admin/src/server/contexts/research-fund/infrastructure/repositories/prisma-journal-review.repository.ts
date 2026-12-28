@@ -481,6 +481,8 @@ export class PrismaJournalReviewRepository implements JournalReviewRepository {
           maskingError: null,
           maskedRegionCount: null,
           maskingRegions: Prisma.DbNull,
+          maskingConfirmedAt: null,
+          maskingConfirmedById: null,
         },
       });
       return current;

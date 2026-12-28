@@ -9,6 +9,10 @@ export class GetDocumentMaskingRegenerationProgressUsecase {
   constructor(private repository: DocumentMaskingRepository) {}
 
   async execute(): Promise<DocumentMaskingRegenerationProgress> {
-    return DocumentMaskingPolicy.regenerationProgress(await this.repository.countByStatus());
+    const [counts, confirmedCount] = await Promise.all([
+      this.repository.countByStatus(),
+      this.repository.countConfirmed(DocumentMaskingPolicy.bulkRegenerationStatuses),
+    ]);
+    return DocumentMaskingPolicy.regenerationProgress(counts, confirmedCount);
   }
 }

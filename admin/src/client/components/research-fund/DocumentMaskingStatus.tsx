@@ -51,27 +51,6 @@ export function DocumentMaskingBadge({
   );
 }
 
-export function DocumentMaskingDot({
-  status,
-  className,
-}: {
-  status: MaskingStatus;
-  className?: string;
-}) {
-  return (
-    <span
-      role="img"
-      aria-label={`公開領収書 ${DOCUMENT_MASKING_STATUS_LABELS[status]}`}
-      title={`公開領収書 ${DOCUMENT_MASKING_STATUS_LABELS[status]}`}
-      className={cn(
-        "inline-block size-2.5 rounded-full border-2",
-        STATUS_STYLES[status],
-        className,
-      )}
-    />
-  );
-}
-
 export function canRerequestDocumentMasking(masking: DocumentMasking | undefined): boolean {
   const status = masking?.status ?? "pending";
   return status !== "pending" && DocumentMaskingPolicy.canRequest(status);

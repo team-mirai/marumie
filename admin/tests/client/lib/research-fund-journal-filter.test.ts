@@ -61,14 +61,20 @@ const masking = (documentId: string, status: DocumentMaskingStatus): DocumentMas
   error: null,
   regionCount: null,
   regions: null,
-  hasMaskedVersion: false,
+  hasMaskedVersion: status === "succeeded",
   instruction: null,
+  imageVersion: "v1",
+  confirmation: null,
 });
 const context = {
   payees: [payee("p1", "日本交通株式会社"), payee("p2", "Amazon")],
   maskings: {
     failed: masking("failed", "failed"),
     succeeded: masking("succeeded", "succeeded"),
+    confirmed: {
+      ...masking("confirmed", "succeeded"),
+      confirmation: { confirmedAt: "2026-12-28T00:00:00.000Z", confirmedBy: "foo@example.com" },
+    },
     running: masking("running", "running"),
   },
 };
@@ -202,10 +208,23 @@ test("立替は「誰が」と「精算の状態」を別々の条件として�
 test("公開領収書は、作成状況と、書類・徴難の有無で絞り込む", () => {
   const receipt = (...values: string[]) => idsOf(book2026, filterOf({ receipt: values }));
   expect(receipt("failed")).toEqual(["october"]);
-  expect(receipt("succeeded", "running")).toEqual(["november", "december"]);
+  expect(receipt("unconfirmed", "running")).toEqual(["november", "december"]);
   expect(receipt("pending")).toEqual(["absent-with-document"]);
   expect(receipt("missing")).toEqual(["missing"]);
   expect(receipt("absent")).toEqual(["absent", "absent-with-document"]);
+});
+
+test("公開領収書の「作成済み」は、確認したかどうかで「未確認」と「確認済み」に分かれる", () => {
+  const targets = [
+    entry("before", { documentId: "succeeded" }),
+    entry("after", { documentId: "confirmed" }),
+  ];
+  expect(idsOf(targets, filterOf({ receipt: ["unconfirmed"] }))).toEqual(["before"]);
+  expect(idsOf(targets, filterOf({ receipt: ["confirmed"] }))).toEqual(["after"]);
+  expect(optionsOf(targets, "receipt").map((o) => [o.label, o.needsAction])).toEqual([
+    ["未確認", true],
+    ["確認済み", false],
+  ]);
 });
 
 test("科目は一覧に表示している科目名で絞り込む", () => {
@@ -222,9 +241,9 @@ test("選択肢は帳簿にある値だけを件数付きで並べ、手を動�
     ["12月", 1, false],
   ]);
   expect(summary("receipt")).toEqual([
+    ["未確認", 1, true],
     ["失敗", 1, true],
     ["書類なし・徴難なし", 1, true],
-    ["作成済み", 1, false],
     ["未作成", 1, false],
     ["作成中", 1, false],
     ["徴難", 2, false],

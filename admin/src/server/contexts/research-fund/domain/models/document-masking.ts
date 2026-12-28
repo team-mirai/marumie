@@ -7,6 +7,11 @@ import {
 
 export type DocumentMaskingStatus = "pending" | "running" | "succeeded" | "failed";
 
+export interface DocumentMaskingConfirmation {
+  confirmedAt: string;
+  confirmedBy: string | null;
+}
+
 export interface DocumentMasking {
   documentId: string;
   status: DocumentMaskingStatus;
@@ -15,6 +20,8 @@ export interface DocumentMasking {
   regions: DocumentMaskingRegion[] | null;
   hasMaskedVersion: boolean;
   instruction: string | null;
+  imageVersion: string;
+  confirmation: DocumentMaskingConfirmation | null;
 }
 
 export const MASKING_INSTRUCTION_MAX_LENGTH = 1000;
@@ -44,6 +51,7 @@ export interface DocumentMaskingRegenerationProgress {
   targetCount: number;
   remainingCount: number;
   failedCount: number;
+  confirmedCount: number;
 }
 
 export interface StalledMaskingDestination {
@@ -86,11 +94,15 @@ export const DocumentMaskingPolicy = {
 
   bulkRegenerationStatuses: BULK_REGENERATION_STATUSES,
 
-  regenerationProgress(counts: DocumentMaskingStatusCounts): DocumentMaskingRegenerationProgress {
+  regenerationProgress(
+    counts: DocumentMaskingStatusCounts,
+    confirmedCount: number,
+  ): DocumentMaskingRegenerationProgress {
     return {
       targetCount: BULK_REGENERATION_STATUSES.reduce((sum, status) => sum + counts[status], 0),
       remainingCount: counts.pending + counts.running,
       failedCount: counts.failed,
+      confirmedCount,
     };
   },
 

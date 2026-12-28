@@ -20,7 +20,24 @@ export interface StalledMaskingDocument {
   error: string | null;
 }
 
+export interface DocumentImages {
+  storageKey: string;
+  mime: string;
+  maskedKey: string | null;
+  status: DocumentMaskingStatus;
+}
+
 export interface DocumentMaskingRepository {
+  findImages(bookId: string, documentId: string): Promise<DocumentImages | null>;
+  confirm(input: {
+    bookId: string;
+    documentId: string;
+    images: DocumentImages;
+    userId: string;
+    confirmedAt: Date;
+  }): Promise<boolean>;
+  unconfirm(bookId: string, documentId: string): Promise<boolean>;
+  countConfirmed(statuses: readonly DocumentMaskingStatus[]): Promise<number>;
   findMaskedKey(bookId: string, documentId: string): Promise<string | null | undefined>;
   listByBook(bookId: string): Promise<DocumentMasking[]>;
   countUnfinished(): Promise<{ pending: number; running: number }>;

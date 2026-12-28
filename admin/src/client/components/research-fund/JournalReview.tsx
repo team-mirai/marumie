@@ -29,6 +29,7 @@ import {
   JournalFilterBar,
 } from "@/client/components/research-fund/JournalFilterBar";
 import { JournalList, JournalStatusPill } from "@/client/components/research-fund/JournalList";
+import { ReceiptReviewDialog } from "@/client/components/research-fund/ReceiptReviewDialog";
 import { PayeeLinkDialog } from "@/client/components/research-fund/PayeeLinkDialog";
 import {
   earliestSettlementDate,
@@ -70,6 +71,9 @@ import {
   filterJournalEntries,
   journalFilterOptions,
   type JournalListFilter,
+  lastReviewedEntryId,
+  type ReceiptReviewSession,
+  startReceiptReview,
 } from "@/client/lib";
 import {
   documentFileSizeError,
@@ -104,6 +108,8 @@ export function JournalReview({
   });
   const [linkingChecked, setLinkingChecked] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [review, setReview] = useState<ReceiptReviewSession | null>(null);
+  const [heldId, setHeldId] = useState<string | null>(null);
   const [checked, setChecked] = useState<readonly string[]>([]);
   const [creating, setCreating] = useState(false);
   const [discarding, setDiscarding] = useState(false);
@@ -122,7 +128,11 @@ export function JournalReview({
   const filterContext = { payees, maskings };
   const inAnyStatus = filterJournalEntries(entries, { ...filter, status: "all" }, filterContext);
   const visible = filterJournalEntries(entries, filter, filterContext);
-  const selected = visible.find((e) => e.id === selectedId) ?? visible[0] ?? null;
+  const selected =
+    visible.find((e) => e.id === selectedId) ??
+    entries.find((e) => e.id === heldId) ??
+    visible[0] ??
+    null;
   const index = visible.findIndex((e) => e.id === selected?.id);
   const checkable = visible.filter((e) => e.source !== "grant");
   const checkedEntries = checkable.filter((e) => checked.includes(e.id));
@@ -147,19 +157,39 @@ export function JournalReview({
   const unnumberedDocumentCount = new Set(
     entries.flatMap((e) => (awaitsReceiptNumber(e) ? [e.documentId] : [])),
   ).size;
+  function hasUnsavedEdit() {
+    return document.querySelector('[data-journal-dirty="true"]') !== null;
+  }
   function allowLeave() {
-    return (
-      !document.querySelector('[data-journal-dirty="true"]') ||
-      window.confirm("未保存の変更を破棄して移動しますか？")
-    );
+    return !hasUnsavedEdit() || window.confirm("未保存の変更を破棄して移動しますか？");
   }
   function select(id: string) {
-    if (id !== selected?.id && !pending && allowLeave()) setSelectedId(id);
+    if (id === selected?.id || pending || !allowLeave()) return;
+    setSelectedId(id);
+    setHeldId(null);
+  }
+  function openReceiptReview(entry: ReviewEntry) {
+    const session = startReceiptReview(visible, entry);
+    if (session === null) return;
+    setSelectedId(selected?.id ?? null);
+    setHeldId(selected?.id ?? null);
+    setReview(session);
+  }
+  function closeReceiptReview() {
+    if (review === null) return;
+    setReview(null);
+    const entryId = lastReviewedEntryId(review, visible);
+    if (entryId !== null && entryId !== selected?.id) {
+      if (!allowLeave()) return;
+      setSelectedId(entryId);
+      setHeldId(null);
+    } else if (!hasUnsavedEdit()) setHeldId(null);
   }
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (
         pending ||
+        review !== null ||
         creating ||
         rereading ||
         linkingChecked ||
@@ -559,6 +589,7 @@ export function JournalReview({
         if (result.id) {
           setFilter(EMPTY_JOURNAL_FILTER);
           setSelectedId(result.id);
+          setHeldId(null);
           setChecked([]);
         }
         setCreating(false);
@@ -703,6 +734,7 @@ export function JournalReview({
     if (!allowLeave()) return;
     setFilter(next);
     setSelectedId(null);
+    setHeldId(null);
     setChecked([]);
   }
   const bulkActions = (
@@ -836,6 +868,7 @@ export function JournalReview({
           maskings={maskings}
           isDuplicated={(entry) => duplicatesOf(entry).length > 0}
           onSelect={select}
+          onOpenReceipt={openReceiptReview}
           onToggle={toggle}
           onToggleAll={() => setChecked(allChecked ? [] : checkable.map((e) => e.id))}
           overlay={
@@ -931,6 +964,7 @@ export function JournalReview({
                 onReplaceDocument={(file) => {
                   if (allowLeave()) replaceDocument(selected, file);
                 }}
+                onCompareDocument={() => openReceiptReview(selected)}
                 onLinkPayee={(targets, payeeId) => {
                   if (allowLeave()) linkPayee(targets, payeeId);
                 }}
@@ -948,6 +982,16 @@ export function JournalReview({
           )}
         </Card>
       </div>
+      {review !== null && (
+        <ReceiptReviewDialog
+          session={review}
+          entries={entries}
+          maskings={maskings}
+          target={target}
+          onMove={(index) => setReview((current) => current && { ...current, index })}
+          onClose={closeReceiptReview}
+        />
+      )}
       <Dialog
         open={creating}
         onOpenChange={(open) => {

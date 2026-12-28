@@ -8,17 +8,25 @@ import {
   type DocumentMaskingStatusCounts,
   type StalledMaskingDestination,
 } from "@/server/contexts/research-fund/domain/models/document-masking";
+import { DocumentImageVersion } from "@/server/contexts/research-fund/domain/models/document-image-version";
 import { MASKING_LABELS } from "@/server/contexts/research-fund/domain/models/masking-label";
 import type { DocumentMaskingRegion } from "@/server/contexts/research-fund/domain/models/masking-region";
 import type {
   ClaimedMaskingDocument,
+  DocumentImages,
   DocumentMaskingRepository,
   StalledMaskingDocument,
 } from "@/server/contexts/research-fund/domain/repositories/document-masking-repository.interface";
 
 const CLAIM_CANDIDATES = 5;
 
-const CLEARED_REGIONS = { maskedRegionCount: null, maskingRegions: Prisma.DbNull };
+const CLEARED_CONFIRMATION = { maskingConfirmedAt: null, maskingConfirmedById: null };
+
+const CLEARED_RESULT = {
+  maskedRegionCount: null,
+  maskingRegions: Prisma.DbNull,
+  ...CLEARED_CONFIRMATION,
+};
 
 const ratio = z.number().min(0).max(1);
 const storedRegionsSchema = z.array(
@@ -43,6 +51,51 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
     return row ? row.maskedKey : undefined;
   }
 
+  async findImages(bookId: string, documentId: string): Promise<DocumentImages | null> {
+    const row = await this.prisma.researchFundDocument.findFirst({
+      where: { id: BigInt(documentId), bookId: BigInt(bookId) },
+      select: { storageKey: true, mime: true, maskedKey: true, maskingStatus: true },
+    });
+    if (!row) return null;
+    const { maskingStatus, ...files } = row;
+    return { ...files, status: maskingStatus };
+  }
+
+  async confirm(input: {
+    bookId: string;
+    documentId: string;
+    images: DocumentImages;
+    userId: string;
+    confirmedAt: Date;
+  }): Promise<boolean> {
+    const { storageKey, maskedKey, status } = input.images;
+    const result = await this.prisma.researchFundDocument.updateMany({
+      where: {
+        id: BigInt(input.documentId),
+        bookId: BigInt(input.bookId),
+        storageKey,
+        maskedKey,
+        maskingStatus: status,
+      },
+      data: { maskingConfirmedAt: input.confirmedAt, maskingConfirmedById: input.userId },
+    });
+    return result.count === 1;
+  }
+
+  async unconfirm(bookId: string, documentId: string): Promise<boolean> {
+    const result = await this.prisma.researchFundDocument.updateMany({
+      where: { id: BigInt(documentId), bookId: BigInt(bookId) },
+      data: CLEARED_CONFIRMATION,
+    });
+    return result.count === 1;
+  }
+
+  async countConfirmed(statuses: readonly DocumentMaskingStatus[]): Promise<number> {
+    return await this.prisma.researchFundDocument.count({
+      where: { maskingStatus: { in: [...statuses] }, maskingConfirmedAt: { not: null } },
+    });
+  }
+
   async listByBook(bookId: string): Promise<DocumentMasking[]> {
     const rows = await this.prisma.researchFundDocument.findMany({
       where: { bookId: BigInt(bookId) },
@@ -54,6 +107,9 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
         maskingRegions: true,
         maskedKey: true,
         maskingInstruction: true,
+        storageKey: true,
+        maskingConfirmedAt: true,
+        maskingConfirmedBy: { select: { email: true } },
       },
       orderBy: { id: "asc" },
     });
@@ -65,6 +121,14 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
       regions: toRegions(row.maskingRegions),
       hasMaskedVersion: row.maskedKey !== null,
       instruction: row.maskingInstruction,
+      imageVersion: DocumentImageVersion.of(row),
+      confirmation:
+        row.maskingConfirmedAt === null
+          ? null
+          : {
+              confirmedAt: row.maskingConfirmedAt.toISOString(),
+              confirmedBy: row.maskingConfirmedBy?.email ?? null,
+            },
     }));
   }
 
@@ -96,7 +160,7 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
         maskingStatus: "pending",
         maskingStartedAt: null,
         maskingError: null,
-        ...CLEARED_REGIONS,
+        ...CLEARED_RESULT,
       },
     });
     return result.count;
@@ -132,7 +196,7 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
         maskingStatus: destination.status,
         maskingStartedAt: null,
         maskingError: destination.error,
-        ...CLEARED_REGIONS,
+        ...CLEARED_RESULT,
       },
     });
     return result.count === 1;
@@ -183,6 +247,7 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
           maskedRegionCount: input.regions.length,
           maskingRegions: input.regions.map(toStoredRegion),
           maskingError: null,
+          ...CLEARED_CONFIRMATION,
         },
       });
       if (result.count !== 1) return { recorded: false as const };
@@ -193,7 +258,7 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
   async fail(claimed: ClaimedMaskingDocument, error: string): Promise<void> {
     await this.prisma.researchFundDocument.updateMany({
       where: stillClaimed(claimed),
-      data: { maskingStatus: "failed", maskingError: error, ...CLEARED_REGIONS },
+      data: { maskingStatus: "failed", maskingError: error, ...CLEARED_RESULT },
     });
   }
 
@@ -210,7 +275,7 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
         maskingStatus: "pending",
         maskingStartedAt: null,
         maskingError: null,
-        ...CLEARED_REGIONS,
+        ...CLEARED_RESULT,
         maskingInstruction: instruction,
       },
     });

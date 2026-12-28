@@ -18,6 +18,7 @@ model User {
 
   researchFundJournalEntriesCreated       ResearchFundJournalEntry[]
   researchFundScanBatchesUploaded         ResearchFundScanBatch[]
+  researchFundDocumentMaskingsConfirmed   ResearchFundDocument[]
   researchFundPromptsUpdated              ResearchFundPrompt[]
   researchFundAddressSearchPromptsUpdated ResearchFundAddressSearchPrompt[]
   researchFundLegalCategoryOverrides      ResearchFundLegalCategoryOverride[]
@@ -535,11 +536,15 @@ model ResearchFundDocument {
   maskingRegions    Json?                     @map("masking_regions")
   // 作り直すときに付けた、この書類のマスクへの追加の指示（前回の 1 件だけ持つ）。NULL = 指示なし（#1867）
   maskingInstruction String? @map("masking_instruction")
+  // 人が原本と公開領収書を見比べて「確認済み」にした日時。NULL = 未確認。公開領収書の画像が変わるときは NULL に戻す（#2326）
+  maskingConfirmedAt   DateTime? @map("masking_confirmed_at")
+  maskingConfirmedById String?   @map("masking_confirmed_by_id") // 確認した人。利用者を消すと NULL になるが、確認済みは maskingConfirmedAt に残る
   createdAt        DateTime @default(now()) @map("created_at")
   updatedAt        DateTime @updatedAt @map("updated_at")
 
   book  ResearchFundBook       @relation(fields: [bookId], references: [id], onDelete: Cascade)
   batch ResearchFundScanBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  maskingConfirmedBy User? @relation(fields: [maskingConfirmedById], references: [id], onDelete: SetNull)
 
   journalEntries ResearchFundJournalEntry[]
   scanJobs       ResearchFundScanJob[]
