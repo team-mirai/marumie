@@ -5,6 +5,7 @@ import {
   formatMonths,
   hasJournalFilter,
   journalAccountLabel,
+  journalEntryIdsOf,
   type JournalFilterKey,
   journalFilterOptions,
   type JournalListFilter,
@@ -326,4 +327,19 @@ test("値の選択は切り替えられ、項目ごとに外せて、条件の�
   expect(hasJournalFilter(two)).toBe(true);
   expect(toggleJournalFilterValue(two, "month", "10").values.month).toEqual(["11"]);
   expect(clearJournalFilterValues(two, ["month"])).toEqual(EMPTY_JOURNAL_FILTER);
+});
+
+test("公開画面から渡された仕訳の ID だけに絞り込み、ほかの条件と組み合わせられる（#2320）", () => {
+  const taxiOnly = { ...EMPTY_JOURNAL_FILTER, entryIds: ["taxi"] };
+  expect(idsOf([taxi, book], taxiOnly)).toEqual(["taxi"]);
+  expect(hasJournalFilter(taxiOnly)).toBe(true);
+  expect(idsOf([taxi, book], { ...taxiOnly, query: "政策" })).toEqual([]);
+  expect(idsOf([taxi, book], EMPTY_JOURNAL_FILTER)).toEqual(["taxi", "book"]);
+});
+
+test("URL の ids は、正しい仕訳の ID だけを重複なく読み取る", () => {
+  expect(journalEntryIdsOf(undefined)).toEqual([]);
+  expect(journalEntryIdsOf("")).toEqual([]);
+  expect(journalEntryIdsOf("12,3,12")).toEqual(["12", "3"]);
+  expect(journalEntryIdsOf("0,abc,7,-1")).toEqual(["7"]);
 });

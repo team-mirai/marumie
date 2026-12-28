@@ -1,10 +1,10 @@
 import "server-only";
 import type { Prisma, PrismaClient } from "@prisma/client";
-import { DocumentMaskingPolicy } from "@/server/contexts/research-fund/domain/models/document-masking";
+import { MaskingReview } from "@/server/contexts/research-fund/domain/models/masking-review";
 import {
   Publication,
   PublicationError,
-  type PublicationDocument,
+  type PublicationReceipt,
   type PublicationSnapshot,
   type PublishCandidate,
 } from "@/server/contexts/research-fund/domain/models/publication";
@@ -20,16 +20,22 @@ import {
 
 const include = {
   lines: { include: { account: true } },
-  document: { select: { maskingStatus: true, maskedKey: true } },
+  document: {
+    select: { id: true, maskingStatus: true, maskedKey: true, maskingConfirmedAt: true },
+  },
   legalCategoryOverride: legalCategoryOverrideSelect,
 } satisfies Prisma.ResearchFundJournalEntryInclude;
 type Row = Prisma.ResearchFundJournalEntryGetPayload<{ include: typeof include }>;
 
-function documentOf(entry: Row): PublicationDocument | null {
+function receiptOf(entry: Row): PublicationReceipt | null {
   if (!entry.document) return null;
   return {
-    maskingStatus: entry.document.maskingStatus,
-    hasMaskedVersion: entry.document.maskedKey !== null,
+    documentId: String(entry.document.id),
+    state: MaskingReview.stateFrom({
+      status: entry.document.maskingStatus,
+      hasMaskedVersion: entry.document.maskedKey !== null,
+      confirmed: entry.document.maskingConfirmedAt !== null,
+    }),
   };
 }
 
@@ -72,13 +78,11 @@ export class PrismaPublicationRepository implements PublicationRepository {
         continue;
       }
       if (!Publication.isPublishable(rows.length)) continue;
-      const document = documentOf(entry);
       candidates.push({
         ...rows[0],
         id: String(entry.id),
         description: entry.description,
-        document,
-        documentRejection: Publication.documentRejection(document),
+        receipt: receiptOf(entry),
       });
     }
     return {
@@ -106,7 +110,6 @@ export class PrismaPublicationRepository implements PublicationRepository {
         status: entry.status,
         entryDate: entry.entryDate.toISOString().slice(0, 10),
         description: entry.description,
-        document: documentOf(entry),
         rowCount: rowsOf(entry, catalog).length,
       })),
       publishedThrough: book.publishedThrough?.toISOString().slice(0, 10) ?? null,
@@ -120,15 +123,6 @@ export class PrismaPublicationRepository implements PublicationRepository {
           bookId: BigInt(bookId),
           id: { in: ids.map((id) => BigInt(id)) },
           status: "approved",
-          OR: [
-            { documentId: null },
-            {
-              document: {
-                maskingStatus: DocumentMaskingPolicy.publishableStatus,
-                maskedKey: { not: null },
-              },
-            },
-          ],
         },
         data: { status: "published", publishedAt: new Date() },
       });

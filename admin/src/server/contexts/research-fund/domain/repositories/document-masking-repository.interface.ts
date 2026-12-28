@@ -39,6 +39,7 @@ export interface DocumentMaskingRepository {
   unconfirm(bookId: string, documentId: string): Promise<boolean>;
   countConfirmed(statuses: readonly DocumentMaskingStatus[]): Promise<number>;
   findMaskedKey(bookId: string, documentId: string): Promise<string | null | undefined>;
+  hasPublishedEntry(bookId: string, documentId: string): Promise<boolean>;
   listByBook(bookId: string): Promise<DocumentMasking[]>;
   countUnfinished(): Promise<{ pending: number; running: number }>;
   countByStatus(): Promise<DocumentMaskingStatusCounts>;
