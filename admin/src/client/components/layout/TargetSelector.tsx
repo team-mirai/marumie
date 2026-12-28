@@ -22,6 +22,7 @@ import { sameOriginUrl } from "@/client/lib/same-origin-url";
 import { confirmLeavingUnsavedChanges, forgetUnsavedChanges } from "@/client/lib/unsaved-changes";
 import { useAdminTarget } from "@/client/components/layout/AdminTargetProvider";
 import type { AdminTargetChoice } from "@/server/contexts/shared/domain/models/admin-target-choice";
+import type { BookScreen } from "@/server/contexts/shared/domain/models/admin-target-destination";
 import { selectAdminTarget } from "@/server/contexts/shared/presentation/actions/select-admin-target";
 
 const KIND_LABELS: Record<AdminTargetChoice["kind"], string> = {
@@ -32,16 +33,16 @@ const KIND_LABELS: Record<AdminTargetChoice["kind"], string> = {
 const OPTION_CLASS_NAME =
   "flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] outline-none transition-colors duration-150 ease-out hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:text-disabled-foreground";
 
-function useSwitchTarget() {
+export function useSwitchTarget() {
   const { currentTarget, syncKey } = useAdminTarget();
   const pathname = usePathname();
   const [busy, setBusy] = useState(false);
 
-  async function switchTo(key: string) {
+  async function switchTo(key: string, open?: BookScreen) {
     if (busy || key === currentTarget?.key || !confirmLeavingUnsavedChanges()) return;
     setBusy(true);
     try {
-      const result = await selectAdminTarget(key, pathname);
+      const result = await selectAdminTarget(key, pathname, open);
       if (!result.success) {
         toast.error(result.error);
         setBusy(false);
