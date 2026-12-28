@@ -15,6 +15,7 @@ import type { Icon } from "@phosphor-icons/react";
 import {
   AddressBook,
   ArrowLeft,
+  ArrowsClockwise,
   Bank,
   CalendarBlank,
   CaretDoubleLeft,
@@ -69,6 +70,7 @@ const NAV_ICONS: Record<NavIconName, Icon> = {
   "calendar-blank": CalendarBlank,
   "chat-text": ChatText,
   "file-text": FileText,
+  "arrows-clockwise": ArrowsClockwise,
 };
 
 const NAV_LINK_CLASS_NAME =

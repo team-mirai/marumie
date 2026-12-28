@@ -34,6 +34,7 @@ const GLOBAL_ADMIN_HREFS = [
   "/political-organizations",
   "/users",
   "/data-sync",
+  "/public-receipt-regeneration",
 ];
 
 describe("getGlobalAdminNavSections", () => {
@@ -54,7 +55,10 @@ describe("getGlobalAdminNavSections", () => {
       ["人", [["ユーザーと権限", "/users"]]],
       [
         "データ",
-        [["環境間の同期", "/data-sync"]],
+        [
+          ["環境間の同期", "/data-sync"],
+          ["公開領収書の作り直し", "/public-receipt-regeneration"],
+        ],
       ],
     ]);
   });
@@ -127,6 +131,7 @@ describe("getLedgerNavSections", () => {
       "/political-organizations/1": "identification-card",
       "/political-organizations/1/report-profile?year=2025": "file-text",
       "/data-sync": "database",
+      "/public-receipt-regeneration": "arrows-clockwise",
     });
   });
 });

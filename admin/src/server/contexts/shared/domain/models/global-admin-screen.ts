@@ -7,6 +7,7 @@ const GLOBAL_ADMIN_SCREENS: readonly string[] = [
   "/political-organizations/new",
   "/users",
   "/data-sync",
+  "/public-receipt-regeneration",
 ];
 
 export function isGlobalAdminScreen(pathname: string): boolean {

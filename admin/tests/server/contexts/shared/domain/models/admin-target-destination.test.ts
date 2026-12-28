@@ -120,6 +120,7 @@ describe("全体の管理からの移り先", () => {
     "/political-organizations",
     "/users",
     "/data-sync",
+    "/public-receipt-regeneration",
   ])("%s で対象を選ぶと、同じ対象でも別の対象でも、その対象の最初の画面に移る", (pathname) => {
     const open = (from: AdminTarget | null, to: AdminTarget) =>
       destinationAfterSwitch({ pathname, from, to });

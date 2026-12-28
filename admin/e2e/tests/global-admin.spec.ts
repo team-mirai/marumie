@@ -64,7 +64,13 @@ test("対象を選んでいれば、入口はその帳簿になる", async ({ pa
   await expect(page).toHaveURL("/transactions");
 });
 
-for (const path of ["/politicians/new", "/political-organizations", "/users", "/data-sync"])
+for (const path of [
+  "/politicians/new",
+  "/political-organizations",
+  "/users",
+  "/data-sync",
+  "/public-receipt-regeneration",
+])
   test(`${path} を直接開いても全体の管理のメニューが出て、選んでいる対象の帳簿に戻れる`, async ({
     page,
   }) => {
@@ -73,6 +79,24 @@ for (const path of ["/politicians/new", "/political-organizations", "/users", "/
     await goBack(page);
     await expect(page).toHaveURL("/transactions");
   });
+
+test("公開領収書の作り直しは全体の管理のデータにあり、議員室の一覧には出ない", async ({ page }) => {
+  await page.goto("/politicians");
+  await expect(page.getByRole("heading", { name: "議員室", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "一括で作り直す" })).toHaveCount(0);
+
+  await sidebarOf(page)
+    .getByRole("region", { name: "データ", exact: true })
+    .getByRole("link", { name: "公開領収書の作り直し" })
+    .click();
+  await expect(page).toHaveURL("/public-receipt-regeneration");
+  await expect(page.getByRole("heading", { name: "公開領収書の作り直し" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "どんなときに使うか" })).toBeVisible();
+  for (const term of ["作り直しの対象", "作成待ち・作成中", "失敗"])
+    await expect(page.getByRole("term").filter({ hasText: new RegExp(`^${term}$`) })).toBeVisible();
+  await expect(page.getByRole("button", { name: "最新の状態にする" })).toBeVisible();
+  await expectGlobalAdminMenu(page);
+});
 
 test("議員室の表から、設定と帳簿を開くと対象も切り替わる", async ({ page }) => {
   await page.goto("/politicians");

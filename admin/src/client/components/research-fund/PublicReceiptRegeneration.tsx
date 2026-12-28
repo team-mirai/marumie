@@ -19,7 +19,7 @@ import {
 import type { DocumentMaskingRegenerationProgress } from "@/server/contexts/research-fund/domain/models/document-masking";
 import { regenerateAllDocumentMaskings } from "@/server/contexts/research-fund/presentation/actions/regenerate-all-document-maskings";
 
-export function DocumentMaskingRegeneration({
+export function PublicReceiptRegeneration({
   progress,
 }: {
   progress: DocumentMaskingRegenerationProgress;
@@ -33,16 +33,22 @@ export function DocumentMaskingRegeneration({
   const refreshRef = useRef<HTMLButtonElement>(null);
 
   return (
-    <Card className="mb-6">
+    <Card>
       <CardHeader>
-        <CardTitle>公開領収書の一括作り直し</CardTitle>
+        <CardTitle>一括で作り直す</CardTitle>
         <CardDescription>
           全議員室・全帳簿の書類について、公開領収書（個人情報をマスクした
-          PDF）をまとめて作り直します。隠す対象の定義やマスクの仕方を変えたあとに使います。
+          PDF）をまとめて作り直します。確認済みの公開領収書も未確認に戻ります。
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+          <div className="flex items-baseline gap-2">
+            <dt className="text-muted-foreground">作り直しの対象</dt>
+            <dd>
+              <span className="font-latin text-lg font-bold">{progress.targetCount}</span>件
+            </dd>
+          </div>
           <div className="flex items-baseline gap-2">
             <dt className="text-muted-foreground">作成待ち・作成中</dt>
             <dd>

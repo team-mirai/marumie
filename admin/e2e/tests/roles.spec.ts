@@ -43,6 +43,7 @@ const GLOBAL_ADMIN_SCREENS = [
 	"/sync-import",
 	"/research-fund-sync-export",
 	"/research-fund-sync-import",
+	"/public-receipt-regeneration",
 ];
 
 async function expectAskedToSelectTarget(page: Page, path: string) {
