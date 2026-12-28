@@ -127,8 +127,11 @@ test.describe("政治団体管理", () => {
 			await page.getByLabel("SNS の URL（1件目）").fill("https://x.com/example");
 			await page.getByRole("button", { name: "SNS を追加" }).click();
 			await page.getByLabel("SNS の URL（2件目）").fill("https://www.youtube.com/@example");
+			await page.getByRole("button", { name: "SNS を追加" }).click();
+			await expect(page.getByLabel("SNS の URL（3件目）")).toBeVisible();
 			await page.getByRole("button", { name: "更新", exact: true }).click();
 			await expect(page.getByText(/^(政治団体を更新しました|保存しましたが)/)).toBeVisible();
+			await expect(page.getByLabel("SNS の URL（3件目）")).toHaveCount(0);
 
 			await page.goto(editUrl);
 			await expect(page.getByLabel("公式サイトの URL")).toHaveValue("https://example.jp");

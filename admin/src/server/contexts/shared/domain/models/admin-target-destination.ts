@@ -1,5 +1,8 @@
 import { type UserRole, UserRoleModel } from "@/server/contexts/auth/domain/models/user-role";
-import type { AdminTarget } from "@/server/contexts/shared/domain/models/admin-target";
+import {
+  type AdminTarget,
+  AdminTargetKey,
+} from "@/server/contexts/shared/domain/models/admin-target";
 import type { AdminTargetChoice } from "@/server/contexts/shared/domain/models/admin-target-choice";
 import {
   isGlobalAdminScreen,
@@ -58,13 +61,20 @@ export function landingScreenOf(
   return UserRoleModel.isAdmin(roles) ? POLITICIAN_LIST_SCREEN : null;
 }
 
-function isScreenOfExistingOwner(screen: string, choices: readonly AdminTargetChoice[]): boolean {
+function canReturnTo(
+  screen: string,
+  choices: readonly AdminTargetChoice[],
+  currentTarget: AdminTarget | null,
+): boolean {
   const pathname = screen.split("?")[0];
-  const [root, ownerId] = segmentsOf(pathname);
-  if (root !== "politicians" && root !== "political-organizations") return true;
-  return choices.some(
-    (choice) => choice.kind === kindOfScreen(pathname) && choice.ownerId === ownerId,
-  );
+  const kind = kindOfScreen(pathname);
+  const [root, ownerId, , bookId] = segmentsOf(pathname);
+  if (root !== "politicians" && root !== "political-organizations")
+    return kind === null || kind === currentTarget?.kind;
+  const owner = choices.find((choice) => choice.kind === kind && choice.ownerId === ownerId);
+  if (owner === undefined) return false;
+  if (kind !== "research-fund" || bookId === undefined) return true;
+  return owner.years.some(({ key }) => key === AdminTargetKey.book(bookId));
 }
 
 export function ledgerScreenToReturnTo({
@@ -76,7 +86,7 @@ export function ledgerScreenToReturnTo({
   choices: readonly AdminTargetChoice[];
   currentTarget: AdminTarget | null;
 }): string | null {
-  if (lastScreen !== null && isScreenOfExistingOwner(lastScreen, choices)) return lastScreen;
+  if (lastScreen !== null && canReturnTo(lastScreen, choices, currentTarget)) return lastScreen;
   return currentTarget && defaultScreenOf(currentTarget);
 }
 

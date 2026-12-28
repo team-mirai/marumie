@@ -7,7 +7,7 @@ import { Button, Card, CardContent, Input, Label, NativeSelect } from "@/client/
 import {
   POLITICIAN_HOUSE_LABELS,
   POLITICIAN_HOUSES,
-  type Politician,
+  Politician,
   type PoliticianInput,
 } from "@/shared/models/politician";
 import {
@@ -85,7 +85,9 @@ export function PoliticianForm({
                 toast.error(result.error);
                 return;
               }
-              markSaved();
+              const savedData = Politician.normalize(data);
+              setData(savedData);
+              markSaved(savedData);
               const successMessage = profileOnly
                 ? "プロフィールを更新しました"
                 : politician

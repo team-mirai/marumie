@@ -157,11 +157,24 @@ describe("ledgerScreenToReturnTo", () => {
 
   it.each([
     "/politicians/99/books",
+    "/politicians/3/books/8/entries",
     "/political-organizations/99?tab=1",
     "/political-organizations/3",
   ])("見ていた対象がもう無ければ（%s）、選んでいる対象の最初の画面に戻る", (lastScreen) => {
     expect(returnTo(lastScreen, org("1"))).toBe("/transactions");
     expect(returnTo(lastScreen, null)).toBeNull();
+  });
+
+  it("議員室の設定と年度帳簿の一覧には、帳簿を作り直した後も戻れる", () => {
+    expect(returnTo("/politicians/3/edit", null)).toBe("/politicians/3/edit");
+    expect(returnTo("/politicians/3/books", null)).toBe("/politicians/3/books");
+  });
+
+  it("選んでいる対象で中身が決まる画面には、政治団体を選んでいるときだけ戻る", () => {
+    expect(returnTo("/transactions?page=2", null)).toBeNull();
+    expect(returnTo("/transactions?page=2", book("3", "7"))).toBe(
+      "/politicians/3/books/7/entries",
+    );
   });
 
   it("直接開いたときは選んでいる対象の最初の画面に戻り、対象が無ければ戻り先も無い", () => {

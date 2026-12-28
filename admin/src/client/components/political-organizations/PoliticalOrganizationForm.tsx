@@ -59,7 +59,16 @@ export function PoliticalOrganizationForm({
       const { websiteUrl, snsUrls, ...basics } = formData;
       const result = await onSubmit(withLinks ? { ...basics, websiteUrl, snsUrls } : basics);
       if (result.success) {
-        markSaved();
+        const normalized = PoliticalOrganizationInput.normalize(formData);
+        const savedData = {
+          ...formData,
+          ...normalized,
+          orgName: normalized.orgName ?? "",
+          description: normalized.description ?? "",
+          websiteUrl: normalized.websiteUrl ?? "",
+        };
+        setFormData(savedData);
+        markSaved(savedData);
         if (result.cacheWarning)
           toast.warning(`保存しましたが、まる見えの更新に失敗しました: ${result.cacheWarning}`);
         else toast.success(initialData ? "政治団体を更新しました" : "政治団体を作成しました");
