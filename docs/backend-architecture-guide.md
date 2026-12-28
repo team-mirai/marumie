@@ -413,7 +413,7 @@ if (password.length < 6) setError("パスワードは6文字以上で設定し�
 ```typescript
 // ✓ 良い例: usecase はドメインを呼ぶ。最小文字数を変えるときはドメインだけを直せばよい
 const validation = Password.validate(password);
-if (!validation.valid) throw new AuthError("WEAK_PASSWORD", validation.error);
+if (!validation.valid) throw AuthError.rejected("WEAK_PASSWORD", validation.error);
 ```
 
 画面側は、サーバーが返した理由を表示するだけでよい。入力中に知らせたいなら `Password.validate` か `Password.MIN_LENGTH` を参照し、
@@ -542,7 +542,7 @@ HTTP ステータス・画像サイズ・タイムアウトなど技術的な値
 | 層 | 書いてはいけないもの（ドメインを呼ぶ） | 書いてよいもの |
 |---|---|---|
 | **usecase** | 状態による操作の可否、値の業務上の検証（範囲・期限・桁）、金額の計算・集計の定義、却下理由の文言 | 取得・not found・同時更新の検出・ドメインの呼び出し・永続化・キャッシュ無効化の段取り |
-| **action** | エラーコードごとの文言の書き直し、業務上の検証（最小文字数・上限件数など） | 認可、入力の型・必須の検証、usecase の呼び出し、`revalidatePath` / `revalidateTag`、外部サービスのエラーや技術的なエラー（想定外の例外を含む）の文言への変換 |
+| **action** | ドメインの却下理由の書き直し（エラーコードごとに別の文言を返すなど）、業務上の検証（最小文字数・上限件数など） | 認可、入力の型・必須の検証、usecase の呼び出し、`revalidatePath` / `revalidateTag`、外部サービスのエラーや技術的なエラー（想定外の例外を含む）の文言への変換 |
 | **リポジトリ実装** | どの状態を対象にするか・どの行を数えるか・既定値を自前で決めること | ドメインが決めた条件での読み書き、Prisma 型 ↔ ドメイン型の機械的な変換、一意制約違反などの技術的なエラーの翻訳 |
 | **画面（client / app）** | 金額の定義、公開範囲・年度の判定、ボタンを出してよい条件、業務上の定数のリテラル | 表示の整形、フォームの状態管理、サーバーの却下理由や loader が返した判定結果の表示、先回りの入力チェック（業務上の値はドメインの定数を参照） |
 
