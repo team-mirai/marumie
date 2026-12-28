@@ -61,6 +61,14 @@ describe("MaskingRevisionPolicy.apply", () => {
     ["今は無い箇所を外そうとした", { unmask: [{ regionIndex: 5, item: "住所" }], mask: [], requests: [["resolved" as const]] }],
     ["すでにマスクしている箇所だけを足そうとした", { unmask: [], mask: [{ region: ADDRESS, item: "住所" }], requests: [["resolved" as const]] }],
     ["同じ箇所を外して同じ種類で足し直した", { unmask: [{ regionIndex: 0, item: "住所" }], mask: [{ region: { ...ADDRESS }, item: "住所" }], requests: [["resolved" as const]] }],
+    [
+      "ほかに変わる箇所があっても、ある依頼で外した箇所を別の依頼で足し直した",
+      {
+        unmask: [{ regionIndex: 0, item: "住所" }, { regionIndex: 1, item: "合計金額" }],
+        mask: [{ region: { ...ADDRESS }, item: "住所" }],
+        requests: [["resolved" as const], ["resolved" as const], ["resolved" as const]],
+      },
+    ],
   ])("%s ときは、特定できなかったことにして位置を変えない", (_, edits) => {
     expect(MaskingRevisionPolicy.apply([ADDRESS, AMOUNT], edits)).toEqual({ kind: "unresolved" });
   });

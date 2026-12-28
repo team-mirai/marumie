@@ -161,15 +161,12 @@ export const MaskingRevisionPolicy = {
     }
     const added: { region: DocumentMaskingRegion; item: string }[] = [];
     for (const edit of edits.mask) {
-      const restored = [...removed.keys()].find(
+      const contradictsUnmask = [...removed.keys()].some(
         (index) =>
           DocumentMaskingRegionPolicy.same(current[index], edit.region) &&
           current[index].label === edit.region.label,
       );
-      if (restored !== undefined) {
-        removed.delete(restored);
-        continue;
-      }
+      if (contradictsUnmask) return { kind: "unresolved" };
       const known = [
         ...current.filter((_, index) => !removed.has(index)),
         ...added.map((entry) => entry.region),

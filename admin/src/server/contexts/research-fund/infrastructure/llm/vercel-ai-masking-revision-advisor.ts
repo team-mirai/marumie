@@ -45,7 +45,9 @@ export class VercelAIMaskingRevisionAdvisor implements MaskingRevisionAdvisor {
       output: Output.object({ schema: splitSchema }),
       abortSignal: AbortSignal.timeout(60_000),
     });
-    return output.requests.map((request) => request.trim()).filter((request) => request !== "");
+    const requests = output.requests.map((request) => request.trim());
+    const mayLackRequest = requests.includes("");
+    return mayLackRequest ? [] : requests;
   }
 
   async advise(page: {

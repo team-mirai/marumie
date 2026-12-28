@@ -23,8 +23,8 @@ function mockOutput(output: unknown) {
 describe("VercelAIMaskingRevisionAdvisor（LLM のみモック、SDK の構造化出力は実行）", () => {
   const advisor = new VercelAIMaskingRevisionAdvisor();
 
-  it("修正内容を渡して依頼の一覧を受け取り、空の依頼は除く", async () => {
-    const model = mockOutput({ requests: ["合計金額のマスクを解除する ", " ", "電話番号をマスクする"] });
+  it("修正内容を渡して依頼の一覧を受け取り、前後の空白を落とす", async () => {
+    const model = mockOutput({ requests: ["合計金額のマスクを解除する ", "電話番号をマスクする"] });
 
     const requests = await advisor.splitRequests("合計金額のマスクを解除し、電話番号をマスクする");
 
@@ -32,6 +32,12 @@ describe("VercelAIMaskingRevisionAdvisor（LLM のみモック、SDK の構造�
     expect(JSON.stringify(model.doGenerateCalls[0].prompt[1])).toContain(
       "合計金額のマスクを解除し、電話番号をマスクする",
     );
+  });
+
+  it("空の依頼が混ざっていれば、依頼が欠けているかもしれないので、1 件も読み取れなかったことにする", async () => {
+    mockOutput({ requests: ["合計金額のマスクを解除する", " "] });
+
+    expect(await advisor.splitRequests("合計金額のマスクを解除し、電話番号をマスクする")).toEqual([]);
   });
 
   it("依頼に 1 始まりの番号を付けて渡し、回答の番号を 0 始まりの添字に直して返す", async () => {
