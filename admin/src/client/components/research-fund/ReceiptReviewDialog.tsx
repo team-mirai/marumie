@@ -111,6 +111,7 @@ export function ReceiptReviewDialog({
   function startEditing() {
     if (!masking) return;
     setRejection(null);
+    setInstruction("");
     setEditing({
       image,
       mode: MaskingRevisionPolicy.needsRecreation(masking) ? "recreate" : "form",

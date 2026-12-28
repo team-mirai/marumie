@@ -109,7 +109,7 @@ export class ReceiptMaskingRevisionService {
       edits.unmask.push({ regionIndex: known ? id - 1 : -1, item });
     }
     for (const { item, ...target } of answer.mask) {
-      const located = locateMaskingTargets(text, [target], page);
+      const located = locateMaskingTargets(text, [target], page, { lineFallback: false });
       if (located.unresolved.length > 0 || located.regions.length === 0) {
         edits.unresolved += 1;
         continue;

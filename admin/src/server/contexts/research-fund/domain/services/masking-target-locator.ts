@@ -26,6 +26,7 @@ export function locateMaskingTargets(
   text: PageText,
   targets: MaskingTarget[],
   page: { width: number; height: number },
+  options: { lineFallback: boolean } = { lineFallback: true },
 ): LocatedMaskingTargets {
   const lines = text.lines.map((line) => normalizeLine(line.chars));
   const regions: LabeledMaskingRegion[] = [];
@@ -41,7 +42,7 @@ export function locateMaskingTargets(
 
     let spans = hinted === null ? [] : findHintedSpans(lines[hinted], needle, target.start);
     if (spans.length === 0) spans = lines.flatMap((line) => findSpans(line, needle));
-    if (spans.length === 0 && hinted !== null) {
+    if (spans.length === 0 && hinted !== null && options.lineFallback) {
       const chars = text.lines[hinted].chars;
       if (chars.length > 0) spans = [chars];
     }

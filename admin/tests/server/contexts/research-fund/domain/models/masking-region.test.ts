@@ -36,4 +36,12 @@ describe("DocumentMaskingRegionPolicy.onPage", () => {
       { x: 50, y: 12, width: 100, height: 13, label: "住所" },
     ]);
   });
+
+  it("画素の位置から直した箇所は、画素に戻しても元の位置と大きさのまま", () => {
+    const image = { width: 100, height: 100 };
+    const original = { x: 29, y: 20, width: 20, height: 10, label: "氏名" as const };
+    const stored = DocumentMaskingRegionPolicy.fromPageImage(original, image, 0);
+
+    expect(DocumentMaskingRegionPolicy.onPage([stored], 0, image)).toEqual([original]);
+  });
 });

@@ -21,6 +21,14 @@ export interface DocumentMaskingRegion extends LabeledMaskingRegion {
   page: number;
 }
 
+// why: 画素の位置を画像の幅で割って保存しているので、掛け戻すと浮動小数点の誤差で整数の境界を僅かに越え、floor / ceil で 1 画素ずれる
+const PIXEL_EPSILON = 1e-6;
+
+function snapToPixel(value: number): number {
+  const nearest = Math.round(value);
+  return Math.abs(value - nearest) < PIXEL_EPSILON ? nearest : value;
+}
+
 export const DocumentMaskingRegionPolicy = {
   fromPageImage(
     region: LabeledMaskingRegion,
@@ -41,10 +49,16 @@ export const DocumentMaskingRegionPolicy = {
     region: DocumentMaskingRegion,
     image: { width: number; height: number },
   ): LabeledMaskingRegion | null {
-    const left = Math.max(0, Math.floor(region.x * image.width));
-    const top = Math.max(0, Math.floor(region.y * image.height));
-    const right = Math.min(image.width, Math.ceil((region.x + region.width) * image.width));
-    const bottom = Math.min(image.height, Math.ceil((region.y + region.height) * image.height));
+    const left = Math.max(0, Math.floor(snapToPixel(region.x * image.width)));
+    const top = Math.max(0, Math.floor(snapToPixel(region.y * image.height)));
+    const right = Math.min(
+      image.width,
+      Math.ceil(snapToPixel((region.x + region.width) * image.width)),
+    );
+    const bottom = Math.min(
+      image.height,
+      Math.ceil(snapToPixel((region.y + region.height) * image.height)),
+    );
     if (right <= left || bottom <= top) return null;
     return { x: left, y: top, width: right - left, height: bottom - top, label: region.label };
   },

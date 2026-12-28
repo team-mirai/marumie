@@ -164,7 +164,13 @@ describe("PrismaDocumentMaskingRepository", () => {
       orderBy: { id: "asc" },
     });
     expect(delegate.updateMany).toHaveBeenLastCalledWith({
-      where: { id: BigInt(2), storageKey: "k2", maskingStatus: "pending" },
+      where: {
+        id: BigInt(2),
+        storageKey: "k2",
+        maskingStatus: "pending",
+        maskingInstruction: "氏名も塗る",
+        maskingRevision: { equals: Prisma.DbNull },
+      },
       data: { maskingStatus: "running", maskingStartedAt: result?.startedAt },
     });
   });
@@ -349,6 +355,16 @@ describe("PrismaDocumentMaskingRepository", () => {
       delegate.updateMany.mockResolvedValue({ count: 1 });
 
       expect((await repository.claimNext())?.revision).toEqual({ instruction: "合計金額のマスクを解除する", regions });
+    });
+
+    it("候補を読んだ後に作り直しの依頼で修正内容が消えていたら、古い修正内容では着手しない", async () => {
+      delegate.findMany.mockResolvedValue([
+        { id: BigInt(1), storageKey: "k1", mime: "image/png", maskingInstruction: null, maskingRegions: regions, maskingRevision: requested },
+      ]);
+      delegate.updateMany.mockResolvedValue({ count: 0 });
+
+      expect(await repository.claimNext()).toBeNull();
+      expect(delegate.updateMany.mock.calls[0][0].where).toMatchObject({ maskingInstruction: null, maskingRevision: { not: Prisma.DbNull } });
     });
 
     it("修正が終わった書類（記録が残っているだけ）は、全体の作成として着手する", async () => {

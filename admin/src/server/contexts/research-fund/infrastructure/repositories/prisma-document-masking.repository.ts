@@ -319,7 +319,14 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
     for (const document of candidates) {
       const startedAt = new Date();
       const result = await this.prisma.researchFundDocument.updateMany({
-        where: { id: document.id, storageKey: document.storageKey, maskingStatus: "pending" },
+        where: {
+          id: document.id,
+          storageKey: document.storageKey,
+          maskingStatus: "pending",
+          maskingInstruction: document.maskingInstruction,
+          maskingRevision:
+            document.maskingRevision == null ? { equals: Prisma.DbNull } : { not: Prisma.DbNull },
+        },
         data: { maskingStatus: "running", maskingStartedAt: startedAt },
       });
       if (result.count !== 1) continue;

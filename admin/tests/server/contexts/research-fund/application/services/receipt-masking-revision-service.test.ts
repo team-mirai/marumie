@@ -142,6 +142,7 @@ describe("ReceiptMaskingRevisionService", () => {
     ["AI が何も選ばない", { unmask: [], mask: [] }],
     ["今は無い箇所の id を答える", { unmask: [{ id: 9, item: "合計金額" }], mask: [] }],
     ["マスクする値が原本のどこにも見当たらない", { unmask: [], mask: [{ lineIndex: null, text: "存在しない値", label: "氏名" as const, item: "氏名" }] }],
+    ["マスクする値が指定した行に見当たらない（行全体は塗らない）", { unmask: [], mask: [{ lineIndex: 2, text: "山田太朗", label: "氏名" as const, item: "氏名" }] }],
   ])("場所を特定できないとき（%s）は、画像を作らない", async (_, answer) => {
     const { codec, written } = fakeCodec();
     const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisorAnswering(answer));
