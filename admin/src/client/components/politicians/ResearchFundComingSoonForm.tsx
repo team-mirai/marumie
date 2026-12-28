@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { Button, Label, Switch, Textarea } from "@/client/components/ui";
+import { useUnsavedChanges } from "@/client/lib/unsaved-changes";
 import { RESEARCH_FUND_COMING_SOON_NOTE_MAX_LENGTH } from "@/shared/models/politician";
 import { setPoliticianResearchFundComingSoon } from "@/server/contexts/shared/presentation/actions/manage-politician";
 
@@ -19,8 +20,9 @@ export function ResearchFundComingSoonForm({
   const [enabled, setEnabled] = useState(comingSoonNote !== null);
   const [note, setNote] = useState(comingSoonNote ?? "");
   const [busy, setBusy] = useState(false);
-  const dirty =
-    enabled !== (comingSoonNote !== null) || (enabled && note !== (comingSoonNote ?? ""));
+  const [saved, setSaved] = useState({ enabled, note });
+  const dirty = enabled !== saved.enabled || (enabled && note !== saved.note);
+  useUnsavedChanges(dirty);
 
   const save = async (nextEnabled: boolean, nextNote: string): Promise<boolean> => {
     setBusy(true);
@@ -30,6 +32,7 @@ export function ResearchFundComingSoonForm({
         toast.error(result.error);
         return false;
       }
+      setSaved({ enabled: nextEnabled, note: nextNote });
       if (result.cacheWarning)
         toast.warning(`保存しましたが、まる見えの更新に失敗しました: ${result.cacheWarning}`);
       else toast.success(nextEnabled ? "準備中として表示します" : "準備中の表示をやめました");

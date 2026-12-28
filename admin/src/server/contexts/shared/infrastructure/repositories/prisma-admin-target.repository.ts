@@ -5,6 +5,7 @@ import {
   AdminTargetKey,
   selectableOrganizationYears,
 } from "@/server/contexts/shared/domain/models/admin-target";
+import type { PoliticianWithoutBook } from "@/server/contexts/shared/domain/models/admin-target-choice";
 import type { IAdminTargetRepository } from "@/server/contexts/shared/domain/repositories/admin-target-repository.interface";
 
 export class PrismaAdminTargetRepository implements IAdminTargetRepository {
@@ -58,5 +59,14 @@ export class PrismaAdminTargetRepository implements IAdminTargetRepository {
         }),
       ),
     ];
+  }
+
+  async listPoliticiansWithoutBook(): Promise<PoliticianWithoutBook[]> {
+    const politicians = await this.prisma.politician.findMany({
+      where: { books: { none: {} } },
+      orderBy: { id: "asc" },
+      select: { id: true, name: true },
+    });
+    return politicians.map(({ id, name }) => ({ politicianId: String(id), name }));
   }
 }

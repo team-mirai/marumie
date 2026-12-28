@@ -5,6 +5,7 @@ import { useState, useId } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { CircleNotch } from "@phosphor-icons/react/dist/ssr";
 import { Button, Input, Label } from "@/client/components/ui";
+import { useUnsavedChanges } from "@/client/lib/unsaved-changes";
 import { BalanceSnapshot } from "@/server/contexts/shared/domain/models/balance-snapshot";
 
 interface BalanceSnapshotFormProps {
@@ -26,6 +27,8 @@ export default function BalanceSnapshotForm({
   const [dateError, setDateError] = useState<string>("");
   const [successMessage, setSuccessMessage] = useState<string>("");
   const [submitError, setSubmitError] = useState<string>("");
+
+  useUnsavedChanges(snapshotDate !== "" || balance !== "");
 
   const dateInputId = useId();
   const balanceInputId = useId();

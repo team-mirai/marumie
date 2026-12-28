@@ -7,6 +7,7 @@ import {
   filterOption,
   openFilter,
 } from "../helpers/journal-filter";
+import { selectTarget } from "../helpers/target";
 
 const YEAR = new Date().getFullYear() - 1;
 
@@ -27,11 +28,7 @@ test("支出に徴難を付けて徴し難かった事情を書き、徴難を�
   await page.getByLabel(/^年度/).fill(String(YEAR));
   await page.getByRole("button", { name: "帳簿を作成" }).click();
   await expect(page.getByRole("heading", { name: `${YEAR}年度` })).toBeVisible();
-  await page.getByRole("button", { name: "現在の対象を切り替え" }).click();
-  await Promise.all([
-    page.waitForNavigation({ waitUntil: "load" }),
-    page.getByRole("button", { name: `${name}／${YEAR}年度` }).click(),
-  ]);
+  await selectTarget(page, name);
 
   await page.getByRole("link", { name: "仕訳の確認・編集" }).click();
   await expect(page.getByRole("heading", { name: "仕訳の確認・編集" })).toBeVisible();

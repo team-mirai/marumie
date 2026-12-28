@@ -5,6 +5,7 @@ import {
   AddressInput,
   type CounterpartSearchResult,
 } from "@/client/components/counterparts/AddressInput";
+import { useUnsavedInput } from "@/client/lib/unsaved-changes";
 import {
   PAYEE_ADDRESS_MAX_LENGTH,
   PAYEE_INVOICE_NUMBER_INPUT_MAX_LENGTH,
@@ -30,7 +31,7 @@ export function PayeeForm({
   defaultSearchQuery?: string;
   pending: boolean;
   submitLabel: string;
-  onSubmit: (input: PayeeFormInput) => void;
+  onSubmit: (input: PayeeFormInput, markSaved: () => void) => void;
   onCancel?: () => void;
 }) {
   const fieldId = useId();
@@ -40,6 +41,8 @@ export function PayeeForm({
   const [invoiceRegistrationNumber, setInvoiceRegistrationNumber] = useState(
     initial?.invoiceRegistrationNumber ?? "",
   );
+  const input = { name, postalCode, address, invoiceRegistrationNumber };
+  const { markSaved } = useUnsavedInput(input);
   function select(result: CounterpartSearchResult) {
     setName(result.name);
     setPostalCode(result.postalCode ?? "");
@@ -50,8 +53,7 @@ export function PayeeForm({
       className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!pending && name.trim() !== "")
-          onSubmit({ name, postalCode, address, invoiceRegistrationNumber });
+        if (!pending && name.trim() !== "") onSubmit(input, markSaved);
       }}
     >
       <AddressInput

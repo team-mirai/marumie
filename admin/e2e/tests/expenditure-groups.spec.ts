@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openTargetList, selectTarget, targetSwitcher } from "../helpers/target";
 
 test("活用方針を保存し、仕訳を束ねた支出群を作って編集し、同じ仕訳の二重紐づけを拒む", async ({ page }) => {
   const name = `e2e-group-${Date.now()}`;
@@ -13,11 +14,7 @@ test("活用方針を保存し、仕訳を束ねた支出群を作って編集�
   await page.getByLabel(/^年度/).fill("2026");
   await page.getByRole("button", { name: "帳簿を作成" }).click();
   await expect(page.getByRole("heading", { name: "2026年度" })).toBeVisible();
-  await page.getByRole("button", { name: "現在の対象を切り替え" }).click();
-  await Promise.all([
-    page.waitForNavigation({ waitUntil: "load" }),
-    page.getByRole("button", { name: `${name}／2026年度` }).click(),
-  ]);
+  await selectTarget(page, name);
 
   await page.getByRole("link", { name: "仕訳の確認・編集" }).click();
   for (const [description, date, amount] of [
@@ -93,7 +90,30 @@ test("活用方針を保存し、仕訳を束ねた支出群を作って編集�
   await expect(page.getByLabel("成果物2のURL")).toHaveValue("");
   await page.getByRole("listitem").filter({ hasText: "資料の印刷" }).getByRole("checkbox").uncheck();
   await page.getByLabel("タイトル").fill("議会質問づくりの相棒（改）");
+
+  const targets = await openTargetList(page);
+  const asked = page.waitForEvent("dialog");
+  const clicked = targets.getByRole("button", { name: "サンプル党", exact: true }).click();
+  const leaving = await asked;
+  expect(leaving.message()).toContain("未保存の変更");
+  await leaving.dismiss();
+  await clicked;
+  await page.keyboard.press("Escape");
+  await expect(targets).toBeHidden();
+  await expect(page.getByLabel("タイトル")).toHaveValue("議会質問づくりの相棒（改）");
+  await expect(targetSwitcher(page)).toContainText(name);
+
   await page.getByRole("button", { name: "保存する" }).click();
+  await expect(page).toHaveURL(/expenditure-groups$/);
+  const askedAfterSave: string[] = [];
+  page.on("dialog", (dialog) => {
+    askedAfterSave.push(dialog.message());
+    void dialog.accept();
+  });
+  await selectTarget(page, "サンプル党");
+  await selectTarget(page, name);
+  expect(askedAfterSave).toEqual([]);
+  await page.getByRole("link", { name: "支出群と成果" }).click();
   await expect(page).toHaveURL(/expenditure-groups$/);
   const edited = page.locator('[data-slot="card"]').filter({ has: page.getByRole("heading", { name: "議会質問づくりの相棒（改）" }) });
   await expect(edited).toContainText("¥1,200");

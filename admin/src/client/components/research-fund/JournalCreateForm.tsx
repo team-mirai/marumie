@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { Button, Label, Textarea } from "@/client/components/ui";
 import {
   detailLabelClassName,
@@ -7,6 +7,7 @@ import {
   JournalPublicFields,
 } from "@/client/components/research-fund/JournalPublicFields";
 import { cn } from "@/client/lib";
+import { useUnsavedChanges } from "@/client/lib/unsaved-changes";
 import type {
   JournalEdit,
   ReviewAccount,
@@ -33,15 +34,7 @@ export function JournalCreateForm({
     memo: "",
   });
   const [dirty, setDirty] = useState(false);
-  useEffect(() => {
-    if (!dirty) return;
-    function onBeforeUnload(event: BeforeUnloadEvent) {
-      event.preventDefault();
-      event.returnValue = "";
-    }
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [dirty]);
+  useUnsavedChanges(dirty);
   function change<K extends keyof JournalEdit>(key: K, value: JournalEdit[K]) {
     setDirty(true);
     setInput((old) => ({ ...old, [key]: value }));

@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { clickUntil, clickBulkAction } from "../helpers/interactions";
 import { clearFilter, closeFilter, expectFilterOption, filterOption, filterTrigger, openFilter } from "../helpers/journal-filter";
+import { selectTarget } from "../helpers/target";
 
 const YEAR = new Date().getFullYear() - 1;
 
@@ -19,11 +20,7 @@ test("支払先の作成・編集と、確認画面での紐づけ・その場�
   await page.getByLabel(/^年度/).fill(String(YEAR));
   await page.getByRole("button", { name: "帳簿を作成" }).click();
   await expect(page.getByRole("heading", { name: `${YEAR}年度` })).toBeVisible();
-  await page.getByRole("button", { name: "現在の対象を切り替え" }).click();
-  await Promise.all([
-    page.waitForNavigation({ waitUntil: "load" }),
-    page.getByRole("button", { name: `${name}／${YEAR}年度` }).click(),
-  ]);
+  await selectTarget(page, name);
 
   await page.getByRole("link", { name: "支払先", exact: true }).click();
   await expect(page.getByRole("heading", { name: "支払先" })).toBeVisible();

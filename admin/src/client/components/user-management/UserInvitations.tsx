@@ -22,6 +22,7 @@ import {
 import { RoleCheckboxes } from "@/client/components/user-management/RoleCheckboxes";
 import { UserRoleBadge } from "@/client/components/user-management/UserRoleBadge";
 import { formatDate, toggleUserRole } from "@/client/lib";
+import { useUnsavedChanges } from "@/client/lib/unsaved-changes";
 import type { UserRole } from "@/server/contexts/auth/domain/models/user-role";
 
 interface InvitationDisplayData {
@@ -62,6 +63,12 @@ export default function UserInvitations({
   const [roles, setRoles] = useState<UserRole[]>([]);
   const [politicianIds, setPoliticianIds] = useState<string[]>([]);
   const [politicalOrganizationIds, setPoliticalOrganizationIds] = useState<string[]>([]);
+  useUnsavedChanges(
+    email !== "" ||
+      roles.length > 0 ||
+      politicianIds.length > 0 ||
+      politicalOrganizationIds.length > 0,
+  );
   const [isRegistering, setIsRegistering] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cancelingId, setCancelingId] = useState<string | null>(null);

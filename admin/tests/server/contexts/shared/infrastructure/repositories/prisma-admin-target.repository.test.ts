@@ -19,3 +19,8 @@ test("団体×年度と議員×帳簿をシリアライズし、下書きのみ�
   expect(researchFundBook.findMany).toHaveBeenCalledWith(expect.objectContaining({ select: expect.objectContaining({ _count: { select: { journalEntries: { where: { status: "draft" } } } } }) }));
   expect(() => JSON.stringify(targets)).not.toThrow();
 });
+test("年度帳簿が 1 つも無い議員だけを返す", async () => {
+  const politician = { findMany: jest.fn().mockResolvedValue([{ id: BigInt(8), name: "帳簿のない議員" }]) };
+  expect(await new PrismaAdminTargetRepository({ politician } as unknown as PrismaClient).listPoliticiansWithoutBook()).toEqual([{ politicianId: "8", name: "帳簿のない議員" }]);
+  expect(politician.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { books: { none: {} } } }));
+});
