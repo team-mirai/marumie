@@ -16,7 +16,6 @@ type AuthShellProps = {
   logoutAction: (formData: FormData) => Promise<void>;
   userRoles: UserRole[];
   userEmail: string;
-  syncImportEnabled: boolean;
   children: React.ReactNode;
   choiceGroups: AdminTargetChoiceGroup[];
   currentChoice: AdminTargetChoice | null;
@@ -28,7 +27,6 @@ export default function AuthShell({
   logoutAction,
   userRoles,
   userEmail,
-  syncImportEnabled,
   children,
   choiceGroups,
   currentChoice,
@@ -54,7 +52,6 @@ export default function AuthShell({
           logoutAction={logoutAction}
           userRoles={userRoles}
           userEmail={userEmail}
-          syncImportEnabled={syncImportEnabled}
           collapsed={collapsed}
           onToggleCollapsed={() => setCollapsed((prev) => !prev)}
         />

@@ -6,10 +6,7 @@ const GLOBAL_ADMIN_SCREENS: readonly string[] = [
   "/political-organizations",
   "/political-organizations/new",
   "/users",
-  "/sync-export",
-  "/sync-import",
-  "/research-fund-sync-export",
-  "/research-fund-sync-import",
+  "/data-sync",
   "/public-receipt-regeneration",
 ];
 

@@ -191,7 +191,7 @@ curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3001/api/cron/docu
 
 ## 大きいファイルで環境間同期の取り込みを確かめる
 
-`/sync-import` に実運用サイズ（取引 70,000 件・約 70MB）のファイルを取り込めることは、生成したファイルを使ってローカルで確かめられます。
+「環境間の同期」の政治資金の取り込み（`/data-sync?direction=import&kind=political-fund`）に実運用サイズ（取引 70,000 件・約 70MB）のファイルを取り込めることは、生成したファイルを使ってローカルで確かめられます。
 
 ```bash
 # sync-imports バケットは supabase/config.toml から作られる。config を変えたら supabase を再起動する
@@ -200,7 +200,7 @@ node scripts/generate-sync-import-fixture.mjs sample-party 70000 > /tmp/sync-imp
 cd admin && pnpm build && DATA_SYNC_IMPORT_ENABLED=true node ../scripts/supabase-env.mjs pnpm start --port 3001
 ```
 
-`foo@example.com` でログインし、`/sync-import` で生成したファイルを選びます。
+`foo@example.com` でログインし、`/data-sync?direction=import&kind=political-fund` で生成したファイルを選びます。
 確認内容に「取引 70,000 件を取り込み」と出て、slug を入力して置き換えると同じ件数が取り込まれます。
 
 ## Supabase のポート番号

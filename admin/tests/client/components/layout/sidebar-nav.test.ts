@@ -33,8 +33,7 @@ const GLOBAL_ADMIN_HREFS = [
   "/politicians",
   "/political-organizations",
   "/users",
-  "/sync-export",
-  "/research-fund-sync-export",
+  "/data-sync",
   "/public-receipt-regeneration",
 ];
 
@@ -57,36 +56,17 @@ describe("getGlobalAdminNavSections", () => {
       [
         "データ",
         [
-          ["同期用エクスポート", "/sync-export"],
-          ["調研費の同期用エクスポート", "/research-fund-sync-export"],
+          ["環境間の同期", "/data-sync"],
           ["公開領収書の作り直し", "/public-receipt-regeneration"],
         ],
       ],
     ]);
   });
 
-  it("同期用インポートは、有効な環境でだけ出す", () => {
-    const hrefsFor = (environment?: { syncImportEnabled?: boolean }) =>
-      hrefsOf(getGlobalAdminNavSections(["admin"], environment));
-
-    expect(hrefsFor()).toEqual(GLOBAL_ADMIN_HREFS);
-    expect(hrefsFor({ syncImportEnabled: false })).toEqual(GLOBAL_ADMIN_HREFS);
-    expect(hrefsFor({ syncImportEnabled: true })).toEqual([
-      "/politicians",
-      "/political-organizations",
-      "/users",
-      "/sync-export",
-      "/research-fund-sync-export",
-      "/sync-import",
-      "/research-fund-sync-import",
-      "/public-receipt-regeneration",
-    ]);
-  });
-
   it.each([[PF_ONLY], [RF_ONLY], [BOTH], [[] as Roles]])(
     "管理者以外（%j）には何も出さない",
     (roles) => {
-      expect(getGlobalAdminNavSections(roles, { syncImportEnabled: true })).toEqual([]);
+      expect(getGlobalAdminNavSections(roles)).toEqual([]);
     },
   );
 
@@ -150,8 +130,7 @@ describe("getLedgerNavSections", () => {
       "/export-report": "export",
       "/political-organizations/1": "identification-card",
       "/political-organizations/1/report-profile?year=2025": "file-text",
-      "/sync-export": "database",
-      "/research-fund-sync-export": "database",
+      "/data-sync": "database",
       "/public-receipt-regeneration": "arrows-clockwise",
     });
   });

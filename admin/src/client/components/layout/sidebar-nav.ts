@@ -27,7 +27,6 @@ type NavItem = {
   label: string;
   icon: NavIconName;
   role: UserRole;
-  syncImportOnly?: boolean;
   badge?: number;
   note?: string;
 };
@@ -56,27 +55,7 @@ const GLOBAL_ADMIN_SECTIONS: NavSection[] = [
   {
     title: "データ",
     items: [
-      { href: "/sync-export", label: "同期用エクスポート", icon: "database", role: "admin" },
-      {
-        href: "/research-fund-sync-export",
-        label: "調研費の同期用エクスポート",
-        icon: "database",
-        role: "admin",
-      },
-      {
-        href: "/sync-import",
-        label: "同期用インポート",
-        icon: "database",
-        role: "admin",
-        syncImportOnly: true,
-      },
-      {
-        href: "/research-fund-sync-import",
-        label: "調研費の同期用インポート",
-        icon: "database",
-        role: "admin",
-        syncImportOnly: true,
-      },
+      { href: "/data-sync", label: "環境間の同期", icon: "database", role: "admin" },
       {
         href: "/public-receipt-regeneration",
         label: "公開領収書の作り直し",
@@ -178,10 +157,6 @@ function organizationSettingsSection(organizationId: string, year: number): NavS
   };
 }
 
-type NavEnvironment = {
-  syncImportEnabled?: boolean;
-};
-
 function researchFundSection(target: Extract<AdminTarget, { kind: "research-fund" }>): NavSection {
   const base = `/politicians/${target.politicianId}/books`;
   return {
@@ -256,16 +231,11 @@ function navSectionsOf(target: NavTarget | null): NavSection[] {
 function visibleSections(
   sections: readonly NavSection[],
   userRoles: readonly UserRole[],
-  environment: NavEnvironment = {},
 ): NavSection[] {
   return sections
     .map((section) => ({
       ...section,
-      items: section.items.filter(
-        (item) =>
-          UserRoleModel.canUse(userRoles, [item.role]) &&
-          (!item.syncImportOnly || environment.syncImportEnabled === true),
-      ),
+      items: section.items.filter((item) => UserRoleModel.canUse(userRoles, [item.role])),
     }))
     .filter((section) => section.items.length > 0);
 }
@@ -277,11 +247,8 @@ export function getLedgerNavSections(
   return visibleSections(navSectionsOf(target), userRoles);
 }
 
-export function getGlobalAdminNavSections(
-  userRoles: readonly UserRole[],
-  environment: NavEnvironment = {},
-): NavSection[] {
-  return visibleSections(GLOBAL_ADMIN_SECTIONS, userRoles, environment);
+export function getGlobalAdminNavSections(userRoles: readonly UserRole[]): NavSection[] {
+  return visibleSections(GLOBAL_ADMIN_SECTIONS, userRoles);
 }
 
 export function isNavItemActive(pathname: string, href: string): boolean {

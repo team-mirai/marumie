@@ -38,6 +38,7 @@ const GLOBAL_ADMIN_SCREENS = [
 	"/political-organizations",
 	"/political-organizations/new",
 	"/users",
+	"/data-sync",
 	"/sync-export",
 	"/sync-import",
 	"/research-fund-sync-export",

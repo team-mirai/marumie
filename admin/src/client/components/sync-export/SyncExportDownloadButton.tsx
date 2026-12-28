@@ -9,7 +9,7 @@ import { apiClient } from "@/client/lib/api-client";
 import { saveBlobAsFile } from "@/client/lib";
 
 interface SyncExportDownloadButtonProps {
-  politicalOrganizationId: string;
+  politicalOrganizationId: string | null;
 }
 
 export function SyncExportDownloadButton({
@@ -18,6 +18,7 @@ export function SyncExportDownloadButton({
   const [isDownloading, startDownloadTransition] = useTransition();
 
   function handleDownload() {
+    if (politicalOrganizationId === null) return;
     startDownloadTransition(async () => {
       try {
         const { blob, filename } =
@@ -38,7 +39,7 @@ export function SyncExportDownloadButton({
       type="button"
       className="text-[13px] tracking-[0.06em]"
       onClick={handleDownload}
-      disabled={isDownloading}
+      disabled={isDownloading || politicalOrganizationId === null}
     >
       {isDownloading ? <CircleNotch className="animate-spin" /> : <DownloadSimple />}
       {isDownloading ? "書き出し中..." : "同期用JSONをダウンロード"}

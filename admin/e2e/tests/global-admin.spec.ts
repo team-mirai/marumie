@@ -18,12 +18,11 @@ async function expectGlobalAdminMenu(page: Page) {
   for (const name of MENU)
     await expect(sidebar.getByRole("region", { name, exact: true })).toBeVisible();
   const links = sidebar.getByRole("navigation").getByRole("link");
-  expect((await links.allInnerTexts()).slice(0, 5)).toEqual([
+  expect((await links.allInnerTexts()).slice(0, 4)).toEqual([
     "議員室",
     "政治団体",
     "ユーザーと権限",
-    "同期用エクスポート",
-    "調研費の同期用エクスポート",
+    "環境間の同期",
   ]);
 }
 
@@ -69,7 +68,7 @@ for (const path of [
   "/politicians/new",
   "/political-organizations",
   "/users",
-  "/sync-export",
+  "/data-sync",
   "/public-receipt-regeneration",
 ])
   test(`${path} を直接開いても全体の管理のメニューが出て、選んでいる対象の帳簿に戻れる`, async ({
