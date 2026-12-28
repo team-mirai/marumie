@@ -1,5 +1,6 @@
 import "server-only";
-import type { PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient } from "@prisma/client";
+import { z } from "zod";
 import {
   DocumentMaskingPolicy,
   type DocumentMasking,
@@ -7,6 +8,8 @@ import {
   type DocumentMaskingStatusCounts,
   type StalledMaskingDestination,
 } from "@/server/contexts/research-fund/domain/models/document-masking";
+import { MASKING_LABELS } from "@/server/contexts/research-fund/domain/models/masking-label";
+import type { DocumentMaskingRegion } from "@/server/contexts/research-fund/domain/models/masking-region";
 import type {
   ClaimedMaskingDocument,
   DocumentMaskingRepository,
@@ -14,6 +17,20 @@ import type {
 } from "@/server/contexts/research-fund/domain/repositories/document-masking-repository.interface";
 
 const CLAIM_CANDIDATES = 5;
+
+const CLEARED_REGIONS = { maskedRegionCount: null, maskingRegions: Prisma.DbNull };
+
+const ratio = z.number().min(0).max(1);
+const storedRegionsSchema = z.array(
+  z.object({
+    page: z.number().int().positive(),
+    x: ratio,
+    y: ratio,
+    width: ratio,
+    height: ratio,
+    label: z.enum(MASKING_LABELS),
+  }),
+);
 
 export class PrismaDocumentMaskingRepository implements DocumentMaskingRepository {
   constructor(private prisma: PrismaClient) {}
@@ -34,6 +51,7 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
         maskingStatus: true,
         maskingError: true,
         maskedRegionCount: true,
+        maskingRegions: true,
         maskedKey: true,
         maskingInstruction: true,
       },
@@ -44,6 +62,7 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
       status: row.maskingStatus,
       error: DocumentMaskingPolicy.visibleError(row.maskingStatus, row.maskingError),
       regionCount: row.maskedRegionCount,
+      regions: toRegions(row.maskingRegions),
       hasMaskedVersion: row.maskedKey !== null,
       instruction: row.maskingInstruction,
     }));
@@ -77,7 +96,7 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
         maskingStatus: "pending",
         maskingStartedAt: null,
         maskingError: null,
-        maskedRegionCount: null,
+        ...CLEARED_REGIONS,
       },
     });
     return result.count;
@@ -113,7 +132,7 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
         maskingStatus: destination.status,
         maskingStartedAt: null,
         maskingError: destination.error,
-        maskedRegionCount: null,
+        ...CLEARED_REGIONS,
       },
     });
     return result.count === 1;
@@ -147,7 +166,7 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
   async complete(input: {
     claimed: ClaimedMaskingDocument;
     maskedKey: string;
-    regionCount: number;
+    regions: DocumentMaskingRegion[];
   }): Promise<{ recorded: true; replacedKey: string | null } | { recorded: false }> {
     const where = stillClaimed(input.claimed);
     return await this.prisma.$transaction(async (tx) => {
@@ -161,7 +180,8 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
         data: {
           maskingStatus: "succeeded",
           maskedKey: input.maskedKey,
-          maskedRegionCount: input.regionCount,
+          maskedRegionCount: input.regions.length,
+          maskingRegions: input.regions.map(toStoredRegion),
           maskingError: null,
         },
       });
@@ -173,7 +193,7 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
   async fail(claimed: ClaimedMaskingDocument, error: string): Promise<void> {
     await this.prisma.researchFundDocument.updateMany({
       where: stillClaimed(claimed),
-      data: { maskingStatus: "failed", maskingError: error, maskedRegionCount: null },
+      data: { maskingStatus: "failed", maskingError: error, ...CLEARED_REGIONS },
     });
   }
 
@@ -190,7 +210,7 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
         maskingStatus: "pending",
         maskingStartedAt: null,
         maskingError: null,
-        maskedRegionCount: null,
+        ...CLEARED_REGIONS,
         maskingInstruction: instruction,
       },
     });
@@ -201,6 +221,16 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
     });
     return current ? { requested: false, status: current.maskingStatus } : null;
   }
+}
+
+function toRegions(stored: unknown): DocumentMaskingRegion[] | null {
+  const parsed = storedRegionsSchema.safeParse(stored);
+  return parsed.success ? parsed.data : null;
+}
+
+function toStoredRegion(region: DocumentMaskingRegion) {
+  const { page, x, y, width, height, label } = region;
+  return { page, x, y, width, height, label };
 }
 
 function stillClaimed(claimed: ClaimedMaskingDocument) {

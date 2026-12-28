@@ -2,9 +2,12 @@ import "server-only";
 import { paintMaskingLabels } from "@/server/contexts/research-fund/application/services/masking-label-painter";
 import type { DocumentMime } from "@/server/contexts/research-fund/domain/models/document-format";
 import { DocumentMaskingPolicy } from "@/server/contexts/research-fund/domain/models/document-masking";
-import type {
-  MaskingRegion,
-  RasterImage,
+import {
+  type DocumentMaskingRegion,
+  DocumentMaskingRegionPolicy,
+  type LabeledMaskingRegion,
+  type MaskingRegion,
+  type RasterImage,
 } from "@/server/contexts/research-fund/domain/models/masking-region";
 import {
   type PageText,
@@ -48,19 +51,22 @@ export class ReceiptMaskingService {
     bytes: Uint8Array;
     mime: DocumentMime;
     instruction?: string | null;
-  }): Promise<{ bytes: Uint8Array; mime: "application/pdf"; regionCount: number }> {
+  }): Promise<{ bytes: Uint8Array; mime: "application/pdf"; regions: DocumentMaskingRegion[] }> {
     const source = await this.codec.open(document);
     try {
       const pageLimit = DocumentMaskingPolicy.pageLimitRejection(source.pageCount);
       if (pageLimit !== null) throw new MaskingPageLimitError(source.pageCount, pageLimit);
       const pdf = await this.codec.createImagePdf();
-      let regionCount = 0;
+      const regions: DocumentMaskingRegion[] = [];
       for (let index = 0; index < source.pageCount; index += 1) {
         const page = await source.renderPage(index);
-        regionCount += await this.maskPage(source, page, index, document.instruction ?? null);
+        const masked = await this.maskPage(source, page, index, document.instruction ?? null);
+        regions.push(
+          ...masked.map((region) => DocumentMaskingRegionPolicy.fromPageImage(region, page, index)),
+        );
         await pdf.addPage(page);
       }
-      return { bytes: await pdf.save(), mime: "application/pdf", regionCount };
+      return { bytes: await pdf.save(), mime: "application/pdf", regions };
     } finally {
       source.close();
     }
@@ -71,7 +77,7 @@ export class ReceiptMaskingService {
     page: RasterImage,
     index: number,
     instruction: string | null,
-  ): Promise<number> {
+  ): Promise<LabeledMaskingRegion[]> {
     const text = await this.readText(source, page, index);
     const preview = this.codec.shrink(page, detectionMaxEdge(page));
     const jpeg = this.codec.toJpeg(preview);
@@ -97,7 +103,7 @@ export class ReceiptMaskingService {
     });
     fillRegions(page, pageRegions);
     paintMaskingLabels(page, pageRegions);
-    return pageRegions.length;
+    return pageRegions;
   }
 
   private async readText(
