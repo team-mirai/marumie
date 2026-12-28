@@ -99,6 +99,8 @@ export class ReceiptMaskingRevisionService {
       masked: this.codec.toJpeg(masked),
       width: original.width,
       height: original.height,
+      pageNumber: index + 1,
+      pageCount: source.pageCount,
       lines: text.lines.map((line) => PageTextPolicy.lineText(line)),
       regions: onPage,
       instruction,

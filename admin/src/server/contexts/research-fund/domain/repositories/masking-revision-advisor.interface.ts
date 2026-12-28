@@ -16,6 +16,8 @@ export interface MaskingRevisionAdvisor {
     masked: Uint8Array;
     width: number;
     height: number;
+    pageNumber: number;
+    pageCount: number;
     lines: string[];
     regions: MaskedRegionOnPage[];
     instruction: string;

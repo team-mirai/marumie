@@ -24,11 +24,11 @@ const TEXT: PageText = {
 const ADDRESS: DocumentMaskingRegion = { page: 1, x: 0.25, y: 0.125, width: 0.5, height: 0.125, label: "住所" };
 const AMOUNT: DocumentMaskingRegion = { page: 1, x: 0.5, y: 0.375, width: 0.25, height: 0.125, label: "個人情報" };
 
-function fakeCodec() {
+function fakeCodec(pageCount = 1) {
   const written: RasterImage[][] = [];
   const codec: DocumentRasterCodec = {
     open: async () => ({
-      pageCount: 1,
+      pageCount,
       renderPage: async () => ({ width: WIDTH, height: HEIGHT, rgba: new Uint8Array(WIDTH * HEIGHT * 4).fill(255) }),
       readEmbeddedText: async () => TEXT,
       close: () => {},
@@ -78,12 +78,27 @@ describe("ReceiptMaskingRevisionService", () => {
 
     const input = advisor.advise.mock.calls[0][0];
     expect(input.instruction).toBe("合計金額のマスクを解除する");
+    expect(input).toMatchObject({ pageNumber: 1, pageCount: 1 });
     expect(input.lines).toEqual(["宿泊者 東京都架空区1-2-3", "合計金額 12,345円", "担当 山田太郎"]);
     expect(input.regions).toEqual([
       { id: 1, x: 50, y: 12, width: 100, height: 13, label: "住所" },
       { id: 2, x: 100, y: 37, width: 50, height: 13, label: "個人情報" },
     ]);
     expect(input.original).not.toEqual(input.masked);
+  });
+
+  it("同じ内容のページが続いても、ページの指定を区別できるよう何ページ目かを AI に渡す", async () => {
+    const { codec } = fakeCodec(2);
+    const empty = { unmask: [], mask: [] };
+    const advisor = advisorAnswering(empty, empty);
+    const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisor);
+
+    await service.revise({ ...document, regions: [], instruction: "2 ページ目の担当者の氏名をマスクする" });
+
+    expect(advisor.advise.mock.calls.map(([input]) => [input.pageNumber, input.pageCount])).toEqual([
+      [1, 2],
+      [2, 2],
+    ]);
   });
 
   it("指示した箇所だけを解除し、指示していない箇所は位置も種類も変えない", async () => {

@@ -331,8 +331,8 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
           storageKey: document.storageKey,
           maskingStatus: "pending",
           maskingInstruction: document.maskingInstruction,
-          maskingRevision:
-            document.maskingRevision == null ? { equals: Prisma.DbNull } : { not: Prisma.DbNull },
+          maskingRevision: sameJson(document.maskingRevision),
+          maskingRegions: sameJson(document.maskingRegions),
         },
         data: { maskingStatus: "running", maskingStartedAt: startedAt },
       });
@@ -463,6 +463,10 @@ function toStoredRevision(revision: MaskingRevision) {
     default:
       return { instruction: revision.instruction, outcome: { kind: outcome.kind } };
   }
+}
+
+function sameJson(value: Prisma.JsonValue | undefined) {
+  return value == null ? { equals: Prisma.DbNull } : { equals: value };
 }
 
 function stillClaimed(claimed: ClaimedMaskingDocument) {

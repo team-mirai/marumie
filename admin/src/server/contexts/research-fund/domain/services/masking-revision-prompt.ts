@@ -6,12 +6,13 @@ export function buildMaskingRevisionPrompt(width: number, height: number): strin
 すでにマスクした公開領収書を、確認した人の修正内容のとおりに直します。
 
 ■ 渡すもの
+- <page>：このページが書類の何ページ目か（全何ページ中）
 - 1 枚目の画像：書類の原本の 1 ページ
 - 2 枚目の画像：同じページの、今の公開領収書。黒い四角がマスクしている箇所で、四角の中にその種類が書いてある
 - どちらの画像も 幅 ${width} 画素 × 高さ ${height} 画素 で、座標は画像の左上を原点とする画素単位
 - <regions>：このページで今マスクしている箇所の一覧。id・位置（x, y, 幅, 高さ）・種類
 - <lines>：原本のこのページから読み取った文字列を、行ごとに番号を付けたもの。読み取りの誤りや、行の分かれ方のずれを含むことがある
-- <instruction>：確認した人が書いた修正内容。文書全体に向けて書かれているので、このページに関係しないこともある
+- <instruction>：確認した人が書いた修正内容。文書全体に向けて書かれているので、このページに関係しないこともある。ページを指定しているときは <page> と照らし合わせる
 
 ■ 決まり
 - 修正内容が求めている箇所だけを答える。修正内容に書かれていない箇所は、正しいかどうかを判断し直さず、答えに含めない
@@ -29,6 +30,8 @@ export function buildMaskingRevisionPrompt(width: number, height: number): strin
 }
 
 export function formatRevisionInput(input: {
+  pageNumber: number;
+  pageCount: number;
   lines: string[];
   regions: MaskedRegionOnPage[];
   instruction: string;
@@ -46,7 +49,10 @@ export function formatRevisionInput(input: {
     input.lines.length === 0
       ? "（読み取れた文字はありません）"
       : input.lines.map((line, index) => `[${index + 1}] ${line}`).join("\n");
-  return `<regions>
+  return `<page>
+${input.pageNumber} ページ目（全 ${input.pageCount} ページ）
+</page>
+<regions>
 ${regions}
 </regions>
 <lines>
