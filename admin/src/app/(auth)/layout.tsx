@@ -6,7 +6,6 @@ import { NoRoleNotice } from "@/client/components/layout/NoRoleNotice";
 import { UserRoleModel } from "@/server/contexts/auth/domain/models/user-role";
 import { logout } from "@/server/contexts/auth/presentation/actions/logout";
 import { getCurrentUser } from "@/server/contexts/auth/presentation/loaders/load-current-user";
-import { isSyncImportAvailable } from "@/server/contexts/shared/presentation/loaders/read-sync-import-environment";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +27,6 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
       logoutAction={logout}
       userRoles={user.roles}
       userEmail={user.email}
-      syncImportEnabled={isSyncImportAvailable()}
       choiceGroups={choiceGroups}
       currentChoice={currentChoice}
       currentTarget={currentTarget}

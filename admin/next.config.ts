@@ -25,6 +25,19 @@ const nextConfig: NextConfig = {
     "/api/queues/document-masking": DOCUMENT_MASKING_FILES,
     "/api/cron/document-masking": DOCUMENT_MASKING_FILES,
   },
+  async redirects() {
+    const toDataSync = (source: string, direction: string, kind: string) => ({
+      source,
+      destination: `/data-sync?direction=${direction}&kind=${kind}`,
+      permanent: false,
+    });
+    return [
+      toDataSync("/sync-export", "export", "political-fund"),
+      toDataSync("/sync-import", "import", "political-fund"),
+      toDataSync("/research-fund-sync-export", "export", "research-fund"),
+      toDataSync("/research-fund-sync-import", "import", "research-fund"),
+    ];
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: "100mb",

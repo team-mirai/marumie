@@ -78,7 +78,6 @@ type SidebarProps = {
   logoutAction: (formData: FormData) => Promise<void>;
   userRoles: UserRole[];
   userEmail: string;
-  syncImportEnabled: boolean;
   collapsed: boolean;
   onToggleCollapsed: () => void;
 };
@@ -134,7 +133,6 @@ export default function Sidebar({
   logoutAction,
   userRoles,
   userEmail,
-  syncImportEnabled,
   collapsed,
   onToggleCollapsed,
 }: SidebarProps) {
@@ -152,7 +150,7 @@ export default function Sidebar({
       ? { kind: "politician-without-book" as const, politicianId: currentChoice.pick.politicianId }
       : null;
   const navSections = inGlobalAdmin
-    ? getGlobalAdminNavSections(userRoles, { syncImportEnabled })
+    ? getGlobalAdminNavSections(userRoles)
     : getLedgerNavSections(userRoles, currentTarget ?? politicianWithoutBook);
   const activeHref = findActiveNavHref(pathname, navSections);
   const ToggleIcon = collapsed ? CaretDoubleRight : CaretDoubleLeft;
