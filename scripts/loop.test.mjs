@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
@@ -101,4 +101,38 @@ test("修正ラウンドを使い切った PR は 1 度だけエスカレーシ�
   assert.equal(escalatedPr.action, "none");
   const escalatedIssue = decide(pullRequest({ issue: { number: 5, labels: [], escalated: true } }));
   assert.deepEqual(escalatedIssue.escalations, []);
+});
+
+test("待機中は、状態が変わらなくても催促の時刻が来たら次の tick を回す", () => {
+  const dir = mkdtempSync(join(tmpdir(), "loop-test-"));
+  try {
+    const scripts = join(dir, "scripts");
+    mkdirSync(join(scripts, "loop"), { recursive: true });
+    copyFileSync(join(loopDir, "../loop.sh"), join(scripts, "loop.sh"));
+    copyFileSync(join(loopDir, "decide.sh"), join(scripts, "loop/decide.sh"));
+    const waiting = pullRequest({
+      coderabbit: "RATE_LIMITED",
+      nudged_at: "2026-01-01T00:00:00Z",
+      threads: { coderabbit_unresolved: 0, codeql_unresolved: 0, human_unresolved: 0 },
+    });
+    const state = { main: { ci: "success", title: "" }, prs: [waiting], issues: [] };
+    writeFileSync(join(dir, "state.json"), JSON.stringify(state));
+    writeFileSync(join(scripts, "loop/state.sh"), "#!/bin/sh\ncat state.json\n");
+    writeFileSync(
+      join(scripts, "loop-once.sh"),
+      "#!/bin/sh\n[ -e ticked ] && exit 2\ntouch ticked\nexit 4\n",
+    );
+    for (const file of ["loop.sh", "loop-once.sh", "loop/state.sh", "loop/decide.sh"]) {
+      chmodSync(join(scripts, file), 0o755);
+    }
+    spawnSync("git", ["init", "-q", "-b", "main"], { cwd: dir });
+    const result = spawnSync("bash", [join(scripts, "loop.sh"), "1"], {
+      encoding: "utf8",
+      env: { ...process.env, LOOP_WAIT_SECONDS: "1", LOOP_MAX_WAIT_SECONDS: "3" },
+    });
+    assert.match(result.stdout, /時間の経過でランナーの仕事ができました/);
+    assert.match(result.stdout, /LOOP_RUN_RESULT: NO_TASK/);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });
