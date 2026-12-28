@@ -157,6 +157,9 @@ describe("ReceiptMaskingRevisionService", () => {
   it.each([
     ["AI が何も選ばない", { status: "nothing_to_change" as const, unmask: [], mask: [] }],
     ["AI が箇所を選ばずに特定できたと答える", { status: "resolved" as const, unmask: [], mask: [] }],
+    ["変えるところが無いと答えたのに箇所を選んでいる", { status: "nothing_to_change" as const, unmask: [{ id: 2, item: "合計金額" }], mask: [] }],
+    ["原本に無い行番号を答える（ほかの行から探さない）", { status: "resolved" as const, unmask: [], mask: [{ lineIndex: 3, text: "山田太郎", label: "氏名" as const, item: "氏名" }] }],
+    ["行番号に 0 を答える（ほかの行から探さない）", { status: "resolved" as const, unmask: [], mask: [{ lineIndex: -1, text: "山田太郎", label: "氏名" as const, item: "氏名" }] }],
     ["今は無い箇所の id を答える", { status: "resolved" as const, unmask: [{ id: 9, item: "合計金額" }], mask: [] }],
     ["マスクする値が原本のどこにも見当たらない", { status: "resolved" as const, unmask: [], mask: [{ lineIndex: null, text: "存在しない値", label: "氏名" as const, item: "氏名" }] }],
     ["マスクする値が指定した行に見当たらない（行全体は塗らない）", { status: "resolved" as const, unmask: [], mask: [{ lineIndex: 2, text: "山田太朗", label: "氏名" as const, item: "氏名" }] }],

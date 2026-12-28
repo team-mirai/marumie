@@ -60,7 +60,7 @@ export class VercelAIMaskingRevisionAdvisor implements MaskingRevisionAdvisor {
       status: output.status,
       unmask: output.unmask,
       mask: output.mask.map(({ line, text, label, item }) => ({
-        lineIndex: line === null || line < 1 || line > page.lines.length ? null : line - 1,
+        lineIndex: line === null ? null : line - 1,
         text,
         label: MaskingLabelPolicy.fromAnswer(label),
         item,

@@ -107,7 +107,11 @@ export class ReceiptMaskingRevisionService {
     });
     const nothingSelected = answer.unmask.length === 0 && answer.mask.length === 0;
     const incomplete =
-      answer.status === "unresolved" || (answer.status === "resolved" && nothingSelected);
+      answer.status === "unresolved" ||
+      (answer.status === "resolved") === nothingSelected ||
+      answer.mask.some(
+        ({ lineIndex }) => lineIndex !== null && text.lines[lineIndex] === undefined,
+      );
     const edits: MaskingRevisionEdits = { unmask: [], mask: [], unresolved: incomplete ? 1 : 0 };
     for (const { id, item } of answer.unmask) {
       const known = onPage.some((region) => region.id === id);
