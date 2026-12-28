@@ -163,6 +163,11 @@ test.describe("報告書エクスポート", () => {
 		await clickUntil(page.getByRole("button", { name: "XMLをダウンロード" }), (options) =>
 			expect(reason).toBeVisible(options),
 		);
+
+		await page.reload();
+		await expect(reason).toBeVisible();
+		await page.getByRole("link", { name: "報告書プロフィールを確認する" }).click();
+		await expect(page.getByLabel("前年繰越額（円）")).toHaveValue("999999999999");
 	});
 
 	test("報告書プロフィールが未登録の団体では、登録を促す案内が表示される", async ({ page }) => {
