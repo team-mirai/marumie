@@ -70,7 +70,14 @@ function useDocumentPage(url: string | null) {
     void load(url);
     return () => {
       controller.abort();
-      if (src !== null) URL.revokeObjectURL(src);
+      if (src === null) return;
+      const revoked = src;
+      URL.revokeObjectURL(revoked);
+      setLoaded((old) =>
+        old?.image.status === "ready" && old.image.src === revoked
+          ? { ...old, image: { status: "loading" } }
+          : old,
+      );
     };
   }, [url, attempt]);
   const current = loaded !== null && loaded.url === url && loaded.attempt === attempt;
