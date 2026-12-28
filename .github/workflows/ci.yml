@@ -118,6 +118,10 @@ jobs:
       - name: Test dependency diff script
         run: pnpm test:dependency-diff
 
+      # ループのランナー（scripts/loop/）の判定とエスカレーションのテスト
+      - name: Test loop runner scripts
+        run: pnpm test:loop
+
       - name: Upload admin coverage
         uses: actions/upload-artifact@v7
         with:

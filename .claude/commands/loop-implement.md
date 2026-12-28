@@ -51,7 +51,7 @@ rules.md の「ローカル CI」に従い `pnpm verify`（必要なら E2E）�
 - `gh pr create --base main` で PR を作る。本文に必ず含めること:
   - 目的（Why）: 「（対象者）が（困っている状態）を解消するため」など
   - 変更内容の要約
-  - `Closes #$ARGUMENTS`
+  - 単独の行に Closes #$ARGUMENTS（バッククォートで囲まない。囲むと GitHub が Issue に紐づけず、マージしても閉じない）
   - ローカル CI の実行結果
   - スコープアウトして起票した Issue の一覧（あれば）
 - auto-merge を予約する: `gh pr merge --auto --squash`。

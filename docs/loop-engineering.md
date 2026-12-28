@@ -131,7 +131,9 @@ docsのみの変更などで個別ジョブがスキップされても必ず報�
   上限がループのスループットの上限にもなる
 - ループが自動処理するのは `coderabbitai` と `github-advanced-security`（CodeQL）のスレッドだけ。それ以外の投稿者（人間）の
   レビュースレッドがある PR はランナーが即 `loop:human` に付け替える。CodeQL の扱いは次節
-- エスカレーション済みの PR（Issue が `loop:human` / `loop:blocked`）は、メンテナが `loop:ready` に戻すまでランナーの対象外
+- エスカレーション済みの PR（Issue が `loop:human` / `loop:blocked`）は、メンテナが `loop:ready` に戻すまでランナーの対象外。
+  紐づく Issue が無い PR は PR 自身に `loop:human` を付けるので、メンテナが PR からラベルを外すと対象に戻る
+  （`gh pr list --label loop:human` で確認できる）
 - 判定基準の実体は [loop-resolve-coderabbit.md](../.claude/commands/loop-resolve-coderabbit.md)
 
 ### CodeQL の指摘

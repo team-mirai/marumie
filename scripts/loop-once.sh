@@ -166,6 +166,22 @@ main() {
   esac
 }
 
+# PR が Issue に紐づいていなければ本文に Closes を足す。
+# 紐づかないままマージされると Issue が閉じず、その Issue を待っている後続がずっと着手できない
+# （本文の Closes をバッククォートで囲むと、GitHub は紐づけない）
+ensure_issue_linked() { # $1: PR, $2: Issue
+  local pr="$1" issue="$2" linked body
+  linked="$(gh pr view "$pr" --json closingIssuesReferences \
+    --jq "[.closingIssuesReferences[] | select(.number == $issue)] | length")" || return 0
+  [[ "$linked" != "0" ]] && return 0
+  body="$(gh pr view "$pr" --json body --jq .body)" || return 0
+  if gh pr edit "$pr" --body "$body"$'\n\n'"Closes #$issue" >/dev/null; then
+    echo "[loop-once] PR #$pr が Issue #$issue に紐づいていなかったため、本文に Closes を足しました"
+  else
+    echo "[loop-once] PR #$pr を Issue #$issue に紐づけられませんでした（本文に Closes #$issue が必要）" >&2
+  fi
+}
+
 # セッションが SUCCESS と言った内容を GitHub 側で確認する（セッションの自己申告を信用しない）
 verify_success() { # $1: action, $2: target, $3: head before session (fix-ci のみ)
   local action="$1" target="$2" head_before="$3"
@@ -173,8 +189,11 @@ verify_success() { # $1: action, $2: target, $3: head before session (fix-ci の
     implement)
       local n
       n="$(gh pr list --state open --limit 100 --json headRefName \
-        --jq "[.[] | select(.headRefName | startswith(\"loop/issue-$target-\"))] | length")"
-      [[ "$n" -gt 0 ]] && return 0
+        --jq "[.[] | select(.headRefName | startswith(\"loop/issue-$target-\"))] | first | .number // empty")"
+      if [[ -n "$n" ]]; then
+        ensure_issue_linked "$n" "$target"
+        return 0
+      fi
       echo "[loop-once] 検証失敗: Issue #$target の PR (loop/issue-$target-*) が見つかりません" >&2
       return 1 ;;
     fix-ci)

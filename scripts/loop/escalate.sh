@@ -3,7 +3,8 @@
 # decide.sh の JSON（標準入力）にある escalations / flags / nudges / unblocks を GitHub に反映する。
 # LLM セッションを起動せずにランナーが行う唯一の書き込み。
 #
-#   escalations: PR にコメントし、紐づく Issue を loop:wip → loop:human に付け替える
+#   escalations: 紐づく Issue を loop:wip → loop:human に付け替え、PR にコメントする。
+#                Issue が無い PR は PR 自身に loop:human を付ける（付けないと毎 tick 同じコメントを繰り返す）
 #   flags:       Issue を loop:ready → loop:human に付け替えて理由をコメントする
 #   nudges:      レート制限で未レビューのままの PR に `@coderabbitai review` を投げる
 #   unblocks:    取り残された CodeRabbit の Request changes を dismiss し、PR に理由をコメントする
@@ -18,7 +19,11 @@ flagged=0
 nudged=0
 unblocked=0
 
-while IFS=$'\t' read -r pr issue reason; do
+# 区切りはタブではなく US（0x1f）。タブは IFS の空白文字なので、read が連続するタブを 1 つにまとめてしまい、
+# 空の欄（Issue の無い PR など）があると後ろの欄が左にずれる
+sep=$'\x1f'
+
+while IFS="$sep" read -r pr issue reason; do
   [[ -z "$pr" ]] && continue
   case "$reason" in
     human-review)
@@ -28,16 +33,21 @@ while IFS=$'\t' read -r pr issue reason; do
     *)
       body="🤖 ループの対象から外し人間に引き継ぎます（reason=${reason}）。" ;;
   esac
-  gh pr comment "$pr" --body "$body" >/dev/null
-  if [[ -n "$issue" && "$issue" != "null" ]]; then
+  # ラベルを先に付ける。コメントを先にすると、ラベルの付け替えに失敗したとき次の tick でまた同じコメントが付く
+  if [[ -n "$issue" ]]; then
     gh issue edit "$issue" --remove-label "loop:wip" --add-label "loop:human" >/dev/null
+  else
+    gh pr edit "$pr" --add-label "loop:human" >/dev/null
+  fi
+  gh pr comment "$pr" --body "$body" >/dev/null
+  if [[ -n "$issue" ]]; then
     gh issue comment "$issue" --body "🤖 PR #${pr} を人間に引き継ぎました（reason=${reason}）。詳細は PR のコメントを参照してください。" >/dev/null
   fi
-  echo "[escalate] PR #$pr (issue #$issue) → loop:human reason=$reason" >&2
+  echo "[escalate] PR #$pr (issue ${issue:+#}${issue:-なし}) → loop:human reason=$reason" >&2
   escalated=$((escalated + 1))
-done < <(jq -r '.escalations[]? | [.pr, (.issue // ""), .reason] | @tsv' <<<"$decision")
+done < <(jq -r '.escalations[]? | [.pr, .issue, .reason] | map(. // "" | tostring) | join("\u001f")' <<<"$decision")
 
-while IFS=$'\t' read -r issue reason; do
+while IFS="$sep" read -r issue reason; do
   [[ -z "$issue" ]] && continue
   case "$reason" in
     untrusted-author)
@@ -51,7 +61,7 @@ while IFS=$'\t' read -r issue reason; do
   gh issue comment "$issue" --body "$body" >/dev/null
   echo "[escalate] Issue #$issue → loop:human reason=$reason" >&2
   flagged=$((flagged + 1))
-done < <(jq -r '.flags[]? | [.issue, .reason] | @tsv' <<<"$decision")
+done < <(jq -r '.flags[]? | [.issue, .reason] | map(. // "" | tostring) | join("\u001f")' <<<"$decision")
 
 while read -r pr; do
   [[ -z "$pr" ]] && continue
@@ -66,7 +76,7 @@ done < <(jq -r '.nudges[]?' <<<"$decision")
 # 監査に必要な返信はスレッドに残っており、dismiss の理由も PR のコメントとして記録する。
 if jq -e '(.unblocks // []) | length > 0' <<<"$decision" >/dev/null; then
   repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
-  while IFS=$'\t' read -r pr review_id review_commit head reason; do
+  while IFS="$sep" read -r pr review_id review_commit head reason; do
     [[ -z "$pr" ]] && continue
     message="🤖 ループが取り下げ: 指摘スレッドは全件返信・resolve 済みで、head ${head:0:8} に対する CodeRabbit のレビューも完了しています（新しい指摘なし）。レビュー時点の commit は ${review_commit:0:8}。"
     if ! gh api -X PUT "repos/${repo}/pulls/${pr}/reviews/${review_id}/dismissals" -f message="$message" >/dev/null; then
@@ -76,7 +86,7 @@ if jq -e '(.unblocks // []) | length > 0' <<<"$decision" >/dev/null; then
     gh pr comment "$pr" --body "🤖 CodeRabbit の Request changes（commit ${review_commit:0:8} 時点）をランナーが取り下げました。指摘スレッドは全件返信・resolve 済みで、head ${head:0:8} に対する CodeRabbit のレビューも完了していますが（新しい指摘なし）、APPROVED への切り替えが行われず auto-merge が止まっていたためです。退けた指摘の根拠は各スレッドの 🤖 返信を参照してください。" >/dev/null
     echo "[escalate] PR #$pr Request changes を dismiss reason=$reason" >&2
     unblocked=$((unblocked + 1))
-  done < <(jq -r '.unblocks[]? | [.pr, .review_id, (.review_commit // ""), (.head // ""), .reason] | @tsv' <<<"$decision")
+  done < <(jq -r '.unblocks[]? | [.pr, .review_id, .review_commit, .head, .reason] | map(. // "" | tostring) | join("\u001f")' <<<"$decision")
 fi
 
 echo "escalated=$escalated flagged=$flagged nudged=$nudged unblocked=$unblocked"
