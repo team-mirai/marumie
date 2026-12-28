@@ -16,6 +16,19 @@ export async function clickUntil(
   }).toPass({ timeout: TOTAL_TIMEOUT });
 }
 
+// why: React はハイドレーション前の入力を state に取り込まず、DOM には入力した値が残るので、toHaveValue では入力が失われたと分からない
+export async function waitForHydration(target: Locator): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        target.evaluate((element) =>
+          Object.keys(element).some((key) => key.startsWith("__reactProps$")),
+        ),
+      { timeout: TOTAL_TIMEOUT },
+    )
+    .toBe(true);
+}
+
 async function satisfied(
   expectation: (options: { timeout: number }) => Promise<unknown>,
 ): Promise<boolean> {

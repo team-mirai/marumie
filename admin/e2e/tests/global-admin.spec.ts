@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { clickUntil } from "../helpers/interactions";
+import { clickUntil, waitForHydration } from "../helpers/interactions";
 import { selectTarget, targetRow, targetSwitcher } from "../helpers/target";
 
 const ORGANIZATION = "サンプル党";
@@ -8,8 +8,19 @@ const POLITICIAN = "サンプル 太郎";
 const MENU = ["対象", "人", "データ"];
 
 const sidebarOf = (page: Page) => page.getByRole("complementary");
-const enter = (page: Page) => sidebarOf(page).getByRole("link", { name: "全体の管理" }).click();
-const goBack = (page: Page) => sidebarOf(page).getByRole("link", { name: "帳簿に戻る" }).click();
+
+async function enter(page: Page) {
+  const link = sidebarOf(page).getByRole("link", { name: "全体の管理" });
+  await waitForHydration(link);
+  await link.click();
+}
+
+async function goBackTo(page: Page, screen: string) {
+  const link = sidebarOf(page).getByRole("link", { name: "帳簿に戻る" });
+  await expect(link).toHaveAttribute("href", screen);
+  await link.click();
+  await expect(page).toHaveURL(screen);
+}
 
 async function expectGlobalAdminMenu(page: Page) {
   const sidebar = sidebarOf(page);
@@ -36,19 +47,17 @@ test("全体の管理のメニューは選んだ対象で変わらず、帳簿�
   await sidebarOf(page).getByRole("link", { name: "ユーザーと権限" }).click();
   await expect(page.getByRole("heading", { name: "ユーザー管理" })).toBeVisible();
   await expectGlobalAdminMenu(page);
-  await goBack(page);
-  await expect(page).toHaveURL("/counterparts?q=%E6%9D%B1%E4%BA%AC");
+  await goBackTo(page, "/counterparts?q=%E6%9D%B1%E4%BA%AC");
   await expect(targetSwitcher(page)).toContainText(ORGANIZATION);
 
   await selectTarget(page, POLITICIAN);
   await sidebarOf(page).getByRole("link", { name: "支払先" }).click();
   await expect(page).toHaveURL(/\/payees$/);
-  const payees = page.url();
+  const payees = new URL(page.url()).pathname;
   await enter(page);
   await expect(page).toHaveURL("/politicians");
   await expectGlobalAdminMenu(page);
-  await goBack(page);
-  await expect(page).toHaveURL(payees);
+  await goBackTo(page, payees);
 });
 
 test("対象を選んでいなければ、入口は全体の管理になる", async ({ page, context }) => {
@@ -76,8 +85,7 @@ for (const path of [
   }) => {
     await page.goto(path);
     await expectGlobalAdminMenu(page);
-    await goBack(page);
-    await expect(page).toHaveURL("/transactions");
+    await goBackTo(page, "/transactions");
   });
 
 test("公開領収書の作り直しは全体の管理のデータにあり、議員室の一覧には出ない", async ({ page }) => {

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { clickUntil } from "../helpers/interactions";
+import { clickUntil, waitForHydration } from "../helpers/interactions";
 import { selectTarget, targetRow } from "../helpers/target";
 
 test("支給日と金額を指定して確認済登録し、二重生成を拒み、仕訳一覧に並べる", async ({ page }) => {
@@ -29,6 +29,7 @@ test("支給日と金額を指定して確認済登録し、二重生成を拒�
   await expect(januaryAmount).toHaveValue("1000000");
   const januaryDate = january.getByLabel("1月分の支給日");
   await expect(januaryDate).toHaveValue(`${year}-01-01`);
+  await waitForHydration(januaryDate);
   await januaryDate.fill(`${year}-01-15`);
   await januaryAmount.fill("980000");
   await clickUntil(january.getByRole("button", { name: "この月を登録" }), (options) =>

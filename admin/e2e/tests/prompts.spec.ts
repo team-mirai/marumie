@@ -73,8 +73,9 @@ test("住所検索プロンプトは読み取りプロンプトとは別に版�
   const addressTab = page.getByRole("tab", { name: "支払先の住所検索" });
   const receiptTab = page.getByRole("tab", { name: "領収書の読み取り" });
 
-  await addressTab.click();
-  await expect(addressTab).toHaveAttribute("aria-selected", "true");
+  await clickUntil(addressTab, (options) =>
+    expect(addressTab).toHaveAttribute("aria-selected", "true", options),
+  );
   await expect(receipt).toBeHidden();
 
   const body = section.getByLabel("プロンプト本文");
@@ -109,6 +110,7 @@ test("住所検索プロンプトは読み取りプロンプトとは別に版�
   await expect(addressTab).toHaveAttribute("aria-selected", "true");
   await page.reload();
   await expect(receipt.getByText("未保存（デフォルト）")).toBeVisible();
-  await addressTab.click();
-  await expect(section.getByText("v1 有効")).toBeVisible();
+  await clickUntil(addressTab, (options) =>
+    expect(section.getByText("v1 有効")).toBeVisible(options),
+  );
 });
