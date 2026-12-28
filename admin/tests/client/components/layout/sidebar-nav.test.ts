@@ -35,6 +35,7 @@ const GLOBAL_ADMIN_HREFS = [
   "/users",
   "/sync-export",
   "/research-fund-sync-export",
+  "/public-receipt-regeneration",
 ];
 
 describe("getGlobalAdminNavSections", () => {
@@ -58,6 +59,7 @@ describe("getGlobalAdminNavSections", () => {
         [
           ["同期用エクスポート", "/sync-export"],
           ["調研費の同期用エクスポート", "/research-fund-sync-export"],
+          ["公開領収書の作り直し", "/public-receipt-regeneration"],
         ],
       ],
     ]);
@@ -70,9 +72,14 @@ describe("getGlobalAdminNavSections", () => {
     expect(hrefsFor()).toEqual(GLOBAL_ADMIN_HREFS);
     expect(hrefsFor({ syncImportEnabled: false })).toEqual(GLOBAL_ADMIN_HREFS);
     expect(hrefsFor({ syncImportEnabled: true })).toEqual([
-      ...GLOBAL_ADMIN_HREFS,
+      "/politicians",
+      "/political-organizations",
+      "/users",
+      "/sync-export",
+      "/research-fund-sync-export",
       "/sync-import",
       "/research-fund-sync-import",
+      "/public-receipt-regeneration",
     ]);
   });
 
@@ -145,6 +152,7 @@ describe("getLedgerNavSections", () => {
       "/political-organizations/1/report-profile?year=2025": "file-text",
       "/sync-export": "database",
       "/research-fund-sync-export": "database",
+      "/public-receipt-regeneration": "arrows-clockwise",
     });
   });
 });

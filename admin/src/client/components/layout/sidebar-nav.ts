@@ -19,7 +19,8 @@ export type NavIconName =
   | "identification-card"
   | "calendar-blank"
   | "chat-text"
-  | "file-text";
+  | "file-text"
+  | "arrows-clockwise";
 
 type NavItem = {
   href: string;
@@ -75,6 +76,12 @@ const GLOBAL_ADMIN_SECTIONS: NavSection[] = [
         icon: "database",
         role: "admin",
         syncImportOnly: true,
+      },
+      {
+        href: "/public-receipt-regeneration",
+        label: "公開領収書の作り直し",
+        icon: "arrows-clockwise",
+        role: "admin",
       },
     ],
   },
