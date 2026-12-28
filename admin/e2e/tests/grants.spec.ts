@@ -51,8 +51,9 @@ test("支給日と金額を指定して確認済登録し、二重生成を拒�
   await expect(grantRow).toContainText("980,000");
 
   await grantRow.click();
-  const publicGroup = page.getByRole("region", { name: "公開される内容" });
+  const publicGroup = page.getByRole("region", { name: "公開ページの項目" });
   await expect(publicGroup).toContainText("調査研究広報滞在費 1月分");
+  await expect(publicGroup.getByRole("region", { name: "領収書", exact: true })).toHaveCount(0);
   await expect(page.getByLabel("金額", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("項目名", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "破棄" })).toHaveCount(0);

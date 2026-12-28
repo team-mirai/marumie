@@ -20,6 +20,7 @@ export async function GET(
       version: query.get("version") === "masked" ? "masked" : "original",
       imageVersion: query.get("image") ?? "",
       page: Number(page),
+      thumbnail: query.get("size") === "thumbnail",
     });
     if (!result) return new NextResponse("現在の対象帳簿を選択し直してください", { status: 404 });
     if (result.status === "invalid") {

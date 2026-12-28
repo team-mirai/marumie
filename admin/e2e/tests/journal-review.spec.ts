@@ -36,7 +36,7 @@ test("手動作成→一覧選択→編集→確認済、月絞り込みと破�
   await row.click();
   await expect(page.getByLabel("項目名", { exact: true })).toHaveValue("視察先への移動");
   await page.getByLabel("金額", { exact: true }).fill("1500");
-  await expect(page.getByRole("region", { name: "公開される内容" }).getByText("変更あり")).toHaveCount(1);
+  await expect(page.getByRole("region", { name: "公開ページの項目" }).getByText("変更あり")).toHaveCount(1);
   await expect(page.getByText("未保存の変更")).toBeVisible();
   const leaveDialog = page.waitForEvent("dialog");
   await page.evaluate(() => { setTimeout(() => window.location.reload(), 0); });

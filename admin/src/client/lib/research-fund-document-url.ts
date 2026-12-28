@@ -7,7 +7,13 @@ export function researchFundDocumentPageUrl(
     version,
     imageVersion,
     page,
-  }: { version: ResearchFundDocumentVersion; imageVersion: string; page: number },
+    thumbnail = false,
+  }: {
+    version: ResearchFundDocumentVersion;
+    imageVersion: string;
+    page: number;
+    thumbnail?: boolean;
+  },
 ): string {
   const params = new URLSearchParams({
     bookId: target.bookId,
@@ -15,6 +21,7 @@ export function researchFundDocumentPageUrl(
     version,
     image: imageVersion,
   });
+  if (thumbnail) params.set("size", "thumbnail");
   return `/api/research-fund/documents/${encodeURIComponent(documentId)}/pages/${page}?${params.toString()}`;
 }
 

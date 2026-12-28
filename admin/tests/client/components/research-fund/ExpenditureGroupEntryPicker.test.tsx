@@ -15,6 +15,9 @@ jest.mock("@/client/components/research-fund/JournalDocumentPreview", () => ({
     <p>書類のプレビュー：{documentId ?? "なし"}</p>
   ),
 }));
+jest.mock("@/client/components/research-fund/DocumentMaskingStatus", () => ({
+  DocumentMaskingStatus: () => <p>公開領収書の状態</p>,
+}));
 
 function candidate(id: string, patch: Partial<LinkCandidate> = {}): LinkCandidate {
   return {

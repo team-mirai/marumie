@@ -18,6 +18,7 @@ const input = {
   version: "original" as "original" | "masked",
   imageVersion: DocumentImageVersion.of(images),
   page: 2,
+  thumbnail: false,
 };
 
 beforeEach(() => {
@@ -68,4 +69,16 @@ it("公開領収書がまだ無ければ返さない", async () => {
   });
 
   expect(result.status === "invalid" && result.errors[0].message).toBe("公開領収書はまだありません");
+});
+
+it.each([
+  [false, 2000],
+  [true, 320],
+])("縮小画像の指定（%p）に応じた大きさ（長辺 %i）にする", async (thumbnail, maxEdge) => {
+  const page = { width: 1, height: 1, rgba: new Uint8Array(4) };
+  document.renderPage.mockResolvedValue(page);
+
+  await usecase.execute({ ...input, version: "masked", thumbnail });
+
+  expect(codec.shrink).toHaveBeenCalledWith(page, maxEdge);
 });

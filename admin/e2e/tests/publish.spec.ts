@@ -115,7 +115,7 @@ test("確認済の仕訳を選んでbefore/afterを見比べ、公開して公�
 
   const publishedRow = page.getByRole("row").filter({ hasText: "視察先への移動" });
   await publishedRow.click();
-  await expect(page.getByText("公開中のため、公開される内容は編集できません")).toBeVisible();
+  await expect(page.getByText("公開中は、領収書以外を編集できません")).toBeVisible();
   await expect(page.getByLabel("金額", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("備考", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "保存", exact: true })).toHaveCount(0);
