@@ -50,8 +50,13 @@ export const MaskingReview = {
       : "公開ページでは「準備中」と表示しています";
   },
 
+  appearsOnPublicPage(state: MaskingReviewState): boolean {
+    return state === "confirmed";
+  },
+
   publicPageAppearance(state: MaskingReviewState, published: boolean): string {
-    if (state === "confirmed") return published ? "公開ページに表示中" : "公開すると表示";
+    if (MaskingReview.appearsOnPublicPage(state))
+      return published ? "公開ページに表示中" : "公開すると表示";
     return published ? "公開ページでは「準備中」と表示中" : "公開しても「準備中」と表示";
   },
 

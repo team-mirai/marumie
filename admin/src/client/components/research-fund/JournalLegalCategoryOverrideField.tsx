@@ -50,7 +50,6 @@ export function JournalLegalCategoryOverrideField({
     override !== null && override.key === legalCategoryKey && override.reason === reason.trim();
   return (
     <JournalOfficeRow
-      className="border-b-0"
       label={
         editing ? (
           <Label htmlFor={`${fieldId}-category`} className={detailLabelClassName}>

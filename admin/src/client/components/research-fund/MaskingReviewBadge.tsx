@@ -2,7 +2,8 @@ import { Check } from "@phosphor-icons/react/dist/ssr";
 import { cn, MASKING_REVIEW_STATE_LABELS } from "@/client/lib";
 import type { MaskingReviewState } from "@/server/contexts/research-fund/domain/models/masking-review";
 
-const STATE_STYLES: Record<Exclude<MaskingReviewState, "confirmed">, string> = {
+const STATE_STYLES: Record<MaskingReviewState, string> = {
+  confirmed: "border-primary bg-accent text-accent-foreground",
   unconfirmed: "border-border bg-card font-bold text-foreground",
   revising: "border-ring text-accent-foreground",
   pending: "border-border-soft text-muted-foreground",
@@ -17,15 +18,6 @@ export function MaskingReviewBadge({
   state: MaskingReviewState;
   className?: string;
 }) {
-  if (state === "confirmed")
-    return (
-      <span
-        className={cn("inline-flex items-center gap-1 font-bold text-primary-active", className)}
-      >
-        <Check aria-hidden weight="bold" className="size-3.5" />
-        {MASKING_REVIEW_STATE_LABELS.confirmed}
-      </span>
-    );
   return (
     <span
       className={cn(

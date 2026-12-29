@@ -120,7 +120,7 @@ export function JournalReceiptAbsenceField({
           value={value}
           placeholder="例: 自動券売機で購入したため"
           title="領収書等を徴し難かった事情。議員課に提出する帳簿に記載します。空欄にして保存すると削除します"
-          className="min-h-12 border-disabled-border text-[12.5px] md:text-[12.5px]"
+          className="min-h-12 text-[12.5px] md:text-[12.5px]"
           onChange={(e) => onChange(e.target.value)}
         />
       ) : entry.receiptAbsenceReason !== null ? (

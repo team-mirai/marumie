@@ -88,6 +88,19 @@ describe("MaskingReview.publicPageNotice（#2320）", () => {
   });
 });
 
+describe("MaskingReview.appearsOnPublicPage（#2367）", () => {
+  it.each([
+    ["confirmed", true],
+    ["unconfirmed", false],
+    ["revising", false],
+    ["pending", false],
+    ["running", false],
+    ["failed", false],
+  ] as const)("%s → %s", (state, expected) => {
+    expect(MaskingReview.appearsOnPublicPage(state)).toBe(expected);
+  });
+});
+
 describe("MaskingReview.publicPageAppearance（#2322）", () => {
   it.each([
     ["公開中・確認済み", "confirmed", true, "公開ページに表示中"],

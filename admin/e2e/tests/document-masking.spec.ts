@@ -488,14 +488,16 @@ test.describe("詳細カードで、領収書を公開ページの項目とし�
     await expect(thumbnail).toHaveAttribute("src", /\/pages\/1\?.*version=masked/);
   });
 
-  test("公開領収書がまだ無い書類は、縮小画像の代わりに空枠が出る", async ({ page }) => {
+  test("公開領収書がまだ無い書類は、縮小画像の代わりに空枠が出て、押すと確認画面が開く（#2367）", async ({ page }) => {
     await stubPageImages(page, 1);
     await openLedger(page);
     await clickUntil(row(page, "新聞購読料").first(), (options) =>
       expect(receiptRow(page).getByText("未作成", { exact: true })).toBeVisible(options),
     );
-    await expect(receiptRow(page).getByTitle("公開領収書はまだありません")).toBeVisible();
     await expect(receiptRow(page).getByRole("img")).toHaveCount(0);
+
+    await receiptRow(page).getByTitle("公開領収書はまだありません").click();
+    await expect(viewer(page).getByText("新聞購読料", { exact: true })).toBeVisible();
   });
 
   for (const width of [1280, 1440]) {

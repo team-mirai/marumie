@@ -115,7 +115,7 @@ function JournalDocumentPanel({
       aria-label="書類"
       className="shrink-0 overflow-hidden rounded-md border border-disabled-border text-xs"
     >
-      <div className="relative h-[168px] bg-muted-foreground">
+      <div className="relative h-[148px] bg-muted-foreground">
         <iframe
           key={url}
           title="領収書プレビュー（原本）"
@@ -132,9 +132,9 @@ function JournalDocumentPanel({
           />
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-x-2 border-t border-disabled-border px-2.5 py-1.5">
-        <span className="font-bold">原本</span>
-        <span className="text-[11px] text-muted-foreground">公開ページには出ません</span>
+      <div className="flex flex-wrap items-center gap-x-2 border-t border-disabled-border px-2.5 py-1.5 text-muted-foreground">
+        <span className="font-bold text-foreground">原本</span>
+        <span>公開ページには出ません</span>
         {onReplace && (
           <>
             <button

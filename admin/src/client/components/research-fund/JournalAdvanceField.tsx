@@ -193,7 +193,7 @@ export function JournalAdvanceField({
             value={value}
             placeholder="立て替えた人（空欄なら立替なし）"
             title="立て替えた人を入力すると、支払ったあとに精算済にできます。空欄にして保存すると「調研費口座から直接支出（立替なし）」に戻ります"
-            className="h-[30px] border-disabled-border text-[12.5px] md:text-[12.5px]"
+            className="h-8 text-[12.5px] md:text-[12.5px]"
             onChange={(e) => onChange(e.target.value)}
           />
           <datalist id={`${fieldId}-advancers`}>

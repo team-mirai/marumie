@@ -51,7 +51,7 @@ function Changed({ changed, children }: { changed: boolean; children: ReactNode 
 
 function ReadRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className={cn(detailRowClassName, "border-b border-border-soft py-1.5")}>
+    <div className={cn(detailRowClassName, "py-[5px]")}>
       <span className={detailLabelClassName}>{label}</span>
       <div className="min-w-0 text-[13px] break-words">{children}</div>
     </div>
@@ -66,7 +66,7 @@ export function JournalPublicFields({
   year,
   readOnly,
   disabled = false,
-  notice,
+  className,
   children,
   onChange,
 }: {
@@ -77,7 +77,7 @@ export function JournalPublicFields({
   year: number;
   readOnly: boolean;
   disabled?: boolean;
-  notice?: ReactNode;
+  className?: string;
   children?: ReactNode;
   onChange: <K extends keyof JournalEdit>(key: K, value: JournalEdit[K]) => void;
 }) {
@@ -95,15 +95,14 @@ export function JournalPublicFields({
   return (
     <section
       aria-labelledby={`${fieldId}-public`}
-      className={cn(journalSectionClassName, "space-y-1.5")}
+      className={cn(journalSectionClassName, "space-y-1.5", className)}
     >
       <JournalSectionHeading
         id={`${fieldId}-public`}
-        icon={<GlobeSimple aria-hidden className="size-[13px]" />}
+        icon={<GlobeSimple aria-hidden className="size-4" />}
       >
         公開ページの項目
       </JournalSectionHeading>
-      {notice}
       <fieldset disabled={disabled} className="min-w-0">
         {readOnly ? (
           <div>
