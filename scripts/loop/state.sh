@@ -20,7 +20,9 @@
 #       "head_committed_at": "<ISO8601>",
 #       "nudged_at": "<head 以降に @coderabbitai review を投げた最新時刻>" | null,
 #       "fix_rounds": <"fix: CodeRabbit" / "fix: CodeQL" で始まるコミット数>,
-#       "issue": { "number", "labels": [...], "escalated": true|false } | null,   # Closes で紐づく Issue
+#       "issue": { "number", "labels": [...], "escalated": true|false } | null,   # Closes で紐づく Issue。
+#                      # 本文の書き方で紐づかなかったときは、ブランチ名 loop/issue-<N>-* の N を使う
+#       "escalated": true|false,                 # PR 自身に loop:human / loop:blocked が付いている
 #       "threads": { "coderabbit_unresolved": n, "codeql_unresolved": n, "human_unresolved": n },
 #                      # codeql_unresolved は github-advanced-security（CodeQL の code scanning）のスレッド。
 #                      # GitHub 公式のボットで利用者が書いた内容を含まないため、coderabbitai と同じくループが裁く
@@ -58,7 +60,7 @@ main_json="$(gh run list --branch main --workflow ci.yml --limit 1 --json conclu
 # --- open な loop PR ---
 # commits は gh pr list に含めるとノード数上限に当たるので、loop PR に絞ったあと GraphQL で取る
 prs_raw="$(gh pr list --state open --limit 100 \
-  --json number,title,headRefName,headRefOid,createdAt,mergeStateStatus,reviewDecision,autoMergeRequest,statusCheckRollup \
+  --json number,title,headRefName,headRefOid,createdAt,mergeStateStatus,reviewDecision,autoMergeRequest,statusCheckRollup,labels \
   --jq '[.[] | select(.headRefName | startswith("loop/"))]')"
 
 pr_extra='{}'
@@ -73,6 +75,10 @@ if [[ -n "$pr_numbers" ]]; then
     q+="   commits(last: 100) { nodes { commit { messageHeadline committedDate } } }"
     q+="   comments(last: 30) { nodes { body createdAt } }"
     q+=" }"
+    issue_number="$(jq -r --argjson n "$n" '.[] | select(.number == $n) | .headRefName | capture("^loop/issue-(?<i>[0-9]+)-").i // empty' <<<"$prs_raw")"
+    if [[ -n "$issue_number" ]]; then
+      q+=" pr${n}_issue: issueOrPullRequest(number: $issue_number) { ... on Issue { number labels(first: 30) { nodes { name } } } }"
+    fi
   done
   q+=" } }"
   pr_extra="$(gh api graphql -f query="$q" --jq '.data.repository')"
@@ -94,10 +100,12 @@ prs_json="$(jq --argjson extra "$pr_extra" --argjson cr "$cr_status" '
       elif $c.__typename == "CheckRun" then
         (if $c.status != "COMPLETED" then "PENDING" else ($c.conclusion // "PENDING") end)
       else ($c.state // "MISSING") end;
+  def escalated: any(. == "loop:human" or . == "loop:blocked");
   map(
     ($extra["pr\(.number)"] // {}) as $x
     | ($cr["pr\(.number)"] // {}) as $st
-    | ($x.closingIssuesReferences.nodes // [] | first) as $iss
+    | ($extra["pr\(.number)_issue"] | if .number? then . else null end) as $branch_issue
+    | ($x.closingIssuesReferences.nodes // [] | first // $branch_issue) as $iss
     | ($x.reviewThreads.nodes // [] | map(select(.isResolved == false))) as $open
     | ($x.reviews.nodes // [] | map(select(.author.login == "coderabbitai")) | last) as $cr_review
     | ($x.commits.nodes // [] | last | .commit.committedDate // null) as $head_at
@@ -121,8 +129,9 @@ prs_json="$(jq --argjson extra "$pr_extra" --argjson cr "$cr_status" '
         issue: (if $iss == null then null else {
           number: $iss.number,
           labels: [$iss.labels.nodes[].name],
-          escalated: ([$iss.labels.nodes[].name] | any(. == "loop:human" or . == "loop:blocked"))
+          escalated: ([$iss.labels.nodes[].name] | escalated)
         } end),
+        escalated: ([.labels[]?.name] | escalated),
         threads: {
           coderabbit_unresolved: ([$open[] | select(.comments.nodes[0].author.login == "coderabbitai")] | length),
           codeql_unresolved:     ([$open[] | select(.comments.nodes[0].author.login == "github-advanced-security")] | length),

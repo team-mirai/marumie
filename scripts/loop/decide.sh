@@ -11,7 +11,7 @@
 #   5. それ以外            → none
 #
 # セッションを起動せずにランナーが行う GitHub への書き込みは escalations / flags / nudges / unblocks に列挙する:
-#   escalations: 人間のレビュースレッドがある PR、修正ラウンドの予算を超えても未解決の指摘が残る PR → 紐づく Issue を loop:human に
+#   escalations: 人間のレビュースレッドがある PR、修正ラウンドの予算を超えても未解決の指摘が残る PR → 紐づく Issue（無ければ PR 自身）を loop:human に
 #   flags:       起票者が信頼境界の外の Issue、依存先が未マージのまま閉じた Issue → loop:human に
 #   nudges:      CodeRabbit がレート制限で head を未レビューのままの PR → `@coderabbitai review` を投げて再レビューを促す
 #                （head ごとに 1 回。LOOP_NUDGE_INTERVAL_MINUTES 経っても未レビューなら再度）
@@ -65,8 +65,8 @@ jq --argjson max_rounds "$max_rounds" --argjson nudge_interval "$nudge_interval"
     and (.coderabbit_review.submitted_at != null
          and elapsed_minutes(.coderabbit_review.submitted_at) >= $stale_minutes);
 
-  # エスカレーション済み（Issue が loop:human / loop:blocked）の PR はループの対象外
-  (.prs | map(select(.issue == null or (.issue.escalated | not)))) as $prs
+  # エスカレーション済み（Issue か PR 自身が loop:human / loop:blocked）の PR はループの対象外
+  (.prs | map(select((.escalated or (.issue.escalated // false)) | not))) as $prs
 
   # 予算超過は「未解決の指摘が残っている」ときだけ。指摘を全部裁いたあとに Request changes だけが残る状態は
   # レート制限（nudges）か取り残し（unblocks）であり、人間に渡す理由にはならない

@@ -20,6 +20,8 @@
 # WAITING の扱い:
 #   tick が WAITING（in-flight の PR か依存待ちの Issue しか無い）を返したら、LOOP_WAIT_SECONDS ごとに
 #   state.sh で状態だけを取り直し、内容が変わった時点で次の tick を回す（sleep を決め打ちで長く取らない）。
+#   状態が変わらなくても、時間の経過で decide.sh がランナーの仕事（再レビューの催促・Request changes の取り下げ）を
+#   出したら次の tick を回す。これが無いと、レート制限で止まった PR が催促されないまま待ち続ける。
 #   CodeRabbit のレビュー到着や CI の完了は状態の変化として現れるので、次の tick がそれを拾う。
 #
 # 環境変数:
@@ -52,9 +54,13 @@ mkdir -p "$LOG_DIR"
 
 echo "== loop run $RUN_ID: SUCCESS $COUNT 回まで, モデル: $MODEL (ログ: $LOG_DIR) =="
 
-state_fingerprint() {
-  # collected_at 以外が同じなら「状態が変わっていない」とみなす
-  "$SCRIPT_DIR/loop/state.sh" 2>/dev/null | jq -S 'del(.collected_at)' | shasum | cut -d' ' -f1
+fingerprint() { # 標準入力: state.sh の JSON。collected_at 以外が同じなら「状態が変わっていない」とみなす
+  jq -S 'del(.collected_at)' | shasum | cut -d' ' -f1
+}
+
+has_runner_work() { # 標準入力: state.sh の JSON
+  "$SCRIPT_DIR/loop/decide.sh" 2>/dev/null \
+    | jq -e '[.escalations, .flags, .nudges, .unblocks] | any(length > 0)' >/dev/null
 }
 
 consecutive_failures=0
@@ -106,7 +112,7 @@ while ((completed < COUNT)); do
     4) # WAITING: 状態が変わるまで待つ
       consecutive_failures=0
       consecutive_escalated=0
-      before="$(state_fingerprint)"
+      before="$("$SCRIPT_DIR/loop/state.sh" 2>/dev/null | fingerprint)"
       echo "[loop] 待機: ${WAIT_SECONDS}秒ごとに状態を取り直し、変化したら次の tick を回します（累計 $((waited_seconds / 60)) 分）"
       while :; do
         if ((waited_seconds >= MAX_WAIT_SECONDS)); then
@@ -114,9 +120,13 @@ while ((completed < COUNT)); do
         fi
         sleep "$WAIT_SECONDS"
         waited_seconds=$((waited_seconds + WAIT_SECONDS))
-        after="$(state_fingerprint)"
-        if [[ -n "$after" && "$after" != "$before" ]]; then
+        state="$("$SCRIPT_DIR/loop/state.sh" 2>/dev/null)" || continue
+        if [[ "$(fingerprint <<<"$state")" != "$before" ]]; then
           echo "[loop] 状態が変わりました（累計 $((waited_seconds / 60)) 分）。次の tick を回します。"
+          break
+        fi
+        if has_runner_work <<<"$state"; then
+          echo "[loop] 時間の経過でランナーの仕事ができました（累計 $((waited_seconds / 60)) 分）。次の tick を回します。"
           break
         fi
       done
