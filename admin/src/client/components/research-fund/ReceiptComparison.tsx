@@ -11,6 +11,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/client/components/ui";
 import {
+  cn,
   type ResearchFundDocumentVersion,
   researchFundDocumentPageUrl,
   researchFundDocumentUrl,
@@ -25,7 +26,7 @@ import {
   MaskingRevisionPolicy,
 } from "@/server/contexts/research-fund/domain/models/masking-revision";
 
-const ZOOMS = [1, 1.5, 2, 3];
+const ENLARGED_ZOOM = 2;
 
 type PageImage =
   | { status: "loading" }
@@ -104,6 +105,11 @@ export function ReceiptComparison({
   target,
   documentId,
   masking,
+  page,
+  onPageChange,
+  onPageCount,
+  heading,
+  notice,
   unavailable,
   maskedNote = null,
   changes = [],
@@ -112,13 +118,18 @@ export function ReceiptComparison({
   target: { politicianId: string; bookId: string };
   documentId: string;
   masking: DocumentMasking | undefined;
+  page: number;
+  onPageChange: (page: number) => void;
+  onPageCount: (pageCount: number) => void;
+  heading: ReactNode;
+  notice: ReactNode;
   unavailable: ReactNode;
   maskedNote?: string | null;
   changes?: readonly MaskingRevisionChange[];
   onViewed: () => void;
 }) {
-  const [page, setPage] = useState(1);
-  const [zoom, setZoom] = useState(ZOOMS[0]);
+  const [enlarged, setEnlarged] = useState(false);
+  const zoom = enlarged ? ENLARGED_ZOOM : 1;
   const originalRef = useRef<HTMLElement>(null);
   const maskedRef = useRef<HTMLElement>(null);
   const following = useRef<HTMLElement | null>(null);
@@ -137,6 +148,10 @@ export function ReceiptComparison({
   const sawLastPage =
     isDisplayed(original.image) && isDisplayed(masked.image) && page === pageCount;
   const regions = maskedAvailable ? (masking?.regions ?? null) : null;
+
+  useEffect(() => {
+    onPageCount(pageCount);
+  }, [pageCount, onPageCount]);
 
   useEffect(() => {
     if (sawLastPage) onViewed();
@@ -163,66 +178,41 @@ export function ReceiptComparison({
     other.scrollTo({ top, left, behavior: "instant" });
   }
 
-  const zoomIndex = ZOOMS.indexOf(zoom);
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
-      <div className="flex min-h-7 flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-        <div className="flex items-center gap-1.5">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            aria-label="縮小"
-            disabled={zoomIndex === 0}
-            onClick={() => setZoom(ZOOMS[zoomIndex - 1])}
-          >
-            <MagnifyingGlassMinus aria-hidden />
-          </Button>
-          <span className="min-w-10 text-center font-latin">{zoom * 100}%</span>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            aria-label="拡大"
-            disabled={zoomIndex === ZOOMS.length - 1}
-            onClick={() => setZoom(ZOOMS[zoomIndex + 1])}
-          >
-            <MagnifyingGlassPlus aria-hidden />
-          </Button>
-        </div>
+    <>
+      <div className="flex h-11 shrink-0 items-center gap-3 px-5 text-xs">
+        {heading}
         {pageCount > 1 && (
-          <div className="flex items-center gap-1.5">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-sm"
-              aria-label="前のページ"
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-bold">
+            <PageButton
+              label="前のページ"
               disabled={page === 1}
-              onClick={() => setPage(page - 1)}
+              onClick={() => onPageChange(page - 1)}
             >
               <CaretLeft aria-hidden />
-            </Button>
+            </PageButton>
             <span>
-              ページ{" "}
-              <span className="font-latin">
-                {page} / {pageCount}
-              </span>
+              {page} / {pageCount} ページ
             </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-sm"
-              aria-label="次のページ"
+            <PageButton
+              label="次のページ"
               disabled={page === pageCount}
-              onClick={() => setPage(page + 1)}
+              onClick={() => onPageChange(page + 1)}
             >
               <CaretRight aria-hidden />
-            </Button>
-          </div>
+            </PageButton>
+          </span>
         )}
-        {maskedAvailable && <p>{describeRegions(regions)}</p>}
+        <span className="ml-auto min-w-0 truncate">
+          {maskedAvailable ? describeRegions(regions) : "マスク箇所：—"}
+        </span>
+        <Button type="button" variant="outline" size="xs" onClick={() => setEnlarged(!enlarged)}>
+          {enlarged ? <MagnifyingGlassMinus aria-hidden /> : <MagnifyingGlassPlus aria-hidden />}
+          {enlarged ? "元の大きさ" : "拡大"}
+        </Button>
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-2 gap-3">
+      {notice}
+      <div className="grid min-h-0 flex-1 grid-cols-2 grid-rows-[minmax(0,1fr)] gap-3 px-5 pb-3">
         <ComparisonPane
           label="原本"
           href={researchFundDocumentUrl(target, documentId)}
@@ -243,6 +233,7 @@ export function ReceiptComparison({
         <ComparisonPane
           label="公開領収書"
           note={maskedNote}
+          published={maskedAvailable}
           href={maskedAvailable ? researchFundDocumentUrl(target, documentId, "masked") : null}
           scrollRef={maskedRef}
           onScroll={(source) => follow(source, originalRef.current)}
@@ -259,11 +250,35 @@ export function ReceiptComparison({
               onRetry={masked.retry}
             />
           ) : (
-            <Centered>{unavailable}</Centered>
+            unavailable
           )}
         </ComparisonPane>
       </div>
-    </div>
+    </>
+  );
+}
+
+function PageButton({
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="cursor-pointer rounded p-1 outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:text-disabled-foreground"
+    >
+      {children}
+    </button>
   );
 }
 
@@ -278,12 +293,13 @@ function scaled(position: number, max: number, otherMax: number): number {
 function describeRegions(regions: readonly DocumentMaskingRegion[] | null): string {
   if (regions === null) return "マスク箇所：位置と種類が保存されていません";
   if (regions.length === 0) return "マスク箇所：なし";
-  return `マスク箇所：${DocumentMaskingRegionPolicy.labels(regions).join("、")}（${regions.length} 箇所）`;
+  return `マスク箇所：${DocumentMaskingRegionPolicy.labels(regions).join("、")}`;
 }
 
 function ComparisonPane({
   label,
   note = null,
+  published = false,
   href,
   scrollRef,
   onScroll,
@@ -291,32 +307,37 @@ function ComparisonPane({
 }: {
   label: string;
   note?: string | null;
+  published?: boolean;
   href: string | null;
   scrollRef: RefObject<HTMLElement | null>;
   onScroll: (source: HTMLElement) => void;
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-0 min-w-0 flex-col gap-1.5">
-      <div className="flex items-center gap-2 text-xs">
-        <span className="rounded-full border border-primary-active bg-accent px-2.5 py-0.5 font-bold text-accent-foreground">
-          {label}
-        </span>
-        {note !== null && (
-          <span className="rounded-full border border-ring px-2.5 py-0.5 font-bold text-accent-foreground">
-            {note}
-          </span>
+    <div
+      className={cn(
+        "flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border-2",
+        published ? "border-primary-active" : "border-disabled-border",
+      )}
+    >
+      <div
+        className={cn(
+          "flex h-8 shrink-0 items-center gap-3 px-3 text-xs",
+          published ? "bg-primary-active text-white" : "bg-muted",
         )}
+      >
+        <b>{label}</b>
+        {note !== null && <span>{note}</span>}
         {href !== null && (
           <a
             href={href}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`${label}を新しいタブで開く`}
-            className="inline-flex items-center gap-0.5 rounded-sm text-[11px] font-bold text-primary-active underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            className="ml-auto inline-flex items-center gap-1 rounded-sm font-medium underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-current"
           >
-            <ArrowSquareOut aria-hidden className="size-3.5" />
             新しいタブ
+            <ArrowSquareOut aria-hidden />
           </a>
         )}
       </div>
@@ -326,7 +347,7 @@ function ComparisonPane({
         // biome-ignore lint/a11y/noNoninteractiveTabindex: キーボードだけでもスクロールできるようにする
         tabIndex={0}
         onScroll={(event) => onScroll(event.currentTarget)}
-        className="min-h-0 flex-1 overflow-auto rounded-md border border-border-soft bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="min-h-0 flex-1 overflow-auto bg-background focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         {children}
       </section>
@@ -382,32 +403,34 @@ function PageView({
       </Centered>
     );
   return (
-    <div className="relative" style={{ width: `${zoom * 100}%` }}>
-      <img
-        src={image.src}
-        alt={label}
-        className="block w-full"
-        onLoad={() => onDisplayed(image.src)}
-        onError={() => onBroken(image.src)}
-      />
-      {regions.map((region, index) => (
-        <span
-          key={`${index}:${region.label}`}
-          title={region.label}
-          data-masking-region
-          className="absolute border-2 border-primary"
-          style={regionStyle(region)}
+    <div className="min-h-full bg-[#525659] p-3" style={{ width: `${zoom * 100}%` }}>
+      <div className="relative">
+        <img
+          src={image.src}
+          alt={label}
+          className="block w-full"
+          onLoad={() => onDisplayed(image.src)}
+          onError={() => onBroken(image.src)}
         />
-      ))}
-      {changes.map((change, index) => (
-        <span
-          key={`change:${index}`}
-          title={MaskingRevisionPolicy.describeChange(change)}
-          data-masking-change={change.action}
-          className="absolute border-2 border-dashed border-destructive"
-          style={regionStyle(change.region)}
-        />
-      ))}
+        {regions.map((region, index) => (
+          <span
+            key={`${index}:${region.label}`}
+            title={region.label}
+            data-masking-region
+            className="absolute bg-primary/14 outline-2 outline-offset-2 outline-primary-active"
+            style={regionStyle(region)}
+          />
+        ))}
+        {changes.map((change, index) => (
+          <span
+            key={`change:${index}`}
+            title={MaskingRevisionPolicy.describeChange(change)}
+            data-masking-change={change.action}
+            className="absolute outline-2 outline-offset-2 outline-primary-active"
+            style={regionStyle(change.region)}
+          />
+        ))}
+      </div>
     </div>
   );
 }

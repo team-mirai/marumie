@@ -61,8 +61,8 @@ type AppliedMaskingRevision =
 const MASKING_REVISION_ITEM_MAX_LENGTH = 40;
 
 const ACTION_LABELS: Record<MaskingRevisionAction, string> = {
-  mask: "マスク",
-  unmask: "マスクを解除",
+  mask: "をマスクしました",
+  unmask: "のマスクを解除しました",
 };
 
 const UNRESOLVED_MESSAGE = "修正箇所を特定できませんでした。項目名や位置を指定してください";
@@ -219,7 +219,7 @@ export const MaskingRevisionPolicy = {
   },
 
   describeChange(change: Pick<MaskingRevisionChange, "action" | "item">): string {
-    return `${ACTION_LABELS[change.action]}：${change.item}`;
+    return `「${change.item}」${ACTION_LABELS[change.action]}`;
   },
 };
 

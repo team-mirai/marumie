@@ -432,6 +432,7 @@ export function JournalReview({
           session={review}
           entries={entries}
           maskings={maskings}
+          payeeNames={payeeNames}
           target={target}
           onMove={(index) => setReview((current) => current && { ...current, index })}
           onClose={closeReceiptReview}
