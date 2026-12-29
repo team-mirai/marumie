@@ -79,6 +79,18 @@ const data: ReceiptSeedData[] = [
       },
     },
   },
+  {
+    politicianSlug: "e2e-politician",
+    hash: "seed:choken-e2e:2026:row:0",
+    mime: "image/png",
+    originalFilename: "materials.png",
+    masking: {
+      maskingStatus: "succeeded",
+      maskedKey: "seed/receipts/materials-masked.pdf",
+      maskedRegionCount: 1,
+      maskingRegions: [{ page: 1, x: 0.1, y: 0.12, width: 0.4, height: 0.03, label: "住所" }],
+    },
+  },
 ];
 
 export const researchFundDocumentsSeeder: Seeder = {

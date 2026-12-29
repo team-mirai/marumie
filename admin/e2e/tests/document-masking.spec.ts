@@ -347,6 +347,57 @@ test.describe("原本と公開領収書を見比べて確認する（#2326）", 
     await resetToUnconfirmed(page, "イヤホン代");
   });
 
+  test("公開画面の案内は、仕訳を選ぶ前から出て選んでも一覧が動かず、すべて確認済みにすると消える（#2369）", async ({
+    page,
+  }) => {
+    await stubPageImages(page, 1);
+    const openPage = async (name: string) => {
+      await page.getByRole("link", { name, exact: true }).click();
+      await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+    };
+    await page.goto("/");
+    await selectTarget(page, "E2E 議員", 2026);
+    await openPage("仕訳の確認・編集");
+    await resetToUnconfirmed(page, "視察の資料代");
+
+    await openPage("公開");
+    const notice = page.getByRole("note").filter({ hasText: "確認済みでない公開領収書" });
+    const withReceipt = page.getByRole("checkbox", { name: "視察の資料代を公開対象にする" });
+    const withoutReceipt = page.getByRole("checkbox", { name: "視察の電車代を公開対象にする" });
+    await expect(notice).toContainText("確認済みでない公開領収書が 1 枚あります。");
+    await expect(withReceipt).not.toBeChecked();
+    const before = await withReceipt.boundingBox();
+    const noticeBox = await notice.boundingBox();
+    if (!before || !noticeBox) throw new Error("案内か仕訳の一覧が表示されていません");
+    expect(noticeBox.y + noticeBox.height).toBeLessThanOrEqual(before.y);
+
+    await clickUntil(withoutReceipt, (options) => expect(withoutReceipt).toBeChecked(options));
+    await expect(notice).toContainText("確認済みでない公開領収書が 1 枚あります。");
+    expect(await withReceipt.boundingBox()).toEqual(before);
+    await withReceipt.click();
+    await expect(withReceipt).toBeChecked();
+    expect(await withReceipt.boundingBox()).toEqual(before);
+
+    await notice.getByRole("link", { name: "帳簿で確認する" }).click();
+    await expect(page.getByText("指定した仕訳 1件")).toBeVisible();
+    await clickUntil(receiptCell(page, "視察の資料代"), (options) =>
+      expect(viewer(page)).toBeVisible(options),
+    );
+    await viewer(page).getByRole("button", { name: /^確認済みに/ }).click();
+    await expect(viewer(page).getByRole("button", { name: "未確認に戻す" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(viewer(page)).toHaveCount(0);
+
+    await openPage("公開");
+    await expect(page.locator("label").filter({ hasText: "視察の資料代" })).toContainText(
+      "公開領収書確認済み",
+    );
+    await expect(notice).toHaveCount(0);
+
+    await openPage("仕訳の確認・編集");
+    await resetToUnconfirmed(page, "視察の資料代");
+  });
+
   test.describe("担当外の議員室を見る人", () => {
     test.use({ storageState: { cookies: [], origins: [] } });
 

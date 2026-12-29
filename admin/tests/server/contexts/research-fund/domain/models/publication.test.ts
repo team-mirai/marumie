@@ -103,8 +103,9 @@ describe("公開領収書の確認と仕訳の公開（#2320）", () => {
 
   test("確認済みでない公開領収書があるときだけ、公開しても「準備中」と出ることを知らせる", () => {
     expect(Publication.unconfirmedReceiptsNotice(0)).toBeNull();
-    expect(Publication.unconfirmedReceiptsNotice(3)).toBe(
-      "確認済みでない公開領収書が 3 枚あります。公開しても、確認が終わるまで領収書は「準備中」と表示されます。",
-    );
+    expect(Publication.unconfirmedReceiptsNotice(3)).toEqual({
+      headline: "確認済みでない公開領収書が 3 枚あります。",
+      detail: "公開しても、確認が終わるまで領収書は「準備中」と表示されます。",
+    });
   });
 });

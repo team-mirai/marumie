@@ -19,6 +19,11 @@ interface UnconfirmedReceipts {
   entryIds: string[];
 }
 
+interface UnconfirmedReceiptsNotice {
+  headline: string;
+  detail: string;
+}
+
 export interface PublicationSnapshot {
   published: ResearchFundRow[];
   candidates: PublishCandidate[];
@@ -67,9 +72,12 @@ export const Publication = {
     };
   },
 
-  unconfirmedReceiptsNotice(count: number): string | null {
+  unconfirmedReceiptsNotice(count: number): UnconfirmedReceiptsNotice | null {
     if (count === 0) return null;
-    return `確認済みでない公開領収書が ${count} 枚あります。公開しても、確認が終わるまで領収書は「準備中」と表示されます。`;
+    return {
+      headline: `確認済みでない公開領収書が ${count} 枚あります。`,
+      detail: "公開しても、確認が終わるまで領収書は「準備中」と表示されます。",
+    };
   },
 
   isPublishable(rowCount: number): boolean {
