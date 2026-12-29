@@ -150,7 +150,7 @@ export function JournalEditor({
       className="flex min-h-0 flex-1 flex-col"
       data-journal-dirty={dirty}
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3.5 py-3">
+      <div className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3.5 py-3">
         {banner}
         <JournalDocumentPreview
           grant={grant}
