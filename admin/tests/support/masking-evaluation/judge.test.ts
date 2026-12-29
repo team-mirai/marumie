@@ -68,6 +68,21 @@ describe("judgeMasking", () => {
     expect(judge([line], [region(136, 96, 54, 28), region(190, 96, 34, 28)])).toEqual([]);
   });
 
+  it("隠れた面積が 8 割をわずかに下回れば漏れになり、わずかに上回れば漏れにならない", () => {
+    const char = run("0", "mask", 0, 0);
+    expect(judge([[char]], [region(0, 0, 1 + 18 * 0.79, 20)])).toEqual([
+      { kind: "leak", page: 1, text: "0" },
+    ]);
+    expect(judge([[char]], [region(0, 0, 1 + 18 * 0.81, 20)])).toEqual([]);
+  });
+
+  it("複数の箇所が重なった部分は、1 度だけ数える", () => {
+    const char = run("0", "mask", 0, 0);
+    expect(judge([[char]], [region(0, 0, 13, 20), region(4, 0, 9, 20)])).toEqual([
+      { kind: "leak", page: 1, text: "0" },
+    ]);
+  });
+
   it("塗ってはいけない文字が隠れていれば塗りすぎになり、塗った種類も分かる", () => {
     const regions = [region(96, 96, 128, 28)];
     expect(judge([line], regions)).toEqual([{ kind: "overpaint", page: 1, text: "電話" }]);

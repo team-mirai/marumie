@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium, type Page } from "@playwright/test";
 import { PDFDocument } from "pdf-lib";
@@ -39,15 +39,17 @@ const OUTPUTS = {
 } as const;
 type Output = keyof typeof OUTPUTS;
 
+interface GeneratedFixture {
+  document: TruthDocument;
+  output: Output;
+  bytes: Uint8Array;
+}
+
 async function main(): Promise<void> {
   const css = (await readFile(join(SOURCE_DIR, "base.css"), "utf8")) + (await fontFaces());
-  await mkdir(EVALUATION_DIR, { recursive: true });
-  for (const name of await readdir(EVALUATION_DIR))
-    if (/\.(pdf|jpg|png|truth\.json)$/.test(name)) await rm(join(EVALUATION_DIR, name));
-
   const sources = (await readdir(SOURCE_DIR)).filter((name) => name.endsWith(".html")).sort();
   const browser = await chromium.launch();
-  const generated: { document: TruthDocument; output: Output }[] = [];
+  const generated: GeneratedFixture[] = [];
   try {
     const context = await browser.newContext({
       viewport: { width: PAGE_WIDTH, height: PAGE_HEIGHT },
@@ -68,7 +70,18 @@ async function main(): Promise<void> {
   } finally {
     await browser.close();
   }
-  await writeFile(join(EVALUATION_DIR, "README.md"), readme(generated));
+  await replaceFixtures(generated);
+}
+
+async function replaceFixtures(generated: GeneratedFixture[]): Promise<void> {
+  const index = readme(generated);
+  for (const name of await readdir(EVALUATION_DIR))
+    if (/\.(pdf|jpg|png|truth\.json)$/.test(name)) await rm(join(EVALUATION_DIR, name));
+  for (const { document, bytes } of generated) {
+    await writeFile(join(EVALUATION_DIR, document.file), bytes);
+    await writeFile(join(EVALUATION_DIR, `${document.id}.truth.json`), stringifyTruth(document));
+  }
+  await writeFile(join(EVALUATION_DIR, "README.md"), index);
 }
 
 async function fontFaces(): Promise<string> {
@@ -83,10 +96,7 @@ async function fontFaces(): Promise<string> {
   return faces.join("\n");
 }
 
-async function generate(
-  page: Page,
-  id: string,
-): Promise<{ document: TruthDocument; output: Output }> {
+async function generate(page: Page, id: string): Promise<GeneratedFixture> {
   const output = await page.evaluate(() => document.documentElement.dataset.output);
   if (output === undefined || !(output in OUTPUTS)) throw new Error(`Unknown output: ${output}`);
   const { extension, mime } = OUTPUTS[output as Output];
@@ -98,9 +108,11 @@ async function generate(
     embeddedText: output === "pdf",
     pages: await page.evaluate(collectTruth),
   };
-  await writeFile(join(EVALUATION_DIR, truth.file), await render(page, output as Output));
-  await writeFile(join(EVALUATION_DIR, `${id}.truth.json`), stringifyTruth(truth));
-  return { document: truth, output: output as Output };
+  return {
+    document: truth,
+    output: output as Output,
+    bytes: await render(page, output as Output),
+  };
 }
 
 async function render(page: Page, output: Output): Promise<Uint8Array> {
@@ -209,7 +221,7 @@ function stringifyTruth(document: TruthDocument): string {
   return `{${JSON.stringify(rest).slice(1, -1)},"pages":[\n${body}\n]}\n`;
 }
 
-function readme(generated: { document: TruthDocument; output: Output }[]): string {
+function readme(generated: GeneratedFixture[]): string {
   const documents = generated.map(({ document }) => document);
   const criteriaRow = (criterion: MaskingCriterion) => {
     const ids = documents

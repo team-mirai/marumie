@@ -17,7 +17,6 @@ type Rect = Pick<DocumentMaskingRegion, "x" | "y" | "width" | "height">;
 const LEAK_COVERAGE = 0.8;
 const OVERPAINT_COVERAGE = 0.5;
 const PADDING_ALLOWANCE = 0.25;
-const SAMPLES = 16;
 
 export function judgeMasking(
   truth: Pick<TruthDocument, "pages">,
@@ -75,14 +74,28 @@ function narrow(region: Rect, allowance: number): Rect {
 }
 
 function coverage([x, y, width, height]: TruthBox, regions: Rect[]): number {
+  const columns = intervals(
+    x,
+    x + width,
+    regions.flatMap((region) => [region.x, region.x + region.width]),
+  );
+  const rows = intervals(
+    y,
+    y + height,
+    regions.flatMap((region) => [region.y, region.y + region.height]),
+  );
   let covered = 0;
-  for (let row = 0; row < SAMPLES; row += 1)
-    for (let column = 0; column < SAMPLES; column += 1) {
-      const px = x + (width * (column + 0.5)) / SAMPLES;
-      const py = y + (height * (row + 0.5)) / SAMPLES;
-      if (regions.some((region) => contains(region, px, py))) covered += 1;
-    }
-  return covered / (SAMPLES * SAMPLES);
+  for (const [left, right] of columns)
+    for (const [top, bottom] of rows)
+      if (regions.some((region) => contains(region, (left + right) / 2, (top + bottom) / 2)))
+        covered += (right - left) * (bottom - top);
+  return covered / (width * height);
+}
+
+function intervals(start: number, end: number, edges: number[]): [number, number][] {
+  const inside = edges.filter((edge) => edge > start && edge < end).sort((a, b) => a - b);
+  const points = [start, ...inside, end];
+  return points.slice(1).map((point, index) => [points[index], point]);
 }
 
 function contains(region: Rect, x: number, y: number): boolean {

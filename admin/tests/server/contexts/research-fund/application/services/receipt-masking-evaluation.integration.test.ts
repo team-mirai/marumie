@@ -23,11 +23,13 @@ import {
   readFixture,
   type TruthDocument,
 } from "../../../../../support/masking-evaluation/truth";
+import { withTimeout } from "../../../../../support/masking-evaluation/with-timeout";
 
 const describeIntegration = process.env.INTEGRATION_TEST === "true" ? describe : describe.skip;
 const REPEAT = parseRepeat(process.env.MASKING_EVALUATION_REPEAT);
 const OUTPUT_DIR = join(process.cwd(), "../data/integration-output/receipt-masking/evaluation");
 const ATTEMPT_TIMEOUT_MS = 600_000;
+const ATTEMPT_MARGIN_MS = 60_000;
 
 describeIntegration("領収書のマスクの漏れと塗りすぎ（実際の LLM API）", () => {
   const results: DocumentResult[] = [];
@@ -40,7 +42,10 @@ describeIntegration("領収書のマスクの漏れと塗りすぎ（実際の L
 
   async function attempt(document: TruthDocument, number: number): Promise<Attempt> {
     try {
-      const masked = await service.mask({ bytes: readFixture(document), mime: document.mime });
+      const masked = await withTimeout(
+        service.mask({ bytes: readFixture(document), mime: document.mime }),
+        ATTEMPT_TIMEOUT_MS,
+      );
       writeFileSync(join(OUTPUT_DIR, `${document.id}-${number}.pdf`), masked.bytes);
       return { findings: judgeMasking(document, masked.regions) };
     } catch (error) {
@@ -70,6 +75,6 @@ describeIntegration("領収書のマスクの漏れと塗りすぎ（実際の L
         attempts.push(await attempt(document, number));
       if (hasFailure(result)) throw new Error(formatDocumentResult(result));
     },
-    ATTEMPT_TIMEOUT_MS * REPEAT,
+    (ATTEMPT_TIMEOUT_MS + ATTEMPT_MARGIN_MS) * REPEAT,
   );
 });
