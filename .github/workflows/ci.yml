@@ -300,6 +300,17 @@ jobs:
     if: needs.changes.outputs.code == 'true'
 
     steps:
+      # Linux は外向きの通信に 32768〜60999 番のポートを自動で割り当てるため、
+      # supabase/config.toml のポート（54329〜54337）が先に使われて起動に失敗することがある（#2378）。
+      # 自動割り当ての対象から外す。ほかの通信が始まる前に効かせるため、必ず最初のステップに置く。
+      # 予約より前に始まった接続には効かないので、残っていればここでログに出す。
+      - name: Reserve Supabase ports
+        run: |
+          current=$(sysctl -n net.ipv4.ip_local_reserved_ports)
+          sudo sysctl -w "net.ipv4.ip_local_reserved_ports=${current:+$current,}54320-54339"
+          echo "Sockets already using the reserved ports:"
+          sudo ss -Htanp 'sport >= :54320 and sport <= :54339'
+
       - name: Checkout code
         uses: actions/checkout@v7
 
@@ -327,6 +338,10 @@ jobs:
               exit_code=$?
               [ "$exit_code" = "0" ] && break
               echo "supabase start failed (attempt $attempt, exit $exit_code)"
+              echo "Sockets using the Supabase ports:"
+              sudo ss -Htanp "sport >= :54320 and sport <= :54339" || true
+              echo "Containers:"
+              docker ps -a --format "{{.Names}} {{.Status}} {{.Ports}}" || true
               supabase stop --no-backup || true
               sleep 10
             done
