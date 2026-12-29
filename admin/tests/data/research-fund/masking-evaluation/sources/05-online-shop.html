@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ja" data-output="pdf">
+<head><meta charset="utf-8"><title>通販</title></head>
+<body>
+<section>
+<h1>領収書 / 購入明細書</h1>
+<div class="cols"><div>
+<p>宛名：<x-keep item="payment-facts">青空みどり事務所 御中</x-keep></p>
+<p>注文日：<x-keep item="payment-facts">2026年7月12日</x-keep></p>
+<p>注文番号：<x-any why="請求書・領収書・注文・問い合わせなど、書類や取引を特定する番号を塗るか">503-0000418-7726350</x-any></p>
+<p>予約注文番号：<x-mask item="reservation-number">PRE-6620194</x-mask></p>
+<p>お客さま番号：<x-mask item="customer-number">C-30857142</x-mask></p>
+</div><div class="right"><x-keep item="issuer">モノハコ通販株式会社<br>大阪府こもれび市倉庫町8-8<br>TEL 06-0000-3540<br>登録番号 T0000000000055</x-keep>
+<p>お問い合わせ <x-any why="発行元の問い合わせ用メールアドレスを塗るか">support@monohako.example</x-any></p></div></div>
+<p class="total">合計 <x-keep item="payment-facts">￥7,480</x-keep></p>
+<table>
+<tr><th>品目</th><th>数量</th><th>金額</th></tr>
+<tr><td><x-keep item="payment-facts">政策立案ハンドブック（書籍）</x-keep></td><td>2</td><td class="right">￥5,280</td></tr>
+<tr><td>A4ファイル 10冊組</td><td>1</td><td class="right">￥2,200</td></tr>
+</table>
+<h2>お届け先</h2>
+<p><x-any why="議員以外の個人（宿泊者・同行者・送付先など）の氏名を塗るか">緑川 はるか</x-any> 様</p>
+<p><x-any why="郵便番号の記号（〒）を塗るか">〒</x-any><x-mask item="other-person-contact">000-0263</x-mask></p>
+<p><x-mask item="other-person-contact">埼玉県ゆうなぎ市花園町4-15-26 メゾン風待ち 105号</x-mask></p>
+<p>電話 <x-mask item="other-person-contact">070-0000-8461</x-mask></p>
+<h2>お支払い情報</h2>
+<table>
+<tr><th>支払方法</th><td>クレジットカード 下4桁 <x-mask item="card-number">3391</x-mask></td></tr>
+<tr><th>請求先</th><td><x-keep item="payment-facts">青空みどり</x-keep></td></tr>
+<tr><th>ご登録メールアドレス</th><td><x-mask item="email">haruka.m@example.jp</x-mask></td></tr>
+</table>
+</section>
+</body>
+</html>

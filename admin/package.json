@@ -9,6 +9,7 @@
     "lint": "biome check",
     "type-check": "tsc --noEmit",
     "generate:masking-label-glyphs": "tsx scripts/generate-masking-label-glyphs.ts",
+    "generate:masking-evaluation-fixtures": "tsx scripts/generate-masking-evaluation-fixtures.ts",
     "test": "NODE_OPTIONS=\"$NODE_OPTIONS --experimental-vm-modules\" jest",
     "test:watch": "NODE_OPTIONS=\"$NODE_OPTIONS --experimental-vm-modules\" jest --watch",
     "test:coverage": "NODE_OPTIONS=\"$NODE_OPTIONS --experimental-vm-modules\" jest --coverage",

@@ -1,0 +1,20 @@
+* { box-sizing: border-box; margin: 0; padding: 0; letter-spacing: 0; font-kerning: none; font-variant-ligatures: none; }
+body { background: #fff; color: #111; font: 14px/1.6 "Eval Sans"; }
+section { position: relative; width: 792px; height: 1120px; overflow: hidden; background: #fff; break-after: page; padding: 56px 64px; }
+section:last-child { break-after: auto; }
+h1 { font-size: 26px; font-weight: 700; text-align: center; margin-bottom: 28px; }
+h2 { font-size: 15px; font-weight: 700; margin: 22px 0 6px; border-bottom: 1px solid #555; }
+table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+td, th { border: 1px solid #888; padding: 6px 10px; text-align: left; font-weight: 400; vertical-align: top; }
+th { background: #eee; white-space: nowrap; }
+.right { text-align: right; }
+.cols { display: flex; justify-content: space-between; gap: 32px; }
+.total { font-size: 22px; font-weight: 700; border-bottom: 2px solid #111; padding: 6px 0; margin: 16px 0; }
+.small { font-size: 11px; }
+.hand { font-family: "Eval Hand"; font-size: 20px; color: #223a7a; }
+.receipt { background: #fdfdfb; padding: 24px; border: 1px solid #bbb; }
+.scan { background: #f3f2ee; }
+.faded { color: #6b6b6b; filter: blur(0.35px); }
+.photo { background: linear-gradient(120deg, #8c7a66, #b7a48c); }
+.photo .receipt { box-shadow: 4px 6px 16px #0006; border: 0; }
+.shade { position: absolute; inset: 0; background: linear-gradient(100deg, #0000 40%, #0003); }

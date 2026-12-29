@@ -375,6 +375,31 @@ pnpm supabase:start && pnpm db:reset
 pnpm test:integration:e2e
 ```
 
+### 領収書のマスクのルールを変えたとき（admin）
+
+マスクのルール・プロンプト（`personal-info-masking-prompt.ts` / `personal-info-masking-rules.ts`）やモデル（`RESEARCH_FUND_MASKING_MODEL`）を
+変えたときは、漏れや塗りすぎが増えていないかを、架空の領収書と実際の LLM API で測ります。
+`admin/.env.local` に有効な `ANTHROPIC_API_KEY` を設定して、変更の前と後に次を実行し、結果を比べます。普段の `pnpm test` と CI では飛ばされます。
+
+```bash
+pnpm test:integration:masking                              # 1 回だけ測る
+MASKING_EVALUATION_REPEAT=5 pnpm test:integration:masking  # 5 回ずつ測り、「5 回中 2 回」のように出す
+```
+
+- 漏れか塗りすぎが 1 つでもある書類のテストは失敗します。今のルールやモデルで見つかっている失敗もあるので、変更の前の結果と比べてください
+- 結果の一覧（`report.md`）とマスク後の PDF は、`data/integration-output/receipt-masking/evaluation/` に書き出されます（コミットされません）
+- `pnpm test:integration` でも、他の実際の LLM API を使うテストと一緒に動きます
+
+書類の一覧、ルールの項目との対応、正解の付け方は
+[admin/tests/data/research-fund/masking-evaluation/README.md](../admin/tests/data/research-fund/masking-evaluation/README.md) にあります。
+ルールの項目を足したら、`sources/` の HTML に値を足し、`admin/tests/support/masking-evaluation/criteria.ts` に項目を足して作り直します。
+フォントをダウンロードするのでネットワークが必要です。
+
+```bash
+pnpm --filter admin exec playwright install chromium
+pnpm --filter admin generate:masking-evaluation-fixtures
+```
+
 ### マスクの種類の名前を変えたとき（admin）
 
 マスク箇所に描く種類の名前（`MASKING_LABELS`）を足したり変えたりしたら、字形を作り直します。フォントをダウンロードするのでネットワークが必要です。
