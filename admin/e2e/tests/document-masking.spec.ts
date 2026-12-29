@@ -67,6 +67,27 @@ async function resetToUnconfirmed(page: Page, name: string) {
   await expect(viewer(page)).toHaveCount(0);
 }
 
+test("公開領収書の印は少し外側を押しても開き、さらに外側では何も起きない", async ({ page }) => {
+  await stubPageImages(page, 1);
+  await openLedger(page);
+  const name = "ボネクタ利用料";
+  const cell = receiptCell(page, name);
+  await clickUntil(row(page, "イヤホン代"), (options) =>
+    expect(row(page, "イヤホン代")).toHaveAttribute("aria-selected", "true", options),
+  );
+  await cell.scrollIntoViewIfNeeded();
+  const box = await cell.boundingBox();
+  if (!box) throw new Error("公開領収書の印が表示されていません");
+  const middle = box.y + box.height / 2;
+
+  await page.mouse.click(box.x - 9, middle);
+  await expect(viewer(page)).toHaveCount(0);
+  await expect(row(page, name)).toHaveAttribute("aria-selected", "false");
+
+  await page.mouse.click(box.x - 4, middle);
+  await expect(viewer(page)).toBeVisible();
+});
+
 test.describe("原本と公開領収書を見比べて確認する（#2326）", () => {
   test.describe.configure({ mode: "serial" });
 

@@ -127,7 +127,7 @@ function MaskingCell({
       aria-label={`${label}（原本と見比べる）`}
       title={label}
       onClick={onOpen}
-      className="relative inline-flex cursor-pointer items-center justify-center rounded-full outline-none before:absolute before:-inset-1.5 hover:ring-2 hover:ring-ring focus-visible:ring-2 focus-visible:ring-ring"
+      className="relative inline-flex cursor-pointer items-center justify-center rounded-full ring-2 ring-transparent transition-shadow duration-150 ease-out outline-none before:absolute before:-inset-1.5 hover:ring-ring focus-visible:ring-ring"
     >
       <MaskingReviewCellMark state={state} />
     </button>
@@ -255,7 +255,10 @@ export function JournalList({
               状態
             </th>
             <th scope="col" className="whitespace-nowrap text-center">
-              <span className="xl:max-[1440px]:text-[11px] xl:max-[1440px]:leading-tight">
+              <span
+                title="公開領収書"
+                className="xl:max-[1440px]:text-[11px] xl:max-[1440px]:leading-tight"
+              >
                 公開
                 <br className="hidden xl:max-[1440px]:inline" />
                 領収書

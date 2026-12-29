@@ -176,7 +176,7 @@ function ClearFilterButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="cursor-pointer border-l border-primary-active px-1.5 outline-none hover:bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:text-disabled-foreground"
+      className="cursor-pointer border-l border-primary-active px-1.5 transition-colors duration-150 ease-out outline-none hover:bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:text-disabled-foreground"
     >
       <X aria-hidden className="size-3" />
     </button>
@@ -209,7 +209,7 @@ function FilterSelect({
           disabled={disabled}
           title={active ? `${field.label}：${summary}` : undefined}
           className={cn(
-            "inline-flex cursor-pointer items-center gap-1.5 pl-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:text-disabled-foreground",
+            "inline-flex cursor-pointer items-center gap-1.5 pl-2.5 transition-colors duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:text-disabled-foreground",
             active
               ? "pr-1.5 hover:bg-card"
               : "pr-2 hover:bg-secondary data-[state=open]:bg-secondary",
