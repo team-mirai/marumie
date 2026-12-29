@@ -47,7 +47,11 @@ export default async function UsersPage() {
 
   return (
     <div>
-      <PageHeader label="Users" title="ユーザー管理" />
+      <PageHeader
+        label="Users"
+        title="ユーザーと権限"
+        description="招待、使える機能（権限）、編集できる議員室・政治団体（担当）"
+      />
       <div className="mb-4">
         <UserInvitations
           invitations={invitations}

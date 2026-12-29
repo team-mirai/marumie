@@ -29,7 +29,7 @@ export default async function PoliticalOrganizationsPage() {
       <PageHeader
         label="Organizations"
         title="政治団体"
-        description="管理者は、担当でなくてもすべての政治団体を編集できます。"
+        description="政治資金の帳簿を持つ政治団体の追加・編集・削除"
         actions={
           <Button asChild>
             <Link href="/political-organizations/new">
@@ -42,7 +42,7 @@ export default async function PoliticalOrganizationsPage() {
       {rows.length === 0 ? (
         <p className="text-muted-foreground">政治団体が登録されていません</p>
       ) : (
-        <TargetTable label="政治団体" rows={rows} />
+        <TargetTable label="政治団体" nameLabel="名称" rows={rows} />
       )}
     </div>
   );

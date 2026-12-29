@@ -1,24 +1,23 @@
 import { SyncImportForbiddenError } from "@/server/contexts/shared/domain/models/sync-import-file";
 
-export const SYNC_IMPORT_UNAVAILABLE_REASON =
-  "この環境では同期用データの取り込みは利用できません（DATA_SYNC_IMPORT_ENABLED が true の非本番環境でのみ利用できます）";
-
 export interface SyncImportEnvironment {
   dataSyncImportEnabled: string | undefined;
   vercelEnv: string | undefined;
 }
 
 // why: Vercel のカスタム環境（staging）の VERCEL_ENV は "preview" になるので、"production" は本番デプロイだけを指す
-export function isSyncImportAllowed({
+export function syncImportUnavailableReason({
   dataSyncImportEnabled,
   vercelEnv,
-}: SyncImportEnvironment): boolean {
-  if (vercelEnv === "production") return false;
-  return dataSyncImportEnabled === "true";
+}: SyncImportEnvironment): string | null {
+  if (vercelEnv === "production")
+    return "本番環境では取り込めません。取り込みは開発・ステージング環境で行います。";
+  if (dataSyncImportEnabled !== "true")
+    return "この環境では取り込めません。取り込みは、DATA_SYNC_IMPORT_ENABLED を true にした開発・ステージング環境で行います。";
+  return null;
 }
 
 export function assertSyncImportAllowed(environment: SyncImportEnvironment): void {
-  if (isSyncImportAllowed(environment)) return;
-
-  throw new SyncImportForbiddenError(SYNC_IMPORT_UNAVAILABLE_REASON);
+  const reason = syncImportUnavailableReason(environment);
+  if (reason !== null) throw new SyncImportForbiddenError(reason);
 }

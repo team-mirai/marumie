@@ -15,7 +15,7 @@ export function OpenTargetButtons({ pick }: { pick: AdminTargetChoice["pick"] })
         <Button variant="outline" size="sm" asChild>
           <Link href={politicianSettingsScreen(pick.politicianId)}>設定</Link>
         </Button>
-        <Button size="sm" asChild>
+        <Button variant="outline" size="sm" asChild>
           <Link href={pick.href}>年度帳簿を作る</Link>
         </Button>
       </>
@@ -30,7 +30,7 @@ export function OpenTargetButtons({ pick }: { pick: AdminTargetChoice["pick"] })
       >
         設定
       </Button>
-      <Button size="sm" disabled={busy} onClick={() => switchTo(pick.key)}>
+      <Button variant="outline" size="sm" disabled={busy} onClick={() => switchTo(pick.key)}>
         帳簿を開く
       </Button>
     </>

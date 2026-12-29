@@ -2,15 +2,28 @@
  * @jest-environment jsdom
  */
 import { fireEvent, render, screen } from "@testing-library/react";
-import { DataSyncTabs } from "@/client/components/data-sync/DataSyncTabs";
+import type { DataSyncView } from "@/client/lib/data-sync-view";
+import { DataSyncKindField, DataSyncTabs } from "@/client/components/data-sync/DataSyncTabs";
 
 const push = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
-function select(name: string) {
+function view(value: DataSyncView) {
+  return (
+    <DataSyncTabs view={value}>
+      <DataSyncKindField />
+    </DataSyncTabs>
+  );
+}
+
+function selectDirection(name: string) {
   const tab = screen.getByRole("tab", { name });
   fireEvent.mouseDown(tab, { button: 0, ctrlKey: false });
   fireEvent.click(tab);
+}
+
+function selectKind(name: string) {
+  fireEvent.click(screen.getByRole("radio", { name }));
 }
 
 beforeEach(() => {
@@ -18,38 +31,46 @@ beforeEach(() => {
 });
 
 describe("DataSyncTabs", () => {
-  it("遷移が終わる前に続けて選んでも、先に選んだタブを残した URL に移る", () => {
-    render(<DataSyncTabs view={{ direction: "export", kind: "research-fund" }} />);
+  it("遷移が終わる前に続けて選んでも、先に選んだものを残した URL に移る", () => {
+    render(view({ direction: "export", kind: "research-fund" }));
 
-    select("取り込み");
-    select("政治資金");
+    selectDirection("取り込み");
+    selectKind("政治資金");
 
     expect(push).toHaveBeenLastCalledWith("/data-sync?direction=import&kind=political-fund");
   });
 
-  it.each([
-    ["取り込み", "書き出し"],
-    ["政治資金", "調査研究費"],
-  ])("遷移が終わる前に「%s」から「%s」に選び直すと、元の表示の URL に移る", (first, original) => {
-    render(<DataSyncTabs view={{ direction: "export", kind: "research-fund" }} />);
+  it("遷移が終わる前に操作を選び直すと、元の表示の URL に移る", () => {
+    render(view({ direction: "export", kind: "research-fund" }));
 
-    select(first);
-    expect(screen.getByRole("tab", { name: first }).getAttribute("aria-selected")).toBe("true");
+    selectDirection("取り込み");
+    expect(screen.getByRole("tab", { name: "取り込み", selected: true })).toBeTruthy();
 
-    select(original);
-    expect(screen.getByRole("tab", { name: original }).getAttribute("aria-selected")).toBe("true");
+    selectDirection("書き出し");
+    expect(screen.getByRole("tab", { name: "書き出し", selected: true })).toBeTruthy();
+    expect(push).toHaveBeenLastCalledWith("/data-sync?direction=export&kind=research-fund");
+  });
+
+  it("遷移が終わる前にデータの種類を選び直すと、元の表示の URL に移る", () => {
+    render(view({ direction: "export", kind: "research-fund" }));
+
+    selectKind("政治資金");
+    expect(screen.getByRole("radio", { name: "政治資金", checked: true })).toBeTruthy();
+
+    selectKind("調査研究費");
+    expect(screen.getByRole("radio", { name: "調査研究費", checked: true })).toBeTruthy();
     expect(push).toHaveBeenLastCalledWith("/data-sync?direction=export&kind=research-fund");
   });
 
   it("戻る操作などで表示が変わったあとは、その表示を基に URL を組み立てる", () => {
     const { rerender } = render(
-      <DataSyncTabs view={{ direction: "export", kind: "research-fund" }} />,
+      view({ direction: "export", kind: "research-fund" }),
     );
 
-    select("取り込み");
-    rerender(<DataSyncTabs view={{ direction: "export", kind: "research-fund" }} />);
-    rerender(<DataSyncTabs view={{ direction: "export", kind: "political-fund" }} />);
-    select("調査研究費");
+    selectDirection("取り込み");
+    rerender(view({ direction: "export", kind: "research-fund" }));
+    rerender(view({ direction: "export", kind: "political-fund" }));
+    selectKind("調査研究費");
 
     expect(push).toHaveBeenLastCalledWith("/data-sync?direction=export&kind=research-fund");
   });

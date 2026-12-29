@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Plus } from "@phosphor-icons/react/dist/ssr";
 import { PageHeader } from "@/client/components/layout/PageHeader";
 import { DeletePoliticianButton } from "@/client/components/politicians/DeletePoliticianButton";
-import { ResearchFundPublicationBadge } from "@/client/components/politicians/ResearchFundPublicationBadge";
+import { ResearchFundPublicationText } from "@/client/components/politicians/ResearchFundPublicationText";
 import { TargetTable } from "@/client/components/targets/TargetTable";
 import { Button } from "@/client/components/ui";
 import { loadAllUsers } from "@/server/contexts/auth/presentation/loaders/load-all-users";
@@ -28,7 +28,7 @@ export default async function PoliticiansPage() {
         choice,
         editorEmails: assignedEditorEmails(choice, users),
         publication: politician && (
-          <ResearchFundPublicationBadge
+          <ResearchFundPublicationText
             isResearchFundPublic={politician.isResearchFundPublic}
             researchFundComingSoonNote={politician.researchFundComingSoonNote}
           />
@@ -42,7 +42,7 @@ export default async function PoliticiansPage() {
       <PageHeader
         label="Offices"
         title="議員室"
-        description="管理者は、担当でなくてもすべての議員室を編集できます。"
+        description="調査研究費の帳簿を持つ議員室の追加・編集・削除"
         actions={
           <Button asChild>
             <Link href="/politicians/new">
@@ -55,7 +55,7 @@ export default async function PoliticiansPage() {
       {rows.length === 0 ? (
         <p className="text-muted-foreground">議員室が登録されていません</p>
       ) : (
-        <TargetTable label="議員室" rows={rows} showPublication />
+        <TargetTable label="議員室" nameLabel="議員" rows={rows} showPublication />
       )}
     </div>
   );

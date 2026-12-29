@@ -2,7 +2,7 @@
 import "client-only";
 
 import { useTransition } from "react";
-import { CircleNotch, DownloadSimple } from "@phosphor-icons/react/dist/ssr";
+import { CircleNotch } from "@phosphor-icons/react/dist/ssr";
 import { toast } from "sonner";
 import { Button } from "@/client/components/ui";
 import { apiClient } from "@/client/lib/api-client";
@@ -37,12 +37,11 @@ export function SyncExportDownloadButton({
   return (
     <Button
       type="button"
-      className="text-[13px] tracking-[0.06em]"
       onClick={handleDownload}
       disabled={isDownloading || politicalOrganizationId === null}
     >
-      {isDownloading ? <CircleNotch className="animate-spin" /> : <DownloadSimple />}
-      {isDownloading ? "書き出し中..." : "同期用JSONをダウンロード"}
+      {isDownloading && <CircleNotch className="animate-spin" />}
+      {isDownloading ? "書き出し中..." : "JSONを書き出す"}
     </Button>
   );
 }

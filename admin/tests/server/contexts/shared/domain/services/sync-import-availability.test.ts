@@ -1,37 +1,31 @@
 import { SyncImportForbiddenError } from "@/server/contexts/shared/domain/models/sync-import-file";
 import {
   assertSyncImportAllowed,
-  isSyncImportAllowed,
+  syncImportUnavailableReason,
 } from "@/server/contexts/shared/domain/services/sync-import-availability";
 
-describe("isSyncImportAllowed", () => {
-  it("フラグが無ければ拒否する（デフォルト拒否）", () => {
-    expect(isSyncImportAllowed({ dataSyncImportEnabled: undefined, vercelEnv: "preview" })).toBe(
-      false,
-    );
+describe("syncImportUnavailableReason", () => {
+  it("本番ではフラグがあっても、本番だから使えないことと使える環境を返す", () => {
+    expect(
+      syncImportUnavailableReason({ dataSyncImportEnabled: "true", vercelEnv: "production" }),
+    ).toBe("本番環境では取り込めません。取り込みは開発・ステージング環境で行います。");
   });
 
-  it("本番ではフラグがあっても拒否する", () => {
-    expect(isSyncImportAllowed({ dataSyncImportEnabled: "true", vercelEnv: "production" })).toBe(
-      false,
-    );
-  });
-
-  it("フラグがあり、かつ非本番なら許可する", () => {
-    expect(isSyncImportAllowed({ dataSyncImportEnabled: "true", vercelEnv: "preview" })).toBe(true);
-  });
-
-  it("フラグは文字列 true 以外を許可しない", () => {
-    for (const value of ["TRUE", "1", "yes", ""]) {
-      expect(isSyncImportAllowed({ dataSyncImportEnabled: value, vercelEnv: "preview" })).toBe(
-        false,
+  it.each([undefined, "TRUE", "1", "yes", ""])(
+    "本番以外でもフラグが文字列 true でなければ（%p）、必要な設定と使える環境を返す",
+    (dataSyncImportEnabled) => {
+      expect(syncImportUnavailableReason({ dataSyncImportEnabled, vercelEnv: "preview" })).toBe(
+        "この環境では取り込めません。取り込みは、DATA_SYNC_IMPORT_ENABLED を true にした開発・ステージング環境で行います。",
       );
-    }
-  });
+    },
+  );
 
-  it("VERCEL_ENV が無いローカルでもフラグがあれば許可する", () => {
-    expect(isSyncImportAllowed({ dataSyncImportEnabled: "true", vercelEnv: undefined })).toBe(true);
-  });
+  it.each(["preview", undefined])(
+    "フラグがあり、かつ本番でなければ（VERCEL_ENV: %p）理由は無い",
+    (vercelEnv) => {
+      expect(syncImportUnavailableReason({ dataSyncImportEnabled: "true", vercelEnv })).toBeNull();
+    },
+  );
 });
 
 describe("assertSyncImportAllowed", () => {
