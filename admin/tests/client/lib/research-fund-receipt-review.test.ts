@@ -2,6 +2,7 @@ import {
   isCreatingAnyReceipt,
   lastReviewedEntryId,
   nextUnconfirmedIndex,
+  planReceiptPages,
   startReceiptReview,
   summarizeReceiptReview,
 } from "@/client/lib/research-fund-receipt-review";
@@ -83,4 +84,57 @@ test("閉じたときは最後に見ていた領収書の行を選び、一覧�
   expect(lastReviewedEntryId({ ...session, index: 1 }, rows)).toBe("e3");
   expect(lastReviewedEntryId({ ...session, entryId: "e5" }, rows)).toBe("e1");
   expect(lastReviewedEntryId(session, [rows[2]])).toBeNull();
+});
+
+describe("先に読み込む画像", () => {
+  const target = { politicianId: "p1", bookId: "12" };
+  const documentIds = ["a", "b", "c", "d"];
+  const done = masking("succeeded");
+  const maskings = { a: done, b: done, c: done, d: done };
+  const brief = (urls: readonly string[]) =>
+    urls.map((url) => {
+      const { pathname, searchParams } = new URL(url, "http://localhost");
+      const [, id, page] = pathname.match(/documents\/(.+)\/pages\/(.+)/) ?? [];
+      return `${id}${page}:${searchParams.get("version")}:${searchParams.get("image")}`;
+    });
+
+  test("次の 2 枚の原本と公開領収書の 1 ページ目を読み、いまと前の領収書の 1 ページ目を残す", () => {
+    const plan = planReceiptPages({ documentIds, index: 1 }, maskings, target, { page: 1, pageCount: 1 });
+    expect(brief(plan.visible)).toEqual(["b1:original:v1", "b1:masked:v1"]);
+    expect(brief(plan.upcoming)).toEqual([
+      "c1:original:v1",
+      "c1:masked:v1",
+      "d1:original:v1",
+      "d1:masked:v1",
+    ]);
+    expect(brief(plan.kept)).toEqual(["a1:original:v1", "a1:masked:v1", "b1:original:v1", "b1:masked:v1"]);
+  });
+
+  test("複数ページの書類では、次の領収書より先に次のページを読む", () => {
+    const at = (page: number) =>
+      brief(planReceiptPages({ documentIds, index: 2 }, maskings, target, { page, pageCount: 3 }).upcoming);
+    expect(at(2)).toEqual(["c3:original:v1", "c3:masked:v1", "d1:original:v1", "d1:masked:v1"]);
+    expect(at(3)).toEqual(["d1:original:v1", "d1:masked:v1"]);
+  });
+
+  test("公開領収書がまだ無ければ原本だけを読み、作成を頼んでいなければ何も読まない", () => {
+    const plan = planReceiptPages(
+      { documentIds, index: 0 },
+      { a: done, b: masking("running") },
+      target,
+      { page: 1, pageCount: 1 },
+    );
+    expect(brief(plan.upcoming)).toEqual(["b1:original:v1"]);
+  });
+
+  test("公開領収書が変わると、別の画像として読む", () => {
+    const plan = planReceiptPages(
+      { documentIds, index: 0 },
+      { ...maskings, b: { ...done, imageVersion: "v2" } },
+      target,
+      { page: 1, pageCount: 1 },
+    );
+    expect(brief(plan.upcoming)).toContain("b1:masked:v2");
+    expect(brief(plan.upcoming)).not.toContain("b1:masked:v1");
+  });
 });

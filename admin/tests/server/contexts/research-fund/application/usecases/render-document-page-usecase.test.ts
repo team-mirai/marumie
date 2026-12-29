@@ -8,7 +8,7 @@ const images = { storageKey: "original", mime: "image/png", maskedKey: "masked" 
 const repository = { findImages: jest.fn() } as unknown as jest.Mocked<DocumentMaskingRepository>;
 const storage = { download: jest.fn() } as unknown as jest.Mocked<DocumentStorage>;
 const document = { pageCount: 2, renderPage: jest.fn(), readEmbeddedText: jest.fn(), close: jest.fn() };
-const codec = { open: jest.fn(), shrink: jest.fn(), toJpeg: jest.fn() } as unknown as jest.Mocked<DocumentRasterCodec>;
+const codec = { open: jest.fn(), toJpeg: jest.fn() } as unknown as jest.Mocked<DocumentRasterCodec>;
 const usecase = new RenderDocumentPageUsecase(repository, storage, codec);
 const bytes = new Uint8Array([1]);
 const jpeg = new Uint8Array([2]);
@@ -39,7 +39,7 @@ it.each([
   });
   expect(storage.download).toHaveBeenCalledWith(key);
   expect(codec.open).toHaveBeenCalledWith({ bytes, mime });
-  expect(document.renderPage).toHaveBeenCalledWith(1);
+  expect(document.renderPage).toHaveBeenCalledWith(1, 2000);
   expect(document.close).toHaveBeenCalledTimes(1);
 });
 
@@ -74,11 +74,12 @@ it("公開領収書がまだ無ければ返さない", async () => {
 it.each([
   [false, 2000],
   [true, 320],
-])("縮小画像の指定（%p）に応じた大きさ（長辺 %i）にする", async (thumbnail, maxEdge) => {
+])("縮小画像の指定（%p）に応じた大きさ（長辺 %i）で最初から描く", async (thumbnail, maxEdge) => {
   const page = { width: 1, height: 1, rgba: new Uint8Array(4) };
   document.renderPage.mockResolvedValue(page);
 
   await usecase.execute({ ...input, version: "masked", thumbnail });
 
-  expect(codec.shrink).toHaveBeenCalledWith(page, maxEdge);
+  expect(document.renderPage).toHaveBeenCalledWith(1, maxEdge);
+  expect(codec.toJpeg).toHaveBeenCalledWith(page);
 });

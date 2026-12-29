@@ -1,5 +1,12 @@
 "use client";
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowSquareOut,
@@ -12,8 +19,9 @@ import {
 import { Button } from "@/client/components/ui";
 import {
   cn,
-  type ResearchFundDocumentVersion,
-  researchFundDocumentPageUrl,
+  type DocumentPageCache,
+  type DocumentPageImage,
+  type ReceiptPagePlan,
   researchFundDocumentUrl,
 } from "@/client/lib";
 import type { DocumentMasking } from "@/server/contexts/research-fund/domain/models/document-masking";
@@ -28,76 +36,22 @@ import {
 
 const ENLARGED_ZOOM = 2;
 
-type PageImage =
-  | { status: "loading" }
-  | { status: "ready"; src: string; displayed: boolean }
-  | { status: "error"; message: string };
+const DOCUMENT_MISSING: DocumentPageImage = { status: "error", message: "書類が見つかりません" };
 
-const DOCUMENT_MISSING: PageImage = { status: "error", message: "書類が見つかりません" };
-
-type LoadedPage = { url: string; attempt: number; image: PageImage; pageCount: number };
-
-function useDocumentPage(url: string | null) {
-  const [loaded, setLoaded] = useState<LoadedPage | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    if (url === null) return;
-    const controller = new AbortController();
-    let src: string | null = null;
-    async function load(target: string) {
-      const fail = (message: string) =>
-        setLoaded((old) => ({
-          url: target,
-          attempt,
-          image: { status: "error", message },
-          pageCount: old?.pageCount ?? 0,
-        }));
-      try {
-        const response = await fetch(target, { signal: controller.signal });
-        if (!response.ok) {
-          const message = await response.text();
-          if (!controller.signal.aborted) fail(message);
-          return;
-        }
-        const blob = await response.blob();
-        if (controller.signal.aborted) return;
-        src = URL.createObjectURL(blob);
-        setLoaded({
-          url: target,
-          attempt,
-          image: { status: "ready", src, displayed: false },
-          pageCount: Number(response.headers.get("X-Page-Count")) || 1,
-        });
-      } catch {
-        if (!controller.signal.aborted) fail("書類を読み込めませんでした");
-      }
-    }
-    void load(url);
-    return () => {
-      controller.abort();
-      if (src === null) return;
-      const revoked = src;
-      URL.revokeObjectURL(revoked);
-      setLoaded((old) =>
-        old?.image.status === "ready" && old.image.src === revoked
-          ? { ...old, image: { status: "loading" } }
-          : old,
-      );
-    };
-  }, [url, attempt]);
-  const current = loaded !== null && loaded.url === url && loaded.attempt === attempt;
-  const image: PageImage = current ? loaded.image : { status: "loading" };
-  const settle = (src: string, next: PageImage) =>
-    setLoaded((old) =>
-      old?.image.status === "ready" && old.image.src === src ? { ...old, image: next } : old,
-    );
+function useDocumentPage(cache: DocumentPageCache, url: string | null) {
+  const image = useSyncExternalStore(cache.subscribe, () => cache.read(url));
+  const [displayedSrc, setDisplayedSrc] = useState<string | null>(null);
   return {
     image,
-    onDisplayed: (src: string) => settle(src, { status: "ready", src, displayed: true }),
-    onBroken: (src: string) =>
-      settle(src, { status: "error", message: "書類の画像を表示できませんでした" }),
-    pageCount: loaded?.pageCount ?? 0,
-    retry: () => setAttempt((value) => value + 1),
+    displayed: image.status === "ready" && image.src === displayedSrc,
+    pageCount: image.status === "ready" ? image.pageCount : 0,
+    onDisplayed: setDisplayedSrc,
+    onBroken: () => {
+      if (url !== null) cache.markBroken(url);
+    },
+    retry: () => {
+      if (url !== null) cache.reload(url);
+    },
   };
 }
 
@@ -105,7 +59,10 @@ export function ReceiptComparison({
   target,
   documentId,
   masking,
+  cache,
+  plan,
   page,
+  pageCount: knownPageCount,
   onPageChange,
   onPageCount,
   heading,
@@ -118,7 +75,10 @@ export function ReceiptComparison({
   target: { politicianId: string; bookId: string };
   documentId: string;
   masking: DocumentMasking | undefined;
+  cache: DocumentPageCache;
+  plan: ReceiptPagePlan;
   page: number;
+  pageCount: number;
   onPageChange: (page: number) => void;
   onPageCount: (pageCount: number) => void;
   heading: ReactNode;
@@ -134,20 +94,17 @@ export function ReceiptComparison({
   const maskedRef = useRef<HTMLElement>(null);
   const following = useRef<HTMLElement | null>(null);
   const maskedAvailable = unavailable === null;
-  const urlOf = (version: ResearchFundDocumentVersion) =>
-    masking === undefined
-      ? null
-      : researchFundDocumentPageUrl(target, documentId, {
-          version,
-          imageVersion: masking.imageVersion,
-          page,
-        });
-  const original = useDocumentPage(urlOf("original"));
-  const masked = useDocumentPage(maskedAvailable ? urlOf("masked") : null);
-  const pageCount = Math.max(original.pageCount, masked.pageCount);
-  const sawLastPage =
-    isDisplayed(original.image) && isDisplayed(masked.image) && page === pageCount;
+  const original = useDocumentPage(cache, plan.original);
+  const masked = useDocumentPage(cache, plan.masked);
+  const pageCount = Math.max(knownPageCount, original.pageCount, masked.pageCount);
+  const sawLastPage = original.displayed && masked.displayed && page === pageCount;
+  const allDisplayed =
+    (plan.original === null || original.displayed) && (plan.masked === null || masked.displayed);
   const regions = maskedAvailable ? (masking?.regions ?? null) : null;
+
+  useEffect(() => {
+    cache.request(plan, allDisplayed);
+  }, [cache, plan, allDisplayed]);
 
   useEffect(() => {
     onPageCount(pageCount);
@@ -214,6 +171,7 @@ export function ReceiptComparison({
       {notice}
       <div className="grid min-h-0 flex-1 grid-cols-2 grid-rows-[minmax(0,1fr)] gap-3 px-5 pb-3">
         <ComparisonPane
+          key={`original:${page}`}
           label="原本"
           href={researchFundDocumentUrl(target, documentId)}
           scrollRef={originalRef}
@@ -231,6 +189,7 @@ export function ReceiptComparison({
           />
         </ComparisonPane>
         <ComparisonPane
+          key={`masked:${page}`}
           label="公開領収書"
           note={maskedNote}
           published={maskedAvailable}
@@ -280,10 +239,6 @@ function PageButton({
       {children}
     </button>
   );
-}
-
-function isDisplayed(image: PageImage): boolean {
-  return image.status === "ready" && image.displayed;
 }
 
 function scaled(position: number, max: number, otherMax: number): number {
@@ -366,12 +321,12 @@ function PageView({
   onRetry,
 }: {
   label: string;
-  image: PageImage;
+  image: DocumentPageImage;
   zoom: number;
   regions: readonly DocumentMaskingRegion[];
   changes: readonly MaskingRevisionChange[];
   onDisplayed: (src: string) => void;
-  onBroken: (src: string) => void;
+  onBroken: () => void;
   onRetry: () => void;
 }) {
   const router = useRouter();
@@ -410,7 +365,7 @@ function PageView({
           alt={label}
           className="block w-full"
           onLoad={() => onDisplayed(image.src)}
-          onError={() => onBroken(image.src)}
+          onError={onBroken}
         />
         {regions.map((region, index) => (
           <span

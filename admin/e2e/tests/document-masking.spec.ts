@@ -214,6 +214,65 @@ test.describe("原本と公開領収書を見比べて確認する（#2326）", 
     await expect(confirm).toBeEnabled();
   });
 
+  test("次の領収書と次のページの画像は移る前に読み込まれ、移っても戻っても読み直さない（#2372）", async ({ page }) => {
+    await stubPageImages(page, 1);
+    await openLedger(page);
+    await resetToUnconfirmed(page, "イヤホン代");
+    await resetToUnconfirmed(page, "ボネクタ利用料");
+    await openFilter(page, "公開領収書");
+    await filterOption(page, /^未確認/).click();
+    await closeFilter(page);
+
+    const requested: string[] = [];
+    await page.route(PAGE_IMAGES, async (route) => {
+      const url = route.request().url();
+      if (!url.includes("size=thumbnail")) requested.push(url);
+      await route.fulfill({
+        contentType: "image/svg+xml",
+        headers: { "X-Page-Count": "2" },
+        body: TALL_IMAGE,
+      });
+    });
+    const documentsOf = (pageNumber: number) => [
+      ...new Set(
+        requested
+          .filter((url) => url.includes(`/pages/${pageNumber}?`))
+          .map((url) => url.match(/documents\/([^/]+)\//)?.[1]),
+      ),
+    ];
+    const requestsOf = (id: string | undefined, pageNumber: number) =>
+      requested.filter((url) => url.includes(`/documents/${id}/pages/${pageNumber}?`)).length;
+
+    await page.getByRole("button", { name: /^公開領収書 未確認/ }).first().click();
+    const dialog = viewer(page);
+    const images = dialog.getByRole("img", { name: /^(原本|公開領収書)$/ });
+    await expect(dialog.getByText("1 / 2", { exact: true })).toBeVisible();
+    await expect.poll(() => requested.length).toBe(6);
+    const [current, next] = documentsOf(1);
+    expect(requestsOf(current, 1)).toBe(2);
+    expect(requestsOf(current, 2)).toBe(2);
+    expect(requestsOf(next, 1)).toBe(2);
+    await expect(dialog.getByRole("button", { name: /^確認済みに/ })).toHaveCount(0);
+
+    await dialog.getByRole("button", { name: "次のページへ", exact: true }).click();
+    await expect(dialog.getByText("2 / 2 ページ")).toBeVisible();
+    await expect(images).toHaveCount(2);
+    await expect(dialog.getByRole("button", { name: /^確認済みに/ })).toBeEnabled();
+
+    await dialog.getByRole("button", { name: "次の領収書" }).click();
+    await expect(dialog.getByText("2 / 2", { exact: true })).toBeVisible();
+    await expect(images).toHaveCount(2);
+    await expect(dialog.getByRole("button", { name: /^確認済みに/ })).toHaveCount(0);
+    await expect.poll(() => requestsOf(next, 2)).toBe(2);
+
+    await dialog.getByRole("button", { name: "前の領収書" }).click();
+    await expect(dialog.getByText("1 / 2", { exact: true })).toBeVisible();
+    await expect(images).toHaveCount(2);
+    await expect(dialog.getByText("1 / 2 ページ")).toBeVisible();
+    expect(requested).toHaveLength(8);
+    expect(new Set(requested).size).toBe(8);
+  });
+
   test("画像を表示できないうちは確認済みにできず、読み直すと確認済みにできる", async ({ page }) => {
     await stubPageImages(page, 1);
     await openLedger(page);

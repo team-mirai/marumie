@@ -45,14 +45,19 @@ export {
   researchFundDocumentPageUrl,
   researchFundDocumentUrl,
 } from "@/client/lib/research-fund-document-url";
-export type { ResearchFundDocumentVersion } from "@/client/lib/research-fund-document-url";
+export type { DocumentPageImage } from "@/client/lib/research-fund-document-page-cache";
+export { DocumentPageCache } from "@/client/lib/research-fund-document-page-cache";
 export { MASKING_REVIEW_STATE_LABELS } from "@/client/lib/masking-review-state-label";
 export {
   isCreatingAnyReceipt,
   lastReviewedEntryId,
   nextUnconfirmedIndex,
+  planReceiptPages,
   startReceiptReview,
   summarizeReceiptReview,
 } from "@/client/lib/research-fund-receipt-review";
-export type { ReceiptReviewSession } from "@/client/lib/research-fund-receipt-review";
+export type {
+  ReceiptPagePlan,
+  ReceiptReviewSession,
+} from "@/client/lib/research-fund-receipt-review";
 export { assignedNames, toggleAssignment } from "@/client/lib/assignment-selection";

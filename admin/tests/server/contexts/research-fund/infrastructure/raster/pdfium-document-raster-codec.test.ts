@@ -45,6 +45,19 @@ async function readPdf(bytes: Uint8Array): Promise<{ pageCount: number; texts: s
   return { pageCount, texts };
 }
 
+function redBox({ width, height, rgba }: RasterImage): number[] {
+  let [left, top, right, bottom] = [width, height, 0, 0];
+  for (let y = 0; y < height; y += 1)
+    for (let x = 0; x < width; x += 1) {
+      if (rgba[(y * width + x) * 4 + 1] > 128) continue;
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x + 1);
+      bottom = Math.max(bottom, y + 1);
+    }
+  return [left / width, top / height, right / width, bottom / height];
+}
+
 describe("PdfiumDocumentRasterCodec", () => {
   it("PDF は開いた時点でページ数が分かる", async () => {
     const bytes = new Uint8Array(await readFile(join(DATA_DIR, "masking-dummy-receipts.pdf")));
@@ -122,6 +135,59 @@ describe("PdfiumDocumentRasterCodec", () => {
     const [page] = await renderAll(new Uint8Array(PNG.sync.write(png)), "image/png");
 
     expect([...page.rgba]).toEqual([255, 255, 255, 255, 0, 0, 0, 255]);
+  });
+
+  describe("大きさを指定した描画", () => {
+    it.each([
+      ["縦長", [595, 842], 0],
+      ["横長", [842, 595], 0],
+      ["90 度回転", [595, 842], 90],
+      ["270 度回転", [595, 842], 270],
+    ] as const)("%s の PDF を指定の長辺で描いても、向き・縦横比と中身の位置は変わらない", async (_, size, angle) => {
+      const source = await PDFDocument.create();
+      const page = source.addPage([...size]);
+      page.drawRectangle({ x: 100, y: 500, width: 80, height: 40, color: rgb(1, 0, 0) });
+      page.setRotation(degrees(angle));
+      const document = await codec.open({ bytes: await source.save(), mime: "application/pdf" });
+      const full = await document.renderPage(0);
+      const view = await document.renderPage(0, 2000);
+      const thumbnail = await document.renderPage(0, 320);
+      document.close();
+
+      expect(Math.max(full.width, full.height)).toBeGreaterThan(3400);
+      const expected = redBox(full);
+      for (const [image, maxEdge] of [[view, 2000], [thumbnail, 320]] as const) {
+        const longEdge = Math.max(image.width, image.height);
+        expect(longEdge).toBeLessThanOrEqual(maxEdge);
+        expect(longEdge).toBeGreaterThan(maxEdge - 5);
+        expect(image.width > image.height).toBe(full.width > full.height);
+        expect(Math.abs(image.width / image.height - full.width / full.height)).toBeLessThan(0.01);
+        redBox(image).forEach((edge, i) => {
+          expect(Math.abs(edge - expected[i])).toBeLessThan(2 / Math.min(image.width, image.height));
+        });
+      }
+    });
+
+    it("小さい PDF は 300dpi より大きくしない", async () => {
+      const source = await PDFDocument.create();
+      source.addPage([72, 72]);
+      const document = await codec.open({ bytes: await source.save(), mime: "application/pdf" });
+      const image = await document.renderPage(0, 2000);
+      document.close();
+      expect(image.width).toBe(300);
+    });
+
+    it.each(["image/jpeg", "image/png"] as const)("%s は縦横比を保って指定の長辺に縮める", async (mime) => {
+      const { PNG } = await import("pngjs");
+      const image = solid(400, 200, [200, 50, 50]);
+      const png = new PNG({ width: 400, height: 200 });
+      png.data.set(image.rgba);
+      const bytes = mime === "image/png" ? new Uint8Array(PNG.sync.write(png)) : codec.toJpeg(image);
+      const document = await codec.open({ bytes, mime });
+      const { width, height } = await document.renderPage(0, 320);
+      document.close();
+      expect({ width, height }).toEqual({ width: 320, height: 160 });
+    });
   });
 
   describe("readEmbeddedText", () => {
