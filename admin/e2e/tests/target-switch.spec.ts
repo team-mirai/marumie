@@ -34,10 +34,10 @@ test("対象は議員室と政治団体に分かれて 1 回ずつ出て、名�
     organizations.getByRole("button", { name: ORGANIZATION, exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
 
-  await list.getByLabel("対象を名前で検索").fill("サンプル太郎");
+  await list.getByLabel("議員室・政治団体を検索").fill("サンプル太郎");
   await expect(offices.getByRole("button", { name: POLITICIAN, exact: true })).toBeVisible();
   await expect(organizations).toHaveCount(0);
-  await list.getByLabel("対象を名前で検索").fill("該当しない名前");
+  await list.getByLabel("議員室・政治団体を検索").fill("該当しない名前");
   await expect(list.getByText("一致する対象がありません")).toBeVisible();
 });
 
@@ -172,7 +172,7 @@ test("折りたたんだサイドバーでも、キーボードだけで開く�
 
   await targetSwitcher(page).focus();
   await page.keyboard.press("Enter");
-  await expect(list.getByLabel("対象を名前で検索")).toBeFocused();
+  await expect(list.getByLabel("議員室・政治団体を検索")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(list).toBeHidden();
   await expect(targetSwitcher(page)).toBeFocused();
@@ -187,7 +187,7 @@ test("折りたたんだサイドバーでも、キーボードだけで開く�
 
   await targetSwitcher(page).focus();
   await page.keyboard.press("Enter");
-  await expect(list.getByLabel("対象を名前で検索")).toBeFocused();
+  await expect(list.getByLabel("議員室・政治団体を検索")).toBeFocused();
   await page.keyboard.type(OTHER_ORGANIZATION);
   await expect(list.getByRole("button")).toHaveCount(1);
   await page.keyboard.press("ArrowDown");

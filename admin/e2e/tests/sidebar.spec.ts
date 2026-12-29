@@ -22,6 +22,24 @@ test.describe("サイドバー", () => {
 		await expect(sidebar.getByRole("button", { name: "ログアウト" })).toBeVisible();
 	});
 
+	test("画面が低くても、切り替え欄と下部は動かず、メニューだけがスクロールする", async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 480 });
+		const sidebar = page.getByRole("complementary");
+		const switcher = sidebar.getByRole("region", { name: "現在の対象" });
+		const logout = sidebar.getByRole("button", { name: "ログアウト" });
+		const lastLink = sidebar.getByRole("navigation").getByRole("link").last();
+		const switcherBox = await switcher.boundingBox();
+		const logoutBox = await logout.boundingBox();
+
+		await expect(logout).toBeInViewport({ ratio: 1 });
+		await expect(lastLink).not.toBeInViewport();
+		await lastLink.scrollIntoViewIfNeeded();
+		await expect(lastLink).toBeInViewport({ ratio: 1 });
+		expect(await switcher.boundingBox()).toEqual(switcherBox);
+		expect(await logout.boundingBox()).toEqual(logoutBox);
+		expect(await sidebar.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+	});
+
 	test("折りたたみボタンでアイコンレールと展開表示を切り替えられる", async ({ page }) => {
 		const sidebar = page.getByRole("complementary");
 		const transactionsLink = sidebar.getByRole("link", { name: "取引一覧" });
@@ -33,6 +51,7 @@ test.describe("サイドバー", () => {
 		await expect(sidebar).toHaveAttribute("data-collapsed", "true");
 		await expect(sidebar.getByText("ADMIN CONSOLE")).toBeHidden();
 		await expect(sidebar.getByText("データ取り込み")).toBeHidden();
+		await expect(sidebar.getByRole("button", { name: "ログアウト" })).toBeVisible();
 		await expect(transactionsLink).toBeVisible();
 		await expect(transactionsLink).toHaveAttribute("href", "/transactions");
 

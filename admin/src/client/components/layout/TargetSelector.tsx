@@ -3,7 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react";
-import { ArrowsLeftRight, CaretDown, Check } from "@phosphor-icons/react/dist/ssr";
+import type { Icon } from "@phosphor-icons/react";
+import {
+  ArrowsLeftRight,
+  Bank,
+  CaretDown,
+  CaretUpDown,
+  Check,
+  MagnifyingGlass,
+  User,
+} from "@phosphor-icons/react/dist/ssr";
 import { toast } from "sonner";
 import {
   Button,
@@ -17,7 +26,10 @@ import {
   PopoverTrigger,
 } from "@/client/components/ui";
 import { cn } from "@/client/lib";
-import { filterAdminTargetChoiceGroups } from "@/client/lib/admin-target-search";
+import {
+  adminTargetSearchLabel,
+  filterAdminTargetChoiceGroups,
+} from "@/client/lib/admin-target-search";
 import { sameOriginUrl } from "@/client/lib/same-origin-url";
 import { confirmLeavingUnsavedChanges, forgetUnsavedChanges } from "@/client/lib/unsaved-changes";
 import { useAdminTarget } from "@/client/components/layout/AdminTargetProvider";
@@ -30,8 +42,16 @@ const KIND_LABELS: Record<AdminTargetChoice["kind"], string> = {
   "political-organization": "政治資金・政治団体",
 };
 
+const KIND_ICONS: Record<AdminTargetChoice["kind"], Icon> = {
+  "research-fund": User,
+  "political-organization": Bank,
+};
+
+const SWITCHER_ROW_CLASS_NAME =
+  "flex w-full cursor-pointer items-center gap-2 px-3 text-left outline-none transition-colors duration-150 ease-out first:rounded-t-lg last:rounded-b-lg hover:bg-card/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:text-disabled-foreground";
+
 const OPTION_CLASS_NAME =
-  "flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] outline-none transition-colors duration-150 ease-out hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:text-disabled-foreground";
+  "flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] outline-none transition-colors duration-150 ease-out hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:text-disabled-foreground";
 
 export function useSwitchTarget() {
   const { currentTarget, syncKey } = useAdminTarget();
@@ -85,13 +105,15 @@ function TargetOption({
   const { currentChoice } = useAdminTarget();
   const { pick } = choice;
   const current = choice.id === currentChoice?.id;
+  const KindIcon = KIND_ICONS[choice.kind];
   const label = (
-    <span className="min-w-0 flex-1">
-      <span className="block break-words">{choice.name}</span>
-      {showKind && (
-        <span className="block text-[10px] text-muted-foreground">{KIND_LABELS[choice.kind]}</span>
-      )}
-    </span>
+    <>
+      <KindIcon className="size-4 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 flex-1 truncate" title={choice.name}>
+        {choice.name}
+        {showKind && <span className="sr-only"> {KIND_LABELS[choice.kind]}</span>}
+      </span>
+    </>
   );
   if (pick.type === "create-book")
     return (
@@ -105,7 +127,7 @@ function TargetOption({
         }}
       >
         {label}
-        <span className="shrink-0 text-[10px] text-muted-foreground">年度帳簿なし</span>
+        <span className="shrink-0 text-[11px] text-muted-foreground">年度帳簿なし</span>
       </Link>
     );
   return (
@@ -118,7 +140,7 @@ function TargetOption({
       onClick={() => (current ? onLeave() : onSelect(pick.key))}
     >
       {label}
-      {current && <Check className="shrink-0" aria-hidden="true" />}
+      {current && <Check className="size-4 shrink-0" aria-hidden="true" />}
     </button>
   );
 }
@@ -137,6 +159,7 @@ function TargetListPopover({
   const contentRef = useRef<HTMLDivElement>(null);
   const headingId = useId();
   const groups = filterAdminTargetChoiceGroups(choiceGroups, query);
+  const searchLabel = adminTargetSearchLabel(choiceGroups);
 
   function onOpenChange(next: boolean) {
     if (busy) return;
@@ -162,21 +185,32 @@ function TargetListPopover({
         ref={contentRef}
         side={side}
         aria-label="対象を選ぶ"
-        className="space-y-3"
+        className="w-[300px] p-2 shadow-lg"
         onKeyDown={moveFocus}
       >
-        <Input
-          type="search"
-          value={query}
-          aria-label="対象を名前で検索"
-          placeholder="名前で検索"
-          onChange={(event) => setQuery(event.target.value)}
-        />
+        <div className="relative mb-1.5">
+          <MagnifyingGlass
+            className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Input
+            type="search"
+            value={query}
+            aria-label={searchLabel}
+            placeholder={searchLabel}
+            className="h-8 pl-8 text-xs md:text-xs"
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
         {groups.map((group, index) => (
-          <section key={group.title} aria-labelledby={`${headingId}-${index}`}>
+          <section
+            key={group.title}
+            aria-labelledby={`${headingId}-${index}`}
+            className="relative py-1"
+          >
             <h2
               id={`${headingId}-${index}`}
-              className="mb-1 px-2.5 text-[11px] font-bold text-muted-foreground"
+              className="px-2 pb-1 text-[11px] font-semibold text-muted-foreground"
             >
               {group.title}
             </h2>
@@ -193,7 +227,7 @@ function TargetListPopover({
           </section>
         ))}
         {groups.length === 0 && (
-          <p className="px-2.5 text-xs text-muted-foreground">
+          <p className="px-2 py-1.5 text-xs text-muted-foreground">
             {choiceGroups.length === 0 ? "選べる対象がありません" : "一致する対象がありません"}
           </p>
         )}
@@ -213,27 +247,44 @@ function YearMenu({
 }) {
   const { currentTarget } = useAdminTarget();
   const { busy, switchTo } = useSwitchTarget();
+  const label = `現在の年度を切り替え：${currentYear}年度`;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={busy}
-          aria-label={`現在の年度を切り替え：${currentYear}年度`}
-          className={cn("w-full", collapsed ? "px-0 text-[11px]" : "justify-between")}
-        >
-          <span>
+        {collapsed ? (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            aria-label={label}
+            className="w-full px-0 text-[11px]"
+          >
             <span className="font-latin">{currentYear}</span>
-            {!collapsed && "年度"}
-          </span>
-          {!collapsed && <CaretDown className="shrink-0" aria-hidden="true" />}
-        </Button>
+          </Button>
+        ) : (
+          <button
+            type="button"
+            disabled={busy}
+            aria-label={label}
+            className={cn(
+              SWITCHER_ROW_CLASS_NAME,
+              "border-t border-ring/50 py-1.5 text-xs font-bold",
+            )}
+          >
+            <span className="flex-1">
+              <span className="font-latin">{currentYear}</span>年度
+            </span>
+            <CaretDown className="size-3 shrink-0" aria-hidden="true" />
+          </button>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
         side={collapsed ? "right" : "bottom"}
-        className="max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto"
+        className={cn(
+          "max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto p-2 shadow-lg",
+          !collapsed && "w-(--radix-dropdown-menu-trigger-width)",
+        )}
       >
         {choice.years.map(({ year, key }) => {
           const current = key === currentTarget?.key;
@@ -242,7 +293,10 @@ function YearMenu({
               key={key}
               role="menuitemradio"
               aria-checked={current}
-              className={cn(current && "bg-accent text-accent-foreground")}
+              className={cn(
+                "px-2 text-[13px]",
+                current ? "bg-accent text-accent-foreground" : "font-normal",
+              )}
               onSelect={() => {
                 if (!current) switchTo(key);
               }}
@@ -250,7 +304,7 @@ function YearMenu({
               <span className="flex-1">
                 <span className="font-latin">{year}</span>年度
               </span>
-              {current && <Check className="shrink-0" aria-hidden="true" />}
+              {current && <Check className="size-4 shrink-0" aria-hidden="true" />}
             </DropdownMenuItem>
           );
         })}
@@ -274,48 +328,56 @@ export function TargetSelector({ collapsed }: { collapsed: boolean }) {
   const readOnly = currentChoice !== null && !currentChoice.writable;
   const current = currentTarget ?? currentChoice;
   const name = current?.name ?? "対象を選択してください";
+  const label = `現在の対象を切り替え：${name}${readOnly ? "（閲覧のみ）" : ""}`;
+  const yearMenu = currentChoice && currentTarget && (
+    <YearMenu choice={currentChoice} currentYear={currentTarget.year} collapsed={collapsed} />
+  );
+
+  if (collapsed)
+    return (
+      <section
+        aria-label="現在の対象"
+        className="mb-5 shrink-0 space-y-2 rounded-lg border border-ring bg-accent p-1 text-accent-foreground"
+      >
+        {readOnly && <p className="text-center text-[8px] font-bold whitespace-nowrap">閲覧のみ</p>}
+        <TargetListPopover side="right">
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={label}
+            title={name}
+            className="w-full px-0"
+          >
+            <ArrowsLeftRight aria-hidden="true" />
+          </Button>
+        </TargetListPopover>
+        {yearMenu}
+      </section>
+    );
+
   return (
     <section
       aria-label="現在の対象"
-      className={cn(
-        "mb-5 shrink-0 space-y-2 rounded-lg border border-ring bg-accent text-accent-foreground",
-        collapsed ? "p-1" : "p-3",
-      )}
+      className="mb-5 shrink-0 rounded-lg border border-ring bg-accent text-accent-foreground"
     >
-      {!collapsed && (
-        <div className="flex items-center justify-between gap-2 text-[10px]">
-          <span>{current ? KIND_LABELS[current.kind] : "現在の対象"}</span>
-          {readOnly && (
-            <span className="shrink-0 rounded-full border border-ring bg-card px-2 py-0.5 font-bold">
-              閲覧のみ
-            </span>
-          )}
-        </div>
-      )}
-      {collapsed && readOnly && (
-        <p className="text-center text-[8px] font-bold whitespace-nowrap">閲覧のみ</p>
-      )}
-      <TargetListPopover side={collapsed ? "right" : "bottom"}>
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label={`現在の対象を切り替え：${name}${readOnly ? "（閲覧のみ）" : ""}`}
+      <TargetListPopover>
+        <button
+          type="button"
+          aria-label={label}
           title={name}
-          className={cn("w-full", collapsed ? "px-0" : "justify-between")}
+          className={cn(SWITCHER_ROW_CLASS_NAME, "pt-2.5 pb-2")}
         >
-          {collapsed ? (
-            <ArrowsLeftRight aria-hidden="true" />
-          ) : (
-            <>
-              <span className="min-w-0 truncate">{name}</span>
-              <CaretDown className="shrink-0" aria-hidden="true" />
-            </>
-          )}
-        </Button>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[10px]">
+              {current ? KIND_LABELS[current.kind] : "現在の対象"}
+            </span>
+            <span className="block truncate text-[13px] font-bold">{name}</span>
+          </span>
+          <CaretUpDown className="size-4 shrink-0" aria-hidden="true" />
+        </button>
       </TargetListPopover>
-      {currentChoice && currentTarget && (
-        <YearMenu choice={currentChoice} currentYear={currentTarget.year} collapsed={collapsed} />
-      )}
+      {yearMenu}
+      {readOnly && <p className="border-t border-ring/50 px-3 py-1.5 text-[11px]">閲覧のみ</p>}
     </section>
   );
 }

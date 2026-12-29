@@ -1,4 +1,7 @@
-import { filterAdminTargetChoiceGroups } from "@/client/lib/admin-target-search";
+import {
+  adminTargetSearchLabel,
+  filterAdminTargetChoiceGroups,
+} from "@/client/lib/admin-target-search";
 import type { AdminTargetChoice } from "@/server/contexts/shared/domain/models/admin-target-choice";
 
 const choice = (name: string): AdminTargetChoice => ({
@@ -26,4 +29,16 @@ test("空白や全角・半角の違いを気にせず名前で絞り込み、�
 test("検索語が空なら全部出し、一致しなければ何も出さない", () => {
   expect(search(" ")).toHaveLength(3);
   expect(search("該当なし")).toEqual([]);
+});
+
+test("検索欄の案内には、選べる対象の種類だけを出す", () => {
+  const office = choice("サンプル 太郎");
+  const organization = { ...choice("サンプル党"), kind: "political-organization" as const };
+  const labelOf = (choices: AdminTargetChoice[]) =>
+    adminTargetSearchLabel([{ title: "担当", choices }]);
+
+  expect(labelOf([organization, office])).toBe("議員室・政治団体を検索");
+  expect(labelOf([office])).toBe("議員室を検索");
+  expect(labelOf([organization])).toBe("政治団体を検索");
+  expect(adminTargetSearchLabel([])).toBe("対象を検索");
 });

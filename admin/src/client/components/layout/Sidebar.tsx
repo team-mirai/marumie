@@ -109,11 +109,13 @@ function ModeLink({
   label,
   icon: ModeIcon,
   collapsed,
+  className,
 }: {
   href: string;
   label: string;
   icon: Icon;
   collapsed: boolean;
+  className?: string;
 }) {
   return (
     <CollapsibleTooltip label={label} collapsed={collapsed}>
@@ -122,6 +124,7 @@ function ModeLink({
         className={cn(
           NAV_LINK_CLASS_NAME,
           collapsed ? "justify-center px-0 py-[9px]" : "px-3.5 py-2",
+          className,
         )}
       >
         <ModeIcon size={16} className="shrink-0" aria-hidden="true" />
@@ -161,11 +164,11 @@ export default function Sidebar({
   return (
     <aside
       data-collapsed={collapsed}
-      className="sticky top-0 flex h-screen flex-col overflow-y-auto border-r border-sidebar-border bg-sidebar px-3.5 pt-6 pb-5"
+      className="sticky top-0 flex h-screen flex-col overflow-y-auto border-r border-sidebar-border bg-sidebar px-3.5 pt-5 pb-4"
     >
       <div
         className={cn(
-          "flex items-center gap-2 px-1.5 pb-5",
+          "flex shrink-0 items-center gap-2 px-1.5 pb-4",
           collapsed ? "justify-center" : "justify-between",
         )}
       >
@@ -183,26 +186,35 @@ export default function Sidebar({
       </div>
 
       {inGlobalAdmin ? (
-        <div className="mb-5 space-y-3">
+        <div className="mb-5 shrink-0 space-y-2">
           {ledgerScreen && (
             <ModeLink
               href={ledgerScreen}
               label="帳簿に戻る"
               icon={ArrowLeft}
               collapsed={collapsed}
+              className={cn(!collapsed && "gap-2 px-3 text-xs font-bold text-primary-active")}
             />
           )}
-          {!collapsed && <p className="mx-3 text-sm font-bold">全体の管理</p>}
+          {!collapsed && (
+            <p className="flex items-center gap-2 px-3 text-[15px] font-bold">
+              <GearSix size={18} className="shrink-0" aria-hidden="true" />
+              全体の管理
+            </p>
+          )}
         </div>
       ) : (
         <TargetSelector collapsed={collapsed} />
       )}
 
-      <nav aria-label="メインナビゲーション" className="flex flex-1 flex-col gap-5">
+      <nav
+        aria-label="メインナビゲーション"
+        className="relative -m-1 flex min-h-24 flex-1 flex-col gap-5 overflow-y-auto p-1"
+      >
         {navSections.map((section) => (
           <section key={section.title} aria-label={section.title}>
             {!collapsed && (
-              <div className="mx-3 mb-1.5 text-[11px] font-semibold tracking-[0.12em] text-subtle-foreground">
+              <div className="mx-3 mb-1.5 text-[11px] font-semibold tracking-[0.12em] text-muted-foreground">
                 {section.title}
               </div>
             )}
@@ -226,11 +238,13 @@ export default function Sidebar({
                       )}
                     >
                       <ItemIcon size={16} className="shrink-0" aria-hidden="true" />
-                      <span className={cn(collapsed && "sr-only")}>{item.label}</span>
+                      <span className={cn(collapsed ? "sr-only" : "min-w-0 truncate")}>
+                        {item.label}
+                      </span>
                       {item.note && (
                         <span
                           className={cn(
-                            "ml-auto rounded-full border border-sidebar-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground",
+                            "ml-auto shrink-0 rounded-full border border-subtle-foreground px-1.5 text-[10px] leading-4 font-normal text-muted-foreground",
                             collapsed && "sr-only",
                           )}
                         >
@@ -258,48 +272,60 @@ export default function Sidebar({
         ))}
       </nav>
 
-      <div className="mt-4 flex flex-col gap-2.5 border-t border-sidebar-border pt-4">
+      <div className="mt-4 flex shrink-0 flex-col gap-2 border-t border-sidebar-border pt-3">
         {isAdmin && !inGlobalAdmin && (
           <ModeLink
             href={POLITICIAN_LIST_SCREEN}
             label="全体の管理"
             icon={GearSix}
             collapsed={collapsed}
+            className="text-foreground"
           />
         )}
-        <div
-          className={cn("flex items-center gap-2 px-2.5", collapsed && "justify-center px-0")}
-          title={userEmail}
-        >
-          <UserCircle size={20} className="shrink-0 text-primary-active" aria-hidden="true" />
-          <span
-            className={cn(
-              "truncate font-latin text-xs text-muted-foreground",
-              collapsed && "sr-only",
-            )}
-          >
-            {userEmail}
-          </span>
-        </div>
-        {userRoles.length > 0 && !collapsed && (
-          <div className="flex flex-wrap gap-1 px-2.5">
-            {userRoles.map((role) => (
-              <UserRoleBadge key={role} role={role} />
-            ))}
+        {collapsed ? (
+          <>
+            <div className="flex items-center justify-center" title={userEmail}>
+              <UserCircle size={20} className="shrink-0 text-primary-active" aria-hidden="true" />
+              <span className="sr-only">{userEmail}</span>
+            </div>
+            <form action={logoutAction}>
+              <CollapsibleTooltip label="ログアウト" collapsed>
+                <Button type="submit" variant="secondary" className="w-full px-0">
+                  <SignOut size={16} aria-hidden="true" />
+                  <span className="sr-only">ログアウト</span>
+                </Button>
+              </CollapsibleTooltip>
+            </form>
+          </>
+        ) : (
+          <div className="flex items-center gap-2 pl-2.5">
+            <UserCircle size={20} className="shrink-0 text-primary-active" aria-hidden="true" />
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="truncate font-latin text-xs text-muted-foreground" title={userEmail}>
+                {userEmail}
+              </p>
+              {userRoles.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {userRoles.map((role) => (
+                    <UserRoleBadge key={role} role={role} />
+                  ))}
+                </div>
+              )}
+            </div>
+            <form action={logoutAction} className="shrink-0">
+              <Button
+                type="submit"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="ログアウト"
+                title="ログアウト"
+                className="text-muted-foreground hover:bg-secondary hover:text-muted-foreground"
+              >
+                <SignOut size={16} aria-hidden="true" />
+              </Button>
+            </form>
           </div>
         )}
-        <form action={logoutAction}>
-          <CollapsibleTooltip label="ログアウト" collapsed={collapsed}>
-            <Button
-              type="submit"
-              variant="secondary"
-              className={cn("w-full text-[13px] tracking-[0.06em]", collapsed && "px-0")}
-            >
-              <SignOut size={16} aria-hidden="true" />
-              <span className={cn(collapsed && "sr-only")}>ログアウト</span>
-            </Button>
-          </CollapsibleTooltip>
-        </form>
       </div>
     </aside>
   );
