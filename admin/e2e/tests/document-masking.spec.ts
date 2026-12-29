@@ -51,7 +51,7 @@ const receiptRow = (page: Page) =>
   page
     .getByRole("region", { name: "公開ページの項目" })
     .getByRole("region", { name: "領収書", exact: true });
-const viewer = (page: Page) => page.getByRole("dialog", { name: "領収書の確認" });
+const viewer = (page: Page) => page.getByRole("dialog", { name: "領収書の個人情報マスクを確認" });
 const row = (page: Page, name: string) => page.getByRole("row").filter({ hasText: name });
 const receiptCell = (page: Page, name: string) =>
   row(page, name).getByRole("button", { name: /^公開領収書/ });
@@ -119,11 +119,16 @@ test.describe("原本と公開領収書を見比べて確認する（#2326）", 
     await policy.click();
 
     const masked = dialog.getByRole("region", { name: "公開領収書" });
+    const original = dialog.getByRole("region", { name: "原本" });
+    const originalWidth = () => original.evaluate((pane) => pane.scrollWidth / pane.clientWidth);
     await dialog.getByRole("button", { name: "拡大", exact: true }).click();
-    await dialog.getByRole("region", { name: "原本" }).evaluate((pane) => {
+    await expect.poll(originalWidth).toBeCloseTo(2, 1);
+    await original.evaluate((pane) => {
       pane.scrollTop = 300;
     });
     await expect.poll(() => masked.evaluate((pane) => Math.round(pane.scrollTop))).toBe(300);
+    await dialog.getByRole("button", { name: "元の大きさ" }).click();
+    await expect.poll(originalWidth).toBeCloseTo(1, 1);
 
     const arrow = dialog.getByRole("button", { name: "次の領収書" });
     const before = await arrow.boundingBox();
@@ -136,7 +141,7 @@ test.describe("原本と公開領収書を見比べて確認する（#2326）", 
     await expect(dialog.getByText("2 / 2", { exact: true })).toBeVisible();
 
     await dialog.getByRole("button", { name: "前の領収書" }).click();
-    await expect(dialog.getByText(/^foo@example\.comが\d{4}\.\d{2}\.\d{2}に確認$/)).toBeVisible();
+    await expect(dialog.getByText(/^\d{4}\.\d{2}\.\d{2} foo@example\.com が確認$/)).toBeVisible();
     expect(await arrow.boundingBox()).toEqual(before);
     await dialog.getByRole("button", { name: "未確認に戻す" }).click();
     await expect(dialog.getByRole("button", { name: "未確認 残り 1 枚" })).toBeVisible();
@@ -153,7 +158,7 @@ test.describe("原本と公開領収書を見比べて確認する（#2326）", 
     await receiptCell(page, "イヤホン代").click();
     const dialog = viewer(page);
     await expect(dialog.locator("[data-masking-region]")).toHaveCount(3);
-    await expect(dialog.getByText("マスク箇所：住所、電話番号（3 箇所）")).toBeVisible();
+    await expect(dialog.getByText("マスク箇所：住所、電話番号")).toBeVisible();
     await dialog.getByRole("button", { name: /^確認済みに/ }).click();
     await expect(dialog.getByText("イヤホン代", { exact: true })).toHaveCount(0);
     await dialog.getByRole("button", { name: "前の領収書" }).click();
@@ -192,12 +197,20 @@ test.describe("原本と公開領収書を見比べて確認する（#2326）", 
     );
     const dialog = viewer(page);
     const confirm = dialog.getByRole("button", { name: /^確認済みに/ });
+    const nextPage = dialog.getByRole("button", { name: "次のページへ", exact: true });
 
-    await expect(dialog.getByText("ページ 1 / 2")).toBeVisible();
-    await expect(confirm).toBeDisabled();
-    await dialog.getByRole("button", { name: "次のページ" }).click();
+    await expect(dialog.getByText("1 / 2 ページ")).toBeVisible();
+    await expect(nextPage).toBeVisible();
+    await expect(confirm).toHaveCount(0);
+    await nextPage.click();
+    await expect(dialog.getByText("2 / 2 ページ")).toBeVisible();
     await expect(confirm).toBeEnabled();
+    await expect(nextPage).toHaveCount(0);
     await dialog.getByRole("button", { name: "前のページ" }).click();
+    await expect(dialog.getByText("1 / 2 ページ")).toBeVisible();
+    await expect(nextPage).toBeVisible();
+    await expect(confirm).toHaveCount(0);
+    await dialog.getByRole("button", { name: "次のページ", exact: true }).click();
     await expect(confirm).toBeEnabled();
   });
 
@@ -217,7 +230,7 @@ test.describe("原本と公開領収書を見比べて確認する（#2326）", 
     const confirm = dialog.getByRole("button", { name: /^確認済みに/ });
 
     await expect(dialog.getByText("書類の画像を表示できませんでした")).toHaveCount(2);
-    await expect(confirm).toBeDisabled();
+    await expect(confirm).toHaveCount(0);
 
     await stubPageImages(page, 1);
     for (const name of ["原本", "公開領収書"]) {
@@ -268,9 +281,12 @@ test.describe("原本と公開領収書を見比べて確認する（#2326）", 
     );
     const dialog = viewer(page);
 
-    await expect(dialog.getByRole("region", { name: "公開領収書" })).toHaveText("未作成");
-    await expect(dialog.getByRole("button", { name: /^確認済みに/ })).toBeDisabled();
-    await expect(dialog.getByText(/公開領収書がまだ無いもの \d+ 枚/)).toBeVisible();
+    const missing = dialog.getByRole("region", { name: "公開領収書" });
+    await expect(missing.getByText("未作成", { exact: true })).toBeVisible();
+    await expect(missing.getByText("順番に作成します。完了後、この画面に表示します")).toBeVisible();
+    await expect(dialog.getByText("公開領収書の作成後に確認できます")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: /^確認済みに/ })).toHaveCount(0);
+    await expect(dialog.getByText(/未作成・失敗など \d+ 枚/)).toBeVisible();
   });
 
   test("公開中の仕訳の領収書は、確認の状態に応じて公開ページでの出方が出る（#2320）", async ({ page }) => {
@@ -294,6 +310,10 @@ test.describe("原本と公開領収書を見比べて確認する（#2326）", 
     await expect(dialog.getByText("イヤホン代", { exact: true })).toBeVisible();
     await expect(published).toBeVisible();
     await expect(preparing).toHaveCount(0);
+    await dialog.getByRole("button", { name: "マスク箇所を修正する" }).click();
+    await expect(dialog.getByRole("textbox", { name: "修正内容" })).toBeVisible();
+    await expect(published).toBeVisible();
+    await dialog.getByRole("button", { name: "キャンセル" }).click();
 
     await dialog.getByRole("button", { name: "未確認に戻す" }).click();
     await expect(preparing).toBeVisible();
@@ -343,7 +363,8 @@ test.describe("原本と公開領収書を見比べて確認する（#2326）", 
       );
 
       await expect(viewer(page).getByRole("img", { name: "公開領収書" })).toBeVisible();
-      await expect(viewer(page).getByRole("button", { name: /^確認済みに/ })).toBeDisabled();
+      await expect(viewer(page).getByRole("button", { name: "マスク箇所を修正する" })).toBeDisabled();
+      await expect(viewer(page).getByRole("button", { name: /^確認済みに/ })).toHaveCount(0);
     });
   });
 });
@@ -375,7 +396,8 @@ test.describe("マスクの直したい所だけを、言葉で伝えて修正�
     await expect(input).toBeFocused();
     await expect(input).toHaveAttribute("placeholder", "例：宿泊者の住所をマスクする。合計金額のマスクを解除する");
     await expect(dialog.getByRole("button", { name: /^修正/ })).toBeDisabled();
-    await input.fill("合計金額のマスクを解除する");
+    await input.fill("合計金額のマスクを解除する\n宿泊者の住所をマスクする");
+    await expect(input).toHaveValue("合計金額のマスクを解除する\n宿泊者の住所をマスクする");
     await page.keyboard.press("Escape");
     await expect(input).toHaveCount(0);
     await expect(dialog).toBeVisible();
@@ -426,7 +448,8 @@ test.describe("マスクの直したい所だけを、言葉で伝えて修正�
     await expect(dialog.getByText("修正中・修正前を表示", { exact: true })).toBeVisible();
     await expect(dialog.getByRole("img", { name: "公開領収書" })).toBeVisible();
     await expect(dialog.getByRole("button", { name: "マスク箇所を修正する" })).toHaveCount(0);
-    await expect(dialog.getByRole("button", { name: /^確認済みに/ })).toBeDisabled();
+    await expect(dialog.getByText("修正中です。完了後、この画面を更新します")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: /^確認済みに/ })).toHaveCount(0);
   });
 
   test("修正が終わった公開領収書は未確認に戻り、伝えた内容と変わった箇所が枠付きで出る", async ({ page }) => {
@@ -437,11 +460,11 @@ test.describe("マスクの直したい所だけを、言葉で伝えて修正�
     const dialog = viewer(page);
     const result = dialog.getByRole("region", { name: "マスク箇所の修正" });
 
-    await expect(result.getByText("修正済み・再確認", { exact: true })).toBeVisible();
-    await expect(result).toContainText("伝えた内容 合計金額のマスクを解除する");
-    await expect(result.getByText("マスクを解除：合計金額", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("修正済み・再確認", { exact: true })).toBeVisible();
+    await expect(result).toContainText("修正内容：合計金額のマスクを解除する");
+    await expect(result.getByText("「合計金額」のマスクを解除しました", { exact: true })).toBeVisible();
     const masked = dialog.getByRole("region", { name: "公開領収書" });
-    await expect(masked.locator("[data-masking-change]")).toHaveAttribute("title", "マスクを解除：合計金額");
+    await expect(masked.locator("[data-masking-change]")).toHaveAttribute("title", "「合計金額」のマスクを解除しました");
   });
 });
 

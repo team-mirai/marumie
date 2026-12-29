@@ -163,8 +163,8 @@ describe("MaskingRevisionPolicy の入力と受け付け", () => {
     expect(MaskingRevisionPolicy.needsRecreation(masking({}))).toBe(false);
   });
 
-  it("変わった箇所を「マスク：項目」「マスクを解除：項目」で表す", () => {
-    expect(MaskingRevisionPolicy.describeChange({ action: "unmask", item: "合計金額" })).toBe("マスクを解除：合計金額");
-    expect(MaskingRevisionPolicy.describeChange({ action: "mask", item: "宿泊者の住所" })).toBe("マスク：宿泊者の住所");
+  it("変わった箇所を、項目名と、マスクしたか解除したかで表す", () => {
+    expect(MaskingRevisionPolicy.describeChange({ action: "unmask", item: "合計金額" })).toBe("「合計金額」のマスクを解除しました");
+    expect(MaskingRevisionPolicy.describeChange({ action: "mask", item: "宿泊者の住所" })).toBe("「宿泊者の住所」をマスクしました");
   });
 });
