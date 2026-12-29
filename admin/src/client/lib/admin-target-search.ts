@@ -16,3 +16,12 @@ export function filterAdminTargetChoiceGroups(
     }))
     .filter((group) => group.choices.length > 0);
 }
+
+export function adminTargetSearchLabel(groups: readonly AdminTargetChoiceGroup[]): string {
+  const kinds = new Set(groups.flatMap(({ choices }) => choices.map(({ kind }) => kind)));
+  const names = [
+    ...(kinds.has("research-fund") ? ["議員室"] : []),
+    ...(kinds.has("political-organization") ? ["政治団体"] : []),
+  ];
+  return `${names.join("・") || "対象"}を検索`;
+}

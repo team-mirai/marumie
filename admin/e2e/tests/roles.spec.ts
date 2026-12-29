@@ -82,6 +82,7 @@ test.describe("political_fund だけのユーザー", () => {
 		await expect(list.getByRole("button", { name: "サンプル党", exact: true })).toBeVisible();
 		await expect(list.getByRole("button", { name: /サンプル 太郎/ })).toHaveCount(0);
 		await expect(list.getByRole("heading", { name: /議員室/ })).toHaveCount(0);
+		await expect(list.getByRole("searchbox", { name: "政治団体を検索", exact: true })).toBeVisible();
 	});
 
 	test("担当が先頭に、担当でない団体は閲覧のみとして出て、選んでいる間は切り替え欄にも閲覧のみと出る", async ({ page }) => {
@@ -335,6 +336,7 @@ test.describe("research_fund だけのユーザー", () => {
 		).toBeVisible();
 		await expect(list.getByRole("button", { name: "サンプル党", exact: true })).toHaveCount(0);
 		await expect(list.getByRole("heading", { name: /政治団体/ })).toHaveCount(0);
+		await expect(list.getByRole("searchbox", { name: "議員室を検索", exact: true })).toBeVisible();
 	});
 
 	test("政治資金・admin 限定の画面に入れない", async ({ page }) => {
