@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { clickUntil } from "../helpers/interactions";
 import {
   clearFilter,
@@ -10,6 +10,9 @@ import {
 import { selectTarget, targetRow } from "../helpers/target";
 
 const YEAR = new Date().getFullYear() - 1;
+
+const pageOverflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
 
 test("支出に徴難を付けて徴し難かった事情を書き、徴難を外すと事情も消え、書類も徴難もない仕訳を絞り込める", async ({
   page,
@@ -53,6 +56,15 @@ test("支出に徴難を付けて徴し難かった事情を書き、徴難を�
   );
   await expect(page.getByRole("button", { name: "書類の事情を編集" })).toHaveCount(0);
   const absent = page.getByLabel("領収書等を徴し難かった", { exact: true });
+  const viewport = page.viewportSize();
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await expect(absent).not.toBeInViewport();
+  expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
+  const memo = page.getByLabel("備考", { exact: true });
+  await memo.scrollIntoViewIfNeeded();
+  await expect(memo).toBeInViewport({ ratio: 1 });
+  expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
+  if (viewport) await page.setViewportSize(viewport);
   await absent.click();
   await expect(page.getByText("徴難にしました")).toBeVisible();
   await expect(absent).toBeChecked();
