@@ -3,6 +3,7 @@ import {
   buildResearchFundJournalEntries,
   buildSecondPolitician2025JournalEntries,
   buildSecondPoliticianJournalEntries,
+  buildUnpublishedPoliticianJournalEntries,
   researchFundJournalEntriesSeeder,
 } from "@/prisma/seeds/researchFundJournalEntries";
 
@@ -124,7 +125,13 @@ describe("research fund journal seed", () => {
     for (const entry of entries2025) expect(otherHashes.has(entry.hash)).toBe(false);
   });
 
-  it("seeds sample-taro's and sample-misaki's books and does not duplicate entries on rerun", async () => {
+  it("gives e2e-politician approved entries only, so nothing of it is published", () => {
+    const unpublished = buildUnpublishedPoliticianJournalEntries();
+    expect(unpublished.map((entry) => entry.status)).toEqual(["approved", "approved"]);
+    expect(unpublished.every((entry) => entry.publishedAt == null)).toBe(true);
+  });
+
+  it("seeds every target book and does not duplicate entries on rerun", async () => {
     const saved = new Map<bigint, { hash: string }[]>();
     const tx = {
       researchFundJournalEntry: {
@@ -139,6 +146,7 @@ describe("research fund journal seed", () => {
     const politicianIds: Record<string, bigint> = {
       "sample-taro": BigInt(10),
       "sample-misaki": BigInt(11),
+      "e2e-politician": BigInt(12),
     };
     const prisma = {
       politician: {
@@ -166,7 +174,8 @@ describe("research fund journal seed", () => {
     expect(saved.get(BigInt(20))).toHaveLength(303);
     expect(saved.get(BigInt(21))).toHaveLength(15);
     expect(saved.get(BigInt(121))).toHaveLength(6);
-    expect(tx.researchFundJournalEntry.create).toHaveBeenCalledTimes(324);
+    expect(saved.get(BigInt(22))).toHaveLength(2);
+    expect(tx.researchFundJournalEntry.create).toHaveBeenCalledTimes(326);
     for (const bookId of [BigInt(20), BigInt(21)]) {
       expect(tx.researchFundBook.update).toHaveBeenCalledWith({
         where: { id: bookId },
@@ -176,6 +185,10 @@ describe("research fund journal seed", () => {
     expect(tx.researchFundBook.update).toHaveBeenCalledWith({
       where: { id: BigInt(121) },
       data: { publishedThrough: new Date("2025-12-31T00:00:00.000Z") },
+    });
+    expect(tx.researchFundBook.update).toHaveBeenCalledWith({
+      where: { id: BigInt(22) },
+      data: { publishedThrough: null },
     });
   });
 });

@@ -2,7 +2,7 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Globe, Warning } from "@phosphor-icons/react/dist/ssr";
+import { Globe } from "@phosphor-icons/react/dist/ssr";
 import { toast } from "sonner";
 import { PageHeader } from "@/client/components/layout/PageHeader";
 import { MaskingReviewBadge } from "@/client/components/research-fund/MaskingReviewBadge";
@@ -98,7 +98,7 @@ export function JournalPublication({
   );
   const delta = before && after ? describePublishDelta(before, after) : null;
   const selection = publishSelectionOf(candidateIds, selectedIds);
-  const unconfirmed = Publication.unconfirmedReceipts(selected);
+  const unconfirmed = Publication.unconfirmedReceipts(candidates);
   const unconfirmedNotice = Publication.unconfirmedReceiptsNotice(unconfirmed.count);
 
   function toggle(candidate: PublishCandidate) {
@@ -165,6 +165,31 @@ export function JournalPublication({
                 すべて選択
               </label>
             </div>
+            {unconfirmedNotice && (
+              <div
+                role="note"
+                className="mb-2.5 rounded-md border border-destructive px-3 py-2.5 text-xs leading-relaxed"
+              >
+                <p className="font-bold">
+                  {unconfirmedNotice.headline.split(/(\d+)/).map((part, index) =>
+                    index % 2 === 1 ? (
+                      <span key={part} className="font-latin">
+                        {part}
+                      </span>
+                    ) : (
+                      part
+                    ),
+                  )}
+                </p>
+                <p>{unconfirmedNotice.detail}</p>
+                <Link
+                  href={`/politicians/${target.politicianId}/books/${target.bookId}/entries?ids=${unconfirmed.entryIds.join(",")}`}
+                  className="font-bold text-primary-active underline underline-offset-2"
+                >
+                  帳簿で確認する
+                </Link>
+              </div>
+            )}
             <ul className="grid gap-0.5">
               {candidates.map((candidate) => (
                 <li key={candidate.id}>
@@ -207,24 +232,6 @@ export function JournalPublication({
               <p className="py-6 text-center text-sm text-muted-foreground">
                 公開できる確認済の仕訳はありません
               </p>
-            )}
-            {unconfirmedNotice && (
-              <div
-                role="note"
-                className="mt-2.5 flex gap-2 rounded-lg border border-destructive bg-destructive-hover p-3 text-xs leading-relaxed text-destructive"
-              >
-                <Warning aria-hidden className="mt-0.5 size-4 shrink-0" />
-                <div className="grid gap-1.5">
-                  <p>{unconfirmedNotice}</p>
-                  <Link
-                    href={`/politicians/${target.politicianId}/books/${target.bookId}/entries?ids=${unconfirmed.entryIds.join(",")}`}
-                    className="inline-flex items-center gap-1 font-bold underline underline-offset-2"
-                  >
-                    帳簿で確認する
-                    <ArrowRight aria-hidden className="size-3.5" />
-                  </Link>
-                </div>
-              </div>
             )}
             <WriteFieldset>
               <Button

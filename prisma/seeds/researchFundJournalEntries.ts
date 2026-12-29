@@ -164,6 +164,27 @@ export function buildSecondPolitician2025JournalEntries(): Prisma.ResearchFundJo
   return entries;
 }
 
+export function buildUnpublishedPoliticianJournalEntries(): Prisma.ResearchFundJournalEntryCreateWithoutBookInput[] {
+  return [
+    {
+      entryDate: new Date("2026-04-10T00:00:00.000Z"),
+      description: "視察の資料代",
+      source: "manual",
+      status: "approved",
+      hash: "seed:choken-e2e:2026:row:0",
+      lines: { create: generateLines("expense", "books-newspapers", 3_200) },
+    },
+    {
+      entryDate: new Date("2026-04-15T00:00:00.000Z"),
+      description: "視察の電車代",
+      source: "manual",
+      status: "approved",
+      hash: "seed:choken-e2e:2026:row:1",
+      lines: { create: generateLines("expense", "transportation", 1_400) },
+    },
+  ];
+}
+
 const seedTargets = [
   {
     slug: "sample-taro",
@@ -185,6 +206,13 @@ const seedTargets = [
     publishedThrough: "2025-12-31",
     hashPrefix: "seed:choken-misaki:2025:",
     build: buildSecondPolitician2025JournalEntries,
+  },
+  {
+    slug: "e2e-politician",
+    financialYear: 2026,
+    publishedThrough: null,
+    hashPrefix: "seed:choken-e2e:2026:",
+    build: buildUnpublishedPoliticianJournalEntries,
   },
 ];
 
@@ -222,7 +250,11 @@ export const researchFundJournalEntriesSeeder: Seeder = {
           }
           await tx.researchFundBook.update({
             where: { id: book.id },
-            data: { publishedThrough: new Date(`${target.publishedThrough}T00:00:00.000Z`) },
+            data: {
+              publishedThrough: target.publishedThrough
+                ? new Date(`${target.publishedThrough}T00:00:00.000Z`)
+                : null,
+            },
           });
         },
         { timeout: 30_000 },

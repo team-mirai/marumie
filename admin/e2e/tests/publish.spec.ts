@@ -66,10 +66,10 @@ test("確認済の仕訳を選んでbefore/afterを見比べ、公開して公�
   const taxiId = (
     await page.getByRole("checkbox", { name: "視察先への移動を公開対象にする" }).getAttribute("id")
   )?.replace("publish-", "");
+  await expect(notice).toBeVisible();
   await page.getByRole("checkbox", { name: "調査研究広報滞在費 1月分を公開対象にする" }).click();
   await expect(page.getByText("公開すると：未使用 +¥1,000,000")).toBeVisible();
   await expect(selectAll).toBeChecked({ indeterminate: true });
-  await expect(notice).toHaveCount(0);
   await page.getByRole("checkbox", { name: "視察先への移動を公開対象にする" }).click();
   await expect(page.getByText("公開すると：交通費 +¥1,500・未使用 +¥998,500")).toBeVisible();
   await expect(notice).toHaveText(
