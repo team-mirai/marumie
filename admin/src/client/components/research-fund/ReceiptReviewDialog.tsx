@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useState,
   useTransition,
 } from "react";
@@ -36,11 +37,13 @@ import { ReceiptComparison } from "@/client/components/research-fund/ReceiptComp
 import { useResearchFundReadOnly } from "@/client/components/research-fund/ResearchFundWriteAccess";
 import {
   cn,
+  DocumentPageCache,
   formatCurrency,
   formatDate,
   isCreatingAnyReceipt,
   MASKING_REVIEW_STATE_LABELS,
   nextUnconfirmedIndex,
+  planReceiptPages,
   type ReceiptReviewSession,
   summarizeReceiptReview,
 } from "@/client/lib";
@@ -119,6 +122,12 @@ export function ReceiptReviewDialog({
 
   const markViewed = useCallback(() => setViewed(image), [image]);
   const { page, pageCount } = paging?.image === image ? paging : { page: 1, pageCount: 0 };
+  const [cache] = useState(() => new DocumentPageCache());
+  useEffect(() => () => cache.clear(), [cache]);
+  const plan = useMemo(
+    () => planReceiptPages({ documentIds, index }, maskings, target, { page, pageCount }),
+    [documentIds, index, maskings, target, page, pageCount],
+  );
   const turnPage = (next: number) => setPaging({ image, page: next, pageCount });
   const reportPageCount = useCallback(
     (count: number) =>
@@ -232,7 +241,10 @@ export function ReceiptReviewDialog({
           target={target}
           documentId={documentId}
           masking={masking}
+          cache={cache}
+          plan={plan}
           page={page}
+          pageCount={pageCount}
           onPageChange={turnPage}
           onPageCount={reportPageCount}
           onViewed={markViewed}

@@ -4,7 +4,7 @@ import type { PageText } from "@/server/contexts/research-fund/domain/models/pag
 
 export interface RasterDocument {
   readonly pageCount: number;
-  renderPage(index: number): Promise<RasterImage>;
+  renderPage(index: number, maxEdge?: number): Promise<RasterImage>;
   readEmbeddedText(index: number): Promise<PageText>;
   close(): void;
 }

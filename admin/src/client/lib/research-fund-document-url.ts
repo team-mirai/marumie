@@ -1,4 +1,4 @@
-export type ResearchFundDocumentVersion = "original" | "masked";
+type ResearchFundDocumentVersion = "original" | "masked";
 
 export function researchFundDocumentPageUrl(
   target: { politicianId: string; bookId: string },

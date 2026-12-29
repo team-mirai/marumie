@@ -32,10 +32,10 @@ export class PdfiumDocumentRasterCodec implements DocumentRasterCodec {
     const { bytes, mime } = document;
     return {
       pageCount: 1,
-      renderPage: async (index) => {
+      renderPage: async (index, maxEdge = MAX_PAGE_EDGE) => {
         if (index !== 0) throw new Error(`Page index out of range: ${index}`);
         const image = mime === "image/png" ? decodePng(bytes) : decodeJpeg(bytes);
-        return this.shrink(image, MAX_PAGE_EDGE);
+        return this.shrink(image, Math.min(maxEdge, MAX_PAGE_EDGE));
       },
       readEmbeddedText: async () => ({ lines: [] }),
       close: () => {},
@@ -87,16 +87,16 @@ async function openPdf(bytes: Uint8Array): Promise<RasterDocument> {
   }
   return {
     pageCount: document.getPageCount(),
-    renderPage: async (index) => {
+    renderPage: async (index, maxEdge = MAX_PAGE_EDGE) => {
       const page = document.getPage(index);
-      const scale = renderScale(page);
+      const scale = renderScale(page, Math.min(maxEdge, MAX_PAGE_EDGE));
       // why: @hyzyla/pdfium は不透明な白背景に REVERSE_BYTE_ORDER を付けて描くので、画素は RGBA の順で返る
       const rendered = await page.render({ scale, render: "bitmap" });
       return { width: rendered.width, height: rendered.height, rgba: rendered.data };
     },
     readEmbeddedText: async (index) => {
       const page = document.getPage(index);
-      return readPdfiumPageText(page, renderedSize(page, renderScale(page)));
+      return readPdfiumPageText(page, renderedSize(page, renderScale(page, MAX_PAGE_EDGE)));
     },
     close: () => {
       document.destroy();
@@ -105,9 +105,9 @@ async function openPdf(bytes: Uint8Array): Promise<RasterDocument> {
   };
 }
 
-function renderScale(page: PDFiumPage): number {
+function renderScale(page: PDFiumPage, maxEdge: number): number {
   const { originalWidth, originalHeight } = page.getOriginalSize();
-  return Math.min(RENDER_DPI / 72, MAX_PAGE_EDGE / Math.max(originalWidth, originalHeight));
+  return Math.min(RENDER_DPI / 72, maxEdge / Math.max(originalWidth, originalHeight));
 }
 
 // why: @hyzyla/pdfium の page.render と同じ丸め方（ポイントを切り捨ててから倍率をかけて切り捨てる）にする
