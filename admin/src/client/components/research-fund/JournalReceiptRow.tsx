@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ArrowClockwise, ArrowsOut, FileText } from "@phosphor-icons/react/dist/ssr";
+import { ArrowsOut, Eye, EyeSlash, FileDashed, FileText } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/client/components/ui";
 import {
   canRecreateDocumentMasking,
@@ -10,9 +10,10 @@ import {
   detailLabelClassName,
   detailRowClassName,
 } from "@/client/components/research-fund/JournalPublicFields";
+import { TextButton } from "@/client/components/research-fund/JournalOfficeRow";
 import { MaskingReviewBadge } from "@/client/components/research-fund/MaskingReviewBadge";
 import { useResearchFundReadOnly } from "@/client/components/research-fund/ResearchFundWriteAccess";
-import { cn, researchFundDocumentPageUrl } from "@/client/lib";
+import { cn, formatDate, researchFundDocumentPageUrl } from "@/client/lib";
 import type { DocumentMasking } from "@/server/contexts/research-fund/domain/models/document-masking";
 import type { ReviewEntry } from "@/server/contexts/research-fund/domain/models/journal-review";
 import { DocumentMaskingRegionPolicy } from "@/server/contexts/research-fund/domain/models/masking-region";
@@ -23,7 +24,8 @@ import {
 
 type Target = { politicianId: string; bookId: string };
 
-const frameClassName = "h-[88px] w-16 shrink-0 rounded-sm";
+const frameClassName =
+  "h-[74px] w-[56px] shrink-0 cursor-pointer overflow-hidden rounded-[3px] border outline-none hover:ring-2 hover:ring-ring focus-visible:ring-2 focus-visible:ring-ring";
 
 export function JournalReceiptRow({
   entry,
@@ -37,13 +39,10 @@ export function JournalReceiptRow({
   onCompare: () => void;
 }) {
   return (
-    <section
-      aria-label="領収書"
-      className={cn(detailRowClassName, "items-start border-b border-border-soft py-2")}
-    >
-      <span className={detailLabelClassName}>領収書</span>
+    <section aria-label="領収書" className={cn(detailRowClassName, "items-start py-[5px]")}>
+      <span className={cn(detailLabelClassName, "pt-1")}>領収書</span>
       {entry.documentId === null ? (
-        <span className="text-[12.5px] text-subtle-foreground">書類なし</span>
+        <span className="pt-0.5 text-[13px] text-muted-foreground">書類なし</span>
       ) : (
         <PublicReceipt
           documentId={entry.documentId}
@@ -74,55 +73,68 @@ function PublicReceipt({
   const [requesting, setRequesting] = useState(false);
   const state = MaskingReview.stateOf(masking);
   const labels = DocumentMaskingRegionPolicy.labels(masking?.regions ?? []);
+  const appearsOnPublicPage = MaskingReview.appearsOnPublicPage(state);
+  const AppearanceIcon = appearsOnPublicPage ? Eye : EyeSlash;
   const progress = progressNote(state, masking?.hasMaskedVersion ?? false);
 
   return (
-    <div className="flex min-w-0 gap-2.5 text-xs">
+    <div className="flex min-w-0 items-start gap-2.5 text-xs">
       <ReceiptThumbnail
         target={target}
         documentId={documentId}
         masking={masking}
         onCompare={onCompare}
       />
-      <div className="min-w-0 flex-1 space-y-1.5">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <MaskingReviewBadge state={state} />
-          {MaskingReview.isReviewable(state) && masking && masking.regionCount !== null && (
-            <span
-              className="text-muted-foreground"
-              title={labels.length > 0 ? `マスク箇所：${labels.join("、")}` : undefined}
-            >
-              個人情報を <span className="font-latin">{masking.regionCount}</span> 箇所マスク
-            </span>
-          )}
-        </div>
-        <p className="text-[11px] font-bold">
-          {MaskingReview.publicPageAppearance(state, published)}
-        </p>
-        {progress && <p className="text-[11px] text-muted-foreground">{progress}</p>}
-        {state === "failed" && (
-          <p className="break-words text-destructive">
-            {masking?.error ?? "公開領収書の作成に失敗しました"}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-1.5">
-          <Button type="button" variant="outline" size="xs" onClick={onCompare}>
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex items-center gap-1.5">
+          <span
+            title={
+              state === "confirmed" && masking?.confirmation
+                ? `${formatDate(masking.confirmation.confirmedAt)} ${masking.confirmation.confirmedBy ?? "削除された利用者"} が確認`
+                : undefined
+            }
+          >
+            <MaskingReviewBadge state={state} />
+          </span>
+          <Button type="button" variant="outline" size="xs" className="ml-auto" onClick={onCompare}>
             <ArrowsOut aria-hidden />
             拡大して比較
           </Button>
-          {canRecreateDocumentMasking(masking) && (
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              disabled={readOnly}
-              onClick={() => setRequesting(true)}
-            >
-              <ArrowClockwise aria-hidden />
-              再作成する
-            </Button>
-          )}
         </div>
+        {MaskingReview.isReviewable(state) && masking && masking.regionCount !== null && (
+          <p
+            className="text-muted-foreground"
+            title={labels.length > 0 ? `マスク箇所：${labels.join("、")}` : undefined}
+          >
+            個人情報を <span className="font-latin">{masking.regionCount}</span> 箇所マスク
+          </p>
+        )}
+        {progress && <p className="text-muted-foreground">{progress}</p>}
+        {state === "failed" && (
+          <p className="flex flex-wrap gap-x-2 text-destructive">
+            <span className="min-w-0 break-words">
+              {masking?.error ?? "公開領収書の作成に失敗しました"}
+            </span>
+            {canRecreateDocumentMasking(masking) && (
+              <TextButton
+                className="text-destructive underline underline-offset-2"
+                disabled={readOnly}
+                onClick={() => setRequesting(true)}
+              >
+                再作成する
+              </TextButton>
+            )}
+          </p>
+        )}
+        <p
+          className={cn(
+            "flex items-start gap-1",
+            appearsOnPublicPage ? "text-accent-foreground" : "text-muted-foreground",
+          )}
+        >
+          <AppearanceIcon aria-hidden className="mt-px size-3.5 shrink-0" />
+          {MaskingReview.publicPageAppearance(state, published)}
+        </p>
       </div>
       <DocumentMaskingRequestDialog
         target={target}
@@ -170,27 +182,29 @@ function ReceiptThumbnail({
         thumbnail: true,
       })
     : null;
-  if (url === null || url === brokenUrl)
+  if (url === null || url === brokenUrl) {
+    const EmptyIcon = url === null ? FileDashed : FileText;
     return (
-      <span
+      <button
+        type="button"
+        aria-label="公開領収書を拡大して原本と見比べる"
         title={url === null ? "公開領収書はまだありません" : "縮小画像を表示できませんでした"}
+        onClick={onCompare}
         className={cn(
           frameClassName,
-          "flex items-center justify-center border border-dashed border-subtle-foreground text-subtle-foreground",
+          "flex items-center justify-center border-dashed border-subtle-foreground bg-background text-subtle-foreground",
         )}
       >
-        <FileText aria-hidden className="size-6" />
-      </span>
+        <EmptyIcon aria-hidden className="size-5" />
+      </button>
     );
+  }
   return (
     <button
       type="button"
       aria-label="公開領収書を拡大して原本と見比べる"
       onClick={onCompare}
-      className={cn(
-        frameClassName,
-        "cursor-zoom-in overflow-hidden border border-disabled-border bg-card outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-      )}
+      className={cn(frameClassName, "relative border-border bg-card shadow-sm")}
     >
       <img
         key={url}
@@ -200,7 +214,7 @@ function ReceiptThumbnail({
         }}
         src={url}
         alt="公開領収書の 1 ページ目"
-        className="size-full object-cover object-top"
+        className="absolute top-0 left-0 h-auto w-full"
         onError={() => setBrokenUrl(url)}
       />
     </button>

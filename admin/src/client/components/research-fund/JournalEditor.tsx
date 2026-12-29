@@ -39,6 +39,8 @@ import {
 import type { DocumentMasking } from "@/server/contexts/research-fund/domain/models/document-masking";
 import type { AdminTarget } from "@/server/contexts/shared/domain/models/admin-target";
 
+const fullWidthSectionClassName = "-mx-3.5 px-3.5";
+
 type EditingRow = "advance" | "receiptAbsence";
 
 export function JournalEditor({
@@ -163,6 +165,15 @@ export function JournalEditor({
           }
           onCompare={onCompareDocument}
         />
+        {published && (
+          <div className="flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-[7px] text-xs">
+            <LockSimple aria-hidden className="size-3.5 shrink-0" />
+            <span className="min-w-0 flex-1">公開中は、領収書以外を編集できません</span>
+            <TextButton className="underline" disabled={pending} onClick={onUnpublish}>
+              確認済に戻す
+            </TextButton>
+          </div>
+        )}
         <JournalPublicFields
           fieldId={fieldId}
           entry={entry}
@@ -171,17 +182,7 @@ export function JournalEditor({
           year={target.year}
           readOnly={published}
           disabled={pending}
-          notice={
-            published && (
-              <div className="flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-[7px] text-xs">
-                <LockSimple aria-hidden className="size-3.5 shrink-0" />
-                <span className="min-w-0 flex-1">公開中は、領収書以外を編集できません</span>
-                <TextButton className="underline" disabled={pending} onClick={onUnpublish}>
-                  確認済に戻す
-                </TextButton>
-              </div>
-            )
-          }
+          className={fullWidthSectionClassName}
           onChange={change}
         >
           {!grant && (
@@ -205,17 +206,14 @@ export function JournalEditor({
         {!grant && (
           <section
             aria-labelledby={`${fieldId}-office`}
-            className={cn(journalSectionClassName, "space-y-0.5")}
+            className={cn(journalSectionClassName, "space-y-1", fullWidthSectionClassName)}
           >
             <JournalSectionHeading
               id={`${fieldId}-office`}
-              icon={<LockKey aria-hidden className="size-[13px]" />}
+              icon={<LockKey aria-hidden className="size-4" />}
               note={
-                <span
-                  title="支払先・立替者・徴難・書類の事情・備考は事務所内の管理と議員課に提出する帳簿に使う情報で、公開ページには出ません。支払先・立替者・徴難・書類の事情は公開中の仕訳でも変更できます"
-                  className="rounded-full border border-disabled-border px-1.5 text-[10px] leading-4 text-muted-foreground"
-                >
-                  公開されない・公開中も編集可
+                <span title="支払先・立替者・徴難・書類の事情・備考は事務所内の管理と議員課に提出する帳簿に使う情報で、公開ページには出ません。支払先・立替者・徴難・書類の事情は公開中の仕訳でも変更できます">
+                  公開ページに非表示・公開中も編集可
                 </span>
               }
             >
@@ -278,7 +276,6 @@ export function JournalEditor({
               />
             )}
             <JournalOfficeRow
-              className="border-b-0"
               label={
                 published ? (
                   <span className={detailLabelClassName}>備考</span>
@@ -302,7 +299,7 @@ export function JournalEditor({
                   value={input.memo}
                   placeholder="事務所内のメモ"
                   className={cn(
-                    "h-[30px] border-disabled-border text-[12.5px] md:text-[12.5px]",
+                    "h-8 text-[12.5px] md:text-[12.5px]",
                     input.memo !== entry.memo && "border-[1.5px] border-primary",
                   )}
                   onChange={(e) => change("memo", e.target.value)}

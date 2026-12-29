@@ -62,11 +62,24 @@ it("縮小画像を読み込めなければ空枠にする", () => {
 });
 
 it("作成に失敗した書類は、空枠と理由と「再作成する」を出す", () => {
-  renderRow({ status: "failed", error: "読み取れませんでした", hasMaskedVersion: false });
+  const onCompare = renderRow({
+    status: "failed",
+    error: "読み取れませんでした",
+    hasMaskedVersion: false,
+  });
 
-  expect(screen.getByTitle("公開領収書はまだありません")).toBeTruthy();
+  fireEvent.click(screen.getByTitle("公開領収書はまだありません"));
+  expect(onCompare).toHaveBeenCalledTimes(1);
   expect(screen.getByText("読み取れませんでした")).toBeTruthy();
   expect(screen.getByRole("button", { name: "再作成する" })).toBeTruthy();
+});
+
+it("確認済みの印に、確認した日と人を添える", () => {
+  renderRow({
+    confirmation: { confirmedAt: "2026-10-02T03:00:00.000Z", confirmedBy: "foo@example.com" },
+  });
+
+  expect(screen.getByTitle("2026.10.02 foo@example.com が確認").textContent).toBe("確認済み");
 });
 
 it("書類の無い仕訳では「書類なし」とだけ出す", () => {
