@@ -76,6 +76,26 @@ describe("judgeMasking", () => {
     expect(judge([[char]], [region(0, 0, 1 + 18 * 0.81, 20)])).toEqual([]);
   });
 
+  describe.each([0, 100, 140, 333, 620, 907])("文字の左端が %i のとき", (left) => {
+    const covering = (ratio: number) => [region(left - 9, 90, 10 + 18 * ratio, 40)];
+
+    it("隠れた面積が 8 割ちょうどなら漏れにならず、わずかに下回れば漏れになる", () => {
+      const char = run("0", "mask", left, 100);
+      const leak = [{ kind: "leak", page: 1, text: "0" }];
+      expect(judge([[char]], covering(0.7999))).toEqual(leak);
+      expect(judge([[char]], covering(0.8))).toEqual([]);
+      expect(judge([[char]], covering(0.8001))).toEqual([]);
+    });
+
+    it("隠れた面積が半分ちょうどなら塗りすぎになり、わずかに下回れば塗りすぎにならない", () => {
+      const char = run("0", "keep", left, 100);
+      const overpaint = [{ kind: "overpaint", page: 1, text: "0" }];
+      expect(judge([[char]], covering(0.4999))).toEqual([]);
+      expect(judge([[char]], covering(0.5))).toEqual(overpaint);
+      expect(judge([[char]], covering(0.5001))).toEqual(overpaint);
+    });
+  });
+
   it("複数の箇所が重なった部分は、1 度だけ数える", () => {
     const char = run("0", "mask", 0, 0);
     expect(judge([[char]], [region(0, 0, 13, 20), region(4, 0, 9, 20)])).toEqual([

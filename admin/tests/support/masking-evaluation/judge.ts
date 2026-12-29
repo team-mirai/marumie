@@ -17,6 +17,7 @@ type Rect = Pick<DocumentMaskingRegion, "x" | "y" | "width" | "height">;
 const LEAK_COVERAGE = 0.8;
 const OVERPAINT_COVERAGE = 0.5;
 const PADDING_ALLOWANCE = 0.25;
+const COVERAGE_DECIMALS = 9;
 
 export function judgeMasking(
   truth: Pick<TruthDocument, "pages">,
@@ -89,7 +90,7 @@ function coverage([x, y, width, height]: TruthBox, regions: Rect[]): number {
     for (const [top, bottom] of rows)
       if (regions.some((region) => contains(region, (left + right) / 2, (top + bottom) / 2)))
         covered += (right - left) * (bottom - top);
-  return covered / (width * height);
+  return Number((covered / (width * height)).toFixed(COVERAGE_DECIMALS));
 }
 
 function intervals(start: number, end: number, edges: number[]): [number, number][] {
