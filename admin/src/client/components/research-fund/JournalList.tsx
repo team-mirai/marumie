@@ -23,7 +23,7 @@ import {
 const statusLabels = { draft: "下書き", approved: "確認済", published: "公開中" };
 
 const columns =
-  "grid grid-cols-[36px_52px_116px_minmax(0,1fr)_130px_84px_84px_64px_64px] items-center pr-3 xl:max-[1440px]:grid-cols-[36px_52px_96px_minmax(92px,1fr)_88px_40px_84px_64px_20px]";
+  "grid grid-cols-[36px_52px_116px_minmax(0,1fr)_130px_84px_84px_64px_72px] items-center pr-3 xl:max-[1440px]:grid-cols-[36px_52px_96px_minmax(92px,1fr)_84px_36px_84px_58px_36px]";
 
 type Chip = {
   label: ReactNode;
@@ -127,7 +127,7 @@ function MaskingCell({
       aria-label={`${label}（原本と見比べる）`}
       title={label}
       onClick={onOpen}
-      className="inline-flex min-h-6 min-w-5 cursor-pointer items-center justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="relative inline-flex cursor-pointer items-center justify-center rounded-full ring-2 ring-transparent transition-shadow duration-150 ease-out outline-none before:absolute before:-inset-1.5 hover:ring-ring focus-visible:ring-ring"
     >
       <MaskingReviewCellMark state={state} />
     </button>
@@ -255,9 +255,13 @@ export function JournalList({
               状態
             </th>
             <th scope="col" className="whitespace-nowrap text-center">
-              <span className="xl:max-[1440px]:hidden">公開領収書</span>
-              <span className="hidden xl:max-[1440px]:inline" title="公開領収書">
-                公
+              <span
+                title="公開領収書"
+                className="xl:max-[1440px]:text-[11px] xl:max-[1440px]:leading-tight"
+              >
+                公開
+                <br className="hidden xl:max-[1440px]:inline" />
+                領収書
               </span>
             </th>
           </tr>

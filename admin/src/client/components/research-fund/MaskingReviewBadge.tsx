@@ -3,7 +3,7 @@ import { cn, MASKING_REVIEW_STATE_LABELS } from "@/client/lib";
 import type { MaskingReviewState } from "@/server/contexts/research-fund/domain/models/masking-review";
 
 const STATE_STYLES: Record<Exclude<MaskingReviewState, "confirmed">, string> = {
-  unconfirmed: "border-destructive text-destructive",
+  unconfirmed: "border-border bg-card font-bold text-foreground",
   revising: "border-ring text-accent-foreground",
   pending: "border-border-soft text-muted-foreground",
   running: "border-ring text-accent-foreground",
@@ -51,7 +51,8 @@ export function MaskingReviewCellMark({ state }: { state: MaskingReviewState }) 
       <span
         aria-hidden
         className={cn(
-          "hidden size-2.5 rounded-full border-2 xl:max-[1440px]:inline-block",
+          "hidden rounded-full border-2 xl:max-[1440px]:inline-block",
+          state === "unconfirmed" ? "size-3" : "size-2.5",
           STATE_STYLES[state],
         )}
       />
