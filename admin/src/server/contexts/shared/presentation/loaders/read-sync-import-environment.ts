@@ -1,8 +1,8 @@
 import "server-only";
 
 import {
-  isSyncImportAllowed,
   type SyncImportEnvironment,
+  syncImportUnavailableReason,
 } from "@/server/contexts/shared/domain/services/sync-import-availability";
 
 export function readSyncImportEnvironment(): SyncImportEnvironment {
@@ -12,6 +12,6 @@ export function readSyncImportEnvironment(): SyncImportEnvironment {
   };
 }
 
-export function isSyncImportAvailable(): boolean {
-  return isSyncImportAllowed(readSyncImportEnvironment());
+export function readSyncImportUnavailableReason(): string | null {
+  return syncImportUnavailableReason(readSyncImportEnvironment());
 }

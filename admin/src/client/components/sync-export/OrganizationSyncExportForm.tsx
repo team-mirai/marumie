@@ -3,6 +3,7 @@ import "client-only";
 
 import { useState } from "react";
 import { Label, NativeSelect } from "@/client/components/ui";
+import { SyncExportContentNote } from "@/client/components/sync-export/SyncExportContentNote";
 import { SyncExportDownloadButton } from "@/client/components/sync-export/SyncExportDownloadButton";
 
 interface OrganizationSyncExportFormProps {
@@ -17,11 +18,12 @@ export function OrganizationSyncExportForm({ organizations }: OrganizationSyncEx
   }
 
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-5">
       <div className="space-y-2">
-        <Label htmlFor="organization-sync-export-target">書き出す政治団体</Label>
+        <Label htmlFor="organization-sync-export-target">政治団体</Label>
         <NativeSelect
           id="organization-sync-export-target"
+          wrapperClassName="w-72"
           value={organizationId}
           onChange={(event) => setOrganizationId(event.target.value)}
         >
@@ -33,6 +35,7 @@ export function OrganizationSyncExportForm({ organizations }: OrganizationSyncEx
           ))}
         </NativeSelect>
       </div>
+      <SyncExportContentNote />
       <SyncExportDownloadButton politicalOrganizationId={organizationId || null} />
     </div>
   );

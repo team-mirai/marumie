@@ -45,7 +45,7 @@ test("全体の管理のメニューは選んだ対象で変わらず、帳簿�
   await expect(page).toHaveURL("/politicians");
   await expectGlobalAdminMenu(page);
   await sidebarOf(page).getByRole("link", { name: "ユーザーと権限" }).click();
-  await expect(page.getByRole("heading", { name: "ユーザー管理" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ユーザーと権限", level: 1 })).toBeVisible();
   await expectGlobalAdminMenu(page);
   await goBackTo(page, "/counterparts?q=%E6%9D%B1%E4%BA%AC");
   await expect(targetSwitcher(page)).toContainText(ORGANIZATION);
@@ -99,8 +99,8 @@ test("公開領収書の作り直しは全体の管理のデータにあり、�
     .click();
   await expect(page).toHaveURL("/public-receipt-regeneration");
   await expect(page.getByRole("heading", { name: "公開領収書の作り直し" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "どんなときに使うか" })).toBeVisible();
-  for (const term of ["作り直しの対象", "作成待ち・作成中", "失敗"])
+  await expect(page.getByText("マスクする対象の決まりを変えたあとに")).toBeVisible();
+  for (const term of ["対象", "作成待ち・作成中", "失敗"])
     await expect(page.getByRole("term").filter({ hasText: new RegExp(`^${term}$`) })).toBeVisible();
   await expect(page.getByRole("button", { name: "最新の状態にする" })).toBeVisible();
   await expectGlobalAdminMenu(page);
@@ -109,13 +109,14 @@ test("公開領収書の作り直しは全体の管理のデータにあり、�
 test("議員室の表から、設定と帳簿を開くと対象も切り替わる", async ({ page }) => {
   await page.goto("/politicians");
   await expect(page.getByRole("columnheader")).toHaveText([
-    "名前",
+    "議員",
     "年度",
-    "編集できる担当者",
     "調研費のページ",
+    "編集できる担当者",
     "操作",
   ]);
   await expect(targetRow(page, "サンプル 花子")).toContainText("qux@example.com");
+  await expect(targetRow(page, "サンプル 健太")).toContainText("非公開（準備中として表示）");
   const row = targetRow(page, POLITICIAN);
   await expect(row).toContainText(/公開中|非公開/);
   await clickUntil(row.getByRole("button", { name: "設定" }), (options) =>
@@ -133,7 +134,7 @@ test("議員室の表から、設定と帳簿を開くと対象も切り替わ�
 test("政治団体の表に担当者が出て、設定と帳簿を開くと対象も切り替わる", async ({ page }) => {
   await page.goto("/political-organizations");
   await expect(page.getByRole("columnheader")).toHaveText([
-    "名前",
+    "名称",
     "年度",
     "編集できる担当者",
     "操作",

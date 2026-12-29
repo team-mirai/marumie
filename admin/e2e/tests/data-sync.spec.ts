@@ -3,8 +3,10 @@ import { type Page, test, expect } from "@playwright/test";
 import { clickUntil } from "../helpers/interactions";
 import { targetSwitcher } from "../helpers/target";
 
-const tab = (page: Page, list: string, name: string) =>
-	page.getByRole("tablist", { name: list }).getByRole("tab", { name, exact: true });
+const directionTab = (page: Page, name: string) =>
+	page.getByRole("tablist", { name: "書き出しと取り込み" }).getByRole("tab", { name, exact: true });
+const kindRadio = (page: Page, name: string) =>
+	page.getByRole("group", { name: "データの種類" }).getByRole("radio", { name, exact: true });
 
 test.describe("環境間の同期", () => {
 	test("全体の管理のメニューから開け、調査研究費の書き出しが最初に出る", async ({ page }) => {
@@ -12,14 +14,14 @@ test.describe("環境間の同期", () => {
 		await page.getByRole("complementary").getByRole("link", { name: "環境間の同期" }).click();
 		await expect(page).toHaveURL("/data-sync");
 		await expect(page.getByRole("heading", { name: "環境間の同期" })).toBeVisible();
-		await expect(tab(page, "同期の操作", "書き出し")).toHaveAttribute("aria-selected", "true");
-		await expect(tab(page, "データの種類", "調査研究費")).toHaveAttribute("aria-selected", "true");
+		await expect(directionTab(page, "書き出し")).toHaveAttribute("aria-selected", "true");
+		await expect(kindRadio(page, "調査研究費")).toBeChecked();
 	});
 
 	test("選んだ議員室の調査研究費を 1 つの JSON にまとめてダウンロードできる", async ({ page }) => {
 		await page.goto("/data-sync?direction=export&kind=research-fund");
 
-		const download = page.getByRole("button", { name: "同期用JSONをダウンロード" });
+		const download = page.getByRole("button", { name: "JSONを書き出す" });
 		await expect(download).toBeDisabled();
 
 		const taro = page.getByRole("checkbox", { name: /サンプル 太郎/ });
@@ -58,12 +60,12 @@ test.describe("環境間の同期", () => {
 		await expect(targetSwitcher(page)).toContainText("サンプル党");
 
 		await page.goto("/data-sync");
-		const kind = tab(page, "データの種類", "政治資金");
+		const kind = kindRadio(page, "政治資金");
 		await clickUntil(kind, (options) => expect(page).toHaveURL(/kind=political-fund/, options));
 
-		const download = page.getByRole("button", { name: "同期用JSONをダウンロード" });
+		const download = page.getByRole("button", { name: "JSONを書き出す" });
 		await expect(download).toBeDisabled();
-		await page.getByLabel("書き出す政治団体").selectOption({ label: "E2Eテスト団体（e2e-test-org）" });
+		await page.getByLabel("政治団体", { exact: true }).selectOption({ label: "E2Eテスト団体（e2e-test-org）" });
 		await expect(download).toBeEnabled();
 
 		const downloadPromise = page.waitForEvent("download");
@@ -79,28 +81,29 @@ test.describe("環境間の同期", () => {
 		page,
 	}) => {
 		await page.goto("/data-sync?kind=political-fund");
-		const direction = tab(page, "同期の操作", "取り込み");
+		const direction = directionTab(page, "取り込み");
 		await clickUntil(direction, (options) => expect(page).toHaveURL(/direction=import/, options));
 
 		await expect(
 			page.getByText(
-				"この環境では同期用データの取り込みは利用できません（DATA_SYNC_IMPORT_ENABLED が true の非本番環境でのみ利用できます）",
+				"この環境では取り込めません。取り込みは、DATA_SYNC_IMPORT_ENABLED を true にした開発・ステージング環境で行います。",
 			),
 		).toBeVisible();
 		await expect(page.locator("input[type=file]")).toHaveCount(0);
-		await expect(tab(page, "データの種類", "政治資金")).toHaveAttribute("aria-selected", "true");
+		await expect(page).toHaveURL(/kind=political-fund/);
+		await directionTab(page, "書き出し").click();
+		await expect(kindRadio(page, "政治資金")).toBeChecked();
 	});
 
 	for (const [path, direction, kind] of [
-		["/sync-export", "書き出し", "政治資金"],
-		["/sync-import", "取り込み", "政治資金"],
-		["/research-fund-sync-export", "書き出し", "調査研究費"],
-		["/research-fund-sync-import", "取り込み", "調査研究費"],
+		["/sync-export", "書き出し", "political-fund"],
+		["/sync-import", "取り込み", "political-fund"],
+		["/research-fund-sync-export", "書き出し", "research-fund"],
+		["/research-fund-sync-import", "取り込み", "research-fund"],
 	])
-		test(`前の画面の URL ${path} を開くと、${kind}の${direction}に移る`, async ({ page }) => {
+		test(`前の画面の URL ${path} を開くと、${kind} の${direction}に移る`, async ({ page }) => {
 			await page.goto(path);
-			await expect(page).toHaveURL(/\/data-sync\?/);
-			await expect(tab(page, "同期の操作", direction)).toHaveAttribute("aria-selected", "true");
-			await expect(tab(page, "データの種類", kind)).toHaveAttribute("aria-selected", "true");
+			await expect(page).toHaveURL(new RegExp(`/data-sync\\?.*kind=${kind}`));
+			await expect(directionTab(page, direction)).toHaveAttribute("aria-selected", "true");
 		});
 });

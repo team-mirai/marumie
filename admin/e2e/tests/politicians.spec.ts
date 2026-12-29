@@ -13,7 +13,7 @@ test("議員の一覧→作成→編集→削除", async ({ page }) => {
   await page.getByRole("button", { name: "作成", exact: true }).click();
   await expect(page).toHaveURL("/politicians");
   const row = targetRow(page, slug);
-  await expect(row).toContainText("年度帳簿なし");
+  await expect(row).toContainText("なし");
   await expect(row).toContainText("非公開");
   await expect(row.getByRole("link", { name: "年度帳簿を作る" })).toBeVisible();
 

@@ -4,11 +4,6 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -33,54 +28,34 @@ export function PublicReceiptRegeneration({
   const refreshRef = useRef<HTMLButtonElement>(null);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>一括で作り直す</CardTitle>
-        <CardDescription>
-          全議員室・全帳簿の書類について、公開領収書（個人情報をマスクした
-          PDF）をまとめて作り直します。確認済みの公開領収書も未確認に戻ります。
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
-          <div className="flex items-baseline gap-2">
-            <dt className="text-muted-foreground">作り直しの対象</dt>
-            <dd>
-              <span className="font-latin text-lg font-bold">{progress.targetCount}</span>件
-            </dd>
+    <div className="max-w-2xl space-y-5 rounded-lg border border-border bg-card p-6">
+      <dl className="flex flex-wrap gap-x-10 gap-y-4 text-sm">
+        {[
+          { term: "対象", count: progress.targetCount },
+          { term: "作成待ち・作成中", count: progress.remainingCount },
+          { term: "失敗", count: progress.failedCount },
+        ].map(({ term, count }) => (
+          <div key={term}>
+            <dt className="text-xs text-muted-foreground">{term}</dt>
+            <dd className="mt-1 text-lg font-bold">{count}枚</dd>
           </div>
-          <div className="flex items-baseline gap-2">
-            <dt className="text-muted-foreground">作成待ち・作成中</dt>
-            <dd>
-              <span className="font-latin text-lg font-bold">{progress.remainingCount}</span>件
-            </dd>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <dt className="text-muted-foreground">失敗</dt>
-            <dd>
-              <span className="font-latin text-lg font-bold">{progress.failedCount}</span>件
-            </dd>
-          </div>
-        </dl>
-        <p className="text-sm text-muted-foreground">
-          作り直しはサーバー側で順に進むので、画面を閉じても止まりません。
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            ref={triggerRef}
-            disabled={progress.targetCount === 0}
-            onClick={() => {
-              setError(null);
-              setOpen(true);
-            }}
-          >
-            一括で作り直す
-          </Button>
-          <Button ref={refreshRef} variant="outline" onClick={() => router.refresh()}>
-            最新の状態にする
-          </Button>
-        </div>
-      </CardContent>
+        ))}
+      </dl>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          ref={triggerRef}
+          disabled={progress.targetCount === 0}
+          onClick={() => {
+            setError(null);
+            setOpen(true);
+          }}
+        >
+          一括で作り直す
+        </Button>
+        <Button ref={refreshRef} variant="outline" onClick={() => router.refresh()}>
+          最新の状態にする
+        </Button>
+      </div>
       <Dialog
         open={open}
         onOpenChange={(value) => {
@@ -150,6 +125,6 @@ export function PublicReceiptRegeneration({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </div>
   );
 }
