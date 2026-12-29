@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ja" data-output="scan-pdf">
+<head><meta charset="utf-8"><title>複数ページ（手書きのメモと内訳書つき）</title></head>
+<body>
+<section class="scan">
+<div class="receipt faded" style="width:560px;margin:60px auto;transform:rotate(1deg);font-size:17px">
+<h1>領収書</h1><p><x-keep item="payment-facts">青空みどり事務所 様</x-keep></p><p class="total"><x-keep item="payment-facts">¥24,200</x-keep></p>
+<p>但し <x-keep item="payment-facts">会議室利用料として</x-keep></p><p><x-keep item="payment-facts">2026年3月19日</x-keep></p>
+<p>予約番号：<x-mask item="reservation-number">R-5503971</x-mask></p><br>
+<p><x-keep item="issuer">貸会議室ツドイノマ</x-keep></p><p><x-keep item="issuer">東京都ときわ木区中央8-7-6</x-keep></p><p><x-keep item="issuer">TEL 03-0000-3372</x-keep></p><p>担当 <x-mask item="staff-full-name">藤沢 まこと</x-mask></p></div>
+<p class="hand" style="position:absolute;left:120px;top:760px;transform:rotate(-2deg)"><x-keep item="memo">有識者ヒアリングの会場費 参加者6名</x-keep></p>
+</section>
+<section class="scan">
+<div style="transform:rotate(-0.5deg)">
+<h1><x-keep item="memo">支出内訳書（事務所作成）</x-keep></h1>
+<table>
+<tr><th>件名</th><td><x-keep item="memo">子育て政策の有識者ヒアリング</x-keep></td></tr>
+<tr><th>実施日</th><td><x-keep item="memo">2026年3月19日 14時〜17時</x-keep></td></tr>
+<tr><th>会場</th><td><x-keep item="memo">貸会議室ツドイノマ 大会議室</x-keep></td></tr>
+<tr><th>按分</th><td><x-keep item="memo">調査研究 100%</x-keep></td></tr>
+</table>
+<table>
+<tr><th>品目</th><th>数量</th><th>金額</th></tr>
+<tr><td><x-keep item="memo">会議室利用料 3時間</x-keep></td><td>1</td><td class="right">¥19,800</td></tr>
+<tr><td><x-keep item="memo">プロジェクター利用料</x-keep></td><td>1</td><td class="right">¥4,400</td></tr>
+</table>
+<p class="total">合計 <x-keep item="memo">¥24,200</x-keep></p>
+<p class="hand"><x-keep item="memo">確認済み 3月25日</x-keep></p>
+</div>
+</section>
+</body>
+</html>

@@ -25,7 +25,8 @@
         "src/app/**/page.tsx",
         "src/app/**/layout.tsx",
         "src/app/**/route.ts",
-        "scripts/generate-masking-label-glyphs.ts"
+        "scripts/generate-masking-label-glyphs.ts",
+        "scripts/generate-masking-evaluation-fixtures.ts"
       ],
       "project": ["src/**/*.{ts,tsx}"],
       "ignore": [

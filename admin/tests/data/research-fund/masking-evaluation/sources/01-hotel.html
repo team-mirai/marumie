@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja" data-output="pdf">
+<head><meta charset="utf-8"><title>宿泊</title></head>
+<body>
+<section>
+<h1>宿泊領収書</h1>
+<div class="cols"><div>
+<p><x-keep item="payment-facts">青空 みどり 様</x-keep></p>
+<p><x-any why="郵便番号の記号（〒）を塗るか">〒</x-any><x-mask item="member-address">000-0147</x-mask></p>
+<p><x-mask item="member-address">神奈川県あおば山市みどり台9丁目87-6</x-mask></p>
+<p><x-mask item="member-address">コーポ星見坂 302</x-mask></p>
+<p>TEL <x-mask item="member-phone">090-0000-4183</x-mask></p>
+</div><div class="right"><x-keep item="issuer">ホテルミナモリ星見<br>北海道ほしみ市駅前通5-43-2<br>TEL 011-000-7788<br>登録番号 T0000000000017</x-keep></div></div>
+<p class="total">領収金額 <x-keep item="payment-facts">￥33,000</x-keep>（税込）</p>
+<p>但し <x-keep item="payment-facts">宿泊代として</x-keep>　発行日 <x-keep item="payment-facts">2026年10月8日</x-keep></p>
+<table>
+<tr><th>ご予約番号</th><td><x-mask item="reservation-number">HM-20418836</x-mask></td></tr>
+<tr><th>ご宿泊日</th><td>2026年10月7日〜2026年10月8日（1泊）</td></tr>
+<tr><th>お部屋番号</th><td><x-keep item="room-number">1207</x-keep></td></tr>
+<tr><th>ご同行者</th><td><x-any why="議員以外の個人（宿泊者・同行者・送付先など）の氏名を塗るか">白川 とおる</x-any> 様</td></tr>
+<tr><th>ご同行者連絡先</th><td><x-mask item="other-person-contact">080-0000-2956</x-mask></td></tr>
+</table>
+<table>
+<tr><th>品目</th><th>数量</th><th>金額</th></tr>
+<tr><td>宿泊料（朝食付）</td><td>2名</td><td class="right">￥32,000</td></tr>
+<tr><td>駐車料金</td><td>1台</td><td class="right">￥1,000</td></tr>
+</table>
+<h2>お支払い</h2>
+<p>クレジットカード（末尾 <x-mask item="card-number">4729</x-mask>）　￥33,000</p>
+<p>上記の金額を正に領収いたしました。　担当：<x-keep item="staff-surname">佐藤</x-keep></p>
+</section>
+</body>
+</html>
