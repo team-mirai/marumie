@@ -100,6 +100,9 @@ export function ReceiptComparison({
   const sawLastPage = original.displayed && masked.displayed && page === pageCount;
   const allDisplayed =
     (plan.original === null || original.displayed) && (plan.masked === null || masked.displayed);
+  const pageMissing =
+    (plan.original === null || isOutOfRange(original.image)) &&
+    (plan.masked === null || isOutOfRange(masked.image));
   const regions = maskedAvailable ? (masking?.regions ?? null) : null;
 
   useEffect(() => {
@@ -109,6 +112,10 @@ export function ReceiptComparison({
   useEffect(() => {
     onPageCount(pageCount);
   }, [pageCount, onPageCount]);
+
+  useEffect(() => {
+    if (pageMissing && page > 1) onPageChange(1);
+  }, [pageMissing, page, onPageChange]);
 
   useEffect(() => {
     if (sawLastPage) onViewed();
@@ -239,6 +246,10 @@ function PageButton({
       {children}
     </button>
   );
+}
+
+function isOutOfRange(image: DocumentPageImage): boolean {
+  return image.status === "error" && image.outOfRange === true;
 }
 
 function scaled(position: number, max: number, otherMax: number): number {

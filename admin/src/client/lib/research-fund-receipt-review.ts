@@ -1,5 +1,6 @@
 import type { DocumentPageRequest } from "@/client/lib/research-fund-document-page-cache";
 import { researchFundDocumentPageUrl } from "@/client/lib/research-fund-document-url";
+import type { ReceiptLink } from "@/client/lib/research-fund-receipt-link";
 import type { DocumentMasking } from "@/server/contexts/research-fund/domain/models/document-masking";
 import type { ReviewEntry } from "@/server/contexts/research-fund/domain/models/journal-review";
 import { MaskingReview } from "@/server/contexts/research-fund/domain/models/masking-review";
@@ -12,6 +13,7 @@ export interface ReceiptReviewSession {
   documentIds: readonly string[];
   index: number;
   entryId: string;
+  initialPage?: number;
 }
 
 export interface ReceiptPagePlan extends DocumentPageRequest {
@@ -36,6 +38,16 @@ export function startReceiptReview(
   ];
   const documentIds = listed.includes(entry.documentId) ? listed : [entry.documentId, ...listed];
   return { documentIds, index: documentIds.indexOf(entry.documentId), entryId: entry.id };
+}
+
+export function openReceiptLink(
+  { documentId, page }: ReceiptLink,
+  visible: readonly ReviewEntry[],
+  entries: readonly ReviewEntry[],
+): ReceiptReviewSession | null {
+  const entry = [...visible, ...entries].find((e) => e.documentId === documentId);
+  const session = entry === undefined ? null : startReceiptReview(visible, entry);
+  return session && { ...session, initialPage: page };
 }
 
 export function summarizeReceiptReview(

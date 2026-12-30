@@ -2,6 +2,7 @@ import {
   isCreatingAnyReceipt,
   lastReviewedEntryId,
   nextUnconfirmedIndex,
+  openReceiptLink,
   planReceiptPages,
   startReceiptReview,
   summarizeReceiptReview,
@@ -137,4 +138,21 @@ describe("先に読み込む画像", () => {
     expect(brief(plan.upcoming)).toContain("b1:masked:v2");
     expect(brief(plan.upcoming)).not.toContain("b1:masked:v1");
   });
+});
+
+test("リンクの領収書は、一覧にあればその位置で、無くても帳簿にあれば先頭で開く", () => {
+  expect(openReceiptLink({ documentId: "b", page: 2 }, rows, rows)).toEqual({
+    documentIds: ["a", "b", "c"],
+    index: 1,
+    entryId: "e3",
+    initialPage: 2,
+  });
+  expect(openReceiptLink({ documentId: "c", page: 1 }, [rows[0]], rows)).toMatchObject({
+    documentIds: ["c", "a"],
+    index: 0,
+  });
+});
+
+test("帳簿に無い領収書のリンクは開けない", () => {
+  expect(openReceiptLink({ documentId: "z", page: 1 }, rows, rows)).toBeNull();
 });

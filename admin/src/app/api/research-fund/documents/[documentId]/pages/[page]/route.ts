@@ -5,6 +5,11 @@ import { loadDocumentPage } from "@/server/contexts/research-fund/presentation/l
 
 export const maxDuration = 60;
 
+const INVALID_STATUS: Record<string, number> = {
+  [RF_ERROR_CODES.DOCUMENT_IMAGE_REPLACED]: 409,
+  [RF_ERROR_CODES.DOCUMENT_PAGE_NOT_FOUND]: 416,
+};
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ documentId: string; page: string }> },
@@ -26,7 +31,7 @@ export async function GET(
     if (result.status === "invalid") {
       const [error] = result.errors;
       return new NextResponse(error.message, {
-        status: error.code === RF_ERROR_CODES.DOCUMENT_IMAGE_REPLACED ? 409 : 404,
+        status: INVALID_STATUS[error.code] ?? 404,
       });
     }
     return new NextResponse(Buffer.from(result.value.jpeg), {

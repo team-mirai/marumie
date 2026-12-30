@@ -52,6 +52,7 @@ export {
   isCreatingAnyReceipt,
   lastReviewedEntryId,
   nextUnconfirmedIndex,
+  openReceiptLink,
   planReceiptPages,
   startReceiptReview,
   summarizeReceiptReview,
@@ -60,4 +61,9 @@ export type {
   ReceiptPagePlan,
   ReceiptReviewSession,
 } from "@/client/lib/research-fund-receipt-review";
+export {
+  receiptLinkUrl,
+  showReceiptLinkInAddressBar,
+} from "@/client/lib/research-fund-receipt-link";
+export type { ReceiptLink } from "@/client/lib/research-fund-receipt-link";
 export { assignedNames, toggleAssignment } from "@/client/lib/assignment-selection";

@@ -46,8 +46,8 @@ async function succeed(...urls: string[]) {
   await flush();
 }
 
-async function fail(url: string) {
-  pending.get(url)?.respond({ ok: false, text: async () => "失敗" });
+async function fail(url: string, status = 404) {
+  pending.get(url)?.respond({ ok: false, status, text: async () => "失敗" });
   await flush();
 }
 
@@ -167,4 +167,10 @@ test("閉じると、読み込み済みの画像を解放し、途中の読み�
   expect(revoked).toEqual([src]);
   expect(pending.get("b")?.signal.aborted).toBe(true);
   expect(cache.read("a")).toEqual({ status: "loading" });
+});
+
+test("ページが書類の範囲外だったことを、ほかの失敗と区別できる", async () => {
+  show(["a"]);
+  await fail("a", 416);
+  expect(cache.read("a")).toEqual({ status: "error", message: "失敗", outOfRange: true });
 });

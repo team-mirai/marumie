@@ -58,7 +58,7 @@ export function useSwitchTarget() {
   const pathname = usePathname();
   const [busy, setBusy] = useState(false);
 
-  async function switchTo(key: string, open?: TargetScreen) {
+  async function switchTo(key: string, open?: TargetScreen, search = "") {
     if (busy || !confirmLeavingUnsavedChanges()) return;
     setBusy(true);
     try {
@@ -78,7 +78,7 @@ export function useSwitchTarget() {
         // why: ブラウザの設定によっては localStorage に触れるだけで例外になる
       }
       forgetUnsavedChanges();
-      const url = sameOriginUrl(result.destination);
+      const url = sameOriginUrl(`${result.destination}${search}`);
       if (url === null) window.location.reload();
       else window.location.assign(url);
     } catch {
