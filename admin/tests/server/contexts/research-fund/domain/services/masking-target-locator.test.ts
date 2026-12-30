@@ -176,6 +176,82 @@ describe("locateMaskingTargets", () => {
     });
   });
 
+  it("3 行以上に折り返す値も、すべての行を塗る", () => {
+    const text: PageText = {
+      lines: [line("Order ID 0000-11bb-", 100), line("22cc-12ab-", 150), line("34cd", 200), line("Total", 250)],
+    };
+
+    const result = locateMaskingTargets(
+      text,
+      [{ lineIndex: 0, text: "0000-11bb-22cc-12ab-34cd", label: "予約注文番号" }],
+      PAGE,
+    );
+
+    expect(result).toEqual({
+      regions: [
+        { x: 94 + 9 * 20, y: 94, width: 10 * 20 + 12, height: 42, label: "予約注文番号" },
+        { x: 94, y: 144, width: 10 * 20 + 12, height: 42, label: "予約注文番号" },
+        { x: 94, y: 194, width: 4 * 20 + 12, height: 42, label: "予約注文番号" },
+      ],
+      unresolved: [],
+    });
+  });
+
+  it("語の途中で一致しただけの行は折り返しとみなさず、示した行を丸ごと塗る", () => {
+    const text: PageText = { lines: [line("AB-XY", 100), line("TOTAL CD", 150), line("AB-CO", 200)] };
+
+    const result = locateMaskingTargets(text, [{ lineIndex: 2, text: "AB-CD", label: "会員番号" }], PAGE);
+
+    expect(result).toEqual({
+      regions: [{ x: 94, y: 194, width: 5 * 20 + 12, height: 42, label: "会員番号" }],
+      unresolved: [],
+    });
+  });
+
+  it("折り返した値があれば、語の途中で一致しただけのほかの行は塗らない", () => {
+    const text: PageText = {
+      lines: [line("AB-KEEP", 100), line("KEEP CD", 150), line("AB-", 200), line("CD", 250)],
+    };
+
+    const result = locateMaskingTargets(text, [{ lineIndex: 2, text: "AB-CD", label: "会員番号" }], PAGE);
+
+    expect(result.regions.map((region) => region.y)).toEqual([194, 244]);
+  });
+
+  it("示した行で折り返しているのに続きが見つからなければ、示した行を塗ったうえで unresolved としても返す", () => {
+    const text: PageText = { lines: [line("0000-12ab-", 100), line("34cO", 150)] };
+    const target: MaskingTarget = { lineIndex: 0, text: "0000-12ab-34c0", label: "予約注文番号" };
+
+    expect(locateMaskingTargets(text, [target], PAGE)).toEqual({
+      regions: [{ x: 94, y: 94, width: 10 * 20 + 12, height: 42, label: "予約注文番号" }],
+      unresolved: [target],
+    });
+  });
+
+  it("句点のような小さい文字が多くても、ほかの文字を塗り残さない", () => {
+    const text: PageText = {
+      lines: [
+        {
+          chars: [
+            { text: "J", box: { x: 100, y: 100, width: 14, height: 20 } },
+            { text: ".", box: { x: 116, y: 117, width: 3, height: 3 } },
+            { text: "R", box: { x: 122, y: 100, width: 18, height: 20 } },
+            { text: ".", box: { x: 142, y: 117, width: 3, height: 3 } },
+          ],
+        },
+      ],
+    };
+    const covered = [{ x: 96, y: 96, width: 53, height: 28, label: "個人情報" }];
+
+    expect(locateMaskingTargets(text, [{ lineIndex: 0, text: "J.R.", label: "個人情報" }], PAGE)).toEqual({
+      regions: covered,
+      unresolved: [],
+    });
+    expect(
+      locateMaskingOccurrence(text, { lineIndex: 0, text: "J.R.", label: "個人情報", occurrence: 1 }, PAGE),
+    ).toEqual(covered);
+  });
+
   describe("文字の位置に異常があるとき", () => {
     const value = { x: 94, y: 94, width: 4 * 20 + 12, height: 42, label: "会員番号" };
     const target: MaskingTarget = { lineIndex: 0, text: "1234", label: "会員番号" };
@@ -200,9 +276,12 @@ describe("locateMaskingTargets", () => {
       expect(locateMaskingTargets(withBox(1, box), [target], PAGE).regions).toEqual([value]);
     });
 
-    it("ページの隅まで及ぶ大きさの文字は、隣の文字の周りだけを塗る", () => {
-      const { regions } = locateMaskingTargets(withBox(3, { x: 0, y: 100, width: 180, height: 2900 }), [target], PAGE);
+    it("ページの隅まで及ぶ大きさの文字は、隣の文字の周りだけを塗り、塗り切れたと確かめられないので unresolved としても返す", () => {
+      const text = withBox(3, { x: 0, y: 100, width: 180, height: 2900 });
+      const { regions, unresolved } = locateMaskingTargets(text, [target], PAGE);
 
+      expect(unresolved).toEqual([target]);
+      expect(locateMaskingOccurrence(text, { ...target, occurrence: 1 }, PAGE)).toEqual([]);
       expect(regions).toHaveLength(1);
       const [region] = regions;
       expect(region.x + region.width).toBeGreaterThanOrEqual(180);

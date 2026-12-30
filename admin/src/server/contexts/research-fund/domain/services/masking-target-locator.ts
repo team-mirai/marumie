@@ -52,23 +52,27 @@ export function locateMaskingTargets(
 
     let spans = hinted === null ? [] : findHintedSpans(lines[hinted], needle, target.start);
     if (spans.length === 0) spans = lines.flatMap((line) => findSpans(line, needle));
-    if (spans.length === 0) spans = findWrappedSpans(lines, needle);
+    if (spans.length === 0)
+      spans = lines.flatMap((_, index) => findWrappedSpans(lines, index, needle));
+    let isCovered = true;
     if (spans.length === 0 && hinted !== null) {
-      const chars = text.lines[hinted].chars;
+      const { chars } = lines[hinted];
       if (chars.length > 0) spans = [chars];
+      isCovered = !endsWithWrappedHead(lines[hinted], needle);
     }
     if (spans.length === 0) {
       unresolved.push(target);
       continue;
     }
-    const located = spans.flatMap((span) =>
-      regionsOf(span, page).map((region) => ({ ...region, label: target.label })),
+    const covers = spans.map((span) => coverSpan(span, page));
+    const located = covers.flatMap((cover) =>
+      cover.regions.map((region) => ({ ...region, label: target.label })),
     );
-    if (located.length === 0) unresolved.push(target);
-    else
-      regions.push(
-        ...located.filter((region) => !regions.some((other) => sameRegion(region, other))),
-      );
+    if (located.length === 0 || !isCovered || covers.some((cover) => cover.isTrimmed))
+      unresolved.push(target);
+    regions.push(
+      ...located.filter((region) => !regions.some((other) => sameRegion(region, other))),
+    );
   }
   return { regions, unresolved };
 }
@@ -86,7 +90,8 @@ export function locateMaskingOccurrence(
   );
   const span = selectOccurrence(spans, target);
   if (span === null) return [];
-  return regionsOf(span, page).map((region) => ({ ...region, label: target.label }));
+  const { regions, isTrimmed } = coverSpan(span, page);
+  return isTrimmed ? [] : regions.map((region) => ({ ...region, label: target.label }));
 }
 
 function selectOccurrence(
@@ -98,11 +103,25 @@ function selectOccurrence(
   return spans[(occurrence ?? 1) - 1] ?? null;
 }
 
-function regionsOf(span: TextChar[], page: { width: number; height: number }): MaskingRegion[] {
-  return groupAdjacentBoxes(visibleBoxes(span)).flatMap((box) => {
+interface SpanCover {
+  regions: MaskingRegion[];
+  isTrimmed: boolean;
+}
+
+function coverSpan(span: TextChar[], page: { width: number; height: number }): SpanCover {
+  const chars = span.filter(
+    (char) => char.text.trim() !== "" && (char.box.width > 0 || char.box.height > 0),
+  );
+  const size = typicalCharSize(chars);
+  const { boxes, isTrimmed } = trimOversizedBoxes(
+    chars.map((char) => char.box),
+    size,
+  );
+  const regions = groupAdjacentBoxes(boxes, size).flatMap((box) => {
     const region = clip(pad(box), page);
     return region === null ? [] : [region];
   });
+  return { regions, isTrimmed };
 }
 
 function sameRegion(a: MaskingRegion, b: MaskingRegion): boolean {
@@ -174,39 +193,71 @@ function findSpans(line: NormalizedLine, needle: string): TextChar[][] {
   return spans;
 }
 
-function findWrappedSpans(lines: NormalizedLine[], needle: string): TextChar[][] {
-  const splits = Array.from(needle.matchAll(/-(?=.)/g), (match) => match.index + 1);
-  return lines.slice(0, -1).flatMap((line, index) => {
-    for (const split of splits) {
-      const heads = findSpans(line, needle.slice(0, split));
-      const tails = findSpans(lines[index + 1], needle.slice(split));
-      if (heads.length > 0 && tails.length > 0) return [...heads, ...tails];
-    }
-    return [];
-  });
+function findWrappedSpans(
+  lines: NormalizedLine[],
+  index: number,
+  needle: string,
+  isContinued = false,
+): TextChar[][] {
+  const line = lines[index];
+  if (line === undefined) return [];
+  const starts = (span: TextChar[]) => !isContinued || startsWord(line, span);
+  if (isContinued) {
+    const rest = findSpans(line, needle).filter(starts);
+    if (rest.length > 0) return rest;
+  }
+  for (const head of wrappedHeads(needle)) {
+    const heads = findSpans(line, head).filter((span) => starts(span) && endsWord(line, span));
+    if (heads.length === 0) continue;
+    const tails = findWrappedSpans(lines, index + 1, needle.slice(head.length), true);
+    if (tails.length > 0) return [...heads, ...tails];
+  }
+  return [];
 }
 
-function visibleBoxes(span: TextChar[]): MaskingRegion[] {
-  const boxes = span
-    .filter((char) => char.text.trim() !== "" && (char.box.width > 0 || char.box.height > 0))
-    .map((char) => char.box);
-  const limit = medianSize(boxes) * OVERSIZED_CHAR_RATIO;
+function wrappedHeads(needle: string): string[] {
+  return Array.from(needle.matchAll(/-(?=.)/g), (match) => needle.slice(0, match.index + 1));
+}
+
+function endsWithWrappedHead(line: NormalizedLine, needle: string): boolean {
+  return wrappedHeads(needle).some((head) => line.normalized.endsWith(head));
+}
+
+function startsWord(line: NormalizedLine, span: TextChar[]): boolean {
+  const previous = line.chars[line.chars.indexOf(span[0]) - 1];
+  return previous === undefined || previous.text.trim() === "";
+}
+
+function endsWord(line: NormalizedLine, span: TextChar[]): boolean {
+  const next = line.chars[line.chars.indexOf(span[span.length - 1]) + 1];
+  return next === undefined || next.text.trim() === "";
+}
+
+function trimOversizedBoxes(
+  boxes: MaskingRegion[],
+  size: number,
+): { boxes: MaskingRegion[]; isTrimmed: boolean } {
+  const limit = size * OVERSIZED_CHAR_RATIO;
   const isOversized = (box: MaskingRegion) => box.width > limit && box.height > limit;
-  return boxes.flatMap((box, index) => {
+  const trimmed = boxes.flatMap((box, index) => {
     if (!isOversized(box)) return [box];
     const neighbor =
       boxes
         .slice(0, index)
         .filter((other) => !isOversized(other))
         .at(-1) ?? boxes.slice(index + 1).find((other) => !isOversized(other));
-    const kept =
-      neighbor === undefined ? null : intersect(box, expand(neighbor, medianSize(boxes)));
+    const kept = neighbor === undefined ? null : intersect(box, expand(neighbor, size));
     return kept === null ? [] : [kept];
   });
+  return { boxes: trimmed, isTrimmed: boxes.some(isOversized) };
 }
 
-function groupAdjacentBoxes(boxes: MaskingRegion[]): MaskingRegion[] {
-  const size = medianSize(boxes);
+function typicalCharSize(chars: TextChar[]): number {
+  const wordChars = chars.filter((char) => /[\p{L}\p{N}]/u.test(char.text));
+  return medianSize((wordChars.length > 0 ? wordChars : chars).map((char) => char.box));
+}
+
+function groupAdjacentBoxes(boxes: MaskingRegion[], size: number): MaskingRegion[] {
   const horizontal = isHorizontal(boxes, size);
   const isAdjacent = (a: MaskingRegion, b: MaskingRegion) => {
     const gapX = gap(a.x, a.width, b.x, b.width);
