@@ -17,8 +17,8 @@ export function ReceiptLinkTargetSwitch({
     <div className="flex flex-col items-start gap-3">
       <h1 className="text-lg font-bold tracking-[0.04em]">仕訳の確認・編集</h1>
       <p className="text-sm">
-        この領収書は、いま選んでいる対象とは別の、{target.name}・
-        <span className="font-latin">{target.year}</span>年の帳簿にあります。
+        このリンクは、いま選んでいる対象とは別の、{target.name}・
+        <span className="font-latin">{target.year}</span>年の帳簿を指しています。
       </p>
       <Button
         type="button"

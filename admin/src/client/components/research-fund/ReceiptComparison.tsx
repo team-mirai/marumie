@@ -70,6 +70,7 @@ export function ReceiptComparison({
   unavailable,
   maskedNote = null,
   changes = [],
+  onPageDisplayed,
   onViewed,
 }: {
   target: { politicianId: string; bookId: string };
@@ -86,6 +87,7 @@ export function ReceiptComparison({
   unavailable: ReactNode;
   maskedNote?: string | null;
   changes?: readonly MaskingRevisionChange[];
+  onPageDisplayed: (page: number) => void;
   onViewed: () => void;
 }) {
   const [enlarged, setEnlarged] = useState(false);
@@ -97,7 +99,8 @@ export function ReceiptComparison({
   const original = useDocumentPage(cache, plan.original);
   const masked = useDocumentPage(cache, plan.masked);
   const pageCount = Math.max(knownPageCount, original.pageCount, masked.pageCount);
-  const sawLastPage = original.displayed && masked.displayed && page === pageCount;
+  const bothDisplayed = original.displayed && masked.displayed;
+  const sawLastPage = bothDisplayed && page === pageCount;
   const allDisplayed =
     (plan.original === null || original.displayed) && (plan.masked === null || masked.displayed);
   const pageMissing =
@@ -116,6 +119,10 @@ export function ReceiptComparison({
   useEffect(() => {
     if (pageMissing && page > 1) onPageChange(1);
   }, [pageMissing, page, onPageChange]);
+
+  useEffect(() => {
+    if (bothDisplayed) onPageDisplayed(page);
+  }, [bothDisplayed, page, onPageDisplayed]);
 
   useEffect(() => {
     if (sawLastPage) onViewed();

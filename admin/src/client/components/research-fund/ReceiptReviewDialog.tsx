@@ -143,8 +143,14 @@ export function ReceiptReviewDialog({
     () => planReceiptPages({ documentIds, index }, maskings, target, { page, pageCount }),
     [documentIds, index, maskings, target, page, pageCount],
   );
-  const turnPage = (next: number) =>
-    setPaging({ image, page: next, pageCount, startPage: Math.min(startPage, next) });
+  const turnPage = (next: number) => setPaging({ image, page: next, pageCount, startPage });
+  const reportPageDisplayed = useCallback(
+    (displayed: number) =>
+      setPaging((old) =>
+        old.image === image && displayed < old.startPage ? { ...old, startPage: displayed } : old,
+      ),
+    [image],
+  );
   const reportPageCount = useCallback(
     (count: number) =>
       setPaging((old) =>
@@ -266,6 +272,7 @@ export function ReceiptReviewDialog({
           pageCount={pageCount}
           onPageChange={turnPage}
           onPageCount={reportPageCount}
+          onPageDisplayed={reportPageDisplayed}
           onViewed={markViewed}
           maskedNote={state === "revising" ? "修正中・修正前を表示" : null}
           changes={changes}
@@ -455,11 +462,15 @@ export function ReceiptReviewDialog({
               <PrimaryStep disabled={pending} onClick={() => turnPage(page + 1)}>
                 次のページへ
               </PrimaryStep>
-            ) : state === "unconfirmed" && startPage > 1 && pageCount > 0 && !readOnly ? (
+            ) : state === "unconfirmed" &&
+              startPage > 1 &&
+              page > 1 &&
+              pageCount > 0 &&
+              !readOnly ? (
               <PrimaryStep disabled={pending} onClick={() => turnPage(1)}>
                 1 ページ目から確認する
               </PrimaryStep>
-            ) : state === "unconfirmed" && viewed === image && !readOnly ? (
+            ) : state === "unconfirmed" && startPage === 1 && viewed === image && !readOnly ? (
               <PrimaryStep disabled={pending} onClick={confirm}>
                 {last ? "確認済みにする" : "確認済みにして次へ"}
               </PrimaryStep>

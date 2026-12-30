@@ -481,13 +481,27 @@ test.describe("原本と公開領収書を見比べて確認する（#2326）", 
     await stubPageImages(page, 2);
     await openReceipt(page, "イヤホン代");
     const { receipt } = linkOf(page);
+    const firstPage = /\/api\/research-fund\/documents\/[^/]+\/pages\/1\?/;
+    await page.route(firstPage, (route) => route.fulfill({ status: 500 }));
     await page.goto(withParams(page, { page: "2" }));
     const dialog = viewer(page);
     const confirm = dialog.getByRole("button", { name: /^確認済みに/ });
 
     await expect(dialog.getByText("2 / 2 ページ")).toBeVisible();
     await expect(confirm).toHaveCount(0);
-    await dialog.getByRole("button", { name: "1 ページ目から確認する" }).click();
+    const fromFirstPage = dialog.getByRole("button", { name: "1 ページ目から確認する" });
+    await test.step("1 ページ目を表示できないうちは、確認済みにできない", async () => {
+      await fromFirstPage.click();
+      await expect(dialog.getByRole("button", { name: "読み直す" })).toHaveCount(2);
+      await dialog.getByRole("button", { name: "次のページへ", exact: true }).click();
+      await expect(dialog.getByRole("img", { name: "公開領収書" })).toBeVisible();
+      await expect(fromFirstPage).toBeVisible();
+      await expect(confirm).toHaveCount(0);
+    });
+    await page.unroute(firstPage);
+    await fromFirstPage.click();
+    await expect(dialog.getByRole("img", { name: "原本" })).toBeVisible();
+    await expect(dialog.getByRole("img", { name: "公開領収書" })).toBeVisible();
     await dialog.getByRole("button", { name: "次のページへ", exact: true }).click();
     await confirm.click();
     await expect.poll(() => linkOf(page).receipt).not.toBe(receipt);
@@ -689,7 +703,6 @@ test.describe("詳細カードで、領収書を公開ページの項目とし�
 test.describe("表示中の領収書とページを、リンクで渡せる（#2386）", () => {
   test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
-  // why: シードの書類は実ファイルを持たないので、範囲外のページを頼まれたときの応答も差し替える
   const stubTwoPages = (page: Page) =>
     page.route(PAGE_IMAGES, (route) =>
       Number(route.request().url().match(/\/pages\/(\d+)\?/)?.[1]) > 2
@@ -789,7 +802,7 @@ test.describe("表示中の領収書とページを、リンクで渡せる（#2
     await selectTarget(page, "サンプル 美咲", 2026);
 
     await page.goto(link);
-    await expect(page.getByText(/サンプル 太郎・2026年の帳簿にあります/)).toBeVisible();
+    await expect(page.getByText(/サンプル 太郎・2026年の帳簿を指しています/)).toBeVisible();
     await clickUntil(page.getByRole("button", { name: "対象を切り替えて開く" }), (options) =>
       expect(viewer(page)).toBeVisible(options),
     );
