@@ -59,7 +59,11 @@ export class RenderDocumentPageUsecase {
     try {
       const { pageCount } = document;
       if (!Number.isInteger(input.page) || input.page < 1 || input.page > pageCount)
-        return notFound("ページが見つかりません");
+        return invalidResearchFundResult(
+          "page",
+          RF_ERROR_CODES.DOCUMENT_PAGE_NOT_FOUND,
+          "ページが見つかりません",
+        );
       const maxEdge = input.thumbnail ? THUMBNAIL_MAX_EDGE : VIEW_MAX_EDGE;
       const image = await document.renderPage(input.page - 1, maxEdge);
       return { status: "valid", value: { jpeg: this.codec.toJpeg(image), pageCount } };

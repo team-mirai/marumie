@@ -15,9 +15,11 @@ import {
   CaretLeft,
   CaretRight,
   CaretUp,
+  Check,
   CheckCircle,
   CircleNotch,
   Clock,
+  Link as LinkIcon,
   WarningCircle,
 } from "@phosphor-icons/react/dist/ssr";
 import { toast } from "sonner";
@@ -44,7 +46,10 @@ import {
   MASKING_REVIEW_STATE_LABELS,
   nextUnconfirmedIndex,
   planReceiptPages,
+  type ReceiptLink,
+  receiptLinkUrl,
   type ReceiptReviewSession,
+  showReceiptLinkInAddressBar,
   summarizeReceiptReview,
 } from "@/client/lib";
 import {
@@ -67,6 +72,13 @@ import {
 } from "@/server/contexts/research-fund/presentation/actions/manage-document-masking";
 
 const REFRESH_INTERVAL_MS = 5000;
+
+interface ReceiptPaging {
+  image: string;
+  page: number;
+  pageCount: number;
+  startPage: number;
+}
 
 export function ReceiptReviewDialog({
   session,
@@ -93,14 +105,15 @@ export function ReceiptReviewDialog({
   const [rejection, setRejection] = useState<{ image: string; message: string } | null>(null);
   const [editing, setEditing] = useState<{ image: string; mode: "form" | "recreate" } | null>(null);
   const [instruction, setInstruction] = useState("");
-  const [paging, setPaging] = useState<{ image: string; page: number; pageCount: number } | null>(
-    null,
-  );
   const { documentIds, index } = session;
   const documentId = documentIds[index];
   const masking = maskings[documentId];
   const state = MaskingReview.stateOf(masking);
   const image = `${documentId}:${masking?.imageVersion ?? ""}`;
+  const [paging, setPaging] = useState<ReceiptPaging>(() => {
+    const page = session.initialPage ?? 1;
+    return { image, page, pageCount: 0, startPage: page };
+  });
   const used = entries.filter((e) => e.documentId === documentId);
   const publicNotice = MaskingReview.publicPageNotice(
     state,
@@ -121,18 +134,29 @@ export function ReceiptReviewDialog({
   }, [refreshing, router]);
 
   const markViewed = useCallback(() => setViewed(image), [image]);
-  const { page, pageCount } = paging?.image === image ? paging : { page: 1, pageCount: 0 };
+  const { page, pageCount, startPage } =
+    paging.image === image ? paging : { page: 1, pageCount: 0, startPage: 1 };
+  useEffect(() => showReceiptLinkInAddressBar({ documentId, page }), [documentId, page]);
   const [cache] = useState(() => new DocumentPageCache());
   useEffect(() => () => cache.clear(), [cache]);
   const plan = useMemo(
     () => planReceiptPages({ documentIds, index }, maskings, target, { page, pageCount }),
     [documentIds, index, maskings, target, page, pageCount],
   );
-  const turnPage = (next: number) => setPaging({ image, page: next, pageCount });
+  const turnPage = (next: number) => setPaging({ image, page: next, pageCount, startPage });
+  const reportPageDisplayed = useCallback(
+    (displayed: number) =>
+      setPaging((old) =>
+        old.image === image && displayed < old.startPage ? { ...old, startPage: displayed } : old,
+      ),
+    [image],
+  );
   const reportPageCount = useCallback(
     (count: number) =>
       setPaging((old) =>
-        old?.image === image ? { ...old, pageCount: count } : { image, page: 1, pageCount: count },
+        old.image === image
+          ? { ...old, pageCount: count }
+          : { image, page: 1, pageCount: count, startPage: 1 },
       ),
     [image],
   );
@@ -234,6 +258,7 @@ export function ReceiptReviewDialog({
             )
           )}
           <OtherCounts revising={summary.revising} unavailable={summary.unavailable} />
+          <CopyLinkButton key={`${documentId}:${page}`} link={{ documentId, page }} />
         </div>
         <MaskingPolicyNote />
         <ReceiptComparison
@@ -247,6 +272,7 @@ export function ReceiptReviewDialog({
           pageCount={pageCount}
           onPageChange={turnPage}
           onPageCount={reportPageCount}
+          onPageDisplayed={reportPageDisplayed}
           onViewed={markViewed}
           maskedNote={state === "revising" ? "修正中・修正前を表示" : null}
           changes={changes}
@@ -436,7 +462,15 @@ export function ReceiptReviewDialog({
               <PrimaryStep disabled={pending} onClick={() => turnPage(page + 1)}>
                 次のページへ
               </PrimaryStep>
-            ) : state === "unconfirmed" && viewed === image && !readOnly ? (
+            ) : state === "unconfirmed" &&
+              startPage > 1 &&
+              page > 1 &&
+              pageCount > 0 &&
+              !readOnly ? (
+              <PrimaryStep disabled={pending} onClick={() => turnPage(1)}>
+                1 ページ目から確認する
+              </PrimaryStep>
+            ) : state === "unconfirmed" && startPage === 1 && viewed === image && !readOnly ? (
               <PrimaryStep disabled={pending} onClick={confirm}>
                 {last ? "確認済みにする" : "確認済みにして次へ"}
               </PrimaryStep>
@@ -454,6 +488,25 @@ export function ReceiptReviewDialog({
         />
       </DialogContent>
     </Dialog>
+  );
+}
+
+function CopyLinkButton({ link }: { link: ReceiptLink }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(receiptLinkUrl(window.location.href, link));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("リンクをコピーできませんでした");
+    }
+  }
+  return (
+    <Button type="button" variant="outline" size="xs" className="ml-auto" onClick={copy}>
+      {copied ? <Check aria-hidden /> : <LinkIcon aria-hidden />}
+      <span aria-live="polite">{copied ? "コピーしました" : "リンクをコピー"}</span>
+    </Button>
   );
 }
 

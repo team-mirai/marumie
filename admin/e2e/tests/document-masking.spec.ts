@@ -56,6 +56,23 @@ const row = (page: Page, name: string) => page.getByRole("row").filter({ hasText
 const receiptCell = (page: Page, name: string) =>
   row(page, name).getByRole("button", { name: /^公開領収書/ });
 
+const linkOf = (page: Page) => {
+  const { searchParams } = new URL(page.url());
+  return { receipt: searchParams.get("receipt"), page: searchParams.get("page") };
+};
+const withParams = (page: Page, params: Record<string, string>) => {
+  const url = new URL(page.url());
+  for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
+  return url.toString();
+};
+
+async function openReceipt(page: Page, name: string) {
+  await clickUntil(receiptCell(page, name), (options) =>
+    expect(viewer(page)).toBeVisible(options),
+  );
+  await expect.poll(() => linkOf(page).page).toBe("1");
+}
+
 async function resetToUnconfirmed(page: Page, name: string) {
   await clickUntil(receiptCell(page, name), (options) => expect(viewer(page)).toBeVisible(options));
   const next = viewer(page).getByRole("button", { name: /^確認済みに/ });
@@ -457,6 +474,45 @@ test.describe("原本と公開領収書を見比べて確認する（#2326）", 
     await resetToUnconfirmed(page, "視察の資料代");
   });
 
+  test("リンクで開いた後に確認して画面が更新されても、移った先の領収書のままになる（#2386）", async ({ page }) => {
+    await stubPageImages(page, 1);
+    await openLedger(page);
+    await resetToUnconfirmed(page, "イヤホン代");
+    await stubPageImages(page, 2);
+    await openReceipt(page, "イヤホン代");
+    const { receipt } = linkOf(page);
+    const firstPage = /\/api\/research-fund\/documents\/[^/]+\/pages\/1\?/;
+    await page.route(firstPage, (route) => route.fulfill({ status: 500 }));
+    await page.goto(withParams(page, { page: "2" }));
+    const dialog = viewer(page);
+    const confirm = dialog.getByRole("button", { name: /^確認済みに/ });
+
+    await expect(dialog.getByText("2 / 2 ページ")).toBeVisible();
+    await expect(confirm).toHaveCount(0);
+    const fromFirstPage = dialog.getByRole("button", { name: "1 ページ目から確認する" });
+    await test.step("1 ページ目を表示できないうちは、確認済みにできない", async () => {
+      await fromFirstPage.click();
+      await expect(dialog.getByRole("button", { name: "読み直す" })).toHaveCount(2);
+      await dialog.getByRole("button", { name: "次のページへ", exact: true }).click();
+      await expect(dialog.getByRole("img", { name: "公開領収書" })).toBeVisible();
+      await expect(fromFirstPage).toBeVisible();
+      await expect(confirm).toHaveCount(0);
+    });
+    await page.unroute(firstPage);
+    await fromFirstPage.click();
+    await expect(dialog.getByRole("img", { name: "原本" })).toBeVisible();
+    await expect(dialog.getByRole("img", { name: "公開領収書" })).toBeVisible();
+    await dialog.getByRole("button", { name: "次のページへ", exact: true }).click();
+    await confirm.click();
+    await expect.poll(() => linkOf(page).receipt).not.toBe(receipt);
+    await expect(dialog.getByText("1 / 2 ページ")).toBeVisible();
+
+    await dialog.getByRole("button", { name: "前の領収書" }).click();
+    await dialog.getByRole("button", { name: "未確認に戻す" }).click();
+    await expect(dialog.getByRole("button", { name: "未確認に戻す" })).toHaveCount(0);
+    await expect.poll(() => linkOf(page)).toEqual({ receipt, page: "1" });
+  });
+
   test.describe("担当外の議員室を見る人", () => {
     test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -642,4 +698,126 @@ test.describe("詳細カードで、領収書を公開ページの項目とし�
       expect(overlaps).toEqual([]);
     });
   }
+});
+
+test.describe("表示中の領収書とページを、リンクで渡せる（#2386）", () => {
+  test.use({ permissions: ["clipboard-read", "clipboard-write"] });
+
+  const stubTwoPages = (page: Page) =>
+    page.route(PAGE_IMAGES, (route) =>
+      Number(route.request().url().match(/\/pages\/(\d+)\?/)?.[1]) > 2
+        ? route.fulfill({ status: 416, body: "ページが見つかりません" })
+        : route.fulfill({
+            contentType: "image/svg+xml",
+            headers: { "X-Page-Count": "2" },
+            body: TALL_IMAGE,
+          }),
+    );
+
+  test("移るたびに URL が変わり、コピーしたリンクで同じページが開き、閉じると絞り込みだけが残る", async ({
+    page,
+    context,
+  }) => {
+    await stubTwoPages(page);
+    await openLedger(page);
+    await page.goto(withParams(page, { status: "published" }));
+    await openReceipt(page, "イヤホン代");
+    const dialog = viewer(page);
+    const { receipt } = linkOf(page);
+    const historyLength = await page.evaluate(() => window.history.length);
+
+    await dialog.getByRole("button", { name: "次の領収書" }).click();
+    await expect.poll(() => linkOf(page).receipt).not.toBe(receipt);
+    await dialog.getByRole("button", { name: "前の領収書" }).click();
+    await expect.poll(() => linkOf(page)).toEqual({ receipt, page: "1" });
+    await dialog.getByRole("button", { name: "次のページ", exact: true }).click();
+    await expect.poll(() => linkOf(page)).toEqual({ receipt, page: "2" });
+    expect(await page.evaluate(() => window.history.length)).toBe(historyLength);
+
+    await dialog.getByRole("button", { name: "リンクをコピー" }).click();
+    await expect(dialog.getByRole("button", { name: "コピーしました" })).toBeVisible();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toBe(page.url());
+    expect([...new URL(copied).searchParams.keys()].sort()).toEqual(["page", "receipt", "status"]);
+
+    const other = await context.newPage();
+    await stubTwoPages(other);
+    await other.goto(copied);
+    for (const step of ["開く", "再読み込み"]) {
+      await test.step(step, async () => {
+        if (step === "再読み込み") await other.reload();
+        await expect(viewer(other).getByText("イヤホン代", { exact: true })).toBeVisible();
+        await expect(viewer(other).getByText("2 / 2 ページ")).toBeVisible();
+      });
+    }
+    await other.keyboard.press("Escape");
+    await expect(viewer(other)).toHaveCount(0);
+    expect(new URL(other.url()).search).toBe("?status=published");
+    await other.reload();
+    await expect(row(other, "イヤホン代")).toBeVisible();
+    await expect(viewer(other)).toHaveCount(0);
+  });
+
+  test("絞り込みに含まれない領収書も、ページの指定がおかしいリンクも開ける", async ({ page }) => {
+    await stubTwoPages(page);
+    await openLedger(page);
+    await openReceipt(page, "イヤホン代");
+    const { receipt } = linkOf(page);
+    const dialog = viewer(page);
+
+    for (const number of ["99", "0", "abc"]) {
+      await page.goto(withParams(page, { status: "draft", page: number }));
+      await expect(dialog.getByText("イヤホン代", { exact: true })).toBeVisible();
+      await expect(dialog.getByText("1 / 2 ページ")).toBeVisible();
+      await expect(dialog.getByRole("img", { name: "原本" })).toBeVisible();
+      expect(linkOf(page).receipt).toBe(receipt);
+    }
+    await page.goto(withParams(page, { page: "99" }));
+    await expect.poll(() => linkOf(page).page).toBe("1");
+  });
+
+  test("見つからない領収書のリンクでは一覧が出て、見つからないことが伝わる", async ({ page }) => {
+    await stubPageImages(page, 1);
+    await page.goto("/");
+    await selectTarget(page, "サンプル 美咲", 2026);
+    await page.getByRole("link", { name: "仕訳の確認・編集" }).click();
+    await openReceipt(page, "書籍代");
+    const otherBook = linkOf(page).receipt ?? "";
+
+    await openLedger(page);
+    for (const receipt of [otherBook, "999999999", "abc"]) {
+      await page.goto(withParams(page, { receipt }));
+      await expect(page.getByText("リンクの領収書が、この帳簿に見つかりません")).toBeVisible();
+      await expect(row(page, "イヤホン代")).toBeVisible();
+      await expect(viewer(page)).toHaveCount(0);
+    }
+  });
+
+  test("別の議員室を選んでいるときは、対象を切り替えて同じ領収書を開ける", async ({ page }) => {
+    await stubTwoPages(page);
+    await openLedger(page);
+    await openReceipt(page, "イヤホン代");
+    const link = withParams(page, { page: "2" });
+    await page.goto("/");
+    await selectTarget(page, "サンプル 美咲", 2026);
+
+    await page.goto(link);
+    await expect(page.getByText(/サンプル 太郎・2026年の帳簿を指しています/)).toBeVisible();
+    await clickUntil(page.getByRole("button", { name: "対象を切り替えて開く" }), (options) =>
+      expect(viewer(page)).toBeVisible(options),
+    );
+    await expect(viewer(page).getByText("イヤホン代", { exact: true })).toBeVisible();
+    await expect(viewer(page).getByText("2 / 2 ページ")).toBeVisible();
+  });
+
+  test("コピーできなかったときは、失敗したことが分かる", async ({ page }) => {
+    await page.addInitScript(() => {
+      navigator.clipboard.writeText = () => Promise.reject(new Error("denied"));
+    });
+    await stubPageImages(page, 1);
+    await openLedger(page);
+    await openReceipt(page, "イヤホン代");
+    await viewer(page).getByRole("button", { name: "リンクをコピー" }).click();
+    await expect(page.getByText("リンクをコピーできませんでした")).toBeVisible();
+  });
 });

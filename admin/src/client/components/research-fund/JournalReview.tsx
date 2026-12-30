@@ -54,7 +54,10 @@ import {
   journalFilterOptions,
   type JournalListFilter,
   lastReviewedEntryId,
+  openReceiptLink,
+  type ReceiptLink,
   type ReceiptReviewSession,
+  showReceiptLinkInAddressBar,
   startReceiptReview,
 } from "@/client/lib";
 
@@ -69,6 +72,7 @@ export function JournalReview({
   target,
   initialStatus,
   initialIds,
+  initialReceipt = null,
 }: {
   entries: ReviewEntry[];
   accounts: ReviewAccount[];
@@ -80,6 +84,7 @@ export function JournalReview({
   target: JournalTarget;
   initialStatus?: string;
   initialIds?: string | readonly string[];
+  initialReceipt?: ReceiptLink | null;
 }) {
   const [filter, setFilter] = useState<JournalListFilter>({
     ...EMPTY_JOURNAL_FILTER,
@@ -87,7 +92,16 @@ export function JournalReview({
     entryIds: journalEntryIdsOf(initialIds),
   });
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [review, setReview] = useState<ReceiptReviewSession | null>(null);
+  const [review, setReview] = useState<ReceiptReviewSession | null>(
+    () =>
+      initialReceipt &&
+      openReceiptLink(
+        initialReceipt,
+        filterJournalEntries(entries, filter, { payees, maskings }),
+        entries,
+      ),
+  );
+  const [receiptMissing, setReceiptMissing] = useState(initialReceipt !== null && review === null);
   const [heldId, setHeldId] = useState<string | null>(null);
   const [checked, setChecked] = useState<readonly string[]>([]);
   const mutation = useJournalMutation(target, () => setChecked([]));
@@ -152,11 +166,13 @@ export function JournalReview({
     if (session === null) return;
     setSelectedId(selected?.id ?? null);
     setHeldId(selected?.id ?? null);
+    setReceiptMissing(false);
     setReview(session);
   }
   function closeReceiptReview() {
     if (review === null) return;
     setReview(null);
+    showReceiptLinkInAddressBar(null);
     const entryId = lastReviewedEntryId(review, visible);
     if (entryId !== null && entryId !== selected?.id) {
       if (!allowLeave()) return;
@@ -301,6 +317,25 @@ export function JournalReview({
           </div>
         </WriteFieldset>
       </div>
+      {receiptMissing && (
+        <div
+          role="alert"
+          className="flex items-center gap-3 rounded-md bg-destructive-hover px-3 py-1.5 text-xs text-destructive"
+        >
+          <p>リンクの領収書が、この帳簿に見つかりません</p>
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={() => {
+              setReceiptMissing(false);
+              showReceiptLinkInAddressBar(null);
+            }}
+          >
+            閉じる
+          </Button>
+        </div>
+      )}
       <JournalFilterBar
         filter={filter}
         options={journalFilterOptions(entries, filter, filterContext)}

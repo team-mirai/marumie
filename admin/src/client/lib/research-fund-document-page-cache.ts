@@ -1,7 +1,7 @@
 export type DocumentPageImage =
   | { status: "loading" }
   | { status: "ready"; src: string; pageCount: number }
-  | { status: "error"; message: string };
+  | { status: "error"; message: string; outOfRange?: boolean };
 
 export interface DocumentPageRequest {
   visible: readonly string[];
@@ -16,6 +16,7 @@ interface CachedPage {
 
 const LOADING: DocumentPageImage = { status: "loading" };
 const MAX_PAGES = 16;
+const PAGE_OUT_OF_RANGE_STATUS = 416;
 const MAX_CONCURRENT_PRELOADS = 2;
 
 export class DocumentPageCache {
@@ -160,12 +161,18 @@ export class DocumentPageCache {
 }
 
 type FetchedPage =
-  { status: "fetched"; blob: Blob; pageCount: number } | { status: "error"; message: string };
+  | { status: "fetched"; blob: Blob; pageCount: number }
+  | { status: "error"; message: string; outOfRange?: boolean };
 
 async function fetchPage(url: string, signal: AbortSignal): Promise<FetchedPage> {
   try {
     const response = await fetch(url, { signal });
-    if (!response.ok) return { status: "error", message: await response.text() };
+    if (!response.ok)
+      return {
+        status: "error",
+        message: await response.text(),
+        ...(response.status === PAGE_OUT_OF_RANGE_STATUS && { outOfRange: true }),
+      };
     return {
       status: "fetched",
       blob: await response.blob(),

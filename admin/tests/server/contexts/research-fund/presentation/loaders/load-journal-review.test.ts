@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { loadAdminTargets } from "@/server/contexts/shared/presentation/loaders/load-admin-targets";
 import { ListDocumentMaskingsUsecase } from "@/server/contexts/research-fund/application/usecases/list-document-maskings-usecase";
 import { ListJournalReviewUsecase } from "@/server/contexts/research-fund/application/usecases/list-journal-review-usecase";
-import { loadJournalReview, requireJournalTarget } from "@/server/contexts/research-fund/presentation/loaders/load-journal-review";
+import { findUnselectedJournalTarget, loadJournalReview, requireJournalTarget } from "@/server/contexts/research-fund/presentation/loaders/load-journal-review";
 import type { AdminTarget } from "@/server/contexts/shared/domain/models/admin-target";
 jest.mock("next/navigation", () => ({ notFound: jest.fn(() => { throw new Error("NOT_FOUND"); }) }));
 jest.mock("@/server/contexts/shared/presentation/loaders/load-admin-targets", () => ({ loadAdminTargets: jest.fn() }));
@@ -39,4 +39,15 @@ test("認証を含む対象取得の失敗時は一覧を取得しない", async
   const list = jest.spyOn(ListJournalReviewUsecase.prototype, "execute");
   await expect(loadJournalReview("2", "1")).rejects.toThrow("auth");
   expect(list).not.toHaveBeenCalled();
+});
+
+test("見られる帳簿のうち、いま選んでいないものだけを切り替え先として返す", async () => {
+  const other: AdminTarget = { ...target, key: "book:9", bookId: "9" };
+  select(target);
+  const loaded = await loadAdminTargets();
+  jest.mocked(loadAdminTargets).mockResolvedValue({ ...loaded, targets: [target, other] });
+  await expect(findUnselectedJournalTarget("2", "9")).resolves.toEqual(other);
+  await expect(findUnselectedJournalTarget("2", "1")).resolves.toBeNull();
+  await expect(findUnselectedJournalTarget("3", "9")).resolves.toBeNull();
+  await expect(findUnselectedJournalTarget("2", "404")).resolves.toBeNull();
 });

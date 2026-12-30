@@ -53,7 +53,9 @@ it("見ていた画像から置き換わっていたら、新しい画像を返�
 });
 
 it.each([0, 3, 1.5, Number.NaN])("無いページ（%p）は描画せずに書類を閉じる", async (page) => {
-  expect((await usecase.execute({ ...input, page })).status).toBe("invalid");
+  const result = await usecase.execute({ ...input, page });
+
+  expect(result.status === "invalid" && result.errors[0].code).toBe("RF_DOCUMENT_PAGE_NOT_FOUND");
   expect(document.renderPage).not.toHaveBeenCalled();
   expect(document.close).toHaveBeenCalledTimes(1);
 });

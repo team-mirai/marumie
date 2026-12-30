@@ -19,6 +19,14 @@ export async function requireJournalTarget(politicianId: string, bookId: string)
     return null;
   return currentTarget;
 }
+export async function findUnselectedJournalTarget(politicianId: string, bookId: string) {
+  const { targets, currentTarget } = await loadAdminTargets();
+  const target = targets.find(
+    (item) =>
+      item.kind === "research-fund" && item.politicianId === politicianId && item.bookId === bookId,
+  );
+  return target === undefined || target.key === currentTarget?.key ? null : target;
+}
 export async function loadJournalReview(politicianId: string, bookId: string) {
   const target = await requireJournalTarget(politicianId, bookId);
   if (!target) notFound();
