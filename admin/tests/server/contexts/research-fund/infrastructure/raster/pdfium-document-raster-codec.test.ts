@@ -219,6 +219,23 @@ describe("PdfiumDocumentRasterCodec", () => {
         for (const char of line.chars) expect(char.box.x + char.box.width).toBeLessThanOrEqual(image.width);
     });
 
+    it.each(["0000-12ab-", "0000-12a4-"])("ハイフンで折り返す行（%s）は、次の行とつなげずに返す", async (wrapped) => {
+      const source = await PDFDocument.create();
+      const font = await source.embedFont(StandardFonts.Helvetica);
+      const page = source.addPage([200, 100]);
+      page.drawText(wrapped, { x: 20, y: 70, size: 10, font });
+      page.drawText("34cd5678", { x: 20, y: 58, size: 10, font });
+      const document = await codec.open({ bytes: await source.save(), mime: "application/pdf" });
+
+      const text = await document.readEmbeddedText(0);
+      document.close();
+
+      expect(text.lines.map((line) => line.chars.map((char) => char.text).join(""))).toEqual([wrapped, "34cd5678"]);
+      const hyphen = text.lines[0].chars[wrapped.length - 1];
+      expect(hyphen.box.width).toBeGreaterThan(0);
+      expect(hyphen.box.x).toBeGreaterThan(text.lines[0].chars[wrapped.length - 2].box.x);
+    });
+
     it("回転したページでも、描画した画像の向きでの位置を返す", async () => {
       const source = await PDFDocument.create();
       const font = await source.embedFont(StandardFonts.Helvetica);

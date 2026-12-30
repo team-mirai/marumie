@@ -155,6 +155,82 @@ describe("locateMaskingTargets", () => {
       unresolved: [],
     });
   });
+
+  it("ハイフンで折り返す値を LLM が 1 件で答えても、行ごとに塗る", () => {
+    const text: PageText = {
+      lines: [line("Order ID", 50), line("0000-12a4-", 100), line("34cd", 150), line("Total 1,234", 200)],
+    };
+
+    const result = locateMaskingTargets(
+      text,
+      [{ lineIndex: 1, text: "0000-12a4-34cd", label: "予約注文番号" }],
+      PAGE,
+    );
+
+    expect(result).toEqual({
+      regions: [
+        { x: 94, y: 94, width: 10 * 20 + 12, height: 42, label: "予約注文番号" },
+        { x: 94, y: 144, width: 4 * 20 + 12, height: 42, label: "予約注文番号" },
+      ],
+      unresolved: [],
+    });
+  });
+
+  describe("文字の位置に異常があるとき", () => {
+    const value = { x: 94, y: 94, width: 4 * 20 + 12, height: 42, label: "会員番号" };
+    const target: MaskingTarget = { lineIndex: 0, text: "1234", label: "会員番号" };
+    const withBox = (index: number, box: TextLine["chars"][number]["box"]): PageText => {
+      const { chars } = line("1234", 100);
+      return { lines: [{ chars: chars.map((char, i) => (i === index ? { ...char, box } : char)) }] };
+    };
+
+    it("離れた位置を持つ文字があっても、その間は塗らない", () => {
+      const { regions } = locateMaskingTargets(withBox(1, { x: 0, y: 2970, width: 20, height: 30 }), [target], PAGE);
+
+      expect(regions).toHaveLength(2);
+      expect(regions).toEqual(
+        expect.arrayContaining([value, { x: 0, y: 2964, width: 26, height: 36, label: "会員番号" }]),
+      );
+    });
+
+    it.each([
+      { x: 0, y: 3000, width: 20, height: 0 },
+      { x: 0, y: 2970, width: 0, height: 30 },
+    ])("離れた位置にある、幅か高さの無い文字は塗らない（%j）", (box) => {
+      expect(locateMaskingTargets(withBox(1, box), [target], PAGE).regions).toEqual([value]);
+    });
+
+    it("ページの隅まで及ぶ大きさの文字は、隣の文字の周りだけを塗る", () => {
+      const { regions } = locateMaskingTargets(withBox(3, { x: 0, y: 100, width: 180, height: 2900 }), [target], PAGE);
+
+      expect(regions).toHaveLength(1);
+      const [region] = regions;
+      expect(region.x + region.width).toBeGreaterThanOrEqual(180);
+      expect(region.x).toBeGreaterThan(50);
+      expect(region.y + region.height).toBeLessThan(200);
+    });
+
+    it("2 行にまたがる文字の並びは、行ごとに塗る", () => {
+      const text: PageText = { lines: [{ chars: [...line("0000-12ab", 100).chars, ...line("34cd", 140).chars] }] };
+
+      const { regions } = locateMaskingTargets(text, [{ ...target, text: "0000-12ab34cd" }], PAGE);
+
+      expect(regions).toEqual([
+        { x: 94, y: 94, width: 9 * 20 + 12, height: 42, label: "会員番号" },
+        { x: 94, y: 134, width: 4 * 20 + 12, height: 42, label: "会員番号" },
+      ]);
+    });
+
+    it("縦に並ぶ文字（回転したページ）は 1 つの矩形で塗る", () => {
+      const text: PageText = {
+        lines: [
+          { chars: Array.from("1234").map((char, i) => ({ text: char, box: { x: 500, y: 100 + i * 20, width: 30, height: 20 } })) },
+        ],
+      };
+
+      expect(locateMaskingTargets(text, [target], PAGE).regions).toHaveLength(1);
+    });
+  });
 });
 
 describe("locateMaskingOccurrence", () => {
@@ -167,41 +243,37 @@ describe("locateMaskingOccurrence", () => {
     [1, 2],
     [2, 9],
   ])("示した行の %s 番目の出現だけを返す", (occurrence, start) => {
-    expect(locateMaskingOccurrence(text, { ...target, occurrence }, PAGE)).toEqual({
-      x: 100 + start * 20 - 6,
-      y: 94,
-      width: 4 * 20 + 12,
-      height: 42,
-      label: "カード番号",
-    });
+    expect(locateMaskingOccurrence(text, { ...target, occurrence }, PAGE)).toEqual([
+      { x: 100 + start * 20 - 6, y: 94, width: 4 * 20 + 12, height: 42, label: "カード番号" },
+    ]);
   });
 
-  it.each([null, 0, -1, 3])("何番目かの答えが %s で、出現を区別できなければ null を返す", (occurrence) => {
-    expect(locateMaskingOccurrence(text, { ...target, occurrence }, PAGE)).toBeNull();
+  it.each([null, 0, -1, 3])("何番目かの答えが %s で、出現を区別できなければ何も返さない", (occurrence) => {
+    expect(locateMaskingOccurrence(text, { ...target, occurrence }, PAGE)).toEqual([]);
   });
 
   it("行の中に 1 つしか無ければ、何番目かの答えが無くても返す", () => {
     const result = locateMaskingOccurrence(text, { ...target, lineIndex: 2, occurrence: null }, PAGE);
 
-    expect(result).toMatchObject({ x: 100 + 3 * 20 - 6, y: 194 });
+    expect(result).toMatchObject([{ x: 100 + 3 * 20 - 6, y: 194 }]);
   });
 
-  it("示した行に無ければ、ほかの行にあっても null を返す", () => {
-    expect(locateMaskingOccurrence(text, { ...target, text: "A1", occurrence: 1 }, PAGE)).toBeNull();
+  it("示した行に無ければ、ほかの行にあっても何も返さない", () => {
+    expect(locateMaskingOccurrence(text, { ...target, text: "A1", occurrence: 1 }, PAGE)).toEqual([]);
   });
 
-  it("行を示さないときは、ページに 1 つだけあれば返し、複数あれば null を返す", () => {
+  it("行を示さないときは、ページに 1 つだけあれば返し、複数あれば何も返さない", () => {
     const anywhere = { ...target, lineIndex: null };
 
-    expect(locateMaskingOccurrence(text, { ...anywhere, text: "A1", occurrence: null }, PAGE)).toMatchObject({ y: 144 });
-    expect(locateMaskingOccurrence(text, { ...anywhere, occurrence: null }, PAGE)).toBeNull();
-    expect(locateMaskingOccurrence(text, { ...anywhere, occurrence: 1 }, PAGE)).toBeNull();
+    expect(locateMaskingOccurrence(text, { ...anywhere, text: "A1", occurrence: null }, PAGE)).toMatchObject([{ y: 144 }]);
+    expect(locateMaskingOccurrence(text, { ...anywhere, occurrence: null }, PAGE)).toEqual([]);
+    expect(locateMaskingOccurrence(text, { ...anywhere, occurrence: 1 }, PAGE)).toEqual([]);
   });
 
   it.each([
     ["空の文字列", { ...target, text: " ", occurrence: 1 }],
     ["範囲外の行番号", { ...target, lineIndex: 9, occurrence: 1 }],
-  ])("%sは null を返す", (_, invalid) => {
-    expect(locateMaskingOccurrence(text, invalid, PAGE)).toBeNull();
+  ])("%sは何も返さない", (_, invalid) => {
+    expect(locateMaskingOccurrence(text, invalid, PAGE)).toEqual([]);
   });
 });

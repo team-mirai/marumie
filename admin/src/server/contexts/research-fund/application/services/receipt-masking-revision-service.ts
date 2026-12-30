@@ -134,15 +134,17 @@ export class ReceiptMaskingRevisionService {
       edits.unmask.push({ regionIndex: known ? id - 1 : -1, item });
     }
     for (const { requestIndex, item, ...target } of answer.mask) {
-      const region = locateMaskingOccurrence(text, target, page);
-      if (region === null) {
+      const located = locateMaskingOccurrence(text, target, page);
+      if (located.length === 0) {
         edits.statuses[requestIndex] = "unresolved";
         continue;
       }
-      edits.mask.push({
-        region: DocumentMaskingRegionPolicy.fromPageImage(region, page, index),
-        item,
-      });
+      edits.mask.push(
+        ...located.map((region) => ({
+          region: DocumentMaskingRegionPolicy.fromPageImage(region, page, index),
+          item,
+        })),
+      );
     }
     return edits;
   }
