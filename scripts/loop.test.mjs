@@ -142,3 +142,74 @@ test("待機中は、状態が変わらなくても催促の時刻が来たら�
     rmSync(dir, { recursive: true });
   }
 });
+
+// why: 頼んでいない欄まで返すと、--json の書き忘れ（番号が常に空になる）をテストで見つけられない
+const FAKE_GH = `#!/bin/bash
+echo "$*" >> "$GH_CALLS"
+fields="" filter="" kind="$2"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --json) fields="$2"; shift ;;
+    --jq) filter="$2"; shift ;;
+  esac
+  shift
+done
+pick='with_entries(select(.key as $k | $fields | split(",") | index($k)))'
+case "$kind" in
+  list) jq -c --arg fields "$fields" "map($pick)" "$GH_PRS" | jq -r "$filter" ;;
+  view) jq -c --arg fields "$fields" ".[0] | $pick" "$GH_PRS" | jq -r "$filter" ;;
+esac
+`;
+
+function verifyImplement(issue, prs) {
+  const dir = mkdtempSync(join(tmpdir(), "loop-test-"));
+  try {
+    const log = join(dir, "calls.log");
+    writeFileSync(log, "");
+    writeFileSync(join(dir, "prs.json"), JSON.stringify(prs));
+    writeFileSync(join(dir, "gh"), FAKE_GH);
+    chmodSync(join(dir, "gh"), 0o755);
+    const source = readFileSync(join(loopDir, "../loop-once.sh"), "utf8");
+    const functions = source.replace(/^main "\$@"$/m, "");
+    assert.notEqual(functions, source);
+    writeFileSync(
+      join(dir, "verify.sh"),
+      `${functions}\nset +e\nverify_success implement ${issue} ""\n`,
+    );
+    const result = spawnSync("bash", [join(dir, "verify.sh")], {
+      encoding: "utf8",
+      env: {
+        ...cleanEnv,
+        GH_CALLS: log,
+        GH_PRS: join(dir, "prs.json"),
+        PATH: `${dir}${delimiter}${process.env.PATH}`,
+      },
+    });
+    return { ...result, calls: readFileSync(log, "utf8").trim().split("\n") };
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+}
+
+test("実装の PR があれば、確認に成功する", () => {
+  const { status, stderr } = verifyImplement(5, [
+    { number: 10, headRefName: "loop/issue-5-example", closingIssuesReferences: [{ number: 5 }] },
+  ]);
+  assert.equal(status, 0, stderr);
+});
+
+test("実装の PR が Issue に紐づいていなければ、本文に Closes を足す", () => {
+  const { status, calls } = verifyImplement(5, [
+    { number: 10, headRefName: "loop/issue-5-example", closingIssuesReferences: [], body: "本文" },
+  ]);
+  assert.equal(status, 0);
+  assert.ok(calls.some((call) => call.startsWith("pr edit 10 --body 本文")));
+});
+
+test("実装の PR が無ければ、確認に失敗する", () => {
+  const { status, stderr } = verifyImplement(5, [
+    { number: 10, headRefName: "loop/issue-55-other", closingIssuesReferences: [] },
+  ]);
+  assert.equal(status, 1);
+  assert.match(stderr, /Issue #5 の PR .*見つかりません/);
+});

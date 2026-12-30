@@ -188,7 +188,7 @@ verify_success() { # $1: action, $2: target, $3: head before session (fix-ci の
   case "$action" in
     implement)
       local n
-      n="$(gh pr list --state open --limit 100 --json headRefName \
+      n="$(gh pr list --state open --limit 100 --json number,headRefName \
         --jq "[.[] | select(.headRefName | startswith(\"loop/issue-$target-\"))] | first | .number // empty")"
       if [[ -n "$n" ]]; then
         ensure_issue_linked "$n" "$target"
