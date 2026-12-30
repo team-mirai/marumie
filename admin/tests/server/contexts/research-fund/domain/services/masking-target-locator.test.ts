@@ -197,6 +197,31 @@ describe("locateMaskingTargets", () => {
     });
   });
 
+  it.each([0, 1, null])("同じ値が 1 行に収まる箇所と折り返す箇所の両方にあれば、どちらも塗る（示した行: %s）", (lineIndex) => {
+    const text: PageText = {
+      lines: [line("0000-12a4-34cd", 100), line("0000-12a4-", 150), line("34cd", 200), line("Total", 250)],
+    };
+
+    const result = locateMaskingTargets(text, [{ lineIndex, text: "0000-12a4-34cd", label: "予約注文番号" }], PAGE);
+
+    expect(result.unresolved).toEqual([]);
+    expect(result.regions.map(({ y, width }) => ({ y, width }))).toEqual([
+      { y: 94, width: 14 * 20 + 12 },
+      { y: 144, width: 10 * 20 + 12 },
+      { y: 194, width: 4 * 20 + 12 },
+    ]);
+  });
+
+  it("折り返しの候補が多い行が続いても、同じ探索を繰り返さず unresolved として返す", () => {
+    const count = 30;
+    const text: PageText = {
+      lines: Array.from({ length: count }, (_, index) => line("A- ".repeat(count), index * 50)),
+    };
+    const target: MaskingTarget = { lineIndex: null, text: `${"A-".repeat(count)}Z`, label: "会員番号" };
+
+    expect(locateMaskingTargets(text, [target], PAGE)).toEqual({ regions: [], unresolved: [target] });
+  });
+
   it("語の途中で一致しただけの行は折り返しとみなさず、示した行を丸ごと塗る", () => {
     const text: PageText = { lines: [line("AB-XY", 100), line("TOTAL CD", 150), line("AB-CO", 200)] };
 

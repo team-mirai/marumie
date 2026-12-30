@@ -52,8 +52,7 @@ export function locateMaskingTargets(
 
     let spans = hinted === null ? [] : findHintedSpans(lines[hinted], needle, target.start);
     if (spans.length === 0) spans = lines.flatMap((line) => findSpans(line, needle));
-    if (spans.length === 0)
-      spans = lines.flatMap((_, index) => findWrappedSpans(lines, index, needle));
+    spans = [...spans, ...findWrappedSpans(lines, needle)];
     let isCovered = true;
     if (spans.length === 0 && hinted !== null) {
       const { chars } = lines[hinted];
@@ -193,26 +192,36 @@ function findSpans(line: NormalizedLine, needle: string): TextChar[][] {
   return spans;
 }
 
-function findWrappedSpans(
-  lines: NormalizedLine[],
-  index: number,
-  needle: string,
-  isContinued = false,
-): TextChar[][] {
-  const line = lines[index];
-  if (line === undefined) return [];
-  const starts = (span: TextChar[]) => !isContinued || startsWord(line, span);
-  if (isContinued) {
-    const rest = findSpans(line, needle).filter(starts);
-    if (rest.length > 0) return rest;
-  }
-  for (const head of wrappedHeads(needle)) {
-    const heads = findSpans(line, head).filter((span) => starts(span) && endsWord(line, span));
-    if (heads.length === 0) continue;
-    const tails = findWrappedSpans(lines, index + 1, needle.slice(head.length), true);
-    if (tails.length > 0) return [...heads, ...tails];
-  }
-  return [];
+function findWrappedSpans(lines: NormalizedLine[], needle: string): TextChar[][] {
+  const continuations = new Map<string, TextChar[][]>();
+
+  const findContinuation = (index: number, rest: string): TextChar[][] => {
+    const key = `${index}:${rest.length}`;
+    const known = continuations.get(key);
+    if (known !== undefined) return known;
+    const line = lines[index];
+    const whole =
+      line === undefined ? [] : findSpans(line, rest).filter((span) => startsWord(line, span));
+    const found = whole.length > 0 ? whole : findFromHead(index, rest, true);
+    continuations.set(key, found);
+    return found;
+  };
+
+  const findFromHead = (index: number, value: string, isContinued: boolean): TextChar[][] => {
+    const line = lines[index];
+    if (line === undefined) return [];
+    for (const head of wrappedHeads(value)) {
+      const heads = findSpans(line, head).filter(
+        (span) => (!isContinued || startsWord(line, span)) && endsWord(line, span),
+      );
+      if (heads.length === 0) continue;
+      const tails = findContinuation(index + 1, value.slice(head.length));
+      if (tails.length > 0) return [...heads, ...tails];
+    }
+    return [];
+  };
+
+  return lines.flatMap((_, index) => findFromHead(index, needle, false));
 }
 
 function wrappedHeads(needle: string): string[] {
