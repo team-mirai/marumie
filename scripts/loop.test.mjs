@@ -143,7 +143,7 @@ test("待機中は、状態が変わらなくても催促の時刻が来たら�
   }
 });
 
-// 実物の gh と同じく、--json で頼んだ欄だけを --jq に渡す
+// why: 頼んでいない欄まで返すと、--json の書き忘れ（番号が常に空になる）をテストで見つけられない
 const FAKE_GH = `#!/bin/bash
 echo "$*" >> "$GH_CALLS"
 fields="" filter="" kind="$2"
