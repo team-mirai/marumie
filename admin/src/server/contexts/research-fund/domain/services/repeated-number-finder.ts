@@ -15,12 +15,13 @@ import {
 const MIN_REPEATED_NUMBER_LENGTH = 6;
 
 const NUMBER_TEXT = /^[0-9A-Za-z*●/._\-\s]+$/;
-const HIDDEN_DIGITS = /[*●]|X{2,}/gi;
+const HIDDEN_DIGITS = /[*●]/g;
+const HIDDEN_CARD_DIGITS = /[*●]|X{2,}/gi;
 const CONNECTORS = /^[-_\s]+|[-_\s]+$/g;
 const TOKEN_CHAR = /[0-9A-Za-z*●_-]/;
 
-const NUMBER_START = "(?<![0-9A-Za-z,.-])";
-const NUMBER_END = "(?![0-9A-Za-z]|-[0-9A-Za-z])";
+const NUMBER_START = "(?<![0-9A-Za-z,.-]|[0-9A-Za-z]_)";
+const NUMBER_END = "(?![0-9A-Za-z]|[-_][0-9A-Za-z])";
 const PHONE_DIGITS = "[0-9](?:[()\\s-]*[0-9]){8,11}(?![0-9])";
 
 const PROTECTED_PATTERNS = [
@@ -33,8 +34,8 @@ const PROTECTED_PATTERNS = [
   `${NUMBER_START}(?=(?:[0-9]-?){10,11}${NUMBER_END})0[1-9][0-9]{0,3}-[0-9]{1,4}-[0-9]{3,4}`,
   `(?:(?<![A-Za-z])(?:TEL|FAX)|電話(?:番号)?|携帯(?:番号)?|フリーダイヤル)[\\s:.(]*\\+?${PHONE_DIGITS}`,
   `\\+${PHONE_DIGITS}`,
-  "〒\\s*[0-9]{3}-?[0-9]{4}",
-  `(?<![0-9A-Za-z])T\\s*[0-9](?:[\\s-]*[0-9]){12}${NUMBER_END}`,
+  "(?:〒|郵便番号)[\\s:(]*[0-9]{3}-?[0-9]{4}(?![0-9])",
+  "(?<![0-9A-Za-z])T\\s*[0-9](?:[\\s-]*[0-9]){12}(?![0-9A-Za-z])",
   "(?:登録番号|法人番号)[\\s:(]*T?\\s*[0-9](?:[\\s-]*[0-9]){12}(?![0-9])",
 ].map((source) => new RegExp(source, "gi"));
 
@@ -80,7 +81,8 @@ function hiddenNumbers(hidden: readonly MaskingTarget[]): HiddenNumber[] {
     if (!MaskingLabelPolicy.isIdentifierNumber(label)) continue;
     const value = normalize(text).replace(CONNECTORS, "");
     if (!NUMBER_TEXT.test(value)) continue;
-    const known = value.replace(HIDDEN_DIGITS, "").replace(/[^0-9A-Za-z]/g, "");
+    const hiddenDigits = label === "カード番号" ? HIDDEN_CARD_DIGITS : HIDDEN_DIGITS;
+    const known = value.replace(hiddenDigits, "").replace(/[^0-9A-Za-z]/g, "");
     if (known.length < MIN_REPEATED_NUMBER_LENGTH) continue;
     const source = numberPattern(value);
     const flags = /[0-9]/.test(value) ? "gi" : "g";
@@ -93,7 +95,9 @@ function numberPattern(value: string): string {
   return value
     .split(/\s+/)
     .map((part) =>
-      Array.from(part.replace(/[-_]/g, ""), (char) => char.replace(/[*./]/, "\\$&")).join("[-_]*"),
+      Array.from(part.replace(/[-_]/g, ""), (char) =>
+        char.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&"),
+      ).join("[-_]*"),
     )
     .filter((part) => part !== "")
     .join("[-_\\s]*");

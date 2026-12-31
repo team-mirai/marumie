@@ -40,7 +40,7 @@ const IDENTIFIER_NUMBER_LABELS: ReadonlySet<MaskingLabel> = new Set([
   "取引番号",
 ]);
 
-const NUMBER_WORD = "\\s*(?:番号|NO\\.?|NUMBER|ID|#)";
+const NUMBER_WORD = "\\s*(?:番号|N[O°]\\.?|NUMBER|ID|#)";
 
 export const DOCUMENT_NUMBER_HEADINGS: { label: MaskingLabel; heading: string }[] = [
   {

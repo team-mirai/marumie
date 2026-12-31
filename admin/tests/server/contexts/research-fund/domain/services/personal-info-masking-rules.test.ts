@@ -205,6 +205,14 @@ describe("findRuleMaskingTargets", () => {
       ["送り状番号 441800732659", "441800732659", "取引番号"],
       ["追跡番号 441800732659", "441800732659", "取引番号"],
       ["受付番号 12345 2026-09-14", "12345", "取引番号"],
+      ["領収証№AB123456", "AB123456", "書類番号"],
+      ["発行番号№AB123456", "AB123456", "書類番号"],
+      ["お客様№AB123456", "AB123456", "お客様番号"],
+      ["Tracking Number: 1Z 999 AA1 01 2345 6784", "1Z 999 AA1 01 2345 6784", "取引番号"],
+      ["注文番号 12345 A4 コピー用紙", "12345", "取引番号"],
+      ["注文番号 ABCDE 12345", "ABCDE 12345", "取引番号"],
+      ["注文番号 12345 1234 円", "12345", "取引番号"],
+      ["注文番号 12345 JPY 1,000", "12345", "取引番号"],
     ])("規則で隠す: %s", (text, value, label) => {
       expect(findRuleMaskingTargets(page(text)).map((target) => [target.text, target.label])).toEqual([
         [value, label],
@@ -227,6 +235,9 @@ describe("findRuleMaskingTargets", () => {
       ["領収書等番号 12-3"],
       ["請求書番号 登録番号 T1234567890123"],
       ["Invoice No. Page 1 of 2"],
+      ["INVOICE NO. PAGE 1 OF 2"],
+      ["INVOICE NO. DATE 20261003"],
+      ["Order Notes2023"],
       ["注文番号（10桁）"],
     ])("規則では隠さない: %s", (text) => {
       expect(values(text)).toEqual([]);
@@ -237,7 +248,10 @@ describe("findRuleMaskingTargets", () => {
       expect(values("発行番号", "2026/10/03")).toEqual([]);
       expect(values("発行番号", "2026.10.03")).toEqual([]);
       expect(values("発行番号", "2026年10月3日")).toEqual([]);
+      expect(values("発行番号", "2026-10-03")).toEqual([]);
       expect(values("注文番号", "1,234円")).toEqual([]);
+      expect(values("注文番号", "1234 円")).toEqual([]);
+      expect(values("注文番号", "1234 JPY")).toEqual([]);
       expect(values("注文番号", "1 コーヒー")).toEqual([]);
     });
   });
@@ -249,6 +263,17 @@ describe("findRuleMaskingTargets", () => {
 
     expect(located).toEqual({
       regions: [{ x: 100 + 6 * 20 - 6, y: 94, width: 12 * 20 + 12, height: 42, label: "お客様番号" }],
+      unresolved: [],
+    });
+  });
+
+  it("「№」に続く番号も、値の範囲だけに塗れる", () => {
+    const text = page("領収証№AB123456");
+
+    const located = locateMaskingTargets(text, findRuleMaskingTargets(text), { width: 2000, height: 3000 });
+
+    expect(located).toEqual({
+      regions: [{ x: 100 + 4 * 20 - 6, y: 94, width: 8 * 20 + 12, height: 42, label: "書類番号" }],
       unresolved: [],
     });
   });

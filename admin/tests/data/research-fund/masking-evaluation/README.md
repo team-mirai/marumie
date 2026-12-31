@@ -44,7 +44,7 @@ HTML では、塗る値を `<x-mask item="項目">`、どちらでもよい値�
 | 塗る | ログイン ID | `login-id` | 08-subscription |
 | 塗る | 取引先の社員のフルネーム | `staff-full-name` | 09-printing、12-many-receipts、13-with-attachments |
 | 塗らない | 店舗・事業者・発行元 | `issuer` | 01-hotel、02-taxi-app、03-taxi-photo、04-airline、05-online-shop、06-mobile-bill、07-bank-transfer、08-subscription、09-printing、10-diet-office、11-diet-and-home、12-many-receipts、13-with-attachments、14-nothing-to-mask、15-train-ticket |
-| 塗らない | インボイスの登録番号 | `public-number` | 04-airline、15-train-ticket |
+| 塗らない | インボイスの登録番号・法人番号・店番号・レジ番号・便名・列車名・商品の型番 | `public-number` | 04-airline、15-train-ticket |
 | 塗らない | 事務所が付けた領収書等番号 | `office-receipt-number` | 15-train-ticket |
 | 塗らない | 会社の住所と電話番号 | `company-contact` | 09-printing |
 | 塗らない | 取引先の担当者の姓だけの表記 | `staff-surname` | 01-hotel、09-printing、10-diet-office、14-nothing-to-mask |

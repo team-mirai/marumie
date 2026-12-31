@@ -21,7 +21,7 @@ export const MASKING_CRITERIA_ITEMS: MaskingCriterion[] = [
   { id: "login-id", expect: "mask", phrase: "ログイン ID" },
   { id: "staff-full-name", expect: "mask", phrase: "取引先の社員のフルネーム" },
   { id: "issuer", expect: "keep", phrase: "店舗・事業者・発行元" },
-  { id: "public-number", expect: "keep", phrase: "インボイスの登録番号" },
+  { id: "public-number", expect: "keep", phrase: "インボイスの登録番号・法人番号・店番号・レジ番号・便名・列車名・商品の型番" },
   { id: "office-receipt-number", expect: "keep", phrase: "事務所が付けた領収書等番号" },
   { id: "company-contact", expect: "keep", phrase: "会社の住所と電話番号" },
   { id: "staff-surname", expect: "keep", phrase: "取引先の担当者の姓だけの表記" },

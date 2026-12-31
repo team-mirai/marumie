@@ -13,9 +13,7 @@ import {
 } from "@/server/contexts/research-fund/domain/services/masking-target-locator";
 
 export function findRuleMaskingTargets(text: PageText): MaskingTarget[] {
-  const lines = text.lines.map((line) =>
-    PageTextPolicy.lineText(line).normalize("NFKC").replace(DASHES, "-"),
-  );
+  const lines = text.lines.map((line) => normalizeLine(PageTextPolicy.lineText(line)));
   const targets: MaskingTarget[] = [];
   const seen = new Set<string>();
   const add = (lineIndex: number, found: Found, label: MaskingLabel) => {
@@ -38,6 +36,11 @@ export function findRuleMaskingTargets(text: PageText): MaskingTarget[] {
         add(found.lineIndex, found, rule.label);
   });
   return targets;
+}
+
+// why: NFKC は「№」を「No」に変え、続く番号の英字と見分けられなくする。文字の位置がずれないよう、同じ 2 文字の「N°」にしておく
+function normalizeLine(line: string): string {
+  return line.replace(/№/g, "N°").normalize("NFKC").replace(DASHES, "-");
 }
 
 interface Found {
@@ -83,12 +86,12 @@ const HEADING_RULES: HeadingRule[] = [
   { label: "航空券番号", heading: heading("航空券番号"), value: "code" },
   { label: "予約注文番号", heading: heading("予約注文番号"), value: "code" },
   { label: "予約番号", heading: heading("RESERVATION\\s*CODE"), value: "code" },
-  { label: "お客様番号", heading: heading("お客(?:様|さま)(?:番号|NO\\.?)"), value: "code" },
-  { label: "会員番号", heading: heading("会員(?:番号|NO\\.?)"), value: "code" },
-  { label: "契約番号", heading: heading("AGREEMENT\\s*(?:NO\\.?|NUMBER)"), value: "code" },
+  { label: "お客様番号", heading: heading("お客(?:様|さま)(?:番号|N[O°]\\.?)"), value: "code" },
+  { label: "会員番号", heading: heading("会員(?:番号|N[O°]\\.?)"), value: "code" },
+  { label: "契約番号", heading: heading("AGREEMENT\\s*(?:N[O°]\\.?|NUMBER)"), value: "code" },
   {
     label: "シリアル番号",
-    heading: heading("SERIAL(?:\\s*(?:NO\\.?|NUMBER))?|S/N|シリアル(?:番号|NO\\.?)?"),
+    heading: heading("SERIAL(?:\\s*(?:N[O°]\\.?|NUMBER))?|S/N|シリアル(?:番号|N[O°]\\.?)?"),
     value: "code",
   },
   { label: "カード番号", heading: heading("カード番号"), value: "code" },
@@ -105,13 +108,16 @@ const HEADING_RULES: HeadingRule[] = [
 
 const SEPARATOR = /^[\s:：#.=】」)\]]*/;
 const NUMBER_SEPARATOR =
-  /^[\s:#.=】」)\]([「【]*(?:NO(?:\.|(?=[\s:#0-9]))[\s:#.=】」)\]([「【]*)?/i;
+  /^[\s:#.=】」)\]([「【]*(?:(?:NO(?:\.|(?=[\s:#0-9]))|N°\.?)[\s:#.=】」)\]([「【]*)?/i;
 const REGISTRATION_NUMBER = /^T\s*[0-9](?:[\s-]*[0-9]){12}(?![0-9A-Za-z])/;
-const SLASHED_DATE =
-  /^(?:[0-9]{4}[/.][0-9]{1,2}[/.][0-9]{1,2}|[0-9]{1,2}\/[0-9]{1,2}\/[0-9]{4})(?![0-9A-Za-z-])/;
+const LEADING_DATE =
+  /^(?:[0-9]{4}[/.][0-9]{1,2}[/.][0-9]{1,2}|(?:19|20)[0-9]{2}-(?:0?[1-9]|1[0-2])-(?:0?[1-9]|[12][0-9]|3[01])|[0-9]{1,2}\/[0-9]{1,2}\/[0-9]{4})(?![0-9A-Za-z-])/;
 const TRAILING_DATE_OR_PHONE =
   /\s+(?:[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}|0[0-9]{1,4}-[0-9]{1,4}-[0-9]{3,4})(?![0-9-]).*$/;
-const WORD_BEFORE_NUMBER = /^(?![A-Z]{1,3}\s)[A-Za-z]+\s/;
+const TRAILING_AMOUNT = /(?:^|\s)[0-9][0-9,.]*\s+(?:円|ドル|(?:JPY|USD)(?![A-Za-z]|\s*[0-9])).*$/;
+const WORD_BEFORE_NUMBER = /^(?![A-Z]{1,3}\s|[A-Z]+\s+[0-9]{4})[A-Za-z]+\s/;
+const DESCRIPTION_BEFORE_NUMBER = /^(?:PAGE|DATE|TOTAL|SUBTOTAL|AMOUNT|TAX|TEL|FAX|PHONE)\s/i;
+const UPS_TRACKING_NUMBER = /^1Z(?:\s?[0-9A-Z]){16}(?![0-9A-Z])/i;
 const NOT_NUMBER_SUFFIX = /^(?:[年月日円桁]|[,:.][0-9])/;
 const DIGIT_GROUP_END = "(?=\\s|$|[、。])";
 const CODE_VALUE = new RegExp(
@@ -175,9 +181,16 @@ function rawValue(text: string, kind: HeadingValue): string | null {
       return value;
     }
     case "number": {
-      if (REGISTRATION_NUMBER.test(text) || SLASHED_DATE.test(text)) return null;
-      const value = CODE_VALUE.exec(text)?.[0].replace(TRAILING_DATE_OR_PHONE, "") ?? null;
-      if (value === null || !/[0-9]/.test(value) || WORD_BEFORE_NUMBER.test(value)) return null;
+      if (REGISTRATION_NUMBER.test(text) || LEADING_DATE.test(text)) return null;
+      const tracking = UPS_TRACKING_NUMBER.exec(text)?.[0];
+      if (tracking !== undefined) return tracking;
+      const value =
+        CODE_VALUE.exec(text.replace(TRAILING_AMOUNT, ""))?.[0].replace(
+          TRAILING_DATE_OR_PHONE,
+          "",
+        ) ?? null;
+      if (value === null || !/[0-9]/.test(value)) return null;
+      if (WORD_BEFORE_NUMBER.test(value) || DESCRIPTION_BEFORE_NUMBER.test(value)) return null;
       if (/^[0-9/._-]+$/.test(value) && NOT_NUMBER_SUFFIX.test(text.slice(value.length)))
         return null;
       return value;
