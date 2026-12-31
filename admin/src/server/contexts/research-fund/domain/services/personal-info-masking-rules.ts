@@ -7,6 +7,10 @@ import {
   PageTextPolicy,
 } from "@/server/contexts/research-fund/domain/models/page-text";
 import {
+  DOLLAR_UNIT,
+  YEN_UNIT,
+} from "@/server/contexts/research-fund/domain/services/currency-unit";
+import {
   DASHES,
   type MaskingTarget,
   normalizeForMatching,
@@ -114,11 +118,13 @@ const LEADING_DATE =
   /^(?:[0-9]{4}[/.][0-9]{1,2}[/.][0-9]{1,2}|(?:19|20)[0-9]{2}-(?:0?[1-9]|1[0-2])-(?:0?[1-9]|[12][0-9]|3[01])|[0-9]{1,2}\/[0-9]{1,2}\/[0-9]{4})(?![0-9A-Za-z-])/;
 const TRAILING_DATE_OR_PHONE =
   /\s+(?:[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}|0[0-9]{1,4}-[0-9]{1,4}-[0-9]{3,4})(?![0-9-]).*$/;
-const TRAILING_AMOUNT = /(?:^|\s)[0-9][0-9,.]*\s+(?:円|ドル|(?:JPY|USD)(?![A-Za-z]|\s*[0-9])).*$/;
+const TRAILING_AMOUNT = new RegExp(
+  `(?:^|\\s)[0-9][0-9,.]*\\s+(?:${YEN_UNIT}|${DOLLAR_UNIT}|(?:JPY|USD)(?![A-Za-z]|\\s*[0-9])).*$`,
+);
 const WORD_BEFORE_NUMBER = /^(?![A-Z]{1,3}\s|[A-Z]+\s+[0-9]{4})[A-Za-z]+\s/;
 const DESCRIPTION_BEFORE_NUMBER = /^(?:PAGE|DATE|TOTAL|SUBTOTAL|AMOUNT|TAX|TEL|FAX|PHONE)\s/i;
 const UPS_TRACKING_NUMBER = /^1Z(?:\s?[0-9A-Z]){16}(?![0-9A-Z])/i;
-const NOT_NUMBER_SUFFIX = /^(?:[年月日円桁]|[,:.][0-9])/;
+const NOT_NUMBER_SUFFIX = new RegExp(`^(?:[年月日桁]|${YEN_UNIT}|[,:.][0-9])`);
 const DIGIT_GROUP_END = "(?=\\s|$|[、。])";
 const CODE_VALUE = new RegExp(
   `^[0-9A-Za-z*●][0-9A-Za-z\\-_/*●]*(?:\\s{1,2}[0-9*X●][0-9*X●-]*${DIGIT_GROUP_END})*`,
@@ -142,7 +148,8 @@ function findHeadingValues(
   const push = (target: number, text: string, rest: string) => {
     const value = extractValue(rest, rule.value);
     if (value === null) return;
-    if (target !== lineIndex && isShort(value) && value !== rest.trim()) return;
+    const isPartOfNextLine = target !== lineIndex && value !== rest.trim();
+    if (rule.value === "number" && isPartOfNextLine && isShort(value)) return;
     found.push({ lineIndex: target, value, index: text.indexOf(value, text.length - rest.length) });
   };
   for (const match of line.matchAll(rule.heading)) {

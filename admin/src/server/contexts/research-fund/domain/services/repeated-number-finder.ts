@@ -7,6 +7,10 @@ import {
   PageTextPolicy,
 } from "@/server/contexts/research-fund/domain/models/page-text";
 import {
+  DOLLAR_UNIT,
+  YEN_UNIT,
+} from "@/server/contexts/research-fund/domain/services/currency-unit";
+import {
   DASHES,
   type MaskingTarget,
   normalizeForMatching,
@@ -26,7 +30,7 @@ const PHONE_DIGITS = "[0-9](?:[()\\s-]*[0-9]){8,11}(?![0-9])";
 
 const PROTECTED_PATTERNS = [
   "[¥\\\\$€£]\\s*-?[0-9][0-9,]*(?:\\.[0-9]+)?",
-  `${NUMBER_START}[0-9][0-9,]*(?:\\.[0-9]+)?\\s*(?:円|ドル|JPY|USD)`,
+  `${NUMBER_START}[0-9][0-9,]*(?:\\.[0-9]+)?\\s*(?:${YEN_UNIT}|${DOLLAR_UNIT}|JPY|USD)`,
   "(?:合計|小計|総額|金額|残高|料金|運賃|代金|税|TOTAL|AMOUNT)[\\s:()込抜]*[0-9][0-9,]*(?![0-9A-Za-z-])",
   `${NUMBER_START}(?:19|20)[0-9]{2}\\s?[-/.年]\\s?[0-9]{1,2}\\s?[-/.月]\\s?[0-9]{1,2}${NUMBER_END}`,
   `${NUMBER_START}[0-9]{1,2}[-/.][0-9]{1,2}[-/.](?:19|20)[0-9]{2}${NUMBER_END}`,
@@ -93,13 +97,11 @@ function hiddenNumbers(hidden: readonly MaskingTarget[]): HiddenNumber[] {
 
 function numberPattern(value: string): string {
   return value
-    .split(/\s+/)
-    .map((part) =>
-      Array.from(part.replace(/[-_]/g, ""), (char) =>
-        char.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&"),
-      ).join("[-_]*"),
-    )
+    .split(/[-_\s]+/)
     .filter((part) => part !== "")
+    .map((part) =>
+      Array.from(part, (char) => char.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&")).join("[-_]*"),
+    )
     .join("[-_\\s]*");
 }
 

@@ -181,6 +181,11 @@ describe("findRuleMaskingTargets", () => {
     });
   });
 
+  it("カード名義の次の行にある 3 文字の氏名は、敬称が付いていても塗る", () => {
+    expect(selected("カード名義", "林太郎 様")).toEqual([{ lineIndex: 1, text: "林太郎" }]);
+    expect(selected("カード名義", "林太郎")).toEqual([{ lineIndex: 1, text: "林太郎" }]);
+  });
+
   describe("書類や取引を特定する番号", () => {
     it.each([
       ["発行番号 No.A12345678", "A12345678", "書類番号"],
@@ -213,6 +218,11 @@ describe("findRuleMaskingTargets", () => {
       ["注文番号 ABCDE 12345", "ABCDE 12345", "取引番号"],
       ["注文番号 12345 1234 円", "12345", "取引番号"],
       ["注文番号 12345 JPY 1,000", "12345", "取引番号"],
+      ["注文番号 12345 1234 円（税込）", "12345", "取引番号"],
+      ["注文番号 12345 1234 円税込", "12345", "取引番号"],
+      ["受付番号 123456 円山店", "123456", "取引番号"],
+      ["受付番号 123456円山店", "123456", "取引番号"],
+      ["受付番号 123456 ドルチェ", "123456", "取引番号"],
     ])("規則で隠す: %s", (text, value, label) => {
       expect(findRuleMaskingTargets(page(text)).map((target) => [target.text, target.label])).toEqual([
         [value, label],
@@ -251,6 +261,9 @@ describe("findRuleMaskingTargets", () => {
       expect(values("発行番号", "2026-10-03")).toEqual([]);
       expect(values("注文番号", "1,234円")).toEqual([]);
       expect(values("注文番号", "1234 円")).toEqual([]);
+      expect(values("注文番号", "1234 円税込")).toEqual([]);
+      expect(values("注文番号", "1234円 領収")).toEqual([]);
+      expect(values("注文番号", "1234 ドル")).toEqual([]);
       expect(values("注文番号", "1234 JPY")).toEqual([]);
       expect(values("注文番号", "1 コーヒー")).toEqual([]);
     });
