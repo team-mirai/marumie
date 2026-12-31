@@ -83,7 +83,8 @@ function hiddenNumbers(hidden: readonly MaskingTarget[]): HiddenNumber[] {
     const known = value.replace(HIDDEN_DIGITS, "").replace(/[^0-9A-Za-z]/g, "");
     if (known.length < MIN_REPEATED_NUMBER_LENGTH) continue;
     const source = numberPattern(value);
-    if (!numbers.has(source)) numbers.set(source, { pattern: new RegExp(source, "gi"), label });
+    const flags = /[0-9]/.test(value) ? "gi" : "g";
+    if (!numbers.has(source)) numbers.set(source, { pattern: new RegExp(source, flags), label });
   }
   return [...numbers.values()];
 }

@@ -38,6 +38,11 @@ describe("findRepeatedNumberTargets", () => {
     expect(found("AB-12345", ["ＡＢ１２３４５", "ab12345", "AB‐123-45"])).toEqual(["AB12345", "ab12345", "AB-123-45"]);
   });
 
+  it("英字だけの番号は、大文字・小文字も同じものだけを選ぶ（英単語を巻き込まない）", () => {
+    expect(found("TICKET", ["e-Ticket Receipt"])).toEqual([]);
+    expect(found("ZKWPLM", ["Ref ZKWPLM", "ZKWPLM01"])).toEqual(["ZKWPLM", "ZKWPLM01"]);
+  });
+
   it("空白で区切られた番号は、空白の有無が違っても選ぶ", () => {
     expect(found("4418 0073 2659", ["441800732659", "4418-0073-2659", "4418 0073 2659"])).toEqual([
       "441800732659",
