@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ja" data-output="pdf">
+<head><meta charset="utf-8"><title>きっぷ（発行番号の中に予約番号が含まれるもの）</title></head>
+<body>
+<section>
+<h1>きっぷご利用領収書</h1>
+<div class="cols"><div>
+<p><x-keep item="payment-facts">青空みどり 様</x-keep></p>
+</div><div class="right">
+<p>発行番号 No.<x-mask item="document-number">KZ48270315926048</x-mask></p>
+<p>発行日 <x-keep item="payment-facts">2026年5月14日</x-keep></p>
+</div></div>
+<p class="total"><x-keep item="payment-facts">￥27,480</x-keep></p>
+<p>但し <x-keep item="payment-facts">乗車券類代として</x-keep></p>
+<table>
+<tr><th>予約番号</th><td><x-mask item="reservation-number">KZ4827</x-mask></td></tr>
+<tr><th>ご利用日</th><td><x-keep item="payment-facts">2026年5月18日</x-keep></td></tr>
+<tr><th>列車名</th><td><x-keep item="public-number">ほしかぜ 482号</x-keep></td></tr>
+<tr><th>区間</th><td><x-keep item="payment-facts">ときわ木 → あおば山</x-keep></td></tr>
+<tr><th>お支払い方法</th><td>クレジットカード</td></tr>
+</table>
+<p>控え <x-mask item="document-number">KZ48270315926048</x-mask></p>
+<h2>発行者</h2>
+<p><x-keep item="issuer">ホシカゼ旅客鉄道株式会社<br>東京都ときわ木区線路町3-1-4<br>TEL 03-0000-4827<br>登録番号 T0000000000116</x-keep></p>
+<p class="right">領収書等番号 <x-keep item="office-receipt-number">12-3</x-keep></p>
+</section>
+</body>
+</html>

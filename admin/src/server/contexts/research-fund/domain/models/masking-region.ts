@@ -29,6 +29,28 @@ function snapToPixel(value: number): number {
   return Math.abs(value - nearest) < PIXEL_EPSILON ? nearest : value;
 }
 
+function covers(outer: MaskingRegion, inner: MaskingRegion): boolean {
+  return (
+    outer.x <= inner.x &&
+    outer.y <= inner.y &&
+    outer.x + outer.width >= inner.x + inner.width &&
+    outer.y + outer.height >= inner.y + inner.height
+  );
+}
+
+export function mergeMaskingRegions(
+  regions: readonly LabeledMaskingRegion[],
+  added: readonly LabeledMaskingRegion[],
+): LabeledMaskingRegion[] {
+  return added.reduce<LabeledMaskingRegion[]>(
+    (merged, region) =>
+      merged.some((other) => covers(other, region))
+        ? merged
+        : [...merged.filter((other) => !covers(region, other)), region],
+    [...regions],
+  );
+}
+
 export const DocumentMaskingRegionPolicy = {
   fromPageImage(
     region: LabeledMaskingRegion,

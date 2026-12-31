@@ -1,8 +1,15 @@
-import type { MaskingLabel } from "@/server/contexts/research-fund/domain/models/masking-label";
+import {
+  DOCUMENT_NUMBER_HEADINGS,
+  type MaskingLabel,
+} from "@/server/contexts/research-fund/domain/models/masking-label";
 import {
   type PageText,
   PageTextPolicy,
 } from "@/server/contexts/research-fund/domain/models/page-text";
+import {
+  DOLLAR_UNIT,
+  YEN_UNIT,
+} from "@/server/contexts/research-fund/domain/services/currency-unit";
 import {
   DASHES,
   type MaskingTarget,
@@ -10,9 +17,7 @@ import {
 } from "@/server/contexts/research-fund/domain/services/masking-target-locator";
 
 export function findRuleMaskingTargets(text: PageText): MaskingTarget[] {
-  const lines = text.lines.map((line) =>
-    PageTextPolicy.lineText(line).normalize("NFKC").replace(DASHES, "-"),
-  );
+  const lines = text.lines.map((line) => normalizeLine(PageTextPolicy.lineText(line)));
   const targets: MaskingTarget[] = [];
   const seen = new Set<string>();
   const add = (lineIndex: number, found: Found, label: MaskingLabel) => {
@@ -35,6 +40,11 @@ export function findRuleMaskingTargets(text: PageText): MaskingTarget[] {
         add(found.lineIndex, found, rule.label);
   });
   return targets;
+}
+
+// why: NFKC は「№」を「No」に変え、続く番号の英字と見分けられなくする。文字の位置がずれないよう、同じ 2 文字の「N°」にしておく
+function normalizeLine(line: string): string {
+  return line.replace(/№/g, "N°").normalize("NFKC").replace(DASHES, "-");
 }
 
 interface Found {
@@ -62,7 +72,7 @@ function matches(line: string, pattern: RegExp): Found[] {
   return Array.from(line.matchAll(pattern), (match) => ({ value: match[0], index: match.index }));
 }
 
-type HeadingValue = "code" | "name" | "account";
+type HeadingValue = "code" | "number" | "name" | "account";
 
 interface HeadingRule {
   label: MaskingLabel;
@@ -71,7 +81,7 @@ interface HeadingRule {
 }
 
 function heading(source: string): RegExp {
-  return new RegExp(`(?<![A-Za-z])(?:${source})(?![A-Za-z])`, "gi");
+  return new RegExp(`(?<![A-Za-z](?=[A-Za-z]))(?:${source})(?!(?<=[A-Za-z])[A-Za-z])`, "gi");
 }
 
 const HEADING_RULES: HeadingRule[] = [
@@ -80,20 +90,41 @@ const HEADING_RULES: HeadingRule[] = [
   { label: "航空券番号", heading: heading("航空券番号"), value: "code" },
   { label: "予約注文番号", heading: heading("予約注文番号"), value: "code" },
   { label: "予約番号", heading: heading("RESERVATION\\s*CODE"), value: "code" },
-  { label: "お客様番号", heading: heading("お客(?:様|さま)(?:番号|NO\\.?)"), value: "code" },
-  { label: "会員番号", heading: heading("会員(?:番号|NO\\.?)"), value: "code" },
-  { label: "契約番号", heading: heading("AGREEMENT\\s*(?:NO\\.?|NUMBER)"), value: "code" },
+  { label: "お客様番号", heading: heading("お客(?:様|さま)(?:番号|N[O°]\\.?)"), value: "code" },
+  { label: "会員番号", heading: heading("会員(?:番号|N[O°]\\.?)"), value: "code" },
+  { label: "契約番号", heading: heading("AGREEMENT\\s*(?:N[O°]\\.?|NUMBER)"), value: "code" },
   {
     label: "シリアル番号",
-    heading: heading("SERIAL(?:\\s*(?:NO\\.?|NUMBER))?|S/N|シリアル(?:番号|NO\\.?)?"),
+    heading: heading("SERIAL(?:\\s*(?:N[O°]\\.?|NUMBER))?|S/N|シリアル(?:番号|N[O°]\\.?)?"),
     value: "code",
   },
   { label: "カード番号", heading: heading("カード番号"), value: "code" },
   { label: "カード名義", heading: heading("カード名義人?|会員名(?:義人?)?"), value: "name" },
   { label: "口座番号", heading: heading("口座番号"), value: "account" },
+  ...DOCUMENT_NUMBER_HEADINGS.map(
+    ({ label, heading: source }): HeadingRule => ({
+      label,
+      heading: heading(source),
+      value: "number",
+    }),
+  ),
 ];
 
 const SEPARATOR = /^[\s:：#.=】」)\]]*/;
+const NUMBER_SEPARATOR =
+  /^[\s:#.=】」)\]([「【]*(?:(?:NO(?:\.|(?=[\s:#0-9]))|N°\.?)[\s:#.=】」)\]([「【]*)?/i;
+const REGISTRATION_NUMBER = /^T\s*[0-9](?:[\s-]*[0-9]){12}(?![0-9A-Za-z])/;
+const LEADING_DATE =
+  /^(?:[0-9]{4}[/.][0-9]{1,2}[/.][0-9]{1,2}|(?:19|20)[0-9]{2}-(?:0?[1-9]|1[0-2])-(?:0?[1-9]|[12][0-9]|3[01])|[0-9]{1,2}\/[0-9]{1,2}\/[0-9]{4})(?![0-9A-Za-z-])/;
+const TRAILING_DATE_OR_PHONE =
+  /\s+(?:[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}|0[0-9]{1,4}-[0-9]{1,4}-[0-9]{3,4})(?![0-9-]).*$/;
+const TRAILING_AMOUNT = new RegExp(
+  `(?:^|\\s)[0-9][0-9,.]*\\s+(?:${YEN_UNIT}|${DOLLAR_UNIT}|(?:JPY|USD)(?![A-Za-z]|\\s*[0-9])).*$`,
+);
+const WORD_BEFORE_NUMBER = /^(?![A-Z]{1,3}\s|[A-Z]+\s+[0-9]{4})[A-Za-z]+\s/;
+const DESCRIPTION_BEFORE_NUMBER = /^(?:PAGE|DATE|TOTAL|SUBTOTAL|AMOUNT|TAX|TEL|FAX|PHONE)\s/i;
+const UPS_TRACKING_NUMBER = /^1Z(?:\s?[0-9A-Z]){16}(?![0-9A-Z])/i;
+const NOT_NUMBER_SUFFIX = new RegExp(`^(?:[年月日桁]|${YEN_UNIT}|[,:.][0-9])`);
 const DIGIT_GROUP_END = "(?=\\s|$|[、。])";
 const CODE_VALUE = new RegExp(
   `^[0-9A-Za-z*●][0-9A-Za-z\\-_/*●]*(?:\\s{1,2}[0-9*X●][0-9*X●-]*${DIGIT_GROUP_END})*`,
@@ -117,29 +148,35 @@ function findHeadingValues(
   const push = (target: number, text: string, rest: string) => {
     const value = extractValue(rest, rule.value);
     if (value === null) return;
+    const isPartOfNextLine = target !== lineIndex && value !== rest.trim();
+    if (rule.value === "number" && isPartOfNextLine && isShort(value)) return;
     found.push({ lineIndex: target, value, index: text.indexOf(value, text.length - rest.length) });
   };
   for (const match of line.matchAll(rule.heading)) {
-    const rest = skipSeparator(line.slice(match.index + match[0].length));
+    const rest = skipSeparator(line.slice(match.index + match[0].length), rule.value);
     if (rest !== "") {
       push(lineIndex, line, rest);
       continue;
     }
     const next = lines[lineIndex + 1];
-    if (next !== undefined) push(lineIndex + 1, next, skipSeparator(next));
+    if (next !== undefined) push(lineIndex + 1, next, skipSeparator(next, rule.value));
   }
   return found;
 }
 
-function skipSeparator(text: string): string {
-  return text.replace(SEPARATOR, "");
+function skipSeparator(text: string, kind: HeadingValue): string {
+  return text.replace(kind === "number" ? NUMBER_SEPARATOR : SEPARATOR, "");
 }
 
 function extractValue(text: string, kind: HeadingValue): string | null {
   const value = cutAtHeading(rawValue(text, kind) ?? "").trim();
   if (value === "") return null;
-  if (kind === "name") return value;
-  return value.replace(/\s/g, "").length >= CODE_MIN_LENGTH ? value : null;
+  if (kind === "name" || kind === "number") return value;
+  return isShort(value) ? null : value;
+}
+
+function isShort(value: string): boolean {
+  return value.replace(/\s/g, "").length < CODE_MIN_LENGTH;
 }
 
 function rawValue(text: string, kind: HeadingValue): string | null {
@@ -148,6 +185,21 @@ function rawValue(text: string, kind: HeadingValue): string | null {
       const value = CODE_VALUE.exec(text)?.[0] ?? null;
       if (value === null || !(/[0-9]/.test(value) || /^[A-Z]+$/.test(value))) return null;
       if (/^[0-9/._-]+$/.test(value) && NOT_CODE_SUFFIX.test(text.slice(value.length))) return null;
+      return value;
+    }
+    case "number": {
+      if (REGISTRATION_NUMBER.test(text) || LEADING_DATE.test(text)) return null;
+      const tracking = UPS_TRACKING_NUMBER.exec(text)?.[0];
+      if (tracking !== undefined) return tracking;
+      const value =
+        CODE_VALUE.exec(text.replace(TRAILING_AMOUNT, ""))?.[0].replace(
+          TRAILING_DATE_OR_PHONE,
+          "",
+        ) ?? null;
+      if (value === null || !/[0-9]/.test(value)) return null;
+      if (WORD_BEFORE_NUMBER.test(value) || DESCRIPTION_BEFORE_NUMBER.test(value)) return null;
+      if (/^[0-9/._-]+$/.test(value) && NOT_NUMBER_SUFFIX.test(text.slice(value.length)))
+        return null;
       return value;
     }
     case "name": {

@@ -1,4 +1,4 @@
-import { DocumentMaskingRegionPolicy } from "@/server/contexts/research-fund/domain/models/masking-region";
+import { DocumentMaskingRegionPolicy, mergeMaskingRegions } from "@/server/contexts/research-fund/domain/models/masking-region";
 
 describe("DocumentMaskingRegionPolicy", () => {
   it("ページ画像の画素の位置を、1 始まりのページ番号と、幅・高さに対する割合に直す", () => {
@@ -43,5 +43,20 @@ describe("DocumentMaskingRegionPolicy.onPage", () => {
     const stored = DocumentMaskingRegionPolicy.fromPageImage(original, image, 0);
 
     expect(DocumentMaskingRegionPolicy.onPage([stored], 0, image)).toEqual([original]);
+  });
+});
+
+describe("mergeMaskingRegions", () => {
+  const box = (x: number, width: number, label: "予約番号" | "書類番号") => ({ x, y: 10, width, height: 20, label });
+
+  it("既にある箇所に収まるものは足さない", () => {
+    const whole = box(0, 100, "書類番号");
+    expect(mergeMaskingRegions([whole], [box(0, 40, "予約番号"), whole])).toEqual([whole]);
+  });
+
+  it("既にある箇所を覆うものは置き換え、離れたものは足す（外したときに下から別のマスクが出ないように）", () => {
+    const wide = box(0, 100, "予約番号");
+    const apart = box(200, 40, "予約番号");
+    expect(mergeMaskingRegions([box(0, 40, "書類番号")], [wide, apart])).toEqual([wide, apart]);
   });
 });

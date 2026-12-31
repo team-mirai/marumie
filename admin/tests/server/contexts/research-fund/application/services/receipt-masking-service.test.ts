@@ -447,6 +447,46 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
     expect(result.regions).toHaveLength(3);
   }, RASTER_TIMEOUT_MS);
 
+  it("隠した予約番号が、前のページの発行番号に含まれていれば、発行番号の全体を塗り、金額と登録番号は残す", async () => {
+    const source = await PDFDocument.create();
+    const font = await source.embedFont(StandardFonts.Helvetica);
+    const first = source.addPage([595, 842]);
+    first.drawText("Ref 1234567890123", { x: 50, y: 780, size: 14, font });
+    first.drawText("Total 123456 JPY", { x: 50, y: 740, size: 14, font });
+    first.drawText("T1234560000000", { x: 50, y: 700, size: 14, font });
+    source.addPage([595, 842]).drawText("RESERVATION CODE 123456", { x: 50, y: 780, size: 14, font });
+    const bytes = await source.save();
+    const { codec: capturing, pages } = capturingCodec();
+
+    const result = await buildService(capturing).mask({ bytes, mime: "application/pdf" });
+
+    expect(result.regions.map(({ page, label }) => ({ page, label }))).toEqual([
+      { page: 1, label: "予約番号" },
+      { page: 2, label: "予約番号" },
+    ]);
+    const [original] = await renderAll(codec, bytes);
+    const scale = original.width / 595;
+    const prefix = font.widthOfTextAtSize("Ref ", 14);
+    const box = inkBox(original, {
+      x: Math.round((50 + prefix) * scale),
+      y: Math.round((842 - 780 - 14) * scale),
+      width: Math.round((font.widthOfTextAtSize("1234567890123", 14) + 2) * scale),
+      height: Math.round(18 * scale),
+    });
+    expect(hiddenRatio(pages[0], box)).toBe(1);
+  }, RASTER_TIMEOUT_MS);
+
+  it("AI が書類の番号に別の種類を答えても、見出しで決まる種類の名前を出す", async () => {
+    const source = await PDFDocument.create();
+    const font = await source.embedFont(StandardFonts.Helvetica);
+    source.addPage([595, 842]).drawText("Order No. D01-551234", { x: 50, y: 780, size: 14, font });
+    const { selector } = selectorFor(["D01-551234"]);
+
+    const result = await buildService(codec, { selector }).mask({ bytes: await source.save(), mime: "application/pdf" });
+
+    expect(result.regions.map(({ label }) => label)).toEqual(["取引番号"]);
+  }, RASTER_TIMEOUT_MS);
+
   it("返す位置を原本のページに重ねると、公開領収書でマスクした場所と一致する（大きさ・向きの違うページを含む）", async () => {
     const source = await PDFDocument.create();
     const font = await source.embedFont(StandardFonts.Helvetica);
@@ -574,13 +614,14 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
 
 describe("ReceiptMaskingService（ページ画像の持ち方）", () => {
   function trackingCodec(pageCount: number) {
-    const state = { rendered: 0, added: 0, maxHeld: 0, closed: false, saved: false };
+    const state = { rendered: 0, added: 0, closed: false, saved: false };
+    const events: string[] = [];
     const codec: DocumentRasterCodec = {
       open: async () => ({
         pageCount,
-        renderPage: async () => {
+        renderPage: async (index) => {
           state.rendered += 1;
-          state.maxHeld = Math.max(state.maxHeld, state.rendered - state.added);
+          events.push(`render ${index}`);
           return white(300, 400);
         },
         readEmbeddedText: async () => ({ lines: [] }),
@@ -592,6 +633,7 @@ describe("ReceiptMaskingService（ページ画像の持ち方）", () => {
       toJpeg: () => new Uint8Array([0xff, 0xd8]),
       createImagePdf: async () => ({
         addPage: async () => {
+          events.push(`add ${state.added}`);
           state.added += 1;
         },
         save: async () => {
@@ -600,20 +642,25 @@ describe("ReceiptMaskingService（ページ画像の持ち方）", () => {
         },
       }),
     };
-    return { codec, state };
+    return { codec, state, events };
   }
 
   it.each([1, 5, MAX_MASKING_PAGES])(
-    "%i ページの書類でも、ページ画像は PDF に追加してから次のページを描画する（同時に保持するのは 1 ページ分）",
+    "%i ページの書類でも、全ページを判定した後に 1 ページずつ描き直して PDF に追加する（ページ画像をためない）",
     async (pageCount) => {
-      const { codec, state } = trackingCodec(pageCount);
+      const { codec, state, events } = trackingCodec(pageCount);
+      const pages = Array.from({ length: pageCount }, (_, index) => index);
 
       await buildService(codec, { reader: { read: async () => ({ lines: [] }) } }).mask({
         bytes: new Uint8Array(),
         mime: "application/pdf",
       });
 
-      expect(state).toEqual({ rendered: pageCount, added: pageCount, maxHeld: 1, closed: true, saved: true });
+      expect(state).toEqual({ rendered: pageCount * 2, added: pageCount, closed: true, saved: true });
+      expect(events).toEqual([
+        ...pages.map((index) => `render ${index}`),
+        ...pages.flatMap((index) => [`render ${index}`, `add ${index}`]),
+      ]);
     },
   );
 
@@ -641,6 +688,6 @@ describe("ReceiptMaskingService（ページ画像の持ち方）", () => {
       }),
     ).rejects.toThrow("Failed to detect personal info on page 2: rate limited");
 
-    expect(state).toMatchObject({ rendered: 2, added: 1, closed: true, saved: false });
+    expect(state).toMatchObject({ rendered: 2, added: 0, closed: true, saved: false });
   });
 });

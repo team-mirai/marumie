@@ -14,7 +14,7 @@
 <tr><th>お振込金額</th><td><x-keep item="payment-facts">132,000円</x-keep></td></tr>
 <tr><th>手数料</th><td>330円</td></tr>
 <tr><th>お取引後の残高</th><td><x-keep item="balance">1,284,517円</x-keep></td></tr>
-<tr><th>受付番号</th><td><x-any why="請求書・領収書・注文・問い合わせなど、書類や取引を特定する番号を塗るか">0625-00419</x-any></td></tr>
+<tr><th>受付番号</th><td><x-mask item="document-number">0625-00419</x-mask></td></tr>
 </table>
 <p>ご依頼人電話番号 <x-mask item="member-phone">046-000-3857</x-mask></p>
 <p class="small">このたびはお取引いただきありがとうございました。</p>

@@ -120,6 +120,29 @@ describe("ReceiptMaskingRevisionService", () => {
     expect(isBlack(page, 110, 45)).toBe(false);
   });
 
+  it("外した番号と同じ番号が別の場所でマスクされていても、外した箇所は塗り直さない", async () => {
+    const text: PageText = { lines: [line("予約番号 AB1234", 10), line("控え AB1234567", 40)] };
+    const { codec, written } = fakeCodec(1, text);
+    const reservation: DocumentMaskingRegion = { page: 1, x: 0.25, y: 0.1, width: 0.25, height: 0.1, label: "予約番号" };
+    const repeated: DocumentMaskingRegion = { page: 1, x: 0.15, y: 0.4, width: 0.4, height: 0.1, label: "予約番号" };
+    const advisor = advisorAnswering({
+      requests: [{ requestIndex: 0, status: "resolved" }],
+      unmask: [{ requestIndex: 0, id: 2, item: "控えの番号" }],
+      mask: [],
+    });
+    const service = new ReceiptMaskingRevisionService(codec, unusedReader, advisor);
+
+    const result = await service.revise({
+      ...document,
+      regions: [reservation, repeated],
+      instruction: "控えの番号のマスクを解除する",
+    });
+
+    expect(result).toMatchObject({ kind: "applied", regions: [reservation] });
+    expect(isBlack(written[0][0], 51, 11)).toBe(true);
+    expect(isBlack(written[0][0], 40, 45)).toBe(false);
+  });
+
   it("新しくマスクする箇所は原本の文字の位置から決め、既存の箇所はそのまま残す", async () => {
     const { codec, written } = fakeCodec();
     const advisor = advisorAnswering({
