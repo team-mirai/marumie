@@ -7,6 +7,7 @@ import {
   DocumentMaskingRegionPolicy,
   type LabeledMaskingRegion,
   type MaskingRegion,
+  mergeMaskingRegions,
   type RasterImage,
 } from "@/server/contexts/research-fund/domain/models/masking-region";
 import {
@@ -20,8 +21,12 @@ import type {
 import type { PageTextReader } from "@/server/contexts/research-fund/domain/repositories/page-text-reader.interface";
 import type { PersonalInfoRegionDetector } from "@/server/contexts/research-fund/domain/repositories/personal-info-region-detector.interface";
 import type { PersonalInfoTextSelector } from "@/server/contexts/research-fund/domain/repositories/personal-info-text-selector.interface";
-import { locateMaskingTargets } from "@/server/contexts/research-fund/domain/services/masking-target-locator";
+import {
+  locateMaskingTargets,
+  type MaskingTarget,
+} from "@/server/contexts/research-fund/domain/services/masking-target-locator";
 import { findRuleMaskingTargets } from "@/server/contexts/research-fund/domain/services/personal-info-masking-rules";
+import { findRepeatedNumberTargets } from "@/server/contexts/research-fund/domain/services/repeated-number-finder";
 
 // why: LLM の API は、長辺か画像トークン数（28 × 28 画素で 1 トークン）が上限を超えた画像を縮小し、返る座標がずれる。標準解像度のモデルに切り替えても収まる値にする
 const DETECTION_MAX_EDGE = 1568;
@@ -37,6 +42,13 @@ export class MaskingPageLimitError extends Error {
   ) {
     super(reason);
   }
+}
+
+interface AnalyzedPage {
+  text: PageText;
+  size: { width: number; height: number };
+  targets: MaskingTarget[];
+  regions: LabeledMaskingRegion[];
 }
 
 export class ReceiptMaskingService {
@@ -56,54 +68,77 @@ export class ReceiptMaskingService {
     try {
       const pageLimit = DocumentMaskingPolicy.pageLimitRejection(source.pageCount);
       if (pageLimit !== null) throw new MaskingPageLimitError(source.pageCount, pageLimit);
-      const pdf = await this.codec.createImagePdf();
-      const regions: DocumentMaskingRegion[] = [];
-      for (let index = 0; index < source.pageCount; index += 1) {
-        const page = await source.renderPage(index);
-        const masked = await this.maskPage(source, page, index, document.instruction ?? null);
-        regions.push(
-          ...masked.map((region) => DocumentMaskingRegionPolicy.fromPageImage(region, page, index)),
-        );
-        await pdf.addPage(page);
-      }
-      return { bytes: await pdf.save(), mime: "application/pdf", regions };
+      const instruction = document.instruction ?? null;
+      const pages: AnalyzedPage[] = [];
+      for (let index = 0; index < source.pageCount; index += 1)
+        pages.push(await this.analyzePage(source, index, instruction));
+      const hidden = pages.flatMap((page) => page.targets);
+      const masked = pages.map(({ text, size, regions }) =>
+        mergeMaskingRegions(
+          regions,
+          locateMaskingTargets(text, findRepeatedNumberTargets(text, hidden), size).regions,
+        ),
+      );
+      return {
+        bytes: await this.paint(source, masked),
+        mime: "application/pdf",
+        regions: masked.flatMap((regions, index) =>
+          regions.map((region) =>
+            DocumentMaskingRegionPolicy.fromPageImage(region, pages[index].size, index),
+          ),
+        ),
+      };
     } finally {
       source.close();
     }
   }
 
-  private async maskPage(
+  private async analyzePage(
     source: RasterDocument,
-    page: RasterImage,
     index: number,
     instruction: string | null,
-  ): Promise<LabeledMaskingRegion[]> {
+  ): Promise<AnalyzedPage> {
+    const page = await source.renderPage(index);
     const text = await this.readText(source, page, index);
     const preview = this.codec.shrink(page, detectionMaxEdge(page));
     const jpeg = this.codec.toJpeg(preview);
-    const pageRegions = await withPageError(index, async () => {
+    const size = { width: page.width, height: page.height };
+    return await withPageError(index, async () => {
       const selected = await this.selector.select({
         jpeg,
         lines: text.lines.map((line) => PageTextPolicy.lineText(line)),
         instruction,
       });
-      const targets = [...selected, ...findRuleMaskingTargets(text)];
+      const targets = [...findRuleMaskingTargets(text), ...selected];
       const located = locateMaskingTargets(text, targets, page);
-      if (located.unresolved.length === 0) return located.regions;
+      if (located.unresolved.length === 0) return { text, size, targets, regions: located.regions };
       const fallback = await this.fallbackDetector.detect({
         jpeg,
         width: preview.width,
         height: preview.height,
         instruction,
       });
-      return [
+      const regions = [
         ...located.regions,
         ...toPageRegions(fallback, preview, page, FALLBACK_PADDING_RATIO),
       ];
+      return { text, size, targets, regions };
     });
-    fillRegions(page, pageRegions);
-    paintMaskingLabels(page, pageRegions);
-    return pageRegions;
+  }
+
+  // why: ページ画像は 1 枚で数十 MB になるので、全ページの判定が終わるまで持たずに描き直す
+  private async paint(
+    source: RasterDocument,
+    regions: LabeledMaskingRegion[][],
+  ): Promise<Uint8Array> {
+    const pdf = await this.codec.createImagePdf();
+    for (let index = 0; index < source.pageCount; index += 1) {
+      const page = await source.renderPage(index);
+      fillRegions(page, regions[index]);
+      paintMaskingLabels(page, regions[index]);
+      await pdf.addPage(page);
+    }
+    return await pdf.save();
   }
 
   private async readText(

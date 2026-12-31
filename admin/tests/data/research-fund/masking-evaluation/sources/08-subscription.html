@@ -5,7 +5,7 @@
 <section>
 <h1>Invoice / Receipt</h1>
 <div class="cols"><div><p><x-keep item="issuer">Kumonote Cloud Inc.</x-keep></p><p><x-keep item="issuer">100 Example Street, Willowmere, CA 00000</x-keep></p><p><x-keep item="issuer">+1 (555) 010-0142</x-keep></p></div>
-<div class="right"><p>Date: <x-keep item="payment-facts">October 3, 2026</x-keep></p><p>Invoice No. <x-any why="請求書・領収書・注文・問い合わせなど、書類や取引を特定する番号を塗るか">INV-0093-2217</x-any></p></div></div>
+<div class="right"><p>Date: <x-keep item="payment-facts">October 3, 2026</x-keep></p><p>Invoice No. <x-mask item="document-number">INV-0093-2217</x-mask></p></div></div>
 <h2>Bill to</h2>
 <p><x-keep item="payment-facts">Midori Aozora Office</x-keep></p>
 <p>Email: <x-mask item="email">office.midori@example.org</x-mask></p>

@@ -1,4 +1,7 @@
-import type { MaskingLabel } from "@/server/contexts/research-fund/domain/models/masking-label";
+import {
+  DOCUMENT_NUMBER_HEADINGS,
+  type MaskingLabel,
+} from "@/server/contexts/research-fund/domain/models/masking-label";
 import {
   type PageText,
   PageTextPolicy,
@@ -62,7 +65,7 @@ function matches(line: string, pattern: RegExp): Found[] {
   return Array.from(line.matchAll(pattern), (match) => ({ value: match[0], index: match.index }));
 }
 
-type HeadingValue = "code" | "name" | "account";
+type HeadingValue = "code" | "number" | "name" | "account";
 
 interface HeadingRule {
   label: MaskingLabel;
@@ -71,7 +74,7 @@ interface HeadingRule {
 }
 
 function heading(source: string): RegExp {
-  return new RegExp(`(?<![A-Za-z])(?:${source})(?![A-Za-z])`, "gi");
+  return new RegExp(`(?<![A-Za-z](?=[A-Za-z]))(?:${source})(?!(?<=[A-Za-z])[A-Za-z])`, "gi");
 }
 
 const HEADING_RULES: HeadingRule[] = [
@@ -91,9 +94,25 @@ const HEADING_RULES: HeadingRule[] = [
   { label: "カード番号", heading: heading("カード番号"), value: "code" },
   { label: "カード名義", heading: heading("カード名義人?|会員名(?:義人?)?"), value: "name" },
   { label: "口座番号", heading: heading("口座番号"), value: "account" },
+  ...DOCUMENT_NUMBER_HEADINGS.map(
+    ({ label, heading: source }): HeadingRule => ({
+      label,
+      heading: heading(source),
+      value: "number",
+    }),
+  ),
 ];
 
 const SEPARATOR = /^[\s:：#.=】」)\]]*/;
+const NUMBER_SEPARATOR =
+  /^[\s:#.=】」)\]([「【]*(?:NO(?:\.|(?=[\s:#0-9]))[\s:#.=】」)\]([「【]*)?/i;
+const REGISTRATION_NUMBER = /^T\s*[0-9](?:[\s-]*[0-9]){12}(?![0-9A-Za-z])/;
+const SLASHED_DATE =
+  /^(?:[0-9]{4}[/.][0-9]{1,2}[/.][0-9]{1,2}|[0-9]{1,2}\/[0-9]{1,2}\/[0-9]{4})(?![0-9A-Za-z-])/;
+const TRAILING_DATE_OR_PHONE =
+  /\s+(?:[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}|0[0-9]{1,4}-[0-9]{1,4}-[0-9]{3,4})(?![0-9-]).*$/;
+const WORD_BEFORE_NUMBER = /^(?![A-Z]{1,3}\s)[A-Za-z]+\s/;
+const NOT_NUMBER_SUFFIX = /^(?:[年月日円桁]|[,:.][0-9])/;
 const DIGIT_GROUP_END = "(?=\\s|$|[、。])";
 const CODE_VALUE = new RegExp(
   `^[0-9A-Za-z*●][0-9A-Za-z\\-_/*●]*(?:\\s{1,2}[0-9*X●][0-9*X●-]*${DIGIT_GROUP_END})*`,
@@ -117,29 +136,34 @@ function findHeadingValues(
   const push = (target: number, text: string, rest: string) => {
     const value = extractValue(rest, rule.value);
     if (value === null) return;
+    if (target !== lineIndex && isShort(value) && value !== rest.trim()) return;
     found.push({ lineIndex: target, value, index: text.indexOf(value, text.length - rest.length) });
   };
   for (const match of line.matchAll(rule.heading)) {
-    const rest = skipSeparator(line.slice(match.index + match[0].length));
+    const rest = skipSeparator(line.slice(match.index + match[0].length), rule.value);
     if (rest !== "") {
       push(lineIndex, line, rest);
       continue;
     }
     const next = lines[lineIndex + 1];
-    if (next !== undefined) push(lineIndex + 1, next, skipSeparator(next));
+    if (next !== undefined) push(lineIndex + 1, next, skipSeparator(next, rule.value));
   }
   return found;
 }
 
-function skipSeparator(text: string): string {
-  return text.replace(SEPARATOR, "");
+function skipSeparator(text: string, kind: HeadingValue): string {
+  return text.replace(kind === "number" ? NUMBER_SEPARATOR : SEPARATOR, "");
 }
 
 function extractValue(text: string, kind: HeadingValue): string | null {
   const value = cutAtHeading(rawValue(text, kind) ?? "").trim();
   if (value === "") return null;
-  if (kind === "name") return value;
-  return value.replace(/\s/g, "").length >= CODE_MIN_LENGTH ? value : null;
+  if (kind === "name" || kind === "number") return value;
+  return isShort(value) ? null : value;
+}
+
+function isShort(value: string): boolean {
+  return value.replace(/\s/g, "").length < CODE_MIN_LENGTH;
 }
 
 function rawValue(text: string, kind: HeadingValue): string | null {
@@ -148,6 +172,14 @@ function rawValue(text: string, kind: HeadingValue): string | null {
       const value = CODE_VALUE.exec(text)?.[0] ?? null;
       if (value === null || !(/[0-9]/.test(value) || /^[A-Z]+$/.test(value))) return null;
       if (/^[0-9/._-]+$/.test(value) && NOT_CODE_SUFFIX.test(text.slice(value.length))) return null;
+      return value;
+    }
+    case "number": {
+      if (REGISTRATION_NUMBER.test(text) || SLASHED_DATE.test(text)) return null;
+      const value = CODE_VALUE.exec(text)?.[0].replace(TRAILING_DATE_OR_PHONE, "") ?? null;
+      if (value === null || !/[0-9]/.test(value) || WORD_BEFORE_NUMBER.test(value)) return null;
+      if (/^[0-9/._-]+$/.test(value) && NOT_NUMBER_SUFFIX.test(text.slice(value.length)))
+        return null;
       return value;
     }
     case "name": {
