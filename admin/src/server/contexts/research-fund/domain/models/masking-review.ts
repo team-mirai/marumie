@@ -68,6 +68,12 @@ export const MaskingReview = {
     );
   },
 
+  recreationConflict(status: DocumentMaskingStatus): ResearchFundResult<never> {
+    return UNFINISHED_STATUSES.includes(status)
+      ? DocumentMaskingPolicy.inProgress()
+      : MaskingReview.imagesReplaced();
+  },
+
   validateConfirm(
     current: { status: DocumentMaskingStatus; hasMaskedVersion: boolean; imageVersion: string },
     viewedVersion: string,

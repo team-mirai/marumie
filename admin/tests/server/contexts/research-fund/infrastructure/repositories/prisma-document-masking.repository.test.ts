@@ -253,6 +253,21 @@ describe("PrismaDocumentMaskingRepository", () => {
     },
   );
 
+  it("見ていた画像を渡すと、その画像のままの書類だけを作り直しの対象に戻す", async () => {
+    delegate.updateMany.mockResolvedValue({ count: 0 });
+    delegate.findFirst.mockResolvedValue({ maskingStatus: "succeeded" });
+
+    const viewed = { storageKey: "original", maskedKey: "m" };
+    expect(await repository.request("12", "42", null, ["succeeded"], viewed)).toEqual({ requested: false, status: "succeeded" });
+    expect(delegate.updateMany.mock.calls[0][0].where).toEqual({
+      id: BigInt(42),
+      bookId: BigInt(12),
+      maskingStatus: { in: ["succeeded"] },
+      storageKey: "original",
+      maskedKey: "m",
+    });
+  });
+
   it.each([
     [{ maskingStatus: "running" }, { requested: false, status: "running" }],
     [null, null],

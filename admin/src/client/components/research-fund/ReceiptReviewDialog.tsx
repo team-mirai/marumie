@@ -643,7 +643,7 @@ function Generating() {
       role="status"
       className="flex min-h-full flex-col items-center justify-center gap-2 px-8 text-center"
     >
-      <CircleNotch aria-hidden className="size-8 animate-spin text-muted-foreground" />
+      <CircleNotch aria-hidden className="size-8 animate-spin text-primary" />
       <b className="text-base">生成中</b>
       <p className="text-xs text-muted-foreground">完了後、この画面に表示します</p>
     </div>
@@ -668,7 +668,7 @@ function UnavailableReason({
       description: queued ? "順番に作成します。完了後、この画面に表示します" : null,
     },
     running: {
-      icon: <CircleNotch aria-hidden className="size-8 animate-spin text-muted-foreground" />,
+      icon: <CircleNotch aria-hidden className="size-8 animate-spin text-primary" />,
       title: MASKING_REVIEW_STATE_LABELS.running,
       description: "完了後、この画面に表示します",
     },

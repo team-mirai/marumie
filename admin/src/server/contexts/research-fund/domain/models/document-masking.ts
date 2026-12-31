@@ -78,6 +78,10 @@ export const DocumentMaskingPolicy = {
 
   validateRequest(status: DocumentMaskingStatus): ResearchFundResult<undefined> {
     if (DocumentMaskingPolicy.canRequest(status)) return { status: "valid", value: undefined };
+    return DocumentMaskingPolicy.inProgress();
+  },
+
+  inProgress(): ResearchFundResult<never> {
     return invalidResearchFundResult(
       "documentId",
       RF_ERROR_CODES.INVALID_DOCUMENT,

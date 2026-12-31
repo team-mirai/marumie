@@ -4,7 +4,10 @@ import { DocumentImageVersion } from "@/server/contexts/research-fund/domain/mod
 import { DocumentMaskingPolicy } from "@/server/contexts/research-fund/domain/models/document-masking";
 import { MaskingReview } from "@/server/contexts/research-fund/domain/models/masking-review";
 import { MaskingRevisionPolicy } from "@/server/contexts/research-fund/domain/models/masking-revision";
-import type { DocumentMaskingRepository } from "@/server/contexts/research-fund/domain/repositories/document-masking-repository.interface";
+import type {
+  DocumentImages,
+  DocumentMaskingRepository,
+} from "@/server/contexts/research-fund/domain/repositories/document-masking-repository.interface";
 import {
   invalidResearchFundResult,
   RF_ERROR_CODES,
@@ -29,12 +32,7 @@ export class RequestDocumentMaskingRevisionUsecase {
     const instruction = MaskingRevisionPolicy.validateInstruction(input.instruction);
     if (instruction.status === "invalid") return instruction;
     const document = await this.repository.findRevisable(input.bookId, input.documentId);
-    if (!document)
-      return invalidResearchFundResult(
-        "documentId",
-        RF_ERROR_CODES.DOCUMENT_NOT_FOUND,
-        "書類が見つかりません",
-      );
+    if (!document) return documentNotFound();
     const accepted = MaskingRevisionPolicy.validateRequest(
       {
         status: document.images.status,
@@ -45,22 +43,40 @@ export class RequestDocumentMaskingRevisionUsecase {
       input.imageVersion,
     );
     if (accepted.status === "invalid") return accepted;
-    const requested =
-      instruction.value === null
-        ? await this.recreate(input.bookId, input.documentId)
-        : await this.repository.requestRevision({
-            bookId: input.bookId,
-            documentId: input.documentId,
-            images: document.images,
-            revision: MaskingRevisionPolicy.requested(instruction.value),
-          });
+    if (instruction.value === null)
+      return await this.recreate(input.bookId, input.documentId, document.images);
+    const requested = await this.repository.requestRevision({
+      bookId: input.bookId,
+      documentId: input.documentId,
+      images: document.images,
+      revision: MaskingRevisionPolicy.requested(instruction.value),
+    });
     return requested ? { status: "valid", value: undefined } : MaskingReview.imagesReplaced();
   }
 
-  private async recreate(bookId: string, documentId: string): Promise<boolean> {
-    const outcome = await this.repository.request(bookId, documentId, null, [
-      DocumentMaskingPolicy.publishableStatus,
-    ]);
-    return outcome?.requested === true;
+  private async recreate(
+    bookId: string,
+    documentId: string,
+    images: DocumentImages,
+  ): Promise<ResearchFundResult<undefined>> {
+    const outcome = await this.repository.request(
+      bookId,
+      documentId,
+      null,
+      [DocumentMaskingPolicy.publishableStatus],
+      images,
+    );
+    if (outcome === null) return documentNotFound();
+    return outcome.requested
+      ? { status: "valid", value: undefined }
+      : MaskingReview.recreationConflict(outcome.status);
   }
+}
+
+function documentNotFound(): ResearchFundResult<never> {
+  return invalidResearchFundResult(
+    "documentId",
+    RF_ERROR_CODES.DOCUMENT_NOT_FOUND,
+    "書類が見つかりません",
+  );
 }
