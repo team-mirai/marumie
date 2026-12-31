@@ -128,6 +128,16 @@ describe("先に読み込む画像", () => {
     expect(brief(plan.upcoming)).toEqual(["b1:original:v1"]);
   });
 
+  test("作り直している間は、修正でも最初からでも、前の公開領収書を読まない", () => {
+    const pending = { ...masking("pending"), hasMaskedVersion: true };
+    const revising = { ...pending, revision: { instruction: "i", outcome: { kind: "requested" as const } } };
+    for (const a of [pending, revising]) {
+      const plan = planReceiptPages({ documentIds: ["a"], index: 0 }, { a }, target, { page: 1, pageCount: 1 });
+      expect(plan.masked).toBeNull();
+      expect(brief(plan.visible)).toEqual(["a1:original:v1"]);
+    }
+  });
+
   test("公開領収書が変わると、別の画像として読む", () => {
     const plan = planReceiptPages(
       { documentIds, index: 0 },

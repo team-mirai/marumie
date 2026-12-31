@@ -84,5 +84,6 @@ export interface DocumentMaskingRepository {
     documentId: string,
     instruction: string | null,
     requestable: readonly DocumentMaskingStatus[],
+    viewed?: Pick<DocumentImages, "storageKey" | "maskedKey">,
   ): Promise<{ requested: true } | { requested: false; status: DocumentMaskingStatus } | null>;
 }

@@ -392,10 +392,15 @@ export class PrismaDocumentMaskingRepository implements DocumentMaskingRepositor
     documentId: string,
     instruction: string | null,
     requestable: readonly DocumentMaskingStatus[],
+    viewed?: Pick<DocumentImages, "storageKey" | "maskedKey">,
   ): Promise<{ requested: true } | { requested: false; status: DocumentMaskingStatus } | null> {
     const where = { id: BigInt(documentId), bookId: BigInt(bookId) };
     const result = await this.prisma.researchFundDocument.updateMany({
-      where: { ...where, maskingStatus: { in: [...requestable] } },
+      where: {
+        ...where,
+        maskingStatus: { in: [...requestable] },
+        ...(viewed && { storageKey: viewed.storageKey, maskedKey: viewed.maskedKey }),
+      },
       data: {
         maskingStatus: "pending",
         maskingStartedAt: null,

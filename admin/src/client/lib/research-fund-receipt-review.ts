@@ -117,8 +117,7 @@ function receiptPageUrls(
 ): Pick<ReceiptPagePlan, "original" | "masked"> {
   if (masking === undefined) return { original: null, masked: null };
   const { imageVersion } = masking;
-  const state = MaskingReview.stateOf(masking);
-  const comparable = MaskingReview.isReviewable(state) || state === "revising";
+  const comparable = MaskingReview.isReviewable(MaskingReview.stateOf(masking));
   const url = (version: "original" | "masked") =>
     researchFundDocumentPageUrl(target, documentId, { version, imageVersion, page });
   return { original: url("original"), masked: comparable ? url("masked") : null };

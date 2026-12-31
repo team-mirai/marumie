@@ -109,6 +109,7 @@ export function ReceiptReviewDialog({
   const documentId = documentIds[index];
   const masking = maskings[documentId];
   const state = MaskingReview.stateOf(masking);
+  const regenerating = masking !== undefined && MaskingReview.isRegenerating(masking);
   const image = `${documentId}:${masking?.imageVersion ?? ""}`;
   const [paging, setPaging] = useState<ReceiptPaging>(() => {
     const page = session.initialPage ?? 1;
@@ -161,6 +162,7 @@ export function ReceiptReviewDialog({
     [image],
   );
   const revisionInputId = useId();
+  const revisionNoteId = useId();
 
   function run(
     action: () => Promise<
@@ -214,9 +216,7 @@ export function ReceiptReviewDialog({
         instruction,
       ),
     );
-    if (!requested) return;
-    stopEditing();
-    if (!last) onMove(index + 1);
+    if (requested) stopEditing();
   }
 
   return (
@@ -274,7 +274,6 @@ export function ReceiptReviewDialog({
           onPageCount={reportPageCount}
           onPageDisplayed={reportPageDisplayed}
           onViewed={markViewed}
-          maskedNote={state === "revising" ? "修正中・修正前を表示" : null}
           changes={changes}
           heading={
             <>
@@ -310,7 +309,9 @@ export function ReceiptReviewDialog({
             </>
           }
           unavailable={
-            MaskingReview.isReviewable(state) || state === "revising" ? null : (
+            MaskingReview.isReviewable(state) ? null : regenerating || state === "revising" ? (
+              <Generating />
+            ) : (
               <UnavailableReason
                 state={state}
                 queued={masking !== undefined}
@@ -344,6 +345,9 @@ export function ReceiptReviewDialog({
               <Label htmlFor={revisionInputId} className="text-xs font-bold">
                 修正内容
               </Label>
+              <p id={revisionNoteId} className="text-muted-foreground">
+                {MaskingRevisionPolicy.emptyInstructionNote}
+              </p>
               {state === "confirmed" && publicNotice !== null && (
                 <p className="text-muted-foreground">{publicNotice}</p>
               )}
@@ -351,6 +355,7 @@ export function ReceiptReviewDialog({
             <div className="flex items-end gap-2">
               <Textarea
                 id={revisionInputId}
+                aria-describedby={revisionNoteId}
                 autoFocus
                 rows={2}
                 value={instruction}
@@ -363,8 +368,8 @@ export function ReceiptReviewDialog({
               <Button type="button" variant="outline" disabled={pending} onClick={stopEditing}>
                 キャンセル
               </Button>
-              <Button type="submit" disabled={pending || instruction.trim() === ""}>
-                {last ? "修正する" : "修正して次へ"}
+              <Button type="submit" disabled={pending}>
+                マスクを作り直す
               </Button>
             </div>
           </form>
@@ -399,8 +404,8 @@ export function ReceiptReviewDialog({
                   {masking.confirmation.confirmedBy ?? "削除された利用者"} が確認
                 </p>
               )}
-              {state === "revising" && <p>修正中です。完了後、この画面を更新します</p>}
-              {!MaskingReview.isReviewable(state) && state !== "revising" && (
+              {regenerating && <p>生成中です。完了後、この画面を更新します</p>}
+              {!MaskingReview.isReviewable(state) && !regenerating && (
                 <p>公開領収書の作成後に確認できます</p>
               )}
               {publicNotice !== null && (
@@ -475,7 +480,7 @@ export function ReceiptReviewDialog({
                 {last ? "確認済みにする" : "確認済みにして次へ"}
               </PrimaryStep>
             ) : (
-              <StatePill state={state} />
+              <StatePill state={state} regenerating={regenerating} />
             )}
           </div>
         )}
@@ -531,7 +536,7 @@ function PrimaryStep({
   );
 }
 
-function StatePill({ state }: { state: MaskingReviewState }) {
+function StatePill({ state, regenerating }: { state: MaskingReviewState; regenerating: boolean }) {
   return (
     <span
       className={cn(
@@ -542,7 +547,11 @@ function StatePill({ state }: { state: MaskingReviewState }) {
       )}
     >
       {state === "confirmed" && <CheckCircle aria-hidden weight="fill" className="size-4" />}
-      {state === "failed" ? "作成失敗" : MASKING_REVIEW_STATE_LABELS[state]}
+      {regenerating
+        ? "生成中"
+        : state === "failed"
+          ? "作成失敗"
+          : MASKING_REVIEW_STATE_LABELS[state]}
     </span>
   );
 }
@@ -628,6 +637,19 @@ function describeOutcome(outcome: MaskingRevision["outcome"]): string | null {
   }
 }
 
+function Generating() {
+  return (
+    <div
+      role="status"
+      className="flex min-h-full flex-col items-center justify-center gap-2 px-8 text-center"
+    >
+      <CircleNotch aria-hidden className="size-8 animate-spin text-primary" />
+      <b className="text-base">生成中</b>
+      <p className="text-xs text-muted-foreground">完了後、この画面に表示します</p>
+    </div>
+  );
+}
+
 function UnavailableReason({
   state,
   queued,
@@ -646,7 +668,7 @@ function UnavailableReason({
       description: queued ? "順番に作成します。完了後、この画面に表示します" : null,
     },
     running: {
-      icon: <CircleNotch aria-hidden className="size-8 animate-spin text-muted-foreground" />,
+      icon: <CircleNotch aria-hidden className="size-8 animate-spin text-primary" />,
       title: MASKING_REVIEW_STATE_LABELS.running,
       description: "完了後、この画面に表示します",
     },

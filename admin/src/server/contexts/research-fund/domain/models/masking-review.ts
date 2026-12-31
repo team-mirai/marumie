@@ -12,7 +12,7 @@ import {
 export type MaskingReviewState =
   "confirmed" | "unconfirmed" | "revising" | Exclude<DocumentMaskingStatus, "succeeded">;
 
-const REVISING_STATUSES: readonly DocumentMaskingStatus[] = ["pending", "running"];
+const UNFINISHED_STATUSES: readonly DocumentMaskingStatus[] = ["pending", "running"];
 
 export const MaskingReview = {
   stateOf(masking: DocumentMasking | undefined): MaskingReviewState {
@@ -31,12 +31,12 @@ export const MaskingReview = {
     return masking.status === "succeeded" ? "pending" : masking.status;
   },
 
+  isRegenerating(masking: Pick<DocumentMasking, "status" | "hasMaskedVersion">): boolean {
+    return masking.hasMaskedVersion && UNFINISHED_STATUSES.includes(masking.status);
+  },
+
   isRevising(masking: Pick<DocumentMasking, "status" | "hasMaskedVersion" | "revision">): boolean {
-    return (
-      masking.hasMaskedVersion &&
-      REVISING_STATUSES.includes(masking.status) &&
-      masking.revision?.outcome.kind === "requested"
-    );
+    return MaskingReview.isRegenerating(masking) && masking.revision?.outcome.kind === "requested";
   },
 
   isReviewable(state: MaskingReviewState): state is "confirmed" | "unconfirmed" {
@@ -66,6 +66,12 @@ export const MaskingReview = {
       RF_ERROR_CODES.DOCUMENT_IMAGE_REPLACED,
       "見ている間に、書類が別の画像に置き換わりました。読み直してから、もう一度見比べてください",
     );
+  },
+
+  recreationConflict(status: DocumentMaskingStatus): ResearchFundResult<never> {
+    return UNFINISHED_STATUSES.includes(status)
+      ? DocumentMaskingPolicy.inProgress()
+      : MaskingReview.imagesReplaced();
   },
 
   validateConfirm(
