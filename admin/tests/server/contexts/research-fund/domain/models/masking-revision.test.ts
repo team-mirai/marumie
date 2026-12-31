@@ -114,12 +114,12 @@ describe("MaskingRevisionPolicy.pageStatuses", () => {
 });
 
 describe("MaskingRevisionPolicy の入力と受け付け", () => {
-  it("修正内容は前後の空白を落とし、空欄と長すぎる内容は受け付けない", () => {
+  it("修正内容は前後の空白を落とし、空欄は指示なしとして扱い、長すぎる内容は受け付けない", () => {
     expect(MaskingRevisionPolicy.validateInstruction("  合計金額のマスクを解除する\n")).toEqual({
       status: "valid",
       value: "合計金額のマスクを解除する",
     });
-    expect(MaskingRevisionPolicy.validateInstruction("   ").status).toBe("invalid");
+    expect(MaskingRevisionPolicy.validateInstruction("   ")).toEqual({ status: "valid", value: null });
     expect(MaskingRevisionPolicy.validateInstruction("あ".repeat(MASKING_INSTRUCTION_MAX_LENGTH + 1)).status).toBe(
       "invalid",
     );

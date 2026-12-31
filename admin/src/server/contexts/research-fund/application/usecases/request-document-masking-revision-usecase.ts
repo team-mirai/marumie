@@ -1,6 +1,7 @@
 import "server-only";
 import { ResearchFundDocument } from "@/server/contexts/research-fund/domain/models/document";
 import { DocumentImageVersion } from "@/server/contexts/research-fund/domain/models/document-image-version";
+import { DocumentMaskingPolicy } from "@/server/contexts/research-fund/domain/models/document-masking";
 import { MaskingReview } from "@/server/contexts/research-fund/domain/models/masking-review";
 import { MaskingRevisionPolicy } from "@/server/contexts/research-fund/domain/models/masking-revision";
 import type { DocumentMaskingRepository } from "@/server/contexts/research-fund/domain/repositories/document-masking-repository.interface";
@@ -44,12 +45,22 @@ export class RequestDocumentMaskingRevisionUsecase {
       input.imageVersion,
     );
     if (accepted.status === "invalid") return accepted;
-    const requested = await this.repository.requestRevision({
-      bookId: input.bookId,
-      documentId: input.documentId,
-      images: document.images,
-      revision: MaskingRevisionPolicy.requested(instruction.value),
-    });
+    const requested =
+      instruction.value === null
+        ? await this.recreate(input.bookId, input.documentId)
+        : await this.repository.requestRevision({
+            bookId: input.bookId,
+            documentId: input.documentId,
+            images: document.images,
+            revision: MaskingRevisionPolicy.requested(instruction.value),
+          });
     return requested ? { status: "valid", value: undefined } : MaskingReview.imagesReplaced();
+  }
+
+  private async recreate(bookId: string, documentId: string): Promise<boolean> {
+    const outcome = await this.repository.request(bookId, documentId, null, [
+      DocumentMaskingPolicy.publishableStatus,
+    ]);
+    return outcome?.requested === true;
   }
 }

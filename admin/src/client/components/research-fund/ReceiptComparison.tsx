@@ -68,7 +68,6 @@ export function ReceiptComparison({
   heading,
   notice,
   unavailable,
-  maskedNote = null,
   changes = [],
   onPageDisplayed,
   onViewed,
@@ -85,7 +84,6 @@ export function ReceiptComparison({
   heading: ReactNode;
   notice: ReactNode;
   unavailable: ReactNode;
-  maskedNote?: string | null;
   changes?: readonly MaskingRevisionChange[];
   onPageDisplayed: (page: number) => void;
   onViewed: () => void;
@@ -205,7 +203,6 @@ export function ReceiptComparison({
         <ComparisonPane
           key={`masked:${page}`}
           label="公開領収書"
-          note={maskedNote}
           published={maskedAvailable}
           href={maskedAvailable ? researchFundDocumentUrl(target, documentId, "masked") : null}
           scrollRef={maskedRef}
@@ -271,7 +268,6 @@ function describeRegions(regions: readonly DocumentMaskingRegion[] | null): stri
 
 function ComparisonPane({
   label,
-  note = null,
   published = false,
   href,
   scrollRef,
@@ -279,7 +275,6 @@ function ComparisonPane({
   children,
 }: {
   label: string;
-  note?: string | null;
   published?: boolean;
   href: string | null;
   scrollRef: RefObject<HTMLElement | null>;
@@ -300,7 +295,6 @@ function ComparisonPane({
         )}
       >
         <b>{label}</b>
-        {note !== null && <span>{note}</span>}
         {href !== null && (
           <a
             href={href}

@@ -73,14 +73,11 @@ const REGIONS_MISSING_REASON =
 export const MaskingRevisionPolicy = {
   unresolvedMessage: UNRESOLVED_MESSAGE,
 
-  validateInstruction(value: string | null | undefined): ResearchFundResult<string> {
+  emptyInstructionNote: "空のまま押すと、共通の決まりだけで最初から作り直します",
+
+  validateInstruction(value: string | null | undefined): ResearchFundResult<string | null> {
     const instruction = value?.trim() ?? "";
-    if (instruction.length === 0)
-      return invalidResearchFundResult(
-        "instruction",
-        RF_ERROR_CODES.INVALID_MASKING_INSTRUCTION,
-        "修正内容を入力してください",
-      );
+    if (instruction.length === 0) return { status: "valid", value: null };
     if (instruction.length > MASKING_INSTRUCTION_MAX_LENGTH)
       return invalidResearchFundResult(
         "instruction",

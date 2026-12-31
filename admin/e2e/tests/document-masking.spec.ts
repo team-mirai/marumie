@@ -561,7 +561,7 @@ test.describe("マスクの直したい所だけを、言葉で伝えて修正�
     await dialog.getByRole("button", { name: "マスク箇所を修正する" }).click();
     await expect(input).toBeFocused();
     await expect(input).toHaveAttribute("placeholder", "例：宿泊者の住所をマスクする。合計金額のマスクを解除する");
-    await expect(dialog.getByRole("button", { name: /^修正/ })).toBeDisabled();
+    await expect(dialog.getByRole("button", { name: "マスクを作り直す", exact: true })).toBeEnabled();
     await input.fill("合計金額のマスクを解除する\n宿泊者の住所をマスクする");
     await expect(input).toHaveValue("合計金額のマスクを解除する\n宿泊者の住所をマスクする");
     await page.keyboard.press("Escape");
@@ -591,32 +591,54 @@ test.describe("マスクの直したい所だけを、言葉で伝えて修正�
     await expect(page.getByRole("dialog", { name: "公開領収書を作り直しますか？" })).toBeVisible();
   });
 
-  test("修正を送ると修正中になり、修正前の公開領収書が表示付きで見られる", async ({ page }) => {
-    await stubPageImages(page, 1);
-    await openMisakiLedger(page);
-    await clickUntil(receiptCell(page, "書籍代"), (options) => expect(viewer(page)).toBeVisible(options));
-    const dialog = viewer(page);
-    await expect(dialog.getByText("書籍代", { exact: true })).toBeVisible();
+  for (const { title, name, instruction } of [
+    { title: "修正内容を書いて", name: "書籍代", instruction: "合計金額のマスクを解除する" },
+    { title: "修正内容を空のまま", name: "会議室利用料", instruction: "" },
+  ]) {
+    test(`${title}作り直すと、同じ領収書のまま生成中になり、移って戻っても生成中が出る`, async ({ page }) => {
+      await stubPageImages(page, 1);
+      await openMisakiLedger(page);
+      await openReceipt(page, name);
+      const dialog = viewer(page);
+      const { receipt } = linkOf(page);
+      const generating = dialog
+        .getByRole("region", { name: "公開領収書" })
+        .getByText("生成中", { exact: true });
 
-    const revise = dialog.getByRole("button", { name: "マスク箇所を修正する" });
-    // why: CI は失敗したテストをやり直すので、前の試行で送った修正が残っていても続けられるようにする
-    if (await revise.isVisible()) {
-      await revise.click();
-      await dialog.getByRole("textbox", { name: "修正内容" }).fill("合計金額のマスクを解除する");
-      await dialog.getByRole("button", { name: /^修正(して次へ|する)$/ }).click();
-      await expect(dialog.getByRole("textbox", { name: "修正内容" })).toHaveCount(0);
-    }
-    await expect(dialog.getByText(/^修正中 \d+ 枚$/)).toBeVisible();
-    if (!(await dialog.getByText("書籍代", { exact: true }).isVisible()))
-      await dialog.getByRole("button", { name: "前の領収書" }).click();
+      const revise = dialog.getByRole("button", { name: "マスク箇所を修正する" });
+      await expect(revise.or(generating)).toBeVisible();
+      // why: CI は失敗したテストをやり直すので、前の試行で送った作り直しが残っていても続けられるようにする
+      if (await revise.isVisible()) {
+        await revise.click();
+        await expect(
+          dialog.getByText("空のまま押すと、共通の決まりだけで最初から作り直します"),
+        ).toBeVisible();
+        await dialog.getByRole("textbox", { name: "修正内容" }).fill(instruction);
+        await dialog.getByRole("button", { name: "マスクを作り直す", exact: true }).click();
+        await expect(dialog.getByRole("textbox", { name: "修正内容" })).toHaveCount(0);
+      }
 
-    await expect(dialog.getByText("書籍代", { exact: true })).toBeVisible();
-    await expect(dialog.getByText("修正中・修正前を表示", { exact: true })).toBeVisible();
-    await expect(dialog.getByRole("img", { name: "公開領収書" })).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "マスク箇所を修正する" })).toHaveCount(0);
-    await expect(dialog.getByText("修正中です。完了後、この画面を更新します")).toBeVisible();
-    await expect(dialog.getByRole("button", { name: /^確認済みに/ })).toHaveCount(0);
-  });
+      const expectGenerating = async () => {
+        await expect(dialog.getByText(name, { exact: true })).toBeVisible();
+        await expect(generating).toBeVisible();
+        await expect(dialog.getByRole("img", { name: "公開領収書" })).toHaveCount(0);
+        await expect(dialog.getByRole("img", { name: "原本" })).toBeVisible();
+        await expect(dialog.getByText("生成中です。完了後、この画面を更新します")).toBeVisible();
+        await expect(revise).toHaveCount(0);
+        await expect(dialog.getByRole("button", { name: /^確認済みに/ })).toHaveCount(0);
+      };
+      await expectGenerating();
+      expect(linkOf(page).receipt).toBe(receipt);
+
+      const next = dialog.getByRole("button", { name: "次の領収書" });
+      const previous = dialog.getByRole("button", { name: "前の領収書" });
+      const [leave, comeBack] = (await next.isEnabled()) ? [next, previous] : [previous, next];
+      await leave.click();
+      await expect.poll(() => linkOf(page).receipt).not.toBe(receipt);
+      await comeBack.click();
+      await expectGenerating();
+    });
+  }
 
   test("修正が終わった公開領収書は未確認に戻り、伝えた内容と変わった箇所が枠付きで出る", async ({ page }) => {
     await stubPageImages(page, 1);

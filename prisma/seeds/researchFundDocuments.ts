@@ -56,6 +56,18 @@ const data: ReceiptSeedData[] = [
   },
   {
     politicianSlug: "sample-misaki",
+    hash: "seed:choken-misaki:2026:row:3",
+    mime: "image/png",
+    originalFilename: "meeting-room.png",
+    masking: {
+      maskingStatus: "succeeded",
+      maskedKey: "seed/receipts/meeting-room-masked.pdf",
+      maskedRegionCount: 1,
+      maskingRegions: [{ page: 1, x: 0.1, y: 0.12, width: 0.4, height: 0.03, label: "住所" }],
+    },
+  },
+  {
+    politicianSlug: "sample-misaki",
     hash: "seed:choken-misaki:2026:row:5",
     mime: "image/png",
     originalFilename: "flyer.png",

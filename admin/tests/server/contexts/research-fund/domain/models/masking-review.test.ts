@@ -37,6 +37,20 @@ describe("MaskingReview.stateOf", () => {
   });
 });
 
+describe("MaskingReview.isRegenerating", () => {
+  const requested = { instruction: "i", outcome: { kind: "requested" as const } };
+  it.each([
+    ["最初から作り直す順番待ち", masking({ status: "pending" }), true],
+    ["最初から作り直している", masking({ status: "running" }), true],
+    ["修正の順番待ち", masking({ status: "pending", revision: requested }), true],
+    ["初めての作成の順番待ち", masking({ status: "pending", hasMaskedVersion: false }), false],
+    ["できている", masking({}), false],
+    ["失敗した", masking({ status: "failed" }), false],
+  ])("%s", (_, target, expected) => {
+    expect(MaskingReview.isRegenerating(target)).toBe(expected);
+  });
+});
+
 describe("MaskingReview.validateConfirm", () => {
   const current = { status: "succeeded" as const, hasMaskedVersion: true, imageVersion: "v1" };
 
