@@ -56,8 +56,9 @@ describe("SiteBottomBlock", () => {
   it("データについては出典と免責事項の2項目で、調研費の説明は出典の末尾にまとめる", () => {
     expect(html).toContain("データの出典");
     expect(html).toContain(
-      "また、所属する国会議員の調研費（調査研究広報滞在費）は、2026年2月の当選以降に仕訳が完了した支出を、議員ごとに掲載しています。",
+      "また、所属する国会議員の調研費（調査研究広報滞在費）は、議員ごとの公開対象期間において、仕訳が完了した支出を掲載しています。",
     );
+    expect(html).not.toContain("2026年2月の当選以降");
     expect(html).toContain("「政治資金収支報告書」「選挙運動費用収支報告書」並びに「調査研究広報滞在費に係る使途等報告書」");
     expect(html).not.toContain("まる見え政治資金について");
     expect(html).not.toContain("調査研究費について");
@@ -73,6 +74,8 @@ describe("SiteBottomBlock", () => {
     const home = renderToStaticMarkup(<SiteBottomBlock notesVariant="home" />);
     expect(home).toContain("公開の範囲と出典");
     expect(home).toContain('aria-label="データについて"');
+    expect(home).toContain("議員ごとの公開対象期間において、仕訳が完了した支出を掲載しています。");
+    expect(home).not.toContain("2026年2月の当選以降");
   });
 });
 
