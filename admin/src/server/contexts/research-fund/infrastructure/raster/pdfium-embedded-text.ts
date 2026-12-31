@@ -44,6 +44,9 @@ interface PdfiumPageInternals {
   pageIdx: number;
 }
 
+// why: PDFium は、英字の直後のハイフンで改行している箇所を単語の途中の改行とみなし、ハイフンを U+0002 に置き換え、改行を返さずに次の行をつなげる
+const PDFIUM_LINE_END_HYPHEN = "\u0002";
+
 export function readPdfiumPageText(
   page: PDFiumPage,
   size: { width: number; height: number },
@@ -76,7 +79,9 @@ export function readPdfiumPageText(
     let current: TextChar[] = [];
     const count = module._FPDFText_CountChars(textPage);
     for (let index = 0; index < count; index += 1) {
-      const text = String.fromCodePoint(module._FPDFText_GetUnicode(textPage, index));
+      const unicode = String.fromCodePoint(module._FPDFText_GetUnicode(textPage, index));
+      const endsLine = unicode === PDFIUM_LINE_END_HYPHEN;
+      const text = endsLine ? "-" : unicode;
       if (text === "\r" || text === "\n") {
         if (current.length > 0) lines.push({ chars: current });
         current = [];
@@ -87,17 +92,23 @@ export function readPdfiumPageText(
         !module._FPDFText_GetCharBox(textPage, index, buffer, buffer + 8, buffer + 16, buffer + 24)
       ) {
         current.push({ text, box: { x: 0, y: 0, width: 0, height: 0 } });
-        continue;
+      } else {
+        const [left, right, bottom, top] = [0, 1, 2, 3].map(
+          (i) => module.HEAPF64[(buffer >> 3) + i],
+        );
+        const [x1, y1] = toDevice(left, top);
+        const [x2, y2] = toDevice(right, bottom);
+        const x = Math.min(x1, x2);
+        const y = Math.min(y1, y2);
+        current.push({
+          text,
+          box: { x, y, width: Math.max(x1, x2) - x, height: Math.max(y1, y2) - y },
+        });
       }
-      const [left, right, bottom, top] = [0, 1, 2, 3].map((i) => module.HEAPF64[(buffer >> 3) + i]);
-      const [x1, y1] = toDevice(left, top);
-      const [x2, y2] = toDevice(right, bottom);
-      const x = Math.min(x1, x2);
-      const y = Math.min(y1, y2);
-      current.push({
-        text,
-        box: { x, y, width: Math.max(x1, x2) - x, height: Math.max(y1, y2) - y },
-      });
+      if (endsLine) {
+        lines.push({ chars: current });
+        current = [];
+      }
     }
     if (current.length > 0) lines.push({ chars: current });
     return { lines };

@@ -289,6 +289,62 @@ describe("ReceiptMaskingService（LLM のみ差し替え）", () => {
     expect(paintedRatio(original, masked, inkBox(original, area("", line.prefix.trim())))).toBe(0);
   }, RASTER_TIMEOUT_MS);
 
+  it.each([
+    ["行ごとに答えたとき", (head: string, tail: string) => [head, tail]],
+    ["1 件につなげて答えたとき", (head: string, tail: string) => [`${head}${tail}`]],
+  ])("1 ページに並ぶ領収書の、ハイフンで折り返す番号だけを行ごとに塗る（LLM が%s）", async (_, answer) => {
+    const source = await PDFDocument.create();
+    const font = await source.embedFont(StandardFonts.Helvetica);
+    const page = source.addPage([842, 595]);
+    const size = 8;
+    const receipts = Array.from({ length: 8 }, (_, index) => ({
+      x: 30 + (index % 4) * 205,
+      y: index < 4 ? 550 : 260,
+      head: `0000aaa${index}-11bb-22cc-${index % 2 === 0 ? "12ab" : "12a4"}-`,
+      tail: `34cdef56789${index}`,
+    }));
+    const rows = receipts.flatMap(({ x, y, head, tail }) => [
+      { text: "Dummy Ride Inc.", x, y, secret: false },
+      { text: "Order ID", x, y: y - 20, secret: false },
+      { text: head, x, y: y - 32, secret: true },
+      { text: tail, x, y: y - 44, secret: true },
+      { text: "2024/01/23", x, y: y - 56, secret: false },
+      { text: "Total 1,234 JPY", x, y: y - 68, secret: false },
+    ]);
+    for (const { text, x, y } of rows) page.drawText(text, { x, y, size, font });
+    const bytes = await source.save();
+    const [original] = await renderAll(codec, bytes);
+    const { codec: capturing, pages } = capturingCodec();
+    const selector: PersonalInfoTextSelector = {
+      select: async ({ lines }) =>
+        receipts.flatMap(({ head, tail }) =>
+          answer(head, tail).map((text) => ({
+            lineIndex: lines.indexOf(text === tail ? tail : head),
+            text,
+            label: "予約注文番号" as const,
+          })),
+        ),
+    };
+
+    const result = await buildService(capturing, { selector }).mask({ bytes, mime: "application/pdf" });
+
+    expect(result.regions).toHaveLength(receipts.length * 2);
+    const [masked] = pages;
+    const scale = masked.width / 842;
+    for (const { text, x, y, secret } of rows) {
+      const ink = inkBox(original, {
+        x: Math.round((x - 1) * scale),
+        y: Math.round((595 - y - 7) * scale),
+        width: Math.round((font.widthOfTextAtSize(text, size) + 2) * scale),
+        height: Math.round(9 * scale),
+      });
+      expect({ text, ratio: secret ? hiddenRatio(masked, ink) : paintedRatio(original, masked, ink) }).toEqual({
+        text,
+        ratio: secret ? 1 : 0,
+      });
+    }
+  }, RASTER_TIMEOUT_MS);
+
   it("合成した書類の公開領収書は、塗った箇所に種類の名前が読める形で入り、塗る前の文字は取り出せない", async () => {
     const source = await PDFDocument.create();
     const font = await source.embedFont(StandardFonts.Helvetica);
