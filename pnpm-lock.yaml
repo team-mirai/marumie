@@ -13,7 +13,7 @@ importers:
         version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
       '@supabase/supabase-js':
         specifier: ^2.89.0
-        version: 2.120.0(@opentelemetry/api@1.10.0)
+        version: 2.121.0(@opentelemetry/api@1.10.0)
       dotenv:
         specifier: ^17.0.0
         version: 17.4.2
@@ -44,7 +44,7 @@ importers:
         version: 2.14.0
       supabase:
         specifier: ^3.0.0
-        version: 3.5.0
+        version: 3.8.0
       tsx:
         specifier: ^4.21.0
         version: 4.23.18
@@ -101,10 +101,10 @@ importers:
         version: 1.5.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@supabase/ssr':
         specifier: ^0.12.0
-        version: 0.12.7(@supabase/supabase-js@2.120.0(@opentelemetry/api@1.10.0))
+        version: 0.12.7(@supabase/supabase-js@2.121.0(@opentelemetry/api@1.10.0))
       '@supabase/supabase-js':
         specifier: ^2.89.0
-        version: 2.120.0(@opentelemetry/api@1.10.0)
+        version: 2.121.0(@opentelemetry/api@1.10.0)
       '@tanstack/react-table':
         specifier: ^8.21.3
         version: 8.21.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -222,7 +222,7 @@ importers:
         version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
       '@supabase/supabase-js':
         specifier: ^2.89.0
-        version: 2.120.0(@opentelemetry/api@1.10.0)
+        version: 2.121.0(@opentelemetry/api@1.10.0)
       '@vercel/speed-insights':
         specifier: ^1.3.1
         version: 1.3.1(next@16.5.3(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@25.9.13)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
@@ -572,12 +572,6 @@ packages:
   '@csstools/css-tokenizer@3.0.4':
     resolution: {integrity: sha512-Vd/9EVDiu6PPJt9yAh6roZP6El1xHrdvIVGjyBsHR0RYwNHgL7FJPyIIW4fANJNG6FtyZfvlRPpFI4ZM/lubvw==}
     engines: {node: '>=18'}
-
-  '@ecies/ciphers@0.2.7':
-    resolution: {integrity: sha512-gpl+Ipy9BY+MM9S9MGm9+DpvUIwdIaRDSJuDuV67ByLUxEocz/sLlxyX0keKOC1eFl9H0pAWdtMh1TlWs8J4/Q==}
-    engines: {bun: '>=1', deno: '>=2.7.10', node: '>=16'}
-    peerDependencies:
-      '@noble/ciphers': ^1.1.3
 
   '@emnapi/core@2.0.0-beta.3':
     resolution: {integrity: sha512-KA+gOBtbifRATmUa/Gpf5C2B2EJ0r4brHUT3XSgACeHREcuiObXH56xd+B3fFsEFbUT04VBEe6MuZiCtMp0tQg==}
@@ -1182,18 +1176,6 @@ packages:
     peerDependencies:
       next: ^13.0.0 || ^14.0.0 || ^15.0.0 || ^16.0.0
       react: ^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0
-
-  '@noble/ciphers@1.3.0':
-    resolution: {integrity: sha512-2I0gnIVPtfnMw9ee9h1dJG7tp81+8Ob3OJb3Mv37rx5L40/b0i7djjCVvGOVqc9AEIQyvyu1i6ypKdFw8R8gQw==}
-    engines: {node: ^14.21.3 || >=16}
-
-  '@noble/curves@1.9.7':
-    resolution: {integrity: sha512-gbKGcRUYIjA3/zCCNaWDciTMFI0dCkvou3TL8Zmy5Nc7sJ47a0jtOeZoTaMxkuqRo9cRhjOdZJXegxYE5FN/xw==}
-    engines: {node: ^14.21.3 || >=16}
-
-  '@noble/hashes@1.8.0':
-    resolution: {integrity: sha512-jCs9ldd7NwzpgXDIf6P3+NrHh9/sD6CQdxHyjQI+h/6rDNo88ypBxxz45UDuZHz9r3tNz7N/VInSVoVdtXEI4A==}
-    engines: {node: ^14.21.3 || >=16}
 
   '@nodelib/fs.scandir@2.1.5':
     resolution: {integrity: sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==}
@@ -1902,67 +1884,67 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@supabase/auth-js@2.120.0':
-    resolution: {integrity: sha512-gORJ9uYl2pmREaLi54wGWeFisPibvbYPEzMrzH1DKbdGBDiDRJ1Us0nVGkwCBQ9xt24ETD5TO+3tjKHaVNd2Gg==}
+  '@supabase/auth-js@2.121.0':
+    resolution: {integrity: sha512-NFOwPDrGJ+ojtTh2MAph3XRalBpwgCIg39owOxJL/MJGp0MN1SKO//J8N0XVmyA1rzc+xnKBM/NwW8RXdXG8Cw==}
     engines: {node: '>=22.0.0'}
 
-  '@supabase/cli-darwin-arm64@3.5.0':
-    resolution: {integrity: sha512-cEC9ImsEApiOZn+h3l1lQV/zP9IkQn8TPYRIaGp1ktumLOXYZ8LBszqQoBu0hDaRomzns+2JkwfBLgWrLoHI3w==}
+  '@supabase/cli-darwin-arm64@3.8.0':
+    resolution: {integrity: sha512-SiZPq584JZOPQK4NEK0KPlajuaI4xnIyIkGyKK6ZGPs7VPpr2Yy2XSSlRqSSanY+GbLHXQmHpC+hcGzXFQnerw==}
     cpu: [arm64]
     os: [darwin]
 
-  '@supabase/cli-darwin-x64@3.5.0':
-    resolution: {integrity: sha512-ypX5J0G7i9AoAUb8c8v5f0tGEp0XFxog/wKhUeXjZkD4Bm7f2lTk8MGbK3f7sKT/g3QWyberIfWEoeRsxueUiw==}
+  '@supabase/cli-darwin-x64@3.8.0':
+    resolution: {integrity: sha512-Q+XOLuaHet83Eleu4HzLlwxfP52FwLf3pGey0zxmNUSgDTj987fflw/52S0CbNpMtnRbACHtkaJ4mb5J3t0YUA==}
     cpu: [x64]
     os: [darwin]
 
-  '@supabase/cli-linux-arm64-musl@3.5.0':
-    resolution: {integrity: sha512-qgVp0clcuz0qDwXIV+rqKrI9TZzfIKofOPSzC6C3uhGuuK/M+MSgtK8q9/DmUiA1pyfKAIjlZT60rbMgdHunQA==}
+  '@supabase/cli-linux-arm64-musl@3.8.0':
+    resolution: {integrity: sha512-Z6uHaMszsF8PR+LfmPIaWWkBmvSk5XOPJE92srtxJiPIeQaGMXqJem8CXmUcBfeRWQxrv7KSeGU6H8BnfcAZqg==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@supabase/cli-linux-arm64@3.5.0':
-    resolution: {integrity: sha512-Z2TYsr91brmJPqnGaraFKvV9irFCdqxwQ06fi6CR4m9m5ObMbOhPdy1o+sDfDxGZlufVbtGWLKjamJpI/lnvZg==}
+  '@supabase/cli-linux-arm64@3.8.0':
+    resolution: {integrity: sha512-SO0JSNA54GFgWeSxpCzDcXFiFtpVDFV8c5qF7ijBxMYpIqo8zrjU2nln8Vj1nLxLqEYANtgBs61sgeDGQfE1+w==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@supabase/cli-linux-x64-musl@3.5.0':
-    resolution: {integrity: sha512-/y4UdVaDBRU7yETeGPCRm7tbufv066gbY91P+bfo8E0Tvf3+DkcDZNqY5/2gU2emkgd05vuCIZwh/2SrteLkGQ==}
+  '@supabase/cli-linux-x64-musl@3.8.0':
+    resolution: {integrity: sha512-6qbIDB7Ix5uDVM9HnvuK5bOLjA0zDvqTXuisyvocN5ESoZIRy9fNWF4V/nVtJRr6XlfMth+gS0M6yei6RXJd0g==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@supabase/cli-linux-x64@3.5.0':
-    resolution: {integrity: sha512-CtKVw0N6TcChxEzMig2n8VW4n5OTIesb8Drk4GWraTwF0qQ7xIv1ntpazMposrnZVF4FnKghOpE+4LSpOTnLUA==}
+  '@supabase/cli-linux-x64@3.8.0':
+    resolution: {integrity: sha512-Q2D/0aJbegBa2KYcF683AocbbUX+B3idCBY+ptFdpCM8QMoU7v57iIBJJwWoU2ntYI5bu3TAsS1I5OSX2Yu77Q==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@supabase/cli-windows-arm64@3.5.0':
-    resolution: {integrity: sha512-qbtoxhFV+LSzHQ1T6v79623blEI9lE0qPMvWAuibPFpievEegkRWMutqgTMJciTZ2wxYuWz+WOob8djTfaJ0uA==}
+  '@supabase/cli-windows-arm64@3.8.0':
+    resolution: {integrity: sha512-rnzgXpKMrQE3fy+hL9h/6rgCNegrWJt8Sj00869FuKc8eUrKkHAFS9c67ILHstYKg3ygvKiyROlspooQP9xgIQ==}
     cpu: [arm64]
     os: [win32]
 
-  '@supabase/cli-windows-x64@3.5.0':
-    resolution: {integrity: sha512-eGo9tnvL3Fqihy8JfZYMAgyGjKJMqo84hT63+QN4RiwYaF04SD7l4RUrPf9TPozMWtRMvyrNHjb4EeWBv70C5g==}
+  '@supabase/cli-windows-x64@3.8.0':
+    resolution: {integrity: sha512-2w1qzg3DW4lxOMsYqstODx/NtxYCBZBYc5/YRALLAvRPgwXKh9CW04skv2pPiMXhfFuzY5VxhaihPOWQwE4RTw==}
     cpu: [x64]
     os: [win32]
 
-  '@supabase/functions-js@2.120.0':
-    resolution: {integrity: sha512-67++k8ZFik1Yg4101cuCJ0hrYKyFMZTjUaqrq+l2fFk1EEfeyiBkiTBeGjSEvJKp+3PtNsFT6YuXFIElHSRp+w==}
+  '@supabase/functions-js@2.121.0':
+    resolution: {integrity: sha512-IS8YaVHLm1CnWgkhc4qKPL5u1/MFTwpWoLviwEHci3vIBcu0k4pTAnTtHcoMEN+AziBdV+TKpAPxOrkU9ByZxA==}
     engines: {node: '>=22.0.0'}
 
   '@supabase/phoenix@0.4.5':
     resolution: {integrity: sha512-aAn9H9ovVyeApKy11OWOrrOGq8DV68yWeH4ud2lN9fzn4aO8Zb5GLL9m1pUg9nLqIcT+ZDfAcsZe0E/nqdv2lw==}
 
-  '@supabase/postgrest-js@2.120.0':
-    resolution: {integrity: sha512-ApkAXcTuDEFqbOqHt0hjxvK/+bp7uUJ11xoDJeeoVpMmGy//O9+ubeFQIboo0aV8q32QU6IhChNB8g2WGVrMBw==}
+  '@supabase/postgrest-js@2.121.0':
+    resolution: {integrity: sha512-g710VW5TFaohikX4W/+ZAdIJ8CmUVgcfgWWwPUSaOjHIylU4suQ47maYmVK4REVfVce4Js/jYAula/MEzqqX4g==}
     engines: {node: '>=22.0.0'}
 
-  '@supabase/realtime-js@2.120.0':
-    resolution: {integrity: sha512-7cR0pLGlc4hVNROTNeF0WidA+s/UgHKDqADY0fYdCif2rhQxkPmLYIwFnStkI+l9F4tbK+8LX0lsI671a/97Mw==}
+  '@supabase/realtime-js@2.121.0':
+    resolution: {integrity: sha512-gk1Aiil16xCysb78Ek7/jhHQgpHmjEFu0Hcjvox5r4AxP2OmceYIn4BxwiOre0MBjlpiu+A8ywFPSl4teFg58A==}
     engines: {node: '>=22.0.0'}
 
   '@supabase/ssr@0.12.7':
@@ -1970,12 +1952,12 @@ packages:
     peerDependencies:
       '@supabase/supabase-js': ^2.114.0
 
-  '@supabase/storage-js@2.120.0':
-    resolution: {integrity: sha512-NzjmKCVs8WLrvxCoNM1ubIdxT1rOv3X9CtBp3u6/FhhFxJfbGEd56Z92LyfurBcGRv5avVgrnO4O8hS1tL7UNw==}
+  '@supabase/storage-js@2.121.0':
+    resolution: {integrity: sha512-tMkwdlhazVsPlvvtFUmI9Xqa0nxAgaICGd0EvufpygNPZdU9JIVN4TL9VA5ZmABmrpOS7G7LZ2Xe9b0egT0mnw==}
     engines: {node: '>=22.0.0'}
 
-  '@supabase/supabase-js@2.120.0':
-    resolution: {integrity: sha512-OYTEJXaNElU3rx1lyIIsaA2kiGGN0yKDCWRhoYfL528hHyHAjiHaQw8Hulte+xRTaUkYLOCs2USyaGiL9xgRlA==}
+  '@supabase/supabase-js@2.121.0':
+    resolution: {integrity: sha512-SvsOszZwEBWk3UFlt8uaRcrKjPVnL56rj3qTEVk7FpoB4neJfZac4cc9yKSpvSeYamtJUAL23nkedcfzjAZavQ==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       '@opentelemetry/api': '>=1.0.0'
@@ -2688,10 +2670,6 @@ packages:
   eastasianwidth@0.2.0:
     resolution: {integrity: sha512-I88TYZWc9XiYHRQ4/3c5rjjfgkjhLyW2luGIheGERbNQ6OY7yTybanSpDXZa8y7VUP9YmDcYa+eyq4ca7iLqWA==}
 
-  eciesjs@0.5.1:
-    resolution: {integrity: sha512-R//x3vBdz/DKK/wyuF9WFzsRK7D1Ak3jRErqIdXI4aF5R9F/KiJaBW7THG/pl1nfRL58cI+Cj6W7T0e0Y9lsCw==}
-    engines: {bun: '>=1', deno: '>=2.7.10', node: '>=16'}
-
   effect@3.21.0:
     resolution: {integrity: sha512-PPN80qRokCd1f015IANNhrwOnLO7GrrMQfk4/lnZRE/8j7UPWrNNjPV0uBrZutI/nHzernbW+J0hdqQysHiSnQ==}
 
@@ -3155,9 +3133,6 @@ packages:
   jiti@2.7.0:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
-
-  jose@6.2.19:
-    resolution: {integrity: sha512-NnThKzdK4dJTUQOBoMB0bF3Xmw4EtbFTo4xzeLaoBwcuOdBVDQcKB3/86DUTWjVMXkZOdaqZVo2OU6DllhS+9Q==}
 
   jpeg-js@0.4.4:
     resolution: {integrity: sha512-WZzeDOEtTOBK4Mdsar0IqEU5sMr3vSV2RqkAIzUEV2BHnUfKGyswWFPFwK5EeDo93K3FohSHbLAjj0s1Wzd+dg==}
@@ -3854,8 +3829,8 @@ packages:
       babel-plugin-macros:
         optional: true
 
-  supabase@3.5.0:
-    resolution: {integrity: sha512-jYB6vOVw5NSOlW8Hs0jXzjfe6p5gbmd0JaTzerST+CKqocB+uOfeT+ftVNjS9h7ykMq3emH51ueoAfG6K8jKWA==}
+  supabase@3.8.0:
+    resolution: {integrity: sha512-vn7R4bNzeyVPfnFHEGx6oGkOxUwCD/A1Pt6pPyYkRDTgHK1vVK6PjRUFKwx7CHmUAn1CTuniZPMwOKspXWlVdg==}
     hasBin: true
 
   supports-color@11.0.0:
@@ -4451,10 +4426,6 @@ snapshots:
 
   '@csstools/css-tokenizer@3.0.4': {}
 
-  '@ecies/ciphers@0.2.7(@noble/ciphers@1.3.0)':
-    dependencies:
-      '@noble/ciphers': 1.3.0
-
   '@emnapi/core@2.0.0-beta.3':
     dependencies:
       '@emnapi/wasi-threads': 2.2.0
@@ -4992,14 +4963,6 @@ snapshots:
       next: 16.5.3(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@25.9.13)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       third-party-capital: 1.0.20
-
-  '@noble/ciphers@1.3.0': {}
-
-  '@noble/curves@1.9.7':
-    dependencies:
-      '@noble/hashes': 1.8.0
-
-  '@noble/hashes@1.8.0': {}
 
   '@nodelib/fs.scandir@2.1.5':
     dependencies:
@@ -5651,66 +5614,66 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@supabase/auth-js@2.120.0':
+  '@supabase/auth-js@2.121.0':
     dependencies:
       tslib: 2.8.1
 
-  '@supabase/cli-darwin-arm64@3.5.0':
+  '@supabase/cli-darwin-arm64@3.8.0':
     optional: true
 
-  '@supabase/cli-darwin-x64@3.5.0':
+  '@supabase/cli-darwin-x64@3.8.0':
     optional: true
 
-  '@supabase/cli-linux-arm64-musl@3.5.0':
+  '@supabase/cli-linux-arm64-musl@3.8.0':
     optional: true
 
-  '@supabase/cli-linux-arm64@3.5.0':
+  '@supabase/cli-linux-arm64@3.8.0':
     optional: true
 
-  '@supabase/cli-linux-x64-musl@3.5.0':
+  '@supabase/cli-linux-x64-musl@3.8.0':
     optional: true
 
-  '@supabase/cli-linux-x64@3.5.0':
+  '@supabase/cli-linux-x64@3.8.0':
     optional: true
 
-  '@supabase/cli-windows-arm64@3.5.0':
+  '@supabase/cli-windows-arm64@3.8.0':
     optional: true
 
-  '@supabase/cli-windows-x64@3.5.0':
+  '@supabase/cli-windows-x64@3.8.0':
     optional: true
 
-  '@supabase/functions-js@2.120.0':
+  '@supabase/functions-js@2.121.0':
     dependencies:
       tslib: 2.8.1
 
   '@supabase/phoenix@0.4.5': {}
 
-  '@supabase/postgrest-js@2.120.0':
+  '@supabase/postgrest-js@2.121.0':
     dependencies:
       tslib: 2.8.1
 
-  '@supabase/realtime-js@2.120.0':
+  '@supabase/realtime-js@2.121.0':
     dependencies:
       '@supabase/phoenix': 0.4.5
       tslib: 2.8.1
 
-  '@supabase/ssr@0.12.7(@supabase/supabase-js@2.120.0(@opentelemetry/api@1.10.0))':
+  '@supabase/ssr@0.12.7(@supabase/supabase-js@2.121.0(@opentelemetry/api@1.10.0))':
     dependencies:
-      '@supabase/supabase-js': 2.120.0(@opentelemetry/api@1.10.0)
+      '@supabase/supabase-js': 2.121.0(@opentelemetry/api@1.10.0)
       cookie: 1.1.1
 
-  '@supabase/storage-js@2.120.0':
+  '@supabase/storage-js@2.121.0':
     dependencies:
       iceberg-js: 0.8.1
       tslib: 2.8.1
 
-  '@supabase/supabase-js@2.120.0(@opentelemetry/api@1.10.0)':
+  '@supabase/supabase-js@2.121.0(@opentelemetry/api@1.10.0)':
     dependencies:
-      '@supabase/auth-js': 2.120.0
-      '@supabase/functions-js': 2.120.0
-      '@supabase/postgrest-js': 2.120.0
-      '@supabase/realtime-js': 2.120.0
-      '@supabase/storage-js': 2.120.0
+      '@supabase/auth-js': 2.121.0
+      '@supabase/functions-js': 2.121.0
+      '@supabase/postgrest-js': 2.121.0
+      '@supabase/realtime-js': 2.121.0
+      '@supabase/storage-js': 2.121.0
     optionalDependencies:
       '@opentelemetry/api': 1.10.0
 
@@ -6335,13 +6298,6 @@ snapshots:
   dotenv@17.4.2: {}
 
   eastasianwidth@0.2.0: {}
-
-  eciesjs@0.5.1:
-    dependencies:
-      '@ecies/ciphers': 0.2.7(@noble/ciphers@1.3.0)
-      '@noble/ciphers': 1.3.0
-      '@noble/curves': 1.9.7
-      '@noble/hashes': 1.8.0
 
   effect@3.21.0:
     dependencies:
@@ -6997,8 +6953,6 @@ snapshots:
       - ts-node
 
   jiti@2.7.0: {}
-
-  jose@6.2.19: {}
 
   jpeg-js@0.4.4: {}
 
@@ -7661,19 +7615,16 @@ snapshots:
     optionalDependencies:
       '@babel/core': 7.29.17
 
-  supabase@3.5.0:
-    dependencies:
-      eciesjs: 0.5.1
-      jose: 6.2.19
+  supabase@3.8.0:
     optionalDependencies:
-      '@supabase/cli-darwin-arm64': 3.5.0
-      '@supabase/cli-darwin-x64': 3.5.0
-      '@supabase/cli-linux-arm64': 3.5.0
-      '@supabase/cli-linux-arm64-musl': 3.5.0
-      '@supabase/cli-linux-x64': 3.5.0
-      '@supabase/cli-linux-x64-musl': 3.5.0
-      '@supabase/cli-windows-arm64': 3.5.0
-      '@supabase/cli-windows-x64': 3.5.0
+      '@supabase/cli-darwin-arm64': 3.8.0
+      '@supabase/cli-darwin-x64': 3.8.0
+      '@supabase/cli-linux-arm64': 3.8.0
+      '@supabase/cli-linux-arm64-musl': 3.8.0
+      '@supabase/cli-linux-x64': 3.8.0
+      '@supabase/cli-linux-x64-musl': 3.8.0
+      '@supabase/cli-windows-arm64': 3.8.0
+      '@supabase/cli-windows-x64': 3.8.0
 
   supports-color@11.0.0: {}
 
